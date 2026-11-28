@@ -21,6 +21,7 @@ import {
   ModernEditorialPairedSolutionStrip,
   type EditorialSolutionSlot,
 } from "./modern-editorial-paired-solution-strip";
+import { EditorialCitationIdeaPill } from "./editorial-citation-idea-pill";
 
 export const MODULE_ID_MODERN_EDITORIAL_PAIRED_GROUP_ROW =
   "modern_editorial_paired_group_row" as const;
@@ -116,6 +117,11 @@ export function ModernEditorialPairedGroupRow({
                           مثال توضيحي
                         </span>
                       )}
+                      <EditorialCitationIdeaPill
+                        badgeAr={question.citationBadgeAr}
+                        numeralMode={numeralMode}
+                        palette={palette}
+                      />
                     </div>
                     <div
                       className={`text-[0.94em] text-slate-950 break-words leading-[1.38] ${
@@ -183,6 +189,11 @@ export function ModernEditorialPairedGroupRow({
                         مثال
                       </span>
                     )}
+                    <EditorialCitationIdeaPill
+                      badgeAr={question.citationBadgeAr}
+                      numeralMode={numeralMode}
+                      palette={palette}
+                    />
                   </div>
                   <div className="w-full flex items-center justify-center py-0.5">
                     <EmbeddedGeometrySVGDocker
@@ -245,6 +256,11 @@ export function ModernEditorialPairedGroupRow({
                       isPhotocopy
                     )}
                   </div>
+                  <EditorialCitationIdeaPill
+                    badgeAr={question.citationBadgeAr}
+                    numeralMode={numeralMode}
+                    palette={palette}
+                  />
                 </div>
               )}
             </div>

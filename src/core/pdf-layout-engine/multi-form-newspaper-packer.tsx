@@ -112,13 +112,13 @@ export default function MultiFormNewspaperPacker({
       const { items, totalIdeasCount } = buildFlowItems({
         questions: f.questions, columnsCount: effectiveColumnsCount, includeAnswerKey: isSolvedMode,
         includeAccreditation: !effSettings.hideAccreditation && !isSchoolExam,
-        paperTemplateId: effSettings.paperTemplateId, answerVisibilityMode: effSettings.answerVisibilityMode,
+        paperTemplateId: effSettings.paperTemplateId, answerVisibilityMode: effSettings.answerVisibilityMode, pageOrientation: effSettings.pageOrientation,
       });
       const namespacedItems: readonly FlowItem[] = items.map((it) => ({ ...it, id: `${f.formId}::${it.id}` }));
       const totalMarks = f.questions.reduce((sum, q) => sum + q.marks, 0);
       return { form: f, items: namespacedItems, totalIdeasCount, totalMarks };
     }),
-    [forms, effectiveColumnsCount, isSolvedMode, effSettings.hideAccreditation, isSchoolExam, effSettings.paperTemplateId, effSettings.answerVisibilityMode]
+    [forms, effectiveColumnsCount, isSolvedMode, effSettings.hideAccreditation, isSchoolExam, effSettings.paperTemplateId, effSettings.answerVisibilityMode, effSettings.pageOrientation]
   );
 
   const questionsByFormId = useMemo(

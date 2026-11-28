@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 export const MODULE_ID_MATH_FORMULA_FIT_BOX = "math_formula_fit_box" as const;
 
-const FIT_SCALE_STEPS_DESCENDING: readonly number[] = [0.92, 0.85, 0.78, 0.72, 0.66];
+const FIT_SCALE_STEPS_DESCENDING: readonly number[] = [0.92, 0.85, 0.78, 0.72, 0.66, 0.60, 0.55];
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export interface MathFormulaFitBoxProps {
@@ -37,6 +37,10 @@ function fitFormulaIntoContainer(box: HTMLElement): void {
   for (const scale of FIT_SCALE_STEPS_DESCENDING) {
     box.style.fontSize = `${scale}em`;
     if (box.scrollWidth <= availableWidth + 1) return;
+  }
+  if (box.closest("td, th")) {
+    box.style.fontSize = "0.55em";
+    return;
   }
   box.style.fontSize = "0.82em";
   box.classList.add("math-fit-wrap");

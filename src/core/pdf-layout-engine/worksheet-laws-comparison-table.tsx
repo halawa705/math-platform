@@ -40,7 +40,7 @@ function computeColumnWidths(totalCols: number, hasIdeaColumn: boolean): string[
       ...Array.from({ length: valCount }, () => `${eachVal}%`),
     ];
   }
-  const labelPct = totalCols === 2 ? 32 : totalCols >= 8 ? 22 : 28;
+  const labelPct = totalCols === 2 ? 32 : totalCols >= 9 ? 18 : totalCols >= 8 ? 20 : 28;
   const valCount = Math.max(1, totalCols - 1);
   const eachVal = ((100 - labelPct) / valCount).toFixed(2);
   return [`${labelPct}%`, ...Array.from({ length: valCount }, () => `${eachVal}%`)];

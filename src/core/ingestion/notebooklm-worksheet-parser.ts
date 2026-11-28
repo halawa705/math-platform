@@ -43,7 +43,11 @@ interface ParsedWorksheetCore {
 }
 
 function deriveCleanWorksheetTitle(scopeRaw: string, overview?: string): string {
-  const clean = scopeRaw.replace(/\[باستثناء:[^\]]*\]/g, "").trim();
+  const lessonsInBracket = scopeRaw.match(/\[دروس:\s*([^\]]+)\]/);
+  if (lessonsInBracket?.[1] && !/الوحدات|شاملة/.test(scopeRaw)) {
+    return lessonsInBracket[1].trim();
+  }
+  const clean = scopeRaw.replace(/\[باستثناء:[^\]]*\]/g, "").replace(/\[دروس:[^\]]*\]/g, "").trim();
   if (/ضرب.*قسمة|قسمة.*ضرب/i.test(clean) || /ضرب.*قسمة|قسمة.*ضرب/i.test(overview || "")) {
     return "ضرب وقسمة الأعداد والكسور العشرية";
   }

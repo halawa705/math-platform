@@ -8,9 +8,13 @@
  */
 
 import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
-import type { DocumentAnswerVisibilityMode } from "../ssot/pdf-print-settings-ssot";
+import type {
+  DocumentAnswerVisibilityMode,
+  PageOrientationMode,
+} from "../ssot/pdf-print-settings-ssot";
 import type { FlowItem } from "./flow-item-model";
 import { estimateVisualChoiceLength } from "./compact-mcq-inline-prompt-renderer";
+import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-slicer";
 
 export const MODULE_ID_MODERN_EDITORIAL_FLOW_BUILDER = "modern_editorial_flow_builder" as const;
 
@@ -123,8 +127,9 @@ function packQuestionsIntoEditorialGroups(params: {
 
     if (cursor + 1 < questions.length) {
       const nextQ = questions[cursor + 1];
+      const diagramCompat = isSolved || qHasFig === hasDiagram(nextQ);
       const stepsBalanced = !isSolved || Math.abs(getQuestionSteps(q).length - getQuestionSteps(nextQ).length) <= 1;
-      if (canFitSlotInMultiCol(nextQ, isSolved, idPrefix) && stepsBalanced) {
+      if (diagramCompat && canFitSlotInMultiCol(nextQ, isSolved, idPrefix) && stepsBalanced) {
         result.push({
           id: `${idPrefix}-g-${++groupSeq}`,
           kind: "editorial_question_group",
@@ -157,8 +162,9 @@ export function buildModernEditorialFlowItems(params: {
   readonly includeAnswerKey: boolean;
   readonly includeAccreditation?: boolean;
   readonly answerVisibilityMode?: DocumentAnswerVisibilityMode;
+  readonly pageOrientation?: PageOrientationMode;
 }): { readonly items: readonly FlowItem[]; readonly totalIdeasCount: number } {
-  const { questions, columnsCount, answerVisibilityMode } = params;
+  const { questions, columnsCount, answerVisibilityMode, pageOrientation } = params;
   const isParentEdition = answerVisibilityMode === "questions_with_answers";
   const isAnswerKeyOnly = answerVisibilityMode === "answer_key_only";
   const showQuestionsFlow = !isAnswerKeyOnly;
@@ -205,7 +211,19 @@ export function buildModernEditorialFlowItems(params: {
       groups.forEach((grp, gIdx) => {
         const ideaIdx = gIdx + 1;
         if (grp.anchor) {
-          items.push({ id: `ed-capsule-${ideaIdx}`, kind: "idea_capsule", span: "full", anchorQuestion: grp.anchor, ideaIndex: ideaIdx });
+          const capsuleAnchors = expandCapsuleIntoFlowReadyAnchors(
+            grp.anchor,
+            pageOrientation === "landscape"
+          );
+          capsuleAnchors.forEach((capAnchor, cIdx) => {
+            items.push({
+              id: cIdx === 0 ? `ed-capsule-${ideaIdx}` : `ed-capsule-${ideaIdx}-s-${cIdx}`,
+              kind: "idea_capsule",
+              span: "full",
+              anchorQuestion: capAnchor,
+              ideaIndex: ideaIdx,
+            });
+          });
         }
         const worked = grp.list.filter(isWorkedExampleItem);
         const practice = grp.list.filter((q) => !isWorkedExampleItem(q));

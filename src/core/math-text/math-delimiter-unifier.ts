@@ -6,6 +6,8 @@
 
 export const MODULE_ID_MATH_DELIMITER_UNIFIER = "math_delimiter_unifier" as const;
 
+import { splitAtTopLevelRelations } from "./math-relation-operator-splitter";
+
 function collapseToSingleLine(inner: string): string {
   return inner.replace(/\s*\n\s*/g, " ").trim();
 }
@@ -73,7 +75,15 @@ export function healShatteredAnglesAndEquations(text: string): string {
       }
     );
   }
-  return out;
+  return out.replace(
+    /([\u0621-\u064A0-9)])\s*=\s*\$([^$\n]+)\$/g,
+    (m, prevCh: string, inner: string) => {
+      const relCount = splitAtTopLevelRelations(inner).filter(
+        (p) => p.kind === "relation" && (p.symbol === "=" || p.symbol === "≈")
+      ).length;
+      return relCount >= 1 ? `${prevCh}: $${inner}$` : m;
+    }
+  );
 }
 
 export function unifyMathDelimiters(raw: string): string {

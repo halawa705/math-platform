@@ -117,8 +117,9 @@ export default function TwoColumnNewspaperPacker({
         includeAccreditation: !effSettings.hideAccreditation && !isSchoolExam,
         paperTemplateId: effSettings.paperTemplateId,
         answerVisibilityMode: effSettings.answerVisibilityMode,
+        pageOrientation: effSettings.pageOrientation,
       }),
-    [questions, effectiveColumnsCount, isSolvedMode, effSettings.hideAccreditation, isSchoolExam, effSettings.paperTemplateId, effSettings.answerVisibilityMode]
+    [questions, effectiveColumnsCount, isSolvedMode, effSettings.hideAccreditation, isSchoolExam, effSettings.paperTemplateId, effSettings.answerVisibilityMode, effSettings.pageOrientation]
   );
 
   const stagingStamp = `${flowItems.length}:${effSettings.paperTemplateId}:${effectiveColumnsCount}:${effSettings.pageOrientation ?? "portrait"}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}`;

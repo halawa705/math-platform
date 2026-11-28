@@ -58,6 +58,23 @@ export function buildStandardDocumentTitleSSOT(params: {
   let resolvedUnitTitle = (params.unitTitleInput || "").trim();
   let resolvedLessonTitle = (params.lessonTitleInput || "").trim();
 
+  const replyRaw = params.rawReplyText || "";
+  const replyTitleLine = replyRaw.match(/اسم_الدرس\s*:\s*([^\n]+)/i)?.[1]?.trim() || "";
+  const scopeSource = resolvedLessonTitle.includes("[دروس:")
+    ? resolvedLessonTitle
+    : replyTitleLine.includes("[دروس:")
+      ? replyTitleLine
+      : "";
+  const scopeLessonMatch = scopeSource.match(/^(.*?)\[دروس:\s*([^\]]+)\]/);
+  if (scopeLessonMatch) {
+    const unitCandidate = scopeLessonMatch[1].trim();
+    const parenUnit = unitCandidate.match(/\(([^()]*الوحدة[^()]*)\)/)?.[1]?.trim();
+    if (!resolvedUnitTitle && (parenUnit || unitCandidate)) {
+      resolvedUnitTitle = parenUnit || unitCandidate;
+    }
+    resolvedLessonTitle = scopeLessonMatch[2].trim();
+  }
+
   const numInTitle = resolvedLessonTitle.match(/(?:الدرس\s+|درس\s+|^)(\d{1,2})\b/);
   if (numInTitle?.[1]) {
     resolvedLessonOrder = parseInt(numInTitle[1], 10);
@@ -70,8 +87,9 @@ export function buildStandardDocumentTitleSSOT(params: {
   if (units.length > 0 && !isMultiUnitScope) {
     const matchedUnit =
       units.find((u) => u.titleArabic === resolvedUnitTitle) ||
+      units.find((u) => resolvedUnitTitle && (u.titleArabic.includes(resolvedUnitTitle) || resolvedUnitTitle.includes(u.titleArabic))) ||
       units.find((u) => u.lessons.some((l) => l.titleArabic === resolvedLessonTitle)) ||
-      units[0];
+      (resolvedUnitTitle ? undefined : units[0]);
 
     if (matchedUnit) {
       if (!resolvedUnitTitle || resolvedUnitTitle === "الوحدة" || resolvedUnitTitle === "الوحدة الأولى") {
@@ -90,7 +108,6 @@ export function buildStandardDocumentTitleSSOT(params: {
     }
   }
 
-  const replyRaw = params.rawReplyText || "";
   const unitFromReply = replyRaw.match(
     /(?:الوحدة\s+(?:الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|[0-9٠-٩]+))/i
   )?.[0];

@@ -58,17 +58,23 @@ export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuest
     const body = nextBoundary !== -1 ? chunk.slice(0, nextBoundary) : chunk;
 
     const promptMatch = body.match(
-      /النص\s*:\s*([\s\S]*?)(?=(?:الرسم|البدائل|الإجابة_الصحيحة|البرهان|===|$))/i
+      /النص\s*:\s*([\s\S]*?)(?=(?:(?:\r?\n|\|)\s*(?:الرسم|البدائل|الإجابة_الصحيحة|البرهان_والخطوات|خطوات\s*الحل)\s*:|===|$))/i
     );
-    let promptText = (promptMatch?.[1] || body).trim();
+    let promptText = (promptMatch?.[1] || body)
+      .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
+      .trim();
     const diagMatch = body.match(
       /الرسم\s*:\s*`?[ \t]*(\[(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]+\])[ \t]*`?/i
     );
     const rawChoices = isMcq ? parseChoicesTupleFromBlock(body) : undefined;
-    promptText = stripInlineChoicesFromPromptText(promptText);
+    promptText = stripInlineChoicesFromPromptText(promptText)
+      .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
+      .trim();
 
     const ansMatch = body.match(/الإجابة_الصحيحة\s*:\s*([^\n|]+)/i);
-    const rawCorrect = ansMatch?.[1]?.trim() || "";
+    const rawCorrect = (ansMatch?.[1]?.trim() || "")
+      .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
+      .trim();
     const synthResult = rawChoices
       ? synthesizeEmptyMcqChoices({ choices: rawChoices, solutionText: rawCorrect })
       : undefined;
@@ -80,8 +86,10 @@ export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuest
     const correctIndex =
       isMcq && choices ? resolveCorrectChoiceIndex(rawCorrect, choices) : undefined;
 
-    const stepsMatch = body.match(/(?:البرهان_والخطوات|خطوات الحل)\s*:\s*([\s\S]*?)$/i);
-    const rawSteps = stepsMatch?.[1]?.trim() || rawCorrect;
+    const stepsMatch = body.match(/(?:البرهان_والخطوات|خطوات\s*الحل)\s*:\s*([\s\S]*?)$/i);
+    const rawSteps = (stepsMatch?.[1]?.trim() || rawCorrect)
+      .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
+      .trim();
     const steps = mergeLogicalSolutionSteps(rawSteps);
 
     results.push({

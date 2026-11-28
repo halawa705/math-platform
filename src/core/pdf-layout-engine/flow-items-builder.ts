@@ -9,10 +9,12 @@
 import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
 import type {
   DocumentAnswerVisibilityMode,
+  PageOrientationMode,
   PrintPaperTemplateId,
 } from "../ssot/pdf-print-settings-ssot";
 import { isCompactTextbookMcqQuestion } from "./compact-textbook-mcq-row";
 import { buildModernEditorialFlowItems } from "./modern-editorial-flow-builder";
+import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-slicer";
 import type { FlowItem } from "./flow-item-model";
 
 export const MODULE_ID_FLOW_ITEMS_BUILDER = "flow_items_builder" as const;
@@ -68,6 +70,7 @@ export function buildFlowItems(params: {
   readonly includeAccreditation?: boolean;
   readonly paperTemplateId?: PrintPaperTemplateId;
   readonly answerVisibilityMode?: DocumentAnswerVisibilityMode;
+  readonly pageOrientation?: PageOrientationMode;
 }): { readonly items: readonly FlowItem[]; readonly totalIdeasCount: number } {
   const {
     questions,
@@ -76,6 +79,7 @@ export function buildFlowItems(params: {
     includeAccreditation = true,
     paperTemplateId,
     answerVisibilityMode,
+    pageOrientation,
   } = params;
 
   if (paperTemplateId === "modern_editorial_handout") {
@@ -85,6 +89,7 @@ export function buildFlowItems(params: {
       includeAnswerKey,
       includeAccreditation,
       answerVisibilityMode,
+      pageOrientation,
     });
   }
 
@@ -198,12 +203,18 @@ export function buildFlowItems(params: {
     groups.forEach((group, groupIndex) => {
       const ideaIndex = groupIndex + 1;
       if (group.anchorQuestion) {
-        items.push({
-          id: `flow-capsule-${ideaIndex}`,
-          kind: "idea_capsule",
-          span: "full",
-          anchorQuestion: group.anchorQuestion,
-          ideaIndex,
+        const capsuleAnchors = expandCapsuleIntoFlowReadyAnchors(
+          group.anchorQuestion,
+          pageOrientation === "landscape"
+        );
+        capsuleAnchors.forEach((capAnchor, cIdx) => {
+          items.push({
+            id: cIdx === 0 ? `flow-capsule-${ideaIndex}` : `flow-capsule-${ideaIndex}-s-${cIdx}`,
+            kind: "idea_capsule",
+            span: "full",
+            anchorQuestion: capAnchor,
+            ideaIndex,
+          });
         });
       }
 

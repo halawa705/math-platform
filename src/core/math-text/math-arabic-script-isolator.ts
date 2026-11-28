@@ -194,6 +194,32 @@ export function isolateArabicInMath(inner: string): string {
       if (
         prevIsArabicProse &&
         leading.length === 1 &&
+        /^[×÷+−-]$/.test(leading[0]) &&
+        core
+      ) {
+        const relParts = splitAtTopLevelRelations(core);
+        if (
+          relParts.length >= 3 &&
+          relParts[0].kind === "expr" &&
+          relParts[0].latex.trim().length > 0 &&
+          relParts[1].kind === "relation" &&
+          (relParts[1].symbol === "=" || relParts[1].symbol === "≈")
+        ) {
+          const restLatex = relParts
+            .slice(2)
+            .map((p) => (p.kind === "expr" ? p.latex : ` ${p.symbol} `))
+            .join("")
+            .replace(/\s{2,}/g, " ")
+            .trim();
+          atoms.push(leading[0], wrapMath(relParts[0].latex.trim()), ":", wrapMath(restLatex));
+          atoms.push(...trailing);
+          continue;
+        }
+      }
+
+      if (
+        prevIsArabicProse &&
+        leading.length === 1 &&
         leading[0] === "=" &&
         core &&
         splitAtTopLevelRelations(core).some((p) => p.kind === "relation" && p.symbol === "=")

@@ -149,6 +149,9 @@ function solveClosedPolygon(anglesDeg: readonly number[], baseLenScale = 5): Vec
     (i) => (anglesDeg[i] < 50 || anglesDeg[(i + 1) % n] < 50 ? baseLenScale * 1.6 : baseLenScale * 0.8),
   ];
 
+  let bestPts: Vec2[] | null = null;
+  let bestBalanceRatio = -1;
+
   for (const profile of lengthProfiles) {
     for (let p = 0; p < n; p++) {
       for (let q = p + 1; q < n; q++) {
@@ -173,11 +176,19 @@ function solveClosedPolygon(anglesDeg: readonly number[], baseLenScale = 5): Vec
           const prev = pts[pts.length - 1];
           pts.push({ x: prev.x + lengths[i] * dirs[i].x, y: prev.y + lengths[i] * dirs[i].y });
         }
-        if (!hasPolygonRingSelfIntersection(pts)) return pts;
+        if (!hasPolygonRingSelfIntersection(pts)) {
+          const minL = Math.min(...lengths);
+          const maxL = Math.max(...lengths);
+          const ratio = maxL > 0 ? minL / maxL : 0;
+          if (ratio > bestBalanceRatio) {
+            bestBalanceRatio = ratio;
+            bestPts = pts;
+          }
+        }
       }
     }
   }
-  return null;
+  return bestPts;
 }
 
 export function tryPlaceGeneralOrConcavePolygon(params: {

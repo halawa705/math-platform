@@ -113,6 +113,15 @@ export default function SafeKaTeXBiDiMathRenderer({
         const nextNode = nodes[idx + 1];
         if (gluedOpMatch && nextNode?.kind === "math") {
           const [, prefix, op] = gluedOpMatch;
+          if (idx === 0 && !prefix.trim() && op === "≈" && notationLanguage === "english") {
+            rendered.push(
+              <React.Fragment key={`${idx}-approx-ltr`}>
+                {renderFormula(`\\approx ${nextNode.latex}`)}
+              </React.Fragment>
+            );
+            idx += 1;
+            continue;
+          }
           if (prefix) {
             const localizedPre = localizeGeometricEntitiesInPlainText(prefix, notationLanguage);
             rendered.push(
