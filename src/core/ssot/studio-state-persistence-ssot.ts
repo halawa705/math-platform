@@ -157,6 +157,7 @@ export interface StudioWorksheetSettingsState {
   readonly essayCount: number;
   readonly essayEnabled: boolean;
   readonly durationMinutes: number;
+  readonly targetPagesCount?: number;
   readonly customDirectives?: string;
   readonly includeAnswerLines?: boolean;
   readonly selectedUnitIds?: readonly string[];
@@ -171,6 +172,7 @@ export const DEFAULT_STUDIO_WORKSHEET_SETTINGS: StudioWorksheetSettingsState = {
   essayCount: 5,
   essayEnabled: true,
   durationMinutes: 25,
+  targetPagesCount: 6,
   customDirectives: "",
   includeAnswerLines: true,
   selectedUnitIds: [],

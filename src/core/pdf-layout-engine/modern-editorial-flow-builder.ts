@@ -168,8 +168,9 @@ export function buildModernEditorialFlowItems(params: {
       Boolean(
         q.conceptExplanationAr ||
           q.framedRuleAr ||
+          (q.worksheetLawsTables && q.worksheetLawsTables.length > 0) ||
           isWorkedExampleItem(q) ||
-          (q.ideaBannerTitleAr && /^(?:###?\s*)?الفكرة\b/i.test(q.ideaBannerTitleAr.trim()))
+          (q.ideaBannerTitleAr && /^(?:###?\s*)?(?:الفكرة|ورقة\s*عمل)\b/i.test(q.ideaBannerTitleAr.trim()))
       )
   );
 
@@ -190,7 +191,12 @@ export function buildModernEditorialFlowItems(params: {
     if (hasPedagogicalBooklet) {
       const groups: Array<{ anchor?: PrintableMathQuestionItem; list: PrintableMathQuestionItem[] }> = [];
       for (const q of questions) {
-        const hasCap = Boolean(q.ideaBannerTitleAr || q.conceptExplanationAr || q.framedRuleAr);
+        const hasCap = Boolean(
+          q.ideaBannerTitleAr ||
+            q.conceptExplanationAr ||
+            q.framedRuleAr ||
+            (q.worksheetLawsTables && q.worksheetLawsTables.length > 0)
+        );
         if (hasCap || groups.length === 0) groups.push({ anchor: hasCap ? q : undefined, list: [q] });
         else groups[groups.length - 1].list.push(q);
       }

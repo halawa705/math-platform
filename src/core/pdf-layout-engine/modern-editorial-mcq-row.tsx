@@ -21,6 +21,7 @@ import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-ma
 import { estimateVisualChoiceLength } from "./compact-mcq-inline-prompt-renderer";
 import { EmbeddedGeometrySVGDocker } from "./embedded-geometry-svg-docker";
 import { renderEditorialHighlightedPrompt } from "./editorial-highlighted-prompt-renderer";
+import { PdfPinIcon } from "./pdf-inline-vector-badge-icons";
 
 export { renderEditorialHighlightedPrompt };
 
@@ -131,6 +132,21 @@ export function ModernEditorialMcqRow({
                 isPhotocopy
               )}
             </div>
+            {question.citationBadgeAr && (
+              <span
+                style={{
+                  backgroundColor: "transparent",
+                  border: `1px solid ${palette.borderHex}88`,
+                  color: palette.secondaryHex,
+                  borderRadius: "5px",
+                  padding: "0 5px",
+                }}
+                className="shrink-0 text-[0.70em] font-black whitespace-nowrap inline-flex items-center gap-1"
+              >
+                <PdfPinIcon />
+                <span>{formatNumeralsByModeSSOT(question.citationBadgeAr, numeralMode)}</span>
+              </span>
+            )}
           </div>
 
           {choices.length > 0 && (

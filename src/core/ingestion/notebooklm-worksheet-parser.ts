@@ -1,9 +1,9 @@
 /**
  * @file notebooklm-worksheet-parser.ts
  * @description محلل حتمي ذكي لرد NotebookLM الخاص بورقة العمل:
- * يستخرج كبسولة الدرس (الفكرة العامة، القوانين الذكية، سر الحل)، الأمثلة المحلولة لكل فكرة،
- * ويرسم نماذج مساحة المستطيل الحسابية كـ Vector SVG نقي، وبنك أسئلة التدريب (اختر ومقالي).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 285 سطراً).
+ * يدعم الصيغة الموحدة (حصر الأفكار + جدول القوانين المجمع + أسئلة متتالية موسومة بالفكرة)،
+ * ويدعم الصيغة السابقة مؤقتاً للتوافقية، مع محلل احتياطي تلقائي لـ Markdown الحر.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 270 سطراً).
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
@@ -12,15 +12,18 @@ import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sa
 import { detectAndBuildAreaModelSvg } from "../geometry-engine/arithmetic-area-model/area-model-arithmetic-svg-builder";
 import { isStudentAskedToConstructAreaModel } from "../geometry-engine/arithmetic-area-model/area-model-decomposer-ssot";
 import { detectAndBuildPartialQuotientsDivisionSvg } from "../geometry-engine/arithmetic-area-model/partial-quotients-division-svg-builder";
-import { synthesizeEmptyMcqChoices } from "./mcq-empty-choice-synthesizer";
 import { type CurriculumStageKind } from "./unsolicited-diagram-guard";
 import { resolveWorksheetItemDiagram } from "./notebooklm-worksheet-diagram-matcher";
+import { mergeLogicalSolutionSteps } from "./notebooklm-exam-questions-parser";
 import {
-  mergeLogicalSolutionSteps,
-  parseChoicesTupleFromBlock,
-  resolveCorrectChoiceIndex,
-  stripInlineChoicesFromPromptText,
-} from "./notebooklm-exam-questions-parser";
+  parseWorksheetIdeasInventory,
+  parseWorksheetLawsTables,
+} from "./notebooklm-worksheet-laws-table-parser";
+import {
+  parseWorksheetQuestionsBlocks,
+  type ParsedWorksheetQuestion,
+} from "./notebooklm-worksheet-questions-block-parser";
+import { parseFreeformMarkdownWorksheet } from "./notebooklm-freeform-worksheet-markdown-parser";
 
 export const MODULE_ID_NOTEBOOKLM_WORKSHEET_PARSER =
   "notebooklm_worksheet_parser" as const;
@@ -48,19 +51,6 @@ interface ParsedConceptExample {
   readonly quickSolutionSteps: readonly string[];
 }
 
-interface ParsedWorksheetQuestion {
-  readonly questionNumber: number;
-  readonly kind: "mcq" | "essay";
-  readonly marks: number;
-  readonly promptText: string;
-  readonly diagramDesc?: string;
-  readonly choices?: readonly [string, string, string, string];
-  readonly synthesizedMcqIndices?: readonly number[];
-  readonly correctIndex?: 0 | 1 | 2 | 3;
-  readonly rawSolution?: string;
-  readonly steps: readonly string[];
-}
-
 function deriveCleanWorksheetTitle(scopeRaw: string, overview?: string): string {
   const clean = scopeRaw.replace(/\[باستثناء:[^\]]*\]/g, "").trim();
   if (/ضرب.*قسمة|قسمة.*ضرب/i.test(clean) || /ضرب.*قسمة|قسمة.*ضرب/i.test(overview || "")) {
@@ -77,12 +67,12 @@ function deriveCleanWorksheetTitle(scopeRaw: string, overview?: string): string 
 }
 
 function parseCoreBlock(raw: string): ParsedWorksheetCore {
-  const coreMatch = raw.match(/===\s*\[(?:WORKSHEET_CORE|كبسولة_الدرس|لب_الدرس)\]\s*===([\s\S]*?)(?====\s*\[(?:CONCEPT_EXAMPLE|QUESTION|مثال|سؤال)|$)/i);
+  const coreMatch = raw.match(/===\s*\[(?:WORKSHEET_CORE|كبسولة_الدرس|لب_الدرس)\]\s*===([\s\S]*?)(?====\s*\[(?:LAWS_TABLE|CONCEPT_EXAMPLE|QUESTION|مثال|سؤال)|$)/i);
   if (!coreMatch) return {};
 
   const body = coreMatch[1];
   const lessonTitle = body.match(/اسم_الدرس\s*:\s*([^\n]+)/i)?.[1]?.trim();
-  const overviewMatch = body.match(/الفكرة_العامة\s*:\s*([\s\S]*?)(?=القوانين_الذكية|===|$)/i);
+  const overviewMatch = body.match(/الفكرة_العامة\s*:\s*([\s\S]*?)(?=حصر_الأفكار|القوانين_الذكية|===|$)/i);
   const generalOverview = overviewMatch?.[1]?.trim();
 
   const rulesMatch = body.match(/القوانين_الذكية\s*:?\s*([\s\S]*?)(?====|$)/i);
@@ -141,77 +131,103 @@ function parseConceptExamples(raw: string): ParsedConceptExample[] {
   return results;
 }
 
-function parseQuestionsBlocks(raw: string): ParsedWorksheetQuestion[] {
-  const results: ParsedWorksheetQuestion[] = [];
-  const splits = raw.split(/===\s*\[(?:QUESTION|سؤال)\s*:\s*(\d+)\]\s*(?:\|\s*النوع\s*:\s*(MCQ|ESSAY|[^\n|]+))?(?:\s*\|\s*الدرجة\s*:\s*(\d+))?[^=]*===/i);
-
-  let seq = 1;
-  for (let i = 1; i < splits.length; i += 4) {
-    const qNum = parseInt(splits[i], 10) || seq++;
-    const typeRaw = (splits[i + 1] || "mcq").trim().toUpperCase();
-    const isMcq = typeRaw.includes("MCQ") || typeRaw.includes("اختر");
-    const marks = parseInt(splits[i + 2] || "2", 10) || 2;
-    const chunk = splits[i + 3] || "";
-    const nextBoundary = chunk.search(/===\s*\[/);
-    const body = nextBoundary !== -1 ? chunk.slice(0, nextBoundary) : chunk;
-
-    const promptMatch = body.match(/النص\s*:\s*([\s\S]*?)(?=(?:الرسم|البدائل|الإجابة_الصحيحة|البرهان|===|$))/i);
-    let promptText = (promptMatch?.[1] || body).trim();
-    const diagMatch = body.match(/الرسم\s*:\s*`?[ \t]*(\[(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]+\])[ \t]*`?/i);
-    const rawChoices = isMcq ? parseChoicesTupleFromBlock(body) : undefined;
-    promptText = stripInlineChoicesFromPromptText(promptText);
-
-    const ansMatch = body.match(/الإجابة_الصحيحة\s*:\s*([^\n|]+)/i);
-    const rawCorrect = ansMatch?.[1]?.trim() || "";
-    const synthResult = rawChoices ? synthesizeEmptyMcqChoices({ choices: rawChoices, solutionText: rawCorrect }) : undefined;
-    const choices = synthResult?.choices;
-    const synthesizedMcqIndices = synthResult && synthResult.synthesizedIndices.length > 0 ? synthResult.synthesizedIndices : undefined;
-    const correctIndex = isMcq && choices ? resolveCorrectChoiceIndex(rawCorrect, choices) : undefined;
-
-    const stepsMatch = body.match(/(?:البرهان_والخطوات|خطوات الحل)\s*:\s*([\s\S]*?)$/i);
-    const rawSteps = stepsMatch?.[1]?.trim() || rawCorrect;
-    const steps = mergeLogicalSolutionSteps(rawSteps);
-
-    results.push({
-      questionNumber: qNum,
-      kind: isMcq ? "mcq" : "essay",
-      marks,
-      promptText: cleanStudentFacingMathPromptSSOT(promptText),
-      diagramDesc: diagMatch?.[1],
-      choices,
-      synthesizedMcqIndices,
-      correctIndex,
-      rawSolution: rawCorrect,
-      steps,
-    });
+function buildQuestionItem(
+  q: ParsedWorksheetQuestion,
+  idx: number,
+  params: ParseNotebookLMWorksheetParams,
+  overrides: {
+    readonly citationBadgeAr?: string;
+    readonly ideaBannerTitleAr?: string;
+    readonly conceptExplanationAr?: string;
+    readonly framedRuleAr?: string;
+    readonly worksheetLawsTables?: PrintableMathQuestionItem["worksheetLawsTables"];
   }
+): PrintableMathQuestionItem {
+  const { branchId, branchNameAr, lessonTitleArabic, includeAnswerLines } = params;
+  const fullPrompt = `${q.promptText} ${q.diagramDesc || ""}`;
+  const hasExplicitTag = Boolean(q.diagramDesc?.trim());
+  const partialQuotientsSvg =
+    hasExplicitTag || /المقابل|المقابلة/i.test(q.promptText)
+      ? detectAndBuildPartialQuotientsDivisionSvg(fullPrompt)
+      : null;
+  const areaModelSvg =
+    !partialQuotientsSvg && !isStudentAskedToConstructAreaModel(q.promptText, hasExplicitTag)
+      ? (detectAndBuildAreaModelSvg(hasExplicitTag ? q.diagramDesc! : fullPrompt) ??
+          (hasExplicitTag ? detectAndBuildAreaModelSvg(fullPrompt) : null))
+      : null;
+  const arithmeticSvg = partialQuotientsSvg ?? areaModelSvg;
+  const diag = !arithmeticSvg
+    ? resolveWorksheetItemDiagram({
+        promptText: q.promptText,
+        diagramDesc: q.diagramDesc,
+        branchId,
+        gradeId: params.gradeId,
+        stage: params.stage,
+        lessonTitleArabic,
+      })
+    : {};
+  const isEssay = q.kind === "essay";
 
-  return results;
+  return {
+    id: `ws-q-${q.questionNumber || idx + 1}`,
+    questionNumber: q.questionNumber || idx + 1,
+    kind: q.kind === "mcq" ? "mcq" : "essay_algebra",
+    branchBadgeAr: branchNameAr,
+    marks: q.marks,
+    promptAr: q.promptText,
+    mcqChoicesAr: q.choices,
+    synthesizedMcqIndices: q.synthesizedMcqIndices,
+    correctMcqIndex: q.correctIndex,
+    modelAnswerAr: q.rawSolution || q.steps.join(" ⇐ "),
+    solutionStepsAr: q.steps,
+    citationBadgeAr: overrides.citationBadgeAr,
+    studentDrillPromptAr: isEssay && includeAnswerLines ? "مساحة إجابة الطالب:" : undefined,
+    rawSvgMarkup: arithmeticSvg ?? undefined,
+    geometryFigure: diag.geometryFigure,
+    graphSpec: diag.graphSpec,
+    ideaBannerTitleAr: overrides.ideaBannerTitleAr,
+    conceptExplanationAr: overrides.conceptExplanationAr,
+    framedRuleAr: overrides.framedRuleAr,
+    worksheetLawsTables: overrides.worksheetLawsTables,
+  };
 }
 
 export function parseNotebookLMWorksheetResponse(
   params: ParseNotebookLMWorksheetParams
 ): readonly PrintableMathQuestionItem[] {
-  const { rawText, branchId, branchNameAr, lessonTitleArabic, includeAnswerLines } = params;
+  const { rawText, branchId, branchNameAr, lessonTitleArabic } = params;
   if (!rawText || !rawText.trim()) return [];
 
   const core = parseCoreBlock(rawText);
-  const conceptExamples = parseConceptExamples(rawText);
-  const questions = parseQuestionsBlocks(rawText);
+  const cleanTitle = deriveCleanWorksheetTitle(core.lessonTitle || lessonTitleArabic, core.generalOverview);
+  const explanationText = core.generalOverview || undefined;
+  const questions = parseWorksheetQuestionsBlocks(rawText);
+  const hasUnifiedFormat =
+    /===\s*\[LAWS_TABLE/i.test(rawText) || /حصر_الأفكار\s*:/i.test(rawText);
 
+  if (hasUnifiedFormat && questions.length > 0) {
+    const ideaTitles = parseWorksheetIdeasInventory(rawText);
+    const lawsTables = parseWorksheetLawsTables(rawText, ideaTitles);
+    let lastIdea = 1;
+    return questions.map((q, idx) => {
+      const effectiveIdea = q.ideaNumber ?? lastIdea;
+      lastIdea = effectiveIdea;
+      return buildQuestionItem(q, idx, params, {
+        citationBadgeAr: `الفكرة ${effectiveIdea}`,
+        ideaBannerTitleAr: idx === 0 ? `ورقة عمل: ${cleanTitle}` : undefined,
+        conceptExplanationAr: idx === 0 ? explanationText : undefined,
+        worksheetLawsTables: idx === 0 && lawsTables.length > 0 ? lawsTables : undefined,
+      });
+    });
+  }
+
+  const conceptExamples = parseConceptExamples(rawText);
+  const framedRuleText = core.smartRulesCards || undefined;
   const output: PrintableMathQuestionItem[] = [];
 
-  // ١. تجهيز كبسولة الفكرة العامة والقوانين الذكية (إذا وجدت)
-  const cleanTitle = deriveCleanWorksheetTitle(core.lessonTitle || lessonTitleArabic, core.generalOverview);
-  const explanationText = core.generalOverview ? core.generalOverview : undefined;
-  const framedRuleText = core.smartRulesCards || undefined;
-
-  // ٢. تحويل الأمثلة المحلولة لكل فكرة
   conceptExamples.forEach((ex, idx) => {
     const isFirst = idx === 0;
     const fullPrompt = `${ex.examplePrompt} ${ex.diagramDesc || ""}`;
-
-    // فحص نماذج التجزئة ومساحة المستطيل أولاً لتفادي الأشكال الإقليدية الخاطئة
     const arithmeticSvg =
       detectAndBuildPartialQuotientsDivisionSvg(fullPrompt) ??
       detectAndBuildAreaModelSvg(fullPrompt);
@@ -239,48 +255,21 @@ export function parseNotebookLMWorksheetResponse(
     });
   });
 
-  // ٣. تحويل بنك تدريبات ورقة العمل (اختر ومقالي)
   questions.forEach((q, idx) => {
     const isFirstQuestion = conceptExamples.length === 0 && idx === 0;
-    const fullPrompt = `${q.promptText} ${q.diagramDesc || ""}`;
-    const hasExplicitTag = Boolean(q.diagramDesc?.trim());
-    const partialQuotientsSvg =
-      hasExplicitTag || /المقابل|المقابلة/i.test(q.promptText)
-        ? detectAndBuildPartialQuotientsDivisionSvg(fullPrompt)
-        : null;
-    const areaModelSvg =
-      !partialQuotientsSvg && !isStudentAskedToConstructAreaModel(q.promptText, hasExplicitTag)
-        ? (detectAndBuildAreaModelSvg(hasExplicitTag ? q.diagramDesc! : fullPrompt) ??
-            (hasExplicitTag ? detectAndBuildAreaModelSvg(fullPrompt) : null))
-        : null;
-    const arithmeticSvg = partialQuotientsSvg ?? areaModelSvg;
-    const diag = !arithmeticSvg
-      ? resolveWorksheetItemDiagram({ promptText: q.promptText, diagramDesc: q.diagramDesc, branchId, gradeId: params.gradeId, stage: params.stage, lessonTitleArabic })
-      : {};
-
-    const isEssay = q.kind === "essay";
-
-    output.push({
-      id: `ws-q-${q.questionNumber || idx + 1}`,
-      questionNumber: q.questionNumber || idx + 1,
-      kind: q.kind === "mcq" ? "mcq" : "essay_algebra",
-      branchBadgeAr: branchNameAr,
-      marks: q.marks,
-      promptAr: q.promptText,
-      mcqChoicesAr: q.choices,
-      synthesizedMcqIndices: q.synthesizedMcqIndices,
-      correctMcqIndex: q.correctIndex,
-      modelAnswerAr: q.rawSolution || q.steps.join(" ⇐ "),
-      solutionStepsAr: q.steps,
-      studentDrillPromptAr: isEssay && includeAnswerLines ? "مساحة إجابة الطالب:" : undefined,
-      rawSvgMarkup: arithmeticSvg ?? undefined,
-      geometryFigure: diag.geometryFigure,
-      graphSpec: diag.graphSpec,
-      ideaBannerTitleAr: isFirstQuestion ? cleanTitle : undefined,
-      conceptExplanationAr: isFirstQuestion ? explanationText : undefined,
-      framedRuleAr: isFirstQuestion ? framedRuleText : undefined,
-    });
+    output.push(
+      buildQuestionItem(q, idx, params, {
+        citationBadgeAr: q.ideaNumber ? `الفكرة ${q.ideaNumber}` : undefined,
+        ideaBannerTitleAr: isFirstQuestion ? cleanTitle : undefined,
+        conceptExplanationAr: isFirstQuestion ? explanationText : undefined,
+        framedRuleAr: isFirstQuestion ? framedRuleText : undefined,
+      })
+    );
   });
+
+  if (output.length === 0) {
+    return parseFreeformMarkdownWorksheet(params);
+  }
 
   return output;
 }

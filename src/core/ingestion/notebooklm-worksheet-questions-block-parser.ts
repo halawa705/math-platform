@@ -1,0 +1,103 @@
+/**
+ * @file notebooklm-worksheet-questions-block-parser.ts
+ * @description محلل كتل أسئلة ورقة العمل (`=== [QUESTION: n] ===`)، يدعم استخراج رقم الفكرة،
+ * النوع (MCQ / ESSAY)، الدرجة، الرسم الهندسي، البدائل، والإجابة النموذجية بغض النظر عن ترتيب السمات.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 110 سطراً).
+ */
+
+import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
+import { synthesizeEmptyMcqChoices } from "./mcq-empty-choice-synthesizer";
+import { normalizeArabicDigitsToWestern } from "./notebooklm-worksheet-laws-table-parser";
+import {
+  mergeLogicalSolutionSteps,
+  parseChoicesTupleFromBlock,
+  resolveCorrectChoiceIndex,
+  stripInlineChoicesFromPromptText,
+} from "./notebooklm-exam-questions-parser";
+
+export const MODULE_ID_NOTEBOOKLM_WORKSHEET_QUESTIONS_BLOCK_PARSER =
+  "notebooklm_worksheet_questions_block_parser" as const;
+
+export interface ParsedWorksheetQuestion {
+  readonly questionNumber: number;
+  readonly ideaNumber?: number;
+  readonly kind: "mcq" | "essay";
+  readonly marks: number;
+  readonly promptText: string;
+  readonly diagramDesc?: string;
+  readonly choices?: readonly [string, string, string, string];
+  readonly synthesizedMcqIndices?: readonly number[];
+  readonly correctIndex?: 0 | 1 | 2 | 3;
+  readonly rawSolution?: string;
+  readonly steps: readonly string[];
+}
+
+export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuestion[] {
+  const results: ParsedWorksheetQuestion[] = [];
+  const splits = raw.split(/===\s*\[(?:QUESTION|سؤال)\s*:\s*([0-9٠-٩]+)\]([^=\n]*)===/i);
+
+  let seq = 1;
+  for (let i = 1; i < splits.length; i += 3) {
+    const qNumRaw = normalizeArabicDigitsToWestern(splits[i] ?? "");
+    const qNum = parseInt(qNumRaw, 10) || seq++;
+    const attrs = splits[i + 1] ?? "";
+
+    const ideaMatch = normalizeArabicDigitsToWestern(attrs).match(/الفكرة\s*:\s*(\d+)/i);
+    const ideaNumber = ideaMatch ? parseInt(ideaMatch[1], 10) : undefined;
+
+    const typeRaw = (attrs.match(/النوع\s*:\s*([^|\n]+)/i)?.[1] ?? "MCQ").trim().toUpperCase();
+    const isMcq = typeRaw.includes("MCQ") || typeRaw.includes("اختر");
+
+    const marksRaw = normalizeArabicDigitsToWestern(
+      attrs.match(/الدرجة\s*:\s*(\d+)/i)?.[1] ?? "2"
+    );
+    const marks = parseInt(marksRaw, 10) || 2;
+
+    const chunk = splits[i + 2] ?? "";
+    const nextBoundary = chunk.search(/===\s*\[/);
+    const body = nextBoundary !== -1 ? chunk.slice(0, nextBoundary) : chunk;
+
+    const promptMatch = body.match(
+      /النص\s*:\s*([\s\S]*?)(?=(?:الرسم|البدائل|الإجابة_الصحيحة|البرهان|===|$))/i
+    );
+    let promptText = (promptMatch?.[1] || body).trim();
+    const diagMatch = body.match(
+      /الرسم\s*:\s*`?[ \t]*(\[(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]+\])[ \t]*`?/i
+    );
+    const rawChoices = isMcq ? parseChoicesTupleFromBlock(body) : undefined;
+    promptText = stripInlineChoicesFromPromptText(promptText);
+
+    const ansMatch = body.match(/الإجابة_الصحيحة\s*:\s*([^\n|]+)/i);
+    const rawCorrect = ansMatch?.[1]?.trim() || "";
+    const synthResult = rawChoices
+      ? synthesizeEmptyMcqChoices({ choices: rawChoices, solutionText: rawCorrect })
+      : undefined;
+    const choices = synthResult?.choices;
+    const synthesizedMcqIndices =
+      synthResult && synthResult.synthesizedIndices.length > 0
+        ? synthResult.synthesizedIndices
+        : undefined;
+    const correctIndex =
+      isMcq && choices ? resolveCorrectChoiceIndex(rawCorrect, choices) : undefined;
+
+    const stepsMatch = body.match(/(?:البرهان_والخطوات|خطوات الحل)\s*:\s*([\s\S]*?)$/i);
+    const rawSteps = stepsMatch?.[1]?.trim() || rawCorrect;
+    const steps = mergeLogicalSolutionSteps(rawSteps);
+
+    results.push({
+      questionNumber: qNum,
+      ideaNumber,
+      kind: isMcq ? "mcq" : "essay",
+      marks,
+      promptText: cleanStudentFacingMathPromptSSOT(promptText),
+      diagramDesc: diagMatch?.[1],
+      choices,
+      synthesizedMcqIndices,
+      correctIndex,
+      rawSolution: rawCorrect,
+      steps,
+    });
+  }
+
+  return results;
+}

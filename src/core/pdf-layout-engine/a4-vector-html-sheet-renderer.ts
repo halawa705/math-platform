@@ -8,6 +8,7 @@
  */
 
 import type { MathQuestionCognitiveDepth, QuestionAssessmentIR } from "../ir/question-assessment-ir";
+import type { WorksheetLawsTableIR } from "../ir/worksheet-laws-table-ir";
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
 import type { PrintColorThemeId } from "../ssot/pdf-print-settings-ssot";
@@ -43,6 +44,7 @@ export interface PrintableMathQuestionItem {
   readonly ideaBannerTitleAr?: string;
   readonly conceptExplanationAr?: string;
   readonly framedRuleAr?: string;
+  readonly worksheetLawsTables?: readonly WorksheetLawsTableIR[];
   readonly studentDrillPromptAr?: string;
   readonly isWorkedExample?: boolean;
   readonly cognitiveDepth?: MathQuestionCognitiveDepth;

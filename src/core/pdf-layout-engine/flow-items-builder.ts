@@ -25,7 +25,12 @@ interface IdeaGroup {
 function groupQuestionsByIdea(questions: readonly PrintableMathQuestionItem[]): IdeaGroup[] {
   const groups: IdeaGroup[] = [];
   for (const q of questions) {
-    const hasCapsule = Boolean(q.ideaBannerTitleAr || q.conceptExplanationAr || q.framedRuleAr);
+    const hasCapsule = Boolean(
+      q.ideaBannerTitleAr ||
+        q.conceptExplanationAr ||
+        q.framedRuleAr ||
+        (q.worksheetLawsTables && q.worksheetLawsTables.length > 0)
+    );
     if (hasCapsule || groups.length === 0) {
       groups.push({ anchorQuestion: hasCapsule ? q : undefined, items: [q] });
     } else {

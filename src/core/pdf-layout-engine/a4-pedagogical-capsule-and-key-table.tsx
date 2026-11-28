@@ -17,15 +17,12 @@ import type {
   PrintThemePaletteTokens,
 } from "./a4-vector-html-sheet-renderer";
 import { resolveFlowBannerKind } from "./flow-banner-kind-resolver";
-import {
-  TrigSpecialAnglesPedagogicalTable,
-  isSpecialAnglesTrigRule,
-} from "./trig-special-angles-pedagogical-table";
+import { CapsuleFramedRuleBox } from "./capsule-framed-rule-box";
+import { WorksheetLawsComparisonTable } from "./worksheet-laws-comparison-table";
 import {
   PdfBoltIcon,
   PdfBookIcon,
   PdfBulbIcon,
-  PdfRuleRulerIcon,
 } from "./pdf-inline-vector-badge-icons";
 
 export const MODULE_ID_A4_PEDAGOGICAL_CAPSULE_AND_KEY_TABLE =
@@ -54,7 +51,12 @@ export function PedagogicalIdeaAndRuleCapsule({
   readonly ideaIndex?: number;
   readonly boldProseText?: boolean;
 }) {
-  if (!item.ideaBannerTitleAr && !item.conceptExplanationAr && !item.framedRuleAr) {
+  if (
+    !item.ideaBannerTitleAr &&
+    !item.conceptExplanationAr &&
+    !item.framedRuleAr &&
+    !(item.worksheetLawsTables && item.worksheetLawsTables.length > 0)
+  ) {
     return null;
   }
 
@@ -81,8 +83,10 @@ export function PedagogicalIdeaAndRuleCapsule({
   const isWorksheetSection = bannerKind === "worksheet";
   const displayTitle = rawBanner;
 
+  const hasLawsTables = Boolean(item.worksheetLawsTables && item.worksheetLawsTables.length > 0);
   const hasBothConceptAndRule =
     Boolean(item.conceptExplanationAr && item.framedRuleAr) &&
+    !hasLawsTables &&
     !(isWorksheetSection && item.framedRuleAr?.includes("---"));
 
   const bannerAccentHex = isHomeworkSection
@@ -210,76 +214,30 @@ export function PedagogicalIdeaAndRuleCapsule({
           )}
 
           {item.framedRuleAr && (
-            <>
-              {isWorksheetSection && item.framedRuleAr.includes("---") ? (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-1 w-full min-w-0">
-                  {item.framedRuleAr
-                    .split(/\s*---\s*/)
-                    .map((c) => c.trim())
-                    .filter(Boolean)
-                    .map((cardContent, cIdx) => (
-                      <div
-                        key={cIdx}
-                        style={{
-                          backgroundColor: isPhotocopy ? "#FFFFFF" : palette.ruleBgHex,
-                          borderColor: palette.ruleBorderHex,
-                          boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
-                        }}
-                        className="p-1.5 rounded-lg border border-r-4 text-[0.80em] font-medium text-slate-900 min-w-0 flex flex-col justify-between leading-[1.55]"
-                      >
-                        <SafeKaTeXBiDiMathRenderer
-                          text={cardContent}
-                          numeralMode={numeralMode}
-                          notationLanguage={notationLanguage}
-                        />
-                      </div>
-                    ))}
-                </div>
-              ) : (
-                <div
-                  style={{
-                    backgroundColor: isPhotocopy ? "#FFFFFF" : palette.ruleBgHex,
-                    borderColor: isWorksheetSection ? "#2563EB" : palette.ruleBorderHex,
-                    boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
-                  }}
-                  className="px-2 py-1 rounded-lg border border-r-4 text-[0.82em] font-bold text-slate-900 leading-[1.55] min-w-0 overflow-hidden"
-                >
-                  <span
-                    style={{
-                      backgroundColor: isPhotocopy ? "#FFFFFF" : palette.badgeBgHex,
-                      color: palette.primaryHex,
-                      borderColor: palette.ruleBorderHex,
-                    }}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded border font-black text-[0.82em] ml-1.5 align-middle"
-                  >
-                    <PdfRuleRulerIcon />
-                    <span>{isWorksheetSection ? "مفاتيح الحل:" : "القاعدة والقانون:"}</span>
-                  </span>
-                  <div
-                    className={`text-slate-900 max-w-full overflow-hidden break-words leading-[1.55] ${
-                      boldProseText ? "font-extrabold" : "font-normal"
-                    }`}
-                  >
-                    {isSpecialAnglesTrigRule(item.framedRuleAr) ? (
-                      <div className="w-full min-w-0">
-                        <TrigSpecialAnglesPedagogicalTable
-                          palette={palette}
-                          numeralMode={numeralMode}
-                          notationLanguage={notationLanguage}
-                        />
-                      </div>
-                    ) : (
-                      <SafeKaTeXBiDiMathRenderer
-                        text={item.framedRuleAr}
-                        numeralMode={numeralMode}
-                        notationLanguage={notationLanguage}
-                      />
-                    )}
-                  </div>
-                </div>
-              )}
-            </>
+            <CapsuleFramedRuleBox
+              framedRuleAr={item.framedRuleAr}
+              isWorksheetSection={isWorksheetSection}
+              isPhotocopy={isPhotocopy}
+              palette={palette}
+              numeralMode={numeralMode}
+              notationLanguage={notationLanguage}
+              boldProseText={boldProseText}
+            />
           )}
+        </div>
+      )}
+
+      {hasLawsTables && item.worksheetLawsTables && (
+        <div className="space-y-1.5 w-full min-w-0">
+          {item.worksheetLawsTables.map((lawsTable, tIdx) => (
+            <WorksheetLawsComparisonTable
+              key={tIdx}
+              table={lawsTable}
+              palette={palette}
+              numeralMode={numeralMode}
+              notationLanguage={notationLanguage}
+            />
+          ))}
         </div>
       )}
     </div>

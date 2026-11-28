@@ -32,6 +32,7 @@ import {
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
 import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
+import StudioWorksheetPageTargetControl from "./studio-worksheet-page-target-control";
 import StudioWorksheetQuestionsCountCard from "./studio-worksheet-questions-count-card";
 
 export const MODULE_ID_STUDIO_WORKSHEET_GENERATOR_TAB =
@@ -77,6 +78,7 @@ export default function StudioWorksheetGeneratorTab({
   const [essayCount, setEssayCount] = useState(initial.essayCount ?? 5);
   const [essayEnabled, setEssayEnabled] = useState(initial.essayEnabled ?? true);
   const [durationMinutes, setDurationMinutes] = useState(initial.durationMinutes ?? 25);
+  const [targetPagesCount, setTargetPagesCount] = useState(initial.targetPagesCount ?? 6);
   const [includeAnswerLines, setIncludeAnswerLines] = useState(initial.includeAnswerLines ?? true);
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
@@ -111,12 +113,13 @@ export default function StudioWorksheetGeneratorTab({
         quickMcqCount: effectiveMcq,
         quickEssayCount: effectiveEssay,
         durationMinutes,
+        targetPagesCount,
         includeAnswerLines,
         notationLanguage,
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [gradeNameAr, branchId, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, includeAnswerLines, notationLanguage, customDirectives]);
+  }, [gradeNameAr, branchId, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount, includeAnswerLines, notationLanguage, customDirectives]);
 
   const handleRender = () => {
     const parsed = parseNotebookLMWorksheetResponse({
@@ -128,7 +131,7 @@ export default function StudioWorksheetGeneratorTab({
     });
 
     if (parsed.length === 0) {
-      setNotice("⚠️ الصق رد ورقة العمل من NotebookLM أولاً ثم اضغط تصيير.");
+      setNotice("⚠️ لم يُتعرف على بنية الرد. تأكد أنه رد ورقة العمل كاملاً (العلامات === [...] === أو جدول وأسئلة اختر).");
       return;
     }
 
@@ -216,6 +219,14 @@ export default function StudioWorksheetGeneratorTab({
         }}
       />
 
+      <StudioWorksheetPageTargetControl
+        targetPagesCount={targetPagesCount}
+        onChangeTargetPagesCount={(v) => {
+          setTargetPagesCount(v);
+          persist({ targetPagesCount: v });
+        }}
+      />
+
       <StudioCustomDirectivesCard
         customDirectives={customDirectives}
         onChangeDirectives={(v) => {
@@ -226,7 +237,7 @@ export default function StudioWorksheetGeneratorTab({
 
       <StudioSingleStagePastePanel
         stageTitleAr={`ورقة عمل وبطاقة تعلم — ${activeScopeDisplay}`}
-        stageHintAr="تشمل الفكرة العامة، القوانين الذكية، الأمثلة المحلولة، والتدريبات."
+        stageHintAr="حصر الأفكار ← جدول قوانين موحد ← أسئلة متتالية مرقمة بالفكرة."
         promptText={prompt}
         onChangePrompt={setPrompt}
         onCopyPromptAndOpenNotebook={() => {

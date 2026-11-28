@@ -193,4 +193,60 @@ describe("notebooklm-worksheet-parser", () => {
     expect(items[1].rawSvgMarkup).toContain(">x<");
     expect(items[1].rawSvgMarkup).toContain(">y<");
   });
+
+  it("parses unified LAWS_TABLE + idea inventory + sequential idea-tagged questions regardless of header attr order", () => {
+    const raw = `
+=== [WORKSHEET_CORE] ===
+اسم_الدرس: المضلعات
+الفكرة_العامة: فهم قوانين المضلعات وتماثل الأشكال.
+حصر_الأفكار:
+- الفكرة 1: زوايا المضلع | عدد_الأسئلة: 2
+- الفكرة 2: محاور التماثل | عدد_الأسئلة: 2
+
+=== [LAWS_TABLE: 1] | العنوان: القوانين المجمعة | الأبعاد: 2 × 3 ===
+| الفكرة | البيان والقانون | مثال |
+| --- | --- | --- |
+| 1 | مجموع الزوايا<br>$(n-2) \\times 180^\\circ$ | $540^\\circ$ |
+| 2 | محور تماثل المربع<br>$4$ محاور | $4$ |
+
+=== [QUESTION: 1] | الفكرة: 1 | النوع: MCQ | الدرجة: 1 ===
+النص: مجموع زوايا الخماسي الداخلة يساوي:
+البدائل: (أ) $360^\\circ$ | (ب) $540^\\circ$ | (جـ) $720^\\circ$ | (د) $180^\\circ$
+الإجابة_الصحيحة: (ب)
+
+=== [QUESTION: 2] | الفكرة: 1 | النوع: ESSAY | الدرجة: 2 ===
+النص: أوجد عدد أقطار الشكل السداسي.
+الإجابة_الصحيحة: $9$ أقطار
+
+=== [QUESTION: 3] | النوع: MCQ | الفكرة: 2 | الدرجة: 1 ===
+النص: عدد محاور تماثل المستطيل يساوي:
+البدائل: (أ) $0$ | (ب) $1$ | (جـ) $2$ | (د) $4$
+الإجابة_الصحيحة: (جـ)
+
+=== [QUESTION: 4] | النوع: MCQ | الفكرة: 2 ===
+النص: عدد محاور تماثل الدائرة يساوي:
+البدائل: (أ) $1$ | (ب) $2$ | (جـ) $4$ | (د) عدد لا نهائي
+الإجابة_الصحيحة: (د)
+`;
+
+    const items = parseNotebookLMWorksheetResponse({
+      rawText: raw,
+      branchId: "plane_geometry",
+      branchNameAr: "الهندسة",
+      lessonTitleArabic: "المضلعات",
+    });
+
+    expect(items).toHaveLength(4);
+    expect(items[0].ideaBannerTitleAr).toContain("ورقة عمل:");
+    expect(items[0].worksheetLawsTables).toHaveLength(1);
+    expect(items[0].worksheetLawsTables?.[0].rows).toHaveLength(2);
+    expect(items[0].citationBadgeAr).toBe("الفكرة 1");
+    expect(items[1].ideaBannerTitleAr).toBeUndefined();
+    expect(items[1].worksheetLawsTables).toBeUndefined();
+    expect(items[1].citationBadgeAr).toBe("الفكرة 1");
+    expect(items[2].citationBadgeAr).toBe("الفكرة 2");
+    expect(items[2].correctMcqIndex).toBe(2);
+    expect(items[3].citationBadgeAr).toBe("الفكرة 2");
+    expect(items[3].correctMcqIndex).toBe(3);
+  });
 });
