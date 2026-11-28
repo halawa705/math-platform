@@ -153,12 +153,21 @@ describe("NotebookLM Prompts — Compact Size Budget & Strict Pedagogical Rules"
     }
   });
 
-  it("enforces the 4-tier source priority hierarchy across all content generation prompts", () => {
+  it("enforces the 4-tier source priority hierarchy across all content generation prompts and strict zero-fabrication hierarchy for final review", () => {
     for (const [name, text] of Object.entries(promptsMap)) {
       if (name === "curriculum") {
         expect(text).toContain("كتاب التقييمات");
         expect(text).toContain("كتاب المدرسة");
         expect(text).toContain("الكتب الخارجية");
+        continue;
+      }
+      if (name.startsWith("reviewStage")) {
+        expect(text, `${name} missing كتاب التقييمات`).toContain("كتاب التقييمات");
+        expect(text, `${name} missing الكتاب المدرسي`).toContain("الكتاب المدرسي");
+        expect(text, `${name} missing امتحانات الإدارات والمحافظات`).toContain("امتحانات الإدارات والمحافظات");
+        expect(text, `${name} missing يُمنع التأليف`).toContain("يُمنع التأليف");
+        expect(text, `${name} missing آخر حل`).toContain("آخر حل");
+        expect(text, `${name} must forbid الكتب الخارجية`).not.toContain("الكتب الخارجية");
         continue;
       }
       expect(text, `${name} missing كتاب التقييمات`).toContain("كتاب التقييمات");

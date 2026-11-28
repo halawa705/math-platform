@@ -16,12 +16,6 @@ import { sanitizeNotebookLMCitationsAndLatex } from "./notebooklm-citation-latex
 import { parseNotebookLMExamQuestionsToIR } from "./notebooklm-exam-questions-parser";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
 
-/**
- * @deprecated مُحْتَفَظ به مؤقتاً للحذف النهائي بعد المراجعة البشرية (Phase 3/4).
- */
-export const legacyEveryLineStage3PrefixStripRegex =
-  /^(?:(?:حل|إجابة)\s*(?:السؤال|المسألة|التمرين)?\s*[:.-]?\s*(?:\[\d+\]|\(\d+\)|#?\d+)?|(?:السؤال|المسألة|سؤال|س)\s*(?:\[\d+\]|\(\d+\)|#?\d+)?|===\s*\[[^\n\]]+\]|\[\d+\]|\(\d+\)|#\d+\b|\d+[.)-]\s*)\s*[:.-]?\s*/i;
-
 const STAGE3_HEADER_LINE_PREFIX_REGEX =
   /^(?:(?:حل|إجابة)\s*(?:السؤال|المسألة|التمرين)?\s*[:.-]?\s*(?:\[\d+\]|\(\d+\)|#?\d+)?|(?:السؤال|المسألة|سؤال|س)\s*(?:\[\d+\]|\(\d+\)|#?\d+)?|===\s*\[[^\n\]]+\]|\[\d+\]|\(\d+\)|#\d+(?=\s|\[|:|$))\s*[:.-]?\s*/i;
 

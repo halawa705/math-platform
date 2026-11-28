@@ -37,6 +37,7 @@ export function buildSharedMathInvariantsPromptBlock(params: {
   readonly unitTitleArabic?: string;
   readonly gradeId?: string;
   readonly stage?: "primary" | "preparatory" | "secondary";
+  readonly sourcePriorityOverrideAr?: string;
 }): string {
   const branchSpec = MATH_BRANCHES_SSOT[params.branchId];
   const effectiveNotation: MathNotationLanguage = params.notationLanguage ?? "english";
@@ -65,7 +66,7 @@ export function buildSharedMathInvariantsPromptBlock(params: {
       : COMPACT_MATH_PROMPT_INVARIANTS_AR;
 
   return [
-    SOURCE_PRIORITY_HIERARCHY_RULE_AR,
+    params.sourcePriorityOverrideAr ?? SOURCE_PRIORITY_HIERARCHY_RULE_AR,
     EXHAUSTIVE_IDEA_SPECTRUM_RULE_AR,
     `📌 الفرع (${branchSpec.nameArabic}) | الرموز: ${notationRule}.`,
     ...(geometryDirective ? [geometryDirective] : []),

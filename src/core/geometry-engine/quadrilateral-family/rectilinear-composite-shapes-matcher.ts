@@ -5,7 +5,7 @@
  */
 
 import type { CanonicalGeometryFigureIR } from "../../ssot/geometry-archetype-ssot";
-import { toWesternNumeralsSSOT, type ArabicMathUnit } from "../../ssot/numeral-and-unit-ssot";
+import { toWesternNumeralsSSOT } from "../../ssot/numeral-and-unit-ssot";
 import { extractArabicLengthUnit } from "./rectangle-square-perimeter-area-builder";
 import {
   buildPolygonFromCoords,
@@ -23,29 +23,6 @@ export const MODULE_ID_RECTILINEAR_COMPOSITE_SHAPES_MATCHER =
 
 function hasStandaloneVar(text: string, ch: string): boolean {
   return new RegExp(`(?<![A-Za-z\\u0621-\\u064A])${ch}(?![A-Za-z\\u0621-\\u064A])`, "i").test(text);
-}
-
-/**
- * @deprecated مُحْتَفَظ به مؤقتاً للحذف النهائي بعد المراجعة البشرية (Phase 3/4).
- */
-export function legacyPositionalLShapeFallback(
-  d: string,
-  nums: readonly number[],
-  unit: ArabicMathUnit,
-  opts: RectilinearCompositeOptions
-): CanonicalGeometryFigureIR {
-  return buildRectilinearLShapeFigure(
-    {
-      wTotal: nums[0] ?? 8,
-      hTotal: nums[1] ?? 9,
-      wTop: hasStandaloneVar(d, "a") || hasStandaloneVar(d, "أ") ? "a" : nums[2] ?? 5,
-      hBase: nums[3] ?? 1,
-      wStep: nums[4] !== undefined ? nums[4] : undefined,
-      hStep: hasStandaloneVar(d, "b") || hasStandaloneVar(d, "ب") ? "b" : nums[5],
-      unit,
-    },
-    opts
-  );
 }
 
 export function matchRectilinearCompositeFigure(
@@ -120,7 +97,18 @@ export function matchRectilinearCompositeFigure(
         "dl"
       );
     }
-    return legacyPositionalLShapeFallback(d, nums, unit, opts);
+    return buildRectilinearLShapeFigure(
+      {
+        wTotal: nums[0] ?? 8,
+        hTotal: nums[1] ?? 9,
+        wTop: hasStandaloneVar(d, "a") || hasStandaloneVar(d, "أ") ? "a" : nums[2] ?? 5,
+        hBase: nums[3] ?? 1,
+        wStep: nums[4],
+        hStep: hasStandaloneVar(d, "b") || hasStandaloneVar(d, "ب") ? "b" : nums[5],
+        unit,
+      },
+      opts
+    );
   }
 
   return undefined;
