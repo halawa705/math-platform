@@ -11,7 +11,10 @@ import type { PDFPrintSettingsStateSSOT, PrintFontFamilySpecification } from "..
 import type { OwnerTeacherIdentity } from "../ssot/teacher-identity-ssot";
 import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
 import type { FlowItem, FlowPage } from "./flow-item-model";
-import { FLOW_COLUMN_GAP_PX } from "./flow-page-geometry-constants";
+import {
+  FLOW_COLUMN_GAP_PX,
+  resolveFlowPageDimensions,
+} from "./flow-page-geometry-constants";
 import {
   SovereignFirstPageHeader,
   SovereignPageNumberFooterBar,
@@ -100,10 +103,13 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
 }: SovereignDiscretePageViewProps) {
   const isSchoolExam = settings.paperTemplateId === "official_school_exam";
   const isModernEditorial = settings.paperTemplateId === "modern_editorial_handout";
+  const pageDims = resolveFlowPageDimensions(settings.pageOrientation);
 
   return (
     <section
       style={{
+        width: `${pageDims.pageWidthPx}px`,
+        height: `${pageDims.pageHeightPx}px`,
         backgroundColor: "#ffffff",
         color: "#0f172a",
         fontFamily: activeFont.cssFontStack,
@@ -113,7 +119,7 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
         borderRadius: isSchoolExam ? "4pt" : undefined,
         isolation: "isolate",
       }}
-      className={`sovereign-a4-page-sheet w-[794px] h-[1123px] bg-white text-slate-950 shadow-2xl ${
+      className={`sovereign-a4-page-sheet bg-white text-slate-950 shadow-2xl ${
         settings.boldProseText ? "pdf-bold-prose" : "pdf-normal-prose"
       } ${settings.boldMathExpressions !== false ? "pdf-bold-math" : "pdf-normal-math"} ${
         isSchoolExam || isModernEditorial ? "px-[16px] py-[12px]" : "px-[18px] py-[14px]"

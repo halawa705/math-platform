@@ -21,6 +21,10 @@ export function triggerIsolatedA4Print(
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
   const fontSpec = PRINT_FONT_FAMILIES_SSOT[settings.fontFamilyId];
+  const isLandscape = settings.pageOrientation === "landscape";
+  const pageSizeCss = isLandscape ? "A4 landscape" : "A4 portrait";
+  const sheetWidthMm = isLandscape ? "297mm" : "210mm";
+  const sheetHeightMm = isLandscape ? "210mm" : "297mm";
   const existingFrame = document.getElementById("isolated-math-a4-print-frame");
   if (existingFrame) existingFrame.remove();
 
@@ -39,7 +43,7 @@ export function triggerIsolatedA4Print(
   iframe.id = "isolated-math-a4-print-frame";
   iframe.setAttribute(
     "style",
-    "position:fixed;top:0;right:0;width:210mm;height:297mm;border:0;opacity:0.001;pointer-events:none;z-index:-1;"
+    `position:fixed;top:0;right:0;width:${sheetWidthMm};height:${sheetHeightMm};border:0;opacity:0.001;pointer-events:none;z-index:-1;`
   );
   document.body.appendChild(iframe);
 
@@ -55,7 +59,7 @@ export function triggerIsolatedA4Print(
   ${headStylesHtml}
   <style>
     @page {
-      size: A4 portrait;
+      size: ${pageSizeCss};
       margin: 0mm !important;
     }
     * {
@@ -66,7 +70,7 @@ export function triggerIsolatedA4Print(
     html, body {
       margin: 0 !important;
       padding: 0 !important;
-      width: 210mm !important;
+      width: ${sheetWidthMm} !important;
       background-color: #ffffff !important;
       color: #0f172a !important;
       font-family: ${fontSpec.cssFontStack} !important;
@@ -164,7 +168,7 @@ export function triggerIsolatedA4Print(
       border-bottom-color: #000000 !important;
     }
     .a4-ministerial-sheet {
-      width: 210mm !important;
+      width: ${sheetWidthMm} !important;
       margin: 0 !important;
       padding: 0 !important;
       background-color: #ffffff !important;
@@ -177,10 +181,10 @@ export function triggerIsolatedA4Print(
       text-shadow: none !important;
     }
     .sovereign-a4-page-sheet {
-      width: 210mm !important;
-      height: 297mm !important;
-      min-height: 297mm !important;
-      max-height: 297mm !important;
+      width: ${sheetWidthMm} !important;
+      height: ${sheetHeightMm} !important;
+      min-height: ${sheetHeightMm} !important;
+      max-height: ${sheetHeightMm} !important;
       padding: 14px 18px !important;
       margin: 0 !important;
       background-color: #ffffff !important;

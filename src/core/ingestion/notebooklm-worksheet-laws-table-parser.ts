@@ -242,7 +242,7 @@ export function parseWorksheetLawsTables(
 
   if (tables.length === 0) {
     const coreMatch = rawText.match(
-      /===\s*\[(?:WORKSHEET_CORE|كبسولة_الدرس|لب_الدرس)\]\s*===([\s\S]*?)(?====\s*\[(?:QUESTION|CONCEPT_EXAMPLE|سؤال|مثال)|$)/i
+      /===\s*\[(?:WORKSHEET_CORE|كبسولة_الدرس|لب_الدرس)\]\s*===([\s\S]*?)(?====\s*\[(?:QUESTION|سؤال)|$)/i
     );
     if (coreMatch && coreMatch[1].includes("|")) {
       const fallbackTable = parseWorksheetLawsTableMarkdownBlock({

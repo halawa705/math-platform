@@ -10,18 +10,12 @@ import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-a
 import { sanitizeNotebookLMCitationsAndLatex, healFourRaysHallucination } from "./notebooklm-citation-latex-sanitizer";
 import { synthesizeEmptyMcqChoices } from "./mcq-empty-choice-synthesizer";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
-import {
-  extractExamQuestionDiagrams,
-  cleanExamStudentPromptArabic,
-} from "./exam-question-diagram-extractor";
+import { extractExamQuestionDiagrams, cleanExamStudentPromptArabic } from "./exam-question-diagram-extractor";
 import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
 import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
 import { classifyMathQuestionDifficulty, stripDifficultyMarkerFromPrompt } from "./math-question-difficulty-classifier";
-import {
-  hasTrueSequentialDotNumbering,
-  hasTrueSequentialParenthesesNumbering,
-  splitUnnumberedQuestionParagraphs,
-} from "./notebooklm-unnumbered-questions-splitter";
+import { hasTrueSequentialDotNumbering, hasTrueSequentialParenthesesNumbering, splitUnnumberedQuestionParagraphs } from "./notebooklm-unnumbered-questions-splitter";
+import { parseFreeformExamMarkdownToIR } from "./notebooklm-freeform-exam-markdown-fallback";
 
 export const MODULE_ID_NOTEBOOKLM_EXAM_QUESTIONS_PARSER = "notebooklm_exam_questions_parser" as const;
 
@@ -190,12 +184,22 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       .filter((b) => b.length > 8 && !isNonQuestionMetaBlock(b));
   }
 
-  // معالجة ذكية في حال غياب الترقيم الصريح (تفصل مسائل اختر والمقالي دون بتر الفروع الداخلية والجداول)
+  // معالجة ذكية في حال غياب الترقيم الصريح: فحص Markdown الحر أولاً ثم تقسيم الفقرات غير المرقمة
+  if (
+    rawBlocks.length === 0 &&
+    /(?:^|\n)\s*(?:[-•*]\s*\(أ\)|#{1,4}\s+[\s\S]*\n\s*[-•*]?\s*\(أ\))/m.test(params.rawText)
+  ) {
+    const fallback = parseFreeformExamMarkdownToIR(params);
+    if (fallback.length > 0) return fallback;
+  }
   if (rawBlocks.length <= 1) {
     rawBlocks = splitUnnumberedQuestionParagraphs(cleanedText);
   }
 
   rawBlocks = rawBlocks.filter((b) => b.length > 5 && !isNonQuestionMetaBlock(b));
+  if (rawBlocks.length === 0) {
+    return parseFreeformExamMarkdownToIR(params);
+  }
 
   // دمج الجداول المنفصلة أو الكتل الناقصة الملحقة بالمسألة السابقة لمنع تحول الجدول لسؤال مستقل بدون رأس
   const consolidated: string[] = [];

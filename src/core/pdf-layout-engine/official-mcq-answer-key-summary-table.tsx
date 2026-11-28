@@ -39,7 +39,6 @@ export function OfficialMcqAnswerKeySummaryTable({
       q.kind === "mcq" &&
       q.mcqChoicesAr &&
       !q.isWorkedExample &&
-      !q.id.startsWith("ws-concept-") &&
       !(q.id.startsWith("booklet-s1-") && !q.id.includes("-drill-"))
   );
   if (mcqItems.length === 0) return null;

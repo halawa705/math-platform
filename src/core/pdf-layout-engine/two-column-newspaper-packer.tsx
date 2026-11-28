@@ -17,7 +17,10 @@ import { buildFlowItems } from "./flow-items-builder";
 import { FlowItemRenderer } from "./flow-item-renderer";
 import { FlowMeasurementStagingPlatform } from "./flow-measurement-staging-platform";
 import { resolveFlowPageBudgets } from "./flow-page-budget-resolver";
-import { FLOW_DENSITY_PROFILES } from "./flow-page-geometry-constants";
+import {
+  FLOW_DENSITY_PROFILES,
+  resolveFlowPageDimensions,
+} from "./flow-page-geometry-constants";
 import { packFlowItemsWithBestPracticeOrder } from "./flow-practice-items-reorder-search";
 import { dropTrailingAccreditationOnlyPage, type FlowItem } from "./flow-item-model";
 import { PageFillReportChip } from "./page-fill-report-chip";
@@ -53,7 +56,8 @@ export default function TwoColumnNewspaperPacker({
   const [identity, setIdentity] = useState(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT);
   const viewportWrapperRef = useRef<HTMLDivElement>(null);
   const stagingRef = useRef<HTMLDivElement>(null);
-  const mobileZoomScale = useA4MobileZoomScale(viewportWrapperRef);
+  const pageDims = resolveFlowPageDimensions(settings.pageOrientation);
+  const mobileZoomScale = useA4MobileZoomScale(viewportWrapperRef, pageDims.pageWidthPx);
 
   useEffect(() => {
     setIdentity(loadTeacherIdentitySSOT());
@@ -68,7 +72,7 @@ export default function TwoColumnNewspaperPacker({
   const [activeRung, setActiveRung] = React.useState(0);
   const rung = mode === "off" ? undefined : ladder[Math.min(activeRung, Math.max(0, ladder.length - 1))];
   const hasManualLines = settings.hasManualEssayLinesLock === true;
-  const inputSignature = `${questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.customDocumentTitle}|${mode}|${settings.targetMaxPages ?? ""}`;
+  const inputSignature = `${questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.customDocumentTitle}|${mode}|${settings.targetMaxPages ?? ""}`;
   const { sweep, submitMeasuredPages } = useAutoFitSweepPhaseController({
     mode, rungCount: ladder.length, inputSignature,
   });
@@ -117,9 +121,12 @@ export default function TwoColumnNewspaperPacker({
     [questions, effectiveColumnsCount, isSolvedMode, effSettings.hideAccreditation, isSchoolExam, effSettings.paperTemplateId, effSettings.answerVisibilityMode]
   );
 
-  const stagingStamp = `${flowItems.length}:${effSettings.paperTemplateId}:${effectiveColumnsCount}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}`;
+  const stagingStamp = `${flowItems.length}:${effSettings.paperTemplateId}:${effectiveColumnsCount}:${effSettings.pageOrientation ?? "portrait"}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}`;
   const measured = useFlowStagingLiveMeasurer(stagingRef, stagingStamp, measureStamp);
-  const pageBudgets = React.useMemo(() => resolveFlowPageBudgets(measured.chrome), [measured.chrome]);
+  const pageBudgets = React.useMemo(
+    () => resolveFlowPageBudgets(measured.chrome, effSettings.pageOrientation),
+    [measured.chrome, effSettings.pageOrientation]
+  );
   const densityProfile = React.useMemo(
     () =>
       isSchoolExam
@@ -212,14 +219,14 @@ export default function TwoColumnNewspaperPacker({
 
       <div
         style={{
-          width: "794px", transform: `scale(${mobileZoomScale})`, transformOrigin: "top center",
-          marginBottom: mobileZoomScale < 1 ? `${Math.round((mobileZoomScale - 1) * 1123 * Math.max(1, viewPages.length))}px` : "0px",
+          width: `${pageDims.pageWidthPx}px`, transform: `scale(${mobileZoomScale})`, transformOrigin: "top center",
+          marginBottom: mobileZoomScale < 1 ? `${Math.round((mobileZoomScale - 1) * pageDims.pageHeightPx * Math.max(1, viewPages.length))}px` : "0px",
         }}
         className="transition-transform duration-200"
       >
         <div ref={sheetContainerRef} dir="rtl" className="flex flex-col gap-5 print:gap-0">
           {questions.length === 0 ? (
-            <div className="w-[794px] min-h-[500px] bg-white rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-300">
+            <div style={{ width: `${pageDims.pageWidthPx}px` }} className="min-h-[500px] bg-white rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-300">
               <div className="text-3xl">📄</div>
               <div className="text-sm font-black text-slate-600">لا توجد أسئلة في الورقة بعد</div>
             </div>

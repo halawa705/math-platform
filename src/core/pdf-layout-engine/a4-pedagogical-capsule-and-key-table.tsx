@@ -19,6 +19,7 @@ import type {
 import { resolveFlowBannerKind } from "./flow-banner-kind-resolver";
 import { CapsuleFramedRuleBox } from "./capsule-framed-rule-box";
 import { WorksheetLawsComparisonTable } from "./worksheet-laws-comparison-table";
+import { maskLawsTableValueCellsForPractice } from "./worksheet-laws-student-blanker";
 import {
   PdfBoltIcon,
   PdfBookIcon,
@@ -43,6 +44,7 @@ export function PedagogicalIdeaAndRuleCapsule({
   notationLanguage,
   ideaIndex,
   boldProseText = false,
+  maskLawsForStudent = false,
 }: {
   readonly item: PrintableMathQuestionItem;
   readonly palette: PrintThemePaletteTokens;
@@ -50,6 +52,7 @@ export function PedagogicalIdeaAndRuleCapsule({
   readonly notationLanguage: MathNotationLanguage;
   readonly ideaIndex?: number;
   readonly boldProseText?: boolean;
+  readonly maskLawsForStudent?: boolean;
 }) {
   if (
     !item.ideaBannerTitleAr &&
@@ -85,9 +88,7 @@ export function PedagogicalIdeaAndRuleCapsule({
 
   const hasLawsTables = Boolean(item.worksheetLawsTables && item.worksheetLawsTables.length > 0);
   const hasBothConceptAndRule =
-    Boolean(item.conceptExplanationAr && item.framedRuleAr) &&
-    !hasLawsTables &&
-    !(isWorksheetSection && item.framedRuleAr?.includes("---"));
+    Boolean(item.conceptExplanationAr && item.framedRuleAr) && !hasLawsTables;
 
   const bannerAccentHex = isHomeworkSection
     ? "#BE185D"
@@ -232,7 +233,7 @@ export function PedagogicalIdeaAndRuleCapsule({
           {item.worksheetLawsTables.map((lawsTable, tIdx) => (
             <WorksheetLawsComparisonTable
               key={tIdx}
-              table={lawsTable}
+              table={maskLawsTableValueCellsForPractice(lawsTable, maskLawsForStudent)}
               palette={palette}
               numeralMode={numeralMode}
               notationLanguage={notationLanguage}

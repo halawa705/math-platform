@@ -14,7 +14,7 @@ import type { OwnerTeacherIdentity } from "../ssot/teacher-identity-ssot";
 import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
 import { fullWidthHeightKey, type FlowItem } from "./flow-item-model";
 import { buildSolutionSplitVariants } from "./flow-solution-split-variants-builder";
-import { FLOW_COLUMN_WIDTH_PX, FLOW_PAGE_INNER_WIDTH_PX } from "./flow-page-geometry-constants";
+import { resolveFlowPageDimensions } from "./flow-page-geometry-constants";
 import {
   SovereignFirstPageHeader,
   SovereignPageNumberFooterBar,
@@ -53,6 +53,7 @@ const WRAPPER_BASE_STYLE: React.CSSProperties = { display: "flow-root" };
 export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlatformProps) {
   const { stagingRef, flowItems, renderFlowItem, settings, identity, palette, activeFont, skipSplitVariants = false } = props;
   const numeralMode = settings.numeralMode;
+  const dims = resolveFlowPageDimensions(settings.pageOrientation);
   // نسخ رأس/ذيل الأمثلة المحلولة (تقسيم الحل بين صفحتين) تُقاس بعرض الصفحة الكامل عند استقرار الدرجة النهائية.
   const splitVariantItems = React.useMemo(
     () => (skipSplitVariants ? [] : [...buildSolutionSplitVariants(flowItems).values()].flatMap((vs) => vs.flatMap((v) => [v.head, v.tail]))),
@@ -68,7 +69,7 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
         settings.boldMathExpressions !== false ? "pdf-bold-math" : "pdf-normal-math"
       }`}
       style={{
-        width: `${FLOW_PAGE_INNER_WIDTH_PX}px`,
+        width: `${dims.innerWidthPx}px`,
         position: "absolute",
         top: "-99999px",
         left: "-99999px",
@@ -155,7 +156,7 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
           <div
             data-flow-item-id={item.id}
             className="min-w-0"
-            style={{ ...WRAPPER_BASE_STYLE, width: item.span === "column" ? `${FLOW_COLUMN_WIDTH_PX}px` : `${FLOW_PAGE_INNER_WIDTH_PX}px` }}
+            style={{ ...WRAPPER_BASE_STYLE, width: item.span === "column" ? `${dims.columnWidthPx}px` : `${dims.innerWidthPx}px` }}
           >
             {renderFlowItem(item)}
           </div>
@@ -163,7 +164,7 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
             <div
               data-flow-item-id={fullWidthHeightKey(item.id)}
               className="min-w-0"
-              style={{ ...WRAPPER_BASE_STYLE, width: `${FLOW_PAGE_INNER_WIDTH_PX}px` }}
+              style={{ ...WRAPPER_BASE_STYLE, width: `${dims.innerWidthPx}px` }}
             >
               {renderFlowItem(item)}
             </div>
@@ -175,7 +176,7 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
           <div
             data-flow-item-id={item.id}
             className="min-w-0"
-            style={{ ...WRAPPER_BASE_STYLE, width: item.span === "column" ? `${FLOW_COLUMN_WIDTH_PX}px` : `${FLOW_PAGE_INNER_WIDTH_PX}px` }}
+            style={{ ...WRAPPER_BASE_STYLE, width: item.span === "column" ? `${dims.columnWidthPx}px` : `${dims.innerWidthPx}px` }}
           >
             {renderFlowItem(item)}
           </div>
@@ -183,7 +184,7 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
             <div
               data-flow-item-id={`${item.id}::col`}
               className="min-w-0"
-              style={{ ...WRAPPER_BASE_STYLE, width: `${FLOW_COLUMN_WIDTH_PX}px` }}
+              style={{ ...WRAPPER_BASE_STYLE, width: `${dims.columnWidthPx}px` }}
             >
               {renderFlowItem({ ...item, span: "column" })}
             </div>

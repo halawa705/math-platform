@@ -100,6 +100,10 @@ export function FlowItemRenderer({
           notationLanguage={settings.notationLanguage}
           ideaIndex={item.ideaIndex}
           boldProseText={settings.boldProseText}
+          maskLawsForStudent={
+            Boolean(settings.maskWorksheetLawsForStudent) &&
+            settings.answerVisibilityMode === "questions_only"
+          }
         />
       );
     case "question": {

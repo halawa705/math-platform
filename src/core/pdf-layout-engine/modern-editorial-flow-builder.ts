@@ -20,7 +20,7 @@ const isMcqItem = (q: PrintableMathQuestionItem): boolean =>
   q.kind === "mcq" || (Array.isArray(q.mcqChoicesAr) && q.mcqChoicesAr.length >= 2);
 
 const isWorkedExampleItem = (q: PrintableMathQuestionItem): boolean =>
-  Boolean(q.isWorkedExample) || q.id.startsWith("ws-concept-") || (q.id.startsWith("booklet-s1-") && !q.id.includes("-drill-"));
+  Boolean(q.isWorkedExample) || (q.id.startsWith("booklet-s1-") && !q.id.includes("-drill-"));
 
 const hasDiagram = (q: PrintableMathQuestionItem): boolean =>
   Boolean(q.geometryFigure || q.graphSpec || q.rawSvgMarkup);

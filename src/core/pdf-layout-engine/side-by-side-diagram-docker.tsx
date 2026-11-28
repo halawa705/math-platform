@@ -58,7 +58,6 @@ export default function SideBySideDiagramDocker({
   const isBookletDrill = question.id.includes("-drill-");
   const isBookletSolvedExample =
     Boolean(question.isWorkedExample) ||
-    question.id.startsWith("ws-concept-") ||
     (question.id.startsWith("booklet-s1-") && !isBookletDrill);
   const isBookletHomework = question.id.includes("-hw-") || question.id.startsWith("booklet-s2-");
   const isBookletDrillOrHomework = isBookletDrill || isBookletHomework;

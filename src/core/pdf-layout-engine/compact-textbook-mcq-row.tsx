@@ -42,7 +42,7 @@ export function isCompactTextbookMcqQuestion(
   isAnswerCard = false
 ): boolean {
   if (isAnswerCard) return false;
-  if (question.isWorkedExample || question.id.startsWith("ws-concept-")) return false;
+  if (question.isWorkedExample) return false;
   if (question.id.startsWith("booklet-") || question.id.includes("booklet")) return false;
   return (
     question.kind === "mcq" ||

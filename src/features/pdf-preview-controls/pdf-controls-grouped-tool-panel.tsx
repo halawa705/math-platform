@@ -28,12 +28,15 @@ import PDFAutoFitModeSelector from "./pdf-autofit-mode-selector";
 import PDFPaperTemplateSelector from "./pdf-paper-template-selector";
 import PDFBoldWeightToggles from "./pdf-bold-weight-toggles";
 import PDFWatermarkControl from "./pdf-watermark-control";
+import PDFPageOrientationSelector from "./pdf-page-orientation-selector";
+import PDFWorksheetTableDrillToggle from "./pdf-worksheet-table-drill-toggle";
 
 export const MODULE_ID_PDF_CONTROLS_GROUPED_TOOL_PANEL =
   "pdf_controls_grouped_tool_panel" as const;
 
 export interface PDFControlsGroupedToolPanelProps {
   readonly settings: PDFPrintSettingsStateSSOT;
+  readonly orientationRecommendationAr?: string;
   readonly onChangeSettings: (next: PDFPrintSettingsStateSSOT) => void;
 }
 
@@ -55,6 +58,7 @@ function ToolRow({ labelAr, children }: { readonly labelAr: string; readonly chi
 
 export default function PDFControlsGroupedToolPanel({
   settings,
+  orientationRecommendationAr,
   onChangeSettings,
 }: PDFControlsGroupedToolPanelProps) {
   const [activeGroup, setActiveGroup] = useState<string>("look");
@@ -109,6 +113,13 @@ export default function PDFControlsGroupedToolPanel({
               onSelectTemplate={(paperTemplateId) => set({ paperTemplateId })}
             />
           </ToolRow>
+          <ToolRow labelAr="اتجاه الورقة (A4)">
+            <PDFPageOrientationSelector
+              orientation={settings.pageOrientation ?? "portrait"}
+              recommendationTextAr={orientationRecommendationAr}
+              onChangeOrientation={(pageOrientation) => set({ pageOrientation })}
+            />
+          </ToolRow>
           <ToolRow labelAr="نوع الخط">
             <PDFFontFamilySelector
               selectedFontId={settings.fontFamilyId}
@@ -148,6 +159,12 @@ export default function PDFControlsGroupedToolPanel({
             <PDFAnswerVisibilityMode
               currentVisibility={settings.answerVisibilityMode}
               onChangeVisibility={(answerVisibilityMode) => set({ answerVisibilityMode })}
+            />
+          </ToolRow>
+          <ToolRow labelAr="جدول قوانين ورقة العمل">
+            <PDFWorksheetTableDrillToggle
+              enabled={Boolean(settings.maskWorksheetLawsForStudent)}
+              onToggle={(maskWorksheetLawsForStudent) => set({ maskWorksheetLawsForStudent })}
             />
           </ToolRow>
           <ToolRow labelAr="كثافة الصفحة">

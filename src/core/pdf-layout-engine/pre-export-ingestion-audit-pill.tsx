@@ -21,6 +21,7 @@ export interface PreExportIngestionAuditSummary {
   readonly mcqCount: number;
   readonly essayCount: number;
   readonly tablesCount: number;
+  readonly tableDiagnosticsAr: readonly string[];
   readonly renderedSvgsCount: number;
   readonly unrenderedDiagramHintsCount: number;
   readonly solvedEssaysCount: number;
@@ -40,6 +41,7 @@ export function computePreExportIngestionAudit(
   let mcqCount = 0;
   let essayCount = 0;
   let tablesCount = 0;
+  const tableDiagnosticsAr: string[] = [];
   let renderedSvgsCount = 0;
   let unrenderedDiagramHintsCount = 0;
   let solvedEssaysCount = 0;
@@ -54,6 +56,14 @@ export function computePreExportIngestionAudit(
       }
     }
     if (/^\s*\|.*\|\s*$/m.test(q.promptAr || "")) tablesCount += 1;
+    if (q.worksheetLawsTables && q.worksheetLawsTables.length > 0) {
+      tablesCount += q.worksheetLawsTables.length;
+      for (const tbl of q.worksheetLawsTables) {
+        if (tbl.diagnosticsAr.length > 0) {
+          tableDiagnosticsAr.push(...tbl.diagnosticsAr);
+        }
+      }
+    }
     const hasSvg = Boolean(q.geometryFigure || q.graphSpec || q.rawSvgMarkup);
     if (hasSvg) renderedSvgsCount += 1;
     else if (/\[رسم|(?:\([^)\n]*(?:رسم|الشكل\s+المقابل|ميزان|خط\s*أعداد)[^)\n]*\))/i.test(q.promptAr || "")) {
@@ -67,6 +77,7 @@ export function computePreExportIngestionAudit(
     mcqCount,
     essayCount,
     tablesCount,
+    tableDiagnosticsAr,
     renderedSvgsCount,
     unrenderedDiagramHintsCount,
     solvedEssaysCount,
@@ -98,6 +109,9 @@ export function PreExportIngestionAuditPill({
         <span>اختر {fmt(s.mcqCount)}</span>
         <span>• مقالي {fmt(s.essayCount)}</span>
         {s.tablesCount > 0 && <span className="text-cyan-300">• جداول {fmt(s.tablesCount)}</span>}
+        {s.tableDiagnosticsAr.length > 0 && (
+          <span className="text-amber-300">• ⚠️ {fmt(s.tableDiagnosticsAr.length)} تنبيه جدول</span>
+        )}
         <span className="text-emerald-300">• SVG {fmt(s.renderedSvgsCount)}</span>
         {s.unrenderedDiagramHintsCount > 0 && (
           <span className="text-amber-300">• ⚠️ {fmt(s.unrenderedDiagramHintsCount)} وصف رسم</span>
@@ -121,6 +135,13 @@ export function PreExportIngestionAuditPill({
               ) : null
             )}
           </div>
+          {s.tableDiagnosticsAr.length > 0 && (
+            <div className="p-1.5 rounded bg-amber-950/60 border border-amber-700/60 text-amber-200 space-y-0.5">
+              {s.tableDiagnosticsAr.map((diag, dIdx) => (
+                <div key={dIdx}>⚠️ {diag}</div>
+              ))}
+            </div>
+          )}
           {questions.map((q, idx) => (
             <div key={q.id || idx} className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-900/80 last:border-none">
               <span className="font-mono text-amber-300 shrink-0">#{fmt(idx + 1)}</span>

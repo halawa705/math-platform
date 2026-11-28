@@ -8,6 +8,7 @@
 import type { PDFPrintSettingsStateSSOT } from "../ssot/pdf-print-settings-ssot";
 import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "./printable-exam-forms-model";
+import { advisePageOrientationForQuestions } from "./page-orientation-advisor";
 
 export const MODULE_ID_PDF_DOC_AUTOFIT_DEFAULTS_RESOLVER =
   "pdf_doc_autofit_defaults_resolver" as const;
@@ -44,6 +45,7 @@ export function resolveExamAwarePDFSettings(params: {
   readonly customForms?: readonly PrintableExamFormGroup[];
   readonly preserveAutoFit?: boolean;
   readonly preserveTemplate?: boolean;
+  readonly preserveOrientation?: boolean;
   readonly prevSettings?: PDFPrintSettingsStateSSOT;
 }): PDFPrintSettingsStateSSOT {
   const {
@@ -53,6 +55,7 @@ export function resolveExamAwarePDFSettings(params: {
     customForms,
     preserveAutoFit,
     preserveTemplate,
+    preserveOrientation,
     prevSettings,
   } = params;
   const { isBookletOrReview, isExamDoc } = resolveDocAutoFitDefaults(
@@ -60,6 +63,7 @@ export function resolveExamAwarePDFSettings(params: {
     customQuestions,
     customForms
   );
+  const orientationAdvice = advisePageOrientationForQuestions(customQuestions);
 
   const nonExamPersistedTemplate =
     persisted.paperTemplateId === "official_school_exam"
@@ -78,6 +82,10 @@ export function resolveExamAwarePDFSettings(params: {
             ? nonExamPersistedTemplate
             : (persisted.paperTemplateId ?? "modern_editorial_handout"),
     columnsCount: isBookletOrReview ? 2 : isExamDoc ? 1 : (persisted.columnsCount ?? 2),
+    pageOrientation:
+      preserveOrientation && prevSettings?.pageOrientation
+        ? prevSettings.pageOrientation
+        : orientationAdvice.recommendedOrientation,
     answerVisibilityMode: isBookletOrReview
       ? "questions_only"
       : isExamDoc

@@ -29,7 +29,6 @@ function isSplittableSolvedExample(item: FlowItem): item is QuestionFlowItem {
   const isWorked =
     Boolean(q.isWorkedExample) ||
     Boolean(item.isAnswerCard) ||
-    q.id.startsWith("ws-concept-") ||
     (q.id.startsWith("booklet-s1-") && !q.id.includes("-drill-"));
   if (!isWorked) return false;
   return (q.solutionStepsAr?.length ?? 0) >= 1;

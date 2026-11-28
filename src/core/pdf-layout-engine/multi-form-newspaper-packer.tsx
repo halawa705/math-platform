@@ -18,7 +18,10 @@ import { buildFlowItems } from "./flow-items-builder";
 import { FlowItemRenderer } from "./flow-item-renderer";
 import { FlowMeasurementStagingPlatform } from "./flow-measurement-staging-platform";
 import { resolveFlowPageBudgets } from "./flow-page-budget-resolver";
-import { FLOW_DENSITY_PROFILES } from "./flow-page-geometry-constants";
+import {
+  FLOW_DENSITY_PROFILES,
+  resolveFlowPageDimensions,
+} from "./flow-page-geometry-constants";
 import { packFlowItemsIntoPages } from "./flow-page-packer";
 import { dropTrailingAccreditationOnlyPage, type FlowItem, type FlowPage } from "./flow-item-model";
 import { SovereignDiscretePageView } from "./sovereign-discrete-page-view";
@@ -49,7 +52,8 @@ export default function MultiFormNewspaperPacker({
   const [identity, setIdentity] = useState(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT);
   const viewportWrapperRef = useRef<HTMLDivElement>(null);
   const stagingRef = useRef<HTMLDivElement>(null);
-  const mobileZoomScale = useA4MobileZoomScale(viewportWrapperRef);
+  const pageDims = resolveFlowPageDimensions(settings.pageOrientation);
+  const mobileZoomScale = useA4MobileZoomScale(viewportWrapperRef, pageDims.pageWidthPx);
 
   useEffect(() => {
     setIdentity(loadTeacherIdentitySSOT());
@@ -63,7 +67,7 @@ export default function MultiFormNewspaperPacker({
   const ladder = useMemo(() => getLadderForMode(mode), [mode]);
   const targetMaxPages = settings.targetMaxPages ?? 2;
   const hasManualLines = settings.hasManualEssayLinesLock === true;
-  const inputSignature = `${forms.map((f) => `${f.formId}:${f.questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}`).join("|")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${mode}|${targetMaxPages}`;
+  const inputSignature = `${forms.map((f) => `${f.formId}:${f.questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}`).join("|")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${mode}|${targetMaxPages}`;
 
   const [sweepState, setSweepState] = useState<{
     readonly sig: string;
@@ -124,9 +128,12 @@ export default function MultiFormNewspaperPacker({
 
   const allStagingItems = useMemo(() => formFlows.flatMap((ff) => ff.items), [formFlows]);
   const measureStamp = activeRung ? `rung-${activeRungIdx}` : "off";
-  const stagingStamp = `${allStagingItems.length}:${effSettings.paperTemplateId}:${effectiveColumnsCount}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}:${stagingSettings.customDocumentTitle}`;
+  const stagingStamp = `${allStagingItems.length}:${effSettings.paperTemplateId}:${effectiveColumnsCount}:${effSettings.pageOrientation ?? "portrait"}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}:${stagingSettings.customDocumentTitle}`;
   const measured = useFlowStagingLiveMeasurer(stagingRef, stagingStamp, measureStamp);
-  const pageBudgets = useMemo(() => resolveFlowPageBudgets(measured.chrome), [measured.chrome]);
+  const pageBudgets = useMemo(
+    () => resolveFlowPageBudgets(measured.chrome, effSettings.pageOrientation),
+    [measured.chrome, effSettings.pageOrientation]
+  );
   const densityProfile = useMemo(
     () => isSchoolExam ? { gapMinPx: 1, gapMaxPx: 3, maxStretchPerItemPx: 0, maxStretchRatio: 0 } : (FLOW_DENSITY_PROFILES[effSettings.densityMode] ?? FLOW_DENSITY_PROFILES.ultra_compact),
     [isSchoolExam, effSettings.densityMode]
@@ -233,8 +240,8 @@ export default function MultiFormNewspaperPacker({
 
       <div
         style={{
-          width: "794px", transform: `scale(${mobileZoomScale})`, transformOrigin: "top center",
-          marginBottom: mobileZoomScale < 1 ? `${Math.round((mobileZoomScale - 1) * 1123 * Math.max(1, totalPagesAllForms))}px` : "0px",
+          width: `${pageDims.pageWidthPx}px`, transform: `scale(${mobileZoomScale})`, transformOrigin: "top center",
+          marginBottom: mobileZoomScale < 1 ? `${Math.round((mobileZoomScale - 1) * pageDims.pageHeightPx * Math.max(1, totalPagesAllForms))}px` : "0px",
         }}
         className="transition-transform duration-200"
       >

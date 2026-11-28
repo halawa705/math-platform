@@ -2,8 +2,8 @@
 
 /**
  * @file capsule-framed-rule-box.tsx
- * @description مكون ذري مستقل لتصيير صندوق القاعدة والقانون المؤطر داخل كبسولة الفكرة (بما يشمل جدول الزوايا الخاصة وشبكة البطاقات).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 100 سطراً).
+ * @description مكون ذري مستقل لتصيير صندوق القاعدة والقانون المؤطر داخل كبسولة الفكرة (بما يشمل جدول الزوايا الخاصة).
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 85 سطراً).
  */
 
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
@@ -37,34 +37,6 @@ export function CapsuleFramedRuleBox({
   notationLanguage,
   boldProseText = false,
 }: CapsuleFramedRuleBoxProps) {
-  if (isWorksheetSection && framedRuleAr.includes("---")) {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-1 w-full min-w-0">
-        {framedRuleAr
-          .split(/\s*---\s*/)
-          .map((c) => c.trim())
-          .filter(Boolean)
-          .map((cardContent, cIdx) => (
-            <div
-              key={cIdx}
-              style={{
-                backgroundColor: isPhotocopy ? "#FFFFFF" : palette.ruleBgHex,
-                borderColor: palette.ruleBorderHex,
-                boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
-              }}
-              className="p-1.5 rounded-lg border border-r-4 text-[0.80em] font-medium text-slate-900 min-w-0 flex flex-col justify-between leading-[1.55]"
-            >
-              <SafeKaTeXBiDiMathRenderer
-                text={cardContent}
-                numeralMode={numeralMode}
-                notationLanguage={notationLanguage}
-              />
-            </div>
-          ))}
-      </div>
-    );
-  }
-
   return (
     <div
       style={{

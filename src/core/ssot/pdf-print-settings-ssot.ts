@@ -36,6 +36,7 @@ export type PageDensityBudgetMode =
   | "booklet_relaxed";
 
 export type PageColumnsLayoutMode = 1 | 2;
+export type PageOrientationMode = "portrait" | "landscape";
 
 export type AnswerSpaceStyleMode = "lined" | "dotted" | "grid" | "blank" | "hidden";
 
@@ -107,6 +108,8 @@ export interface PDFPrintSettingsStateSSOT {
   readonly answerVisibilityMode: DocumentAnswerVisibilityMode;
   readonly densityMode: PageDensityBudgetMode;
   readonly columnsCount: PageColumnsLayoutMode;
+  readonly pageOrientation?: PageOrientationMode;
+  readonly maskWorksheetLawsForStudent?: boolean;
   readonly showColumnDivider: boolean;
   readonly answerSpaceStyle: AnswerSpaceStyleMode;
   readonly colorThemeId: PrintColorThemeId;
@@ -143,6 +146,8 @@ export const DEFAULT_PDF_PRINT_SETTINGS_SSOT: PDFPrintSettingsStateSSOT = {
   answerVisibilityMode: "questions_only",
   densityMode: "ultra_compact",
   columnsCount: 2,
+  pageOrientation: "portrait",
+  maskWorksheetLawsForStudent: false,
   showColumnDivider: true,
   answerSpaceStyle: "dotted",
   essayAnswerLinesCount: 3,
@@ -221,6 +226,15 @@ export function loadPersistedPDFPrintSettingsSSOT(): PDFPrintSettingsStateSSOT {
           ? (p.exactFontSizePt as ExactPrintFontSizePt)
           : d.exactFontSizePt,
       colorThemeId: migratedTheme,
+      pageOrientation: oneOf<PageOrientationMode>(
+        p.pageOrientation,
+        ["portrait", "landscape"] as const,
+        d.pageOrientation ?? "portrait"
+      ),
+      maskWorksheetLawsForStudent:
+        typeof p.maskWorksheetLawsForStudent === "boolean"
+          ? p.maskWorksheetLawsForStudent
+          : d.maskWorksheetLawsForStudent,
       boldProseText: typeof p.boldProseText === "boolean" ? p.boldProseText : d.boldProseText,
       boldMathExpressions: typeof p.boldMathExpressions === "boolean" ? p.boldMathExpressions : d.boldMathExpressions,
       watermarkEnabled: typeof p.watermarkEnabled === "boolean" ? p.watermarkEnabled : d.watermarkEnabled,

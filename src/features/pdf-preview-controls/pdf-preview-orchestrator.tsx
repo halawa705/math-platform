@@ -8,24 +8,19 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import {
-  loadPersistedPDFPrintSettingsSSOT,
-  PRINT_FONT_FAMILIES_SSOT,
-  savePersistedPDFPrintSettingsSSOT,
-  type PDFPrintSettingsStateSSOT,
-} from "@/core/ssot/pdf-print-settings-ssot";
+import { loadPersistedPDFPrintSettingsSSOT, PRINT_FONT_FAMILIES_SSOT, savePersistedPDFPrintSettingsSSOT, type PDFPrintSettingsStateSSOT } from "@/core/ssot/pdf-print-settings-ssot";
 import { saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
 import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import TwoColumnNewspaperPacker from "@/core/pdf-layout-engine/two-column-newspaper-packer";
 import MultiFormNewspaperPacker from "@/core/pdf-layout-engine/multi-form-newspaper-packer";
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
 import { resolveExamAwarePDFSettings } from "@/core/pdf-layout-engine/pdf-doc-autofit-defaults-resolver";
+import { advisePageOrientationForQuestions } from "@/core/pdf-layout-engine/page-orientation-advisor";
 import PDFPreviewTopActionBar from "./pdf-preview-top-action-bar";
 import PDFControlsGroupedToolPanel from "./pdf-controls-grouped-tool-panel";
+import PDFOrientationRecommendationBanner from "./pdf-orientation-recommendation-banner";
 import { triggerIsolatedA4Print } from "./pdf-isolated-print-trigger";
-import {
-  saveDocumentToOvermathDriveVault,
-} from "@/features/curriculum-library-hub/overmath-google-drive-vault";
+import { saveDocumentToOvermathDriveVault } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 
 export interface PDFPreviewOrchestratorProps {
   readonly customTitle?: string;
@@ -54,6 +49,7 @@ export default function PDFPreviewOrchestrator({
 }: PDFPreviewOrchestratorProps) {
   const userChangedAutoFitRef = useRef<boolean>(false);
   const userChangedTemplateRef = useRef<boolean>(false);
+  const userChangedOrientationRef = useRef<boolean>(false);
   const [pagesCount, setPagesCount] = useState<number>(1);
   const [autoFitResolvedFontPt, setAutoFitResolvedFontPt] = useState<number | null>(null);
   const [selectedFormId, setSelectedFormId] = useState<string>("all");
@@ -70,6 +66,10 @@ export default function PDFPreviewOrchestrator({
   const sheetContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    userChangedOrientationRef.current = false;
+  }, [customQuestions, customForms]);
+
+  useEffect(() => {
     setSettings((prev) =>
       resolveExamAwarePDFSettings({
         persisted: loadPersistedPDFPrintSettingsSSOT(),
@@ -78,6 +78,7 @@ export default function PDFPreviewOrchestrator({
         customForms,
         preserveAutoFit: userChangedAutoFitRef.current,
         preserveTemplate: userChangedTemplateRef.current,
+        preserveOrientation: userChangedOrientationRef.current,
         prevSettings: prev,
       })
     );
@@ -128,6 +129,9 @@ export default function PDFPreviewOrchestrator({
     if (next.paperTemplateId !== settings.paperTemplateId) {
       userChangedTemplateRef.current = true;
     }
+    if (next.pageOrientation !== settings.pageOrientation) {
+      userChangedOrientationRef.current = true;
+    }
     const withLock =
       next.essayAnswerLinesCount !== settings.essayAnswerLinesCount
         ? { ...next, hasManualEssayLinesLock: true }
@@ -144,6 +148,7 @@ export default function PDFPreviewOrchestrator({
 
   const activeFont = PRINT_FONT_FAMILIES_SSOT[settings.fontFamilyId];
   const questions = customQuestions ?? [];
+  const orientationAdvice = advisePageOrientationForQuestions(questions);
 
   const handlePrintNow = () => {
     const editionSuffix =
@@ -198,9 +203,18 @@ export default function PDFPreviewOrchestrator({
       {isToolsOpen && (
         <PDFControlsGroupedToolPanel
           settings={settings}
+          orientationRecommendationAr={orientationAdvice.adviceMessageAr}
           onChangeSettings={handleUpdateSettings}
         />
       )}
+
+      <PDFOrientationRecommendationBanner
+        advice={orientationAdvice}
+        currentOrientation={settings.pageOrientation ?? "portrait"}
+        onSwitchOrientation={(pageOrientation) =>
+          handleUpdateSettings({ ...settings, pageOrientation })
+        }
+      />
 
       {customForms && customForms.length > 1 && (
         <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-900 overflow-x-auto no-scrollbar">

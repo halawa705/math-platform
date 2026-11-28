@@ -4,7 +4,10 @@
  * ميزانية ارتفاع الصفحة لم تعد رقماً ثابتاً؛ تُشتق حياً من قياس الترويسة والتذييل (flow-page-budget-resolver.ts).
  */
 
-import type { PageDensityBudgetMode } from "../ssot/pdf-print-settings-ssot";
+import type {
+  PageDensityBudgetMode,
+  PageOrientationMode,
+} from "../ssot/pdf-print-settings-ssot";
 
 export const MODULE_ID_FLOW_PAGE_GEOMETRY_CONSTANTS =
   "flow_page_geometry_constants" as const;
@@ -13,6 +16,38 @@ const FLOW_PAGE_WIDTH_PX = 794;
 const FLOW_PAGE_HEIGHT_PX = 1123;
 const FLOW_PAGE_PADDING_X_PX = 18;
 const FLOW_PAGE_PADDING_Y_PX = 14;
+
+export interface FlowPageDimensionsPx {
+  readonly orientation: PageOrientationMode;
+  readonly pageWidthPx: number;
+  readonly pageHeightPx: number;
+  readonly innerWidthPx: number;
+  readonly innerHeightPx: number;
+  readonly columnGapPx: number;
+  readonly columnWidthPx: number;
+}
+
+/** يرجع أبعاد صفحة A4 الفعلية بالبكسل (794×1123 طولي، أو 1123×794 عرضي) مع عرض العمودين. */
+export function resolveFlowPageDimensions(
+  orientation: PageOrientationMode = "portrait"
+): FlowPageDimensionsPx {
+  const isLandscape = orientation === "landscape";
+  const pageWidthPx = isLandscape ? FLOW_PAGE_HEIGHT_PX : FLOW_PAGE_WIDTH_PX;
+  const pageHeightPx = isLandscape ? FLOW_PAGE_WIDTH_PX : FLOW_PAGE_HEIGHT_PX;
+  const innerWidthPx = pageWidthPx - FLOW_PAGE_PADDING_X_PX * 2;
+  const innerHeightPx = pageHeightPx - FLOW_PAGE_PADDING_Y_PX * 2;
+  const columnGapPx = 8;
+  const columnWidthPx = (innerWidthPx - columnGapPx) / 2;
+  return {
+    orientation,
+    pageWidthPx,
+    pageHeightPx,
+    innerWidthPx,
+    innerHeightPx,
+    columnGapPx,
+    columnWidthPx,
+  };
+}
 
 /** عرض المحتوى الداخلي = عرض الورقة − الهامشين الأفقيين (يطابق px-[18px] في الصفحة وفي الطباعة). */
 export const FLOW_PAGE_INNER_WIDTH_PX = FLOW_PAGE_WIDTH_PX - FLOW_PAGE_PADDING_X_PX * 2;
