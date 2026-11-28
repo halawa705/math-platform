@@ -187,6 +187,7 @@ export default function StudioBookletGeneratorTab({
 
       <StudioCustomDirectivesCard
         customDirectives={customDirectives}
+        totalPromptLength={prompt.length}
         onChangeDirectives={(v) => { setCustomDirectives(v); persist({ customDirectives: v }); }}
       />
 

@@ -257,7 +257,7 @@ export default function StudioExamFormsGeneratorTab({
         selectedLessonIds={selectedLessonIds}
       />
 
-      <StudioCustomDirectivesCard customDirectives={customDirectives} onChangeDirectives={(v) => { setCustomDirectives(v); persist({ customDirectives: v }); }} />
+      <StudioCustomDirectivesCard customDirectives={customDirectives} totalPromptLength={prompt.length} onChangeDirectives={(v) => { setCustomDirectives(v); persist({ customDirectives: v }); }} />
 
       <StudioSingleStagePastePanel
         stageTitleAr={`نماذج امتحانية (${formsCount} نماذج)`}

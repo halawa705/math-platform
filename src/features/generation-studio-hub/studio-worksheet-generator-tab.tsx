@@ -229,6 +229,7 @@ export default function StudioWorksheetGeneratorTab({
 
       <StudioCustomDirectivesCard
         customDirectives={customDirectives}
+        totalPromptLength={prompt.length}
         onChangeDirectives={(v) => {
           setCustomDirectives(v);
           persist({ customDirectives: v });

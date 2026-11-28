@@ -185,6 +185,7 @@ export default function StudioFinalReviewGeneratorTab({
 
       <StudioCustomDirectivesCard
         customDirectives={customDirectives}
+        totalPromptLength={prompt.length}
         onChangeDirectives={(v) => { setCustomDirectives(v); persist({ customDirectives: v }); }}
       />
 
