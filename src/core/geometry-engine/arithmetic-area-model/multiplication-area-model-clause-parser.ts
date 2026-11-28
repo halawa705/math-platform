@@ -5,6 +5,8 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 195 سطراً).
  */
 
+import { resolveMultiplicationAreaModelCells } from "./area-model-sequential-cells-resolver";
+
 export const MODULE_ID_MULTIPLICATION_AREA_MODEL_CLAUSE_PARSER =
   "multiplication_area_model_clause_parser" as const;
 
@@ -29,15 +31,6 @@ export function sanitizeMathToken(raw: string): string {
     .replace(/[`$\\]/g, "")
     .replace(/(?<=\d),(?=\d{3}\b)/g, "")
     .replace(/[،\s]/g, "")
-    .replace(/[.;:]+$/g, "")
-    .trim();
-}
-
-function sanitizeCellValueToken(raw: string): string {
-  return raw
-    .replace(/[`$\\]/g, "")
-    .replace(/(?<=\d),(?=\d{3}\b)/g, "")
-    .replace(/[\s،]+$/g, "")
     .replace(/[.;:]+$/g, "")
     .trim();
 }
@@ -124,14 +117,14 @@ export function parseMultiplicationAreaModelClauses(
   let topColumns: string[] = [];
 
   const verticalMatch = normalized.match(
-    /(?:الأبعاد\s*الرأسية|أبعاده\s*الرأسية|العرض\s*الرأسي|يسار\s*المستطيل)\s*[:=]?\s*([^\n;؛\]]+?)(?=\s*(?:[;؛]|و?\s*(?:الأبعاد\s*الأفقية|أبعاده\s*الأفقية|الأفقية|الطول\s*الأفقي|مساحات|نواتج|المطلوب|\]|$)))/i
+    /(?:الأبعاد\s*الرأسية|أبعاده\s*الرأسية|البعدان\s*الرأسيان|البعدين\s*الرأسيين|الرأسيان|الرأسية|العرض\s*الرأسي|يسار\s*المستطيل)\s*(?:هما|هي|[:=])?\s*([^\n;؛\]]+?)(?=\s*(?:(?:[;؛]|\.(?!\d))|،?\s*و?\s*(?:الأبعاد\s*الأفقية|أبعاده\s*الأفقية|البعدان\s*الأفقيان|البعدين\s*الأفقيين|الأفقيان|الأفقية|الطول\s*الأفقي|أعلى\s*المستطيل|المساحات|مساحات|الخلايا|نواتج|المطلوب)|\]|$))/i
   );
   if (verticalMatch?.[1]) {
     sideRows = extractDimensionTokens(verticalMatch[1]);
   }
 
   const horizontalMatch = normalized.match(
-    /(?:الأبعاد\s*الأفقية|أبعاده\s*الأفقية|الأفقية|الطول\s*الأفقي|أعلى\s*المستطيل)\s*[:=]?\s*([^\n;؛\]]+?)(?=\s*(?:[;؛]|مساحات|نواتج|المطلوب|\]|$))/i
+    /(?:الأبعاد\s*الأفقية|أبعاده\s*الأفقية|البعدان\s*الأفقيان|البعدين\s*الأفقيين|الأفقيان|الأفقية|الطول\s*الأفقي|أعلى\s*المستطيل|الأفقي)\s*(?:هما|هي|[:=])?\s*([^\n;؛\]]+?)(?=\s*(?:(?:[;؛]|\.(?!\d))|،?\s*و?\s*(?:الأبعاد\s*الرأسية|أبعاده\s*الرأسية|البعدان\s*الرأسيان|البعدين\s*الرأسيين|الرأسيان|الرأسية|الرأسي|العرض\s*الرأسي|يسار\s*المستطيل|المساحات|مساحات|الخلايا|نواتج|المطلوب)|\]|$))/i
   );
   if (horizontalMatch?.[1]) {
     topColumns = extractDimensionTokens(horizontalMatch[1]);
@@ -176,53 +169,17 @@ export function parseMultiplicationAreaModelClauses(
     topColumns.map((c) => formatComputedProduct(r, c))
   );
 
-  const numRows = sideRows.length;
-  const numCols = topColumns.length;
-  let hasPositionalCell = false;
-
-  const applyPositional = (re: RegExp, rIdx: number, cIdx: number) => {
-    const m = normalized.match(re);
-    if (!m?.[1] || rIdx < 0 || rIdx >= numRows || cIdx < 0 || cIdx >= numCols) return;
-    const tok = sanitizeCellValueToken(m[1]);
-    if (tok) {
-      cellGrid[rIdx][cIdx] = tok;
-      hasPositionalCell = true;
-    }
-  };
-
-  applyPositional(/أعلى\s*يسار\s*[:=]\s*([^\s;؛،\]]+)/i, 0, 0);
-  if (numCols >= 3) applyPositional(/أعلى\s*(?:وسط|منتصف)\s*[:=]\s*([^\s;؛،\]]+)/i, 0, 1);
-  applyPositional(/أعلى\s*يمين\s*[:=]\s*([^\s;؛،\]]+)/i, 0, numCols - 1);
-  applyPositional(/أسفل\s*يسار\s*[:=]\s*([^\s;؛،\]]+)/i, numRows - 1, 0);
-  if (numCols >= 3) applyPositional(/أسفل\s*(?:وسط|منتصف)\s*[:=]\s*([^\s;؛،\]]+)/i, numRows - 1, 1);
-  applyPositional(/أسفل\s*يمين\s*[:=]\s*([^\s;؛،\]]+)/i, numRows - 1, numCols - 1);
-
-  if (
-    !hasPositionalCell &&
-    numRows === 2 &&
-    numCols === 2 &&
-    /(?:الخانة\s*(?:الأولى|أعلى)[\s\S]*?(?:المتغير|المجهول))/i.test(normalized)
-  ) {
-    const unknownVar = normalized.match(/(?:المتغير|المجهول)\s*([^\s،,;؛\]]+)/i)?.[1];
-    const otherNumsMatch = normalized.match(
-      /(?:تحتوي(?:\s*على)?\s*الأعداد|الأخرى\s*تحتوي(?:\s*على)?(?:\s*الأعداد)?)\s*([0-9.\s،,]+)/i
-    );
-    const otherNums = otherNumsMatch?.[1]?.match(/[0-9]+(?:\.[0-9]+)?/g);
-    if (unknownVar) {
-      const cleanVar = sanitizeCellValueToken(unknownVar);
-      cellGrid[0][0] = cleanVar;
-      if (otherNums && otherNums.length >= 3) {
-        cellGrid[0][1] = otherNums[0];
-        cellGrid[1][0] = otherNums[1];
-        cellGrid[1][1] = otherNums[2];
-      }
-    }
-  }
+  const cellValues = resolveMultiplicationAreaModelCells({
+    normalizedText: normalized,
+    topColumns,
+    sideRows,
+    computedGrid: cellGrid,
+  });
 
   return {
     kind: "multiplication",
     topColumns,
     sideRows,
-    cellValues: cellGrid,
+    cellValues,
   };
 }

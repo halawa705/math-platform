@@ -106,6 +106,7 @@ export default function StudioWorksheetGeneratorTab({
   useEffect(() => {
     setPrompt(
       buildWorksheetDrillNotebookLMPrompt({
+        gradeId,
         gradeNameArabic: gradeNameAr,
         branchId,
         lessonTitleArabic: lessonTitle,
@@ -119,7 +120,7 @@ export default function StudioWorksheetGeneratorTab({
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [gradeNameAr, branchId, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount, includeAnswerLines, notationLanguage, customDirectives]);
+  }, [gradeId, gradeNameAr, branchId, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount, includeAnswerLines, notationLanguage, customDirectives]);
 
   const handleRender = () => {
     const parsed = parseNotebookLMWorksheetResponse({
@@ -128,6 +129,7 @@ export default function StudioWorksheetGeneratorTab({
       branchNameAr,
       lessonTitleArabic: activeScopeDisplay,
       includeAnswerLines,
+      gradeId,
     });
 
     if (parsed.length === 0) {

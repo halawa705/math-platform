@@ -111,14 +111,25 @@ export default function SafeKaTeXBiDiMathRenderer({
       if (node.kind === "text") {
         const gluedOpMatch = node.value.match(/^([\s\S]*?)([=≈])\s*$/);
         const nextNode = nodes[idx + 1];
-        if (gluedOpMatch && nextNode?.kind === "math") {
+        if (gluedOpMatch && (nextNode?.kind === "math" || nextNode?.kind === "quantity")) {
           const [, prefix, op] = gluedOpMatch;
-          if (idx === 0 && !prefix.trim() && op === "≈" && notationLanguage === "english") {
-            rendered.push(
-              <React.Fragment key={`${idx}-approx-ltr`}>
-                {renderFormula(`\\approx ${nextNode.latex}`)}
-              </React.Fragment>
-            );
+          if (idx === 0 && !prefix.trim() && (op === "≈" || op === "=") && notationLanguage === "english") {
+            const opLatex = op === "≈" ? "\\approx" : "=";
+            if (nextNode.kind === "math") {
+              rendered.push(
+                <React.Fragment key={`${idx}-op-ltr`}>
+                  {renderFormula(`${opLatex} ${nextNode.latex}`)}
+                </React.Fragment>
+              );
+            } else {
+              rendered.push(
+                <span key={`${idx}-op-qty-ltr`} className="whitespace-nowrap">
+                  {renderFormula(`${opLatex} ${nextNode.latex}`)}
+                  {"\u00A0"}
+                  <span className="math-prose-segment">{nextNode.unit}</span>
+                </span>
+              );
+            }
             idx += 1;
             continue;
           }

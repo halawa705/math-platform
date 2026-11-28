@@ -87,10 +87,13 @@ export function parseDivisionAreaModelClauses(
       .replace(/\$/g, " ")
   );
 
+  const [bodyWithoutAsked, askedTail = ""] = normalized.split(/(?:(?:\.(?!\d)|[;؛\n])|^)\s*المطلوب\s*[:=]/i);
+  const scanText = bodyWithoutAsked || normalized;
+
   let divisor: string | undefined;
   let totalDividend: string | undefined;
 
-  const divOpMatch = normalized.match(
+  const divOpMatch = scanText.match(
     /([0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)\s*[÷\/]\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)/i
   );
   if (divOpMatch) {
@@ -99,15 +102,15 @@ export function parseDivisionAreaModelClauses(
   }
 
   if (!divisor) {
-    const explicitDivisorMatch = normalized.match(
-      /(?:العرض\s*الأيسر|المقسوم\s*عليه|على\s*يسار(?:ه|\s*المستطيل)?|يساره)\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?|[A-Za-zسص؟?])|÷\s*([0-9]+(?:\.[0-9]+)?)/i
+    const explicitDivisorMatch = scanText.match(
+      /(?:العرض\s*الأيسر|المقسوم\s*عليه|على\s*(?:يسار(?:\s*المستطيل|ه)?|الجانب\s*الأيسر)|يساره)\s*(?:هو|يساوي|[:=])?\s*([0-9]+(?:\.[0-9]+)?|[A-Za-zسص؟?])|÷\s*([0-9]+(?:\.[0-9]+)?)/i
     );
     const rawDivisor = explicitDivisorMatch?.[1] || explicitDivisorMatch?.[2];
     if (rawDivisor) divisor = cleanPartToken(rawDivisor);
   }
 
   if (!totalDividend) {
-    const explicitDividendMatch = normalized.match(
+    const explicitDividendMatch = scanText.match(
       /(?:^|[;؛\s])(?:المقسوم(?!\s*(?:عليه|الجزئي))|داخل\s*المستطيل\s*المقسوم)\s*[:=]?\s*([0-9,]+)/i
     );
     if (explicitDividendMatch?.[1]) {
@@ -118,8 +121,8 @@ export function parseDivisionAreaModelClauses(
   if (!divisor) return null;
 
   // ١. تحليل الأجزاء التفصيلية (الجزء الأول: المقسوم الجزئي ... مطروحاً منه ... المتبقي أسفله ... القيمة بالأعلى = ...)
-  if (/الجزء\s*(?:الأول|الثاني|الثالث|الرابع|[1-4])/i.test(normalized)) {
-    const partChunks = normalized
+  if (/الجزء\s*(?:الأول|الثاني|الثالث|الرابع|[1-4])/i.test(scanText)) {
+    const partChunks = scanText
       .split(/(?=الجزء\s*(?:الأول|الثاني|الثالث|الرابع|الخامس|[1-5])\s*[:=]?)/i)
       .filter((c) => /^الجزء\s*(?:الأول|الثاني|الثالث|الرابع|الخامس|[1-5])/i.test(c.trim()));
 
@@ -165,9 +168,9 @@ export function parseDivisionAreaModelClauses(
     }
   }
 
-  // ٢. استخراج النواتج الجزئية العلوية الصريحة (أعلاه / الأعداد المكتوبة أعلى المستطيل)
-  const topMatch = normalized.match(
-    /(?:أعلاه|علويتين|الأعداد\s*المكتوبة\s*أعلى(?:\s*المستطيل)?|الأجزاء\s*العلوية|الأعداد\s*الجزئية|بالأعلى)\s*(?:الأعداد|هما|هي)?\s*[:=\s]*([^\n;؛\]]+)/i
+  // ٢. استخراج النواتج الجزئية العلوية الصريحة (أعلاه / الأعداد المكتوبة أعلى المستطيل / خارجا القسمة الجزئيان)
+  const topMatch = scanText.match(
+    /(?:أعلاه|علويتين|(?:مكتوب\s*)?أعلى\s*المستطيل(?:\s*(?:مكتوب\s*)?(?:خارجا\s*القسمة\s*الجزئيان|خوارج\s*القسمة\s*الجزئية|الأعداد))?|خارجا\s*القسمة\s*الجزئيان|خوارج\s*القسمة\s*الجزئية|الأجزاء\s*العلوية|الأجزاء\s*العليا|الأعداد\s*الجزئية|بالأعلى|الأعلى)\s*(?:الأعداد|هما|هي|[:=])?\s*([^\n;؛\]]+?)(?=\s*(?:(?:[;؛]|\.(?!\d))|،\s*و?\s*(?:داخل|وداخل|الخلايا|المتبقي|الباقي|المطلوب)|والمتبقي|والباقي|المطلوب|\]|$))/i
   );
   let topQuotients: string[] = [];
   if (topMatch?.[1]) {
@@ -177,10 +180,16 @@ export function parseDivisionAreaModelClauses(
     }
   }
 
+  const remMatch = scanText.match(
+    /(?:المتبقي|الباقي)(?:\s*(?:بالأسفل|أسفل\s*المستطيل|في\s*النهاية|النهائي))?\s*(?:هو|يساوي|[:=])?\s*([0-9]+)/i
+  );
+  const explicitRem = remMatch?.[1];
+  const asksForRemainder = /(?:باقيها|والباقي|باقي)/i.test(askedTail);
+
   if (topQuotients.length > 0) {
     let cellProducts: string[] = [];
-    const insideMatch = normalized.match(
-      /(?:داخل\s*(?:الأجزاء|المستطيل|الخانات))\s*[:=\s]*([^\n;؛\]]+)/i
+    const insideMatch = scanText.match(
+      /(?:داخل\s*(?:الأجزاء|المستطيل|الخانات)(?:\s*(?:مقسم|مجزأ)\s*إلى\s*[^:؛;،\d]*?(?:بمساحة|هما|هي))?|مساحتين\s*جزئيتين\s*(?:هما|هي)?|بمساحة|الخلايا)\s*[:=\s]*([^\n;؛\]]+?)(?=\s*(?:(?:[;؛]|\.(?!\d))|،\s*و?\s*(?:مكتوب|ومكتوب|أعلى|وأعلى|خارج|خوارج|المتبقي|الباقي|المطلوب)|المطلوب|\]|$))/i
     );
     if (insideMatch?.[1]) {
       const innerTokens = insideMatch[1].match(/[0-9,]+|[A-Za-z]|س|ص|؟|\?/g);
@@ -189,8 +198,35 @@ export function parseDivisionAreaModelClauses(
       }
     }
 
+    const nDiv = parseFloat(divisor) || 0;
+    const nTotal = totalDividend ? parseFloat(totalDividend) : NaN;
+    const allNumericTop = topQuotients.every((q) => /^[0-9]+(?:\.[0-9]+)?$/.test(q));
+    if (cellProducts.length === 0 && Number.isFinite(nTotal) && nDiv > 0 && allNumericTop) {
+      let rem = nTotal;
+      const detailedCols: DivisionAreaColumnStep[] = topQuotients.map((q) => {
+        const sub = Math.round(Number(q) * nDiv);
+        const nextRem = rem - sub;
+        const step: DivisionAreaColumnStep = {
+          topQuotient: q,
+          partialDividend: String(rem),
+          subtractedProduct: String(sub),
+          bottomRemainder: String(nextRem),
+        };
+        rem = nextRem;
+        return step;
+      });
+      return {
+        kind: "division",
+        divisor,
+        topQuotients,
+        cellProducts: detailedCols.map((c) => c.subtractedProduct ?? "0"),
+        totalDividend,
+        columns: detailedCols,
+        finalRemainder: !asksForRemainder && rem > 0 ? String(rem) : undefined,
+      };
+    }
+
     if (cellProducts.length === 0) {
-      const nDiv = parseFloat(divisor) || 0;
       cellProducts = topQuotients.map((q) => {
         if (isSymbolicAreaModelUnknown(q) || !nDiv) return "؟";
         const nQ = parseFloat(q);
@@ -204,6 +240,8 @@ export function parseDivisionAreaModelClauses(
       topQuotients,
       cellProducts,
       totalDividend,
+      finalRemainder:
+        !asksForRemainder && explicitRem && explicitRem !== "0" ? explicitRem : undefined,
     };
   }
 

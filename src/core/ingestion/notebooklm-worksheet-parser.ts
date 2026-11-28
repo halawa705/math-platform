@@ -14,6 +14,7 @@ import { isStudentAskedToConstructAreaModel } from "../geometry-engine/arithmeti
 import { detectAndBuildPartialQuotientsDivisionSvg } from "../geometry-engine/arithmetic-area-model/partial-quotients-division-svg-builder";
 import { type CurriculumStageKind } from "./unsolicited-diagram-guard";
 import { resolveWorksheetItemDiagram } from "./notebooklm-worksheet-diagram-matcher";
+import { healPrintableMathQuestionItem } from "./printable-question-self-healer-ssot";
 import {
   parseWorksheetIdeasInventory,
   parseWorksheetLawsTables,
@@ -111,27 +112,30 @@ function buildQuestionItem(
     : {};
   const isEssay = q.kind === "essay";
 
-  return {
-    id: `ws-q-${q.questionNumber || idx + 1}`,
-    questionNumber: q.questionNumber || idx + 1,
-    kind: q.kind === "mcq" ? "mcq" : "essay_algebra",
-    branchBadgeAr: branchNameAr,
-    marks: q.marks,
-    promptAr: q.promptText,
-    mcqChoicesAr: q.choices,
-    synthesizedMcqIndices: q.synthesizedMcqIndices,
-    correctMcqIndex: q.correctIndex,
-    modelAnswerAr: q.rawSolution || q.steps.join(" ⇐ "),
-    solutionStepsAr: q.steps,
-    citationBadgeAr: overrides.citationBadgeAr,
-    studentDrillPromptAr: isEssay && includeAnswerLines ? "مساحة إجابة الطالب:" : undefined,
-    rawSvgMarkup: arithmeticSvg ?? undefined,
-    geometryFigure: diag.geometryFigure,
-    graphSpec: diag.graphSpec,
-    ideaBannerTitleAr: overrides.ideaBannerTitleAr,
-    conceptExplanationAr: overrides.conceptExplanationAr,
-    worksheetLawsTables: overrides.worksheetLawsTables,
-  };
+  return healPrintableMathQuestionItem(
+    {
+      id: `ws-q-${q.questionNumber || idx + 1}`,
+      questionNumber: q.questionNumber || idx + 1,
+      kind: q.kind === "mcq" ? "mcq" : "essay_algebra",
+      branchBadgeAr: branchNameAr,
+      marks: q.marks,
+      promptAr: q.promptText,
+      mcqChoicesAr: q.choices,
+      synthesizedMcqIndices: q.synthesizedMcqIndices,
+      correctMcqIndex: q.correctIndex,
+      modelAnswerAr: q.rawSolution || q.steps.join(" ⇐ "),
+      solutionStepsAr: q.steps,
+      citationBadgeAr: overrides.citationBadgeAr,
+      studentDrillPromptAr: isEssay && includeAnswerLines ? "مساحة إجابة الطالب:" : undefined,
+      rawSvgMarkup: arithmeticSvg ?? undefined,
+      geometryFigure: diag.geometryFigure,
+      graphSpec: diag.graphSpec,
+      ideaBannerTitleAr: overrides.ideaBannerTitleAr,
+      conceptExplanationAr: overrides.conceptExplanationAr,
+      worksheetLawsTables: overrides.worksheetLawsTables,
+    },
+    fullPrompt
+  );
 }
 
 export function parseNotebookLMWorksheetResponse(

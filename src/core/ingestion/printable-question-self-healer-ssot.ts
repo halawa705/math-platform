@@ -1,0 +1,114 @@
+/**
+ * @file printable-question-self-healer-ssot.ts
+ * @description حارس الاسترداد الذاتي الموحد لأسئلة المنصة عبر المراكز الأربعة (المذكرة، الاختبار/النماذج، المراجعة النهائية، ورقة العمل):
+ * يمنع اختفاء متن السؤال أو تحوله لنقطة، يسترد جملة `المطلوب` من وسم الرسم عند غياب المتن الخارجي،
+ * ويزيل أي بدائل أو عبارات محادثة متسربة من المتن أو الحلول.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 130 سطراً).
+ */
+
+import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { stripNotebookLMStageEnvelope } from "./notebooklm-stage-envelope-cleaner";
+
+export const MODULE_ID_PRINTABLE_QUESTION_SELF_HEALER_SSOT =
+  "printable_question_self_healer_ssot" as const;
+
+export function hasMeaningfulPromptText(text: string): boolean {
+  return (text || "").replace(/[\s.,،؛:!؟?\-*•#_()\[\]\/\\|]+/g, "").length >= 4;
+}
+
+export function recoverAskedPromptFromFigureTag(rawTextWithTag: string): string {
+  if (!rawTextWithTag) return "";
+  const match = rawTextWithTag.match(
+    /(?:\[\s*)?(رسم\s*(?:هندسي|بياني|إحصائي|احصائي|توضيحي|تخطيطي)|نموذج\s*بصري)\s*:\s*([^\]\n]+)\]?/i
+  );
+  if (!match) return "";
+
+  const header = match[1] || "";
+  const inner = (match[2] || "").replace(/\]\s*$/, "").trim();
+  const isVisualModel = /نموذج|مساحة\s*المستطيل|مستطيل\s*مساحة/i.test(`${header} ${inner}`);
+  const prefix = isVisualModel ? "من النموذج المقابل" : "في الشكل المقابل";
+
+  if (!isVisualModel) {
+    const desc = inner
+      .replace(/;\s*/g, "، ")
+      .replace(/\bالمطلوب\s*:\s*/i, "والمطلوب: ")
+      .trim();
+    return desc ? `${prefix}: ${desc}` : `${prefix}، أجب عما يلي:`;
+  }
+
+  const askedMatch = inner.match(
+    /(?:^|[.;؛،\s])المطلوب\s*[:=]?\s*([^\]\n]+)/i
+  );
+  if (askedMatch?.[1]) {
+    const cleanAsked = askedMatch[1].replace(/[.\]]+$/g, "").trim();
+    if (hasMeaningfulPromptText(cleanAsked)) {
+      return `${prefix}، المطلوب: ${cleanAsked}`;
+    }
+  }
+
+  const verbMatch = inner.match(
+    /(?:^|[.;؛،\s])((?:أوجد|احسب|استنتج|حدد|قارن|ما\s+(?:هي|هو|قيمة|مسألة)|كم)\s+[^\]\n]+)/i
+  );
+  if (verbMatch?.[1]) {
+    const cleanVerb = verbMatch[1].replace(/[.\]]+$/g, "").trim();
+    if (hasMeaningfulPromptText(cleanVerb)) {
+      return `${prefix}، ${cleanVerb}`;
+    }
+  }
+
+  return `${prefix}، أجب عما يلي:`;
+}
+
+function stripLeakedMcqOptionsBlock(text: string): string {
+  if (!text) return "";
+  const lines = text.split("\n");
+  const out: string[] = [];
+  for (const line of lines) {
+    if (/^\s*[-•*]?\s*(?:\(\s*(?:أ|ا)\s*\)|أ\s*[)\].:-])/.test(line.trim())) {
+      break;
+    }
+    const inlineIdx = line.search(
+      /(?:^|\s+)(?:\(\s*(?:أ|ا)\s*\)|أ\s*[)\].:-])(?:\s|$)[\s\S]*?(?:\(\s*ب\s*\)|ب\s*[)\].:-])(?:\s|$)/i
+    );
+    if (inlineIdx >= 0) {
+      if (inlineIdx > 2) out.push(line.slice(0, inlineIdx).trim());
+      break;
+    }
+    out.push(line);
+  }
+  return out.join("\n").trim();
+}
+
+export function healPrintableMathQuestionItem(
+  item: PrintableMathQuestionItem,
+  rawSourceWithTag?: string
+): PrintableMathQuestionItem {
+  let promptAr = stripNotebookLMStageEnvelope(item.promptAr || "");
+
+  if (item.kind === "mcq" && item.mcqChoicesAr && item.mcqChoicesAr.length >= 4) {
+    promptAr = stripLeakedMcqOptionsBlock(promptAr);
+  }
+
+  if (!hasMeaningfulPromptText(promptAr)) {
+    const recovered = recoverAskedPromptFromFigureTag(
+      rawSourceWithTag || item.rawSvgMarkup || ""
+    );
+    if (recovered) {
+      promptAr = recovered;
+    }
+  }
+
+  const cleanModelAnswer = stripNotebookLMStageEnvelope(item.modelAnswerAr || "");
+  const cleanSteps = item.solutionStepsAr
+    ? item.solutionStepsAr
+        .map((s) => stripNotebookLMStageEnvelope(s))
+        .filter((s) => s.length > 0)
+    : undefined;
+
+  return {
+    ...item,
+    promptAr: promptAr || item.promptAr,
+    modelAnswerAr: cleanModelAnswer,
+    solutionStepsAr: cleanSteps && cleanSteps.length > 0 ? cleanSteps : undefined,
+  };
+}

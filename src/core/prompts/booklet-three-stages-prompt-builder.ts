@@ -16,6 +16,7 @@ export type BookletPromptStageNumber = 1 | 2 | 3;
 
 export interface BookletStagePromptConfig {
   readonly stageNumber: BookletPromptStageNumber;
+  readonly gradeId?: string;
   readonly gradeNameArabic: string;
   readonly termNumber: 1 | 2;
   readonly branchId: MathBranchId;
@@ -98,6 +99,7 @@ export function buildBookletStageNotebookLMPrompt(
     notationLanguage: config.notationLanguage,
     lessonTitleArabic: config.lessonTitleArabic,
     unitTitleArabic: config.unitTitleArabic,
+    gradeId: config.gradeId,
   });
 
   const customRule = config.customDirectivesArabic?.trim()

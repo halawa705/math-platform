@@ -11,6 +11,7 @@ import { sanitizeNotebookLMCitationsAndLatex, healFourRaysHallucination } from "
 import { synthesizeEmptyMcqChoices } from "./mcq-empty-choice-synthesizer";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
 import { extractExamQuestionDiagrams, cleanExamStudentPromptArabic } from "./exam-question-diagram-extractor";
+import { recoverAskedPromptFromFigureTag } from "./printable-question-self-healer-ssot";
 import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
 import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
 import { classifyMathQuestionDifficulty, stripDifficultyMarkerFromPrompt } from "./math-question-difficulty-classifier";
@@ -95,9 +96,9 @@ export function stripInlineChoicesFromPromptText(promptText: string): string {
   }
   const joined = nonTableLines.join("\n").trim();
   const multiLineOptIdx = joined.search(
-    /\n\s*(?:\(\s*(?:أ|ا)\s*\)|أ\s*[)\].:-])[^\n|]*\n\s*(?:\(\s*ب\s*\)|ب\s*[)\].:-])(?:\s|$)/i
+    /(?:^|\n)\s*(?:\(\s*(?:أ|ا)\s*\)|أ\s*[)\].:-])[^\n|]*\n\s*(?:\(\s*ب\s*\)|ب\s*[)\].:-])(?:\s|$)/i
   );
-  return multiLineOptIdx > 4 ? joined.slice(0, multiLineOptIdx).trim() : joined;
+  return multiLineOptIdx >= 0 ? joined.slice(0, multiLineOptIdx).trim() : joined;
 }
 
 export function mergeLogicalSolutionSteps(rawStepsText: string): string[] {
@@ -279,21 +280,18 @@ export function parseNotebookLMExamQuestionsToIR(params: {
     return {
       questionId: `q_${params.lessonId}_${orderNumber}`, displayOrderNumber: orderNumber,
       branchId: params.branchId, unitId: params.unitId, lessonId: params.lessonId, lessonTitleArabic: effectiveLessonTitle,
-      rawDrawingTagArabic: extractedDiagrams.rawDrawingTagArabic,
-      patternKind, cognitiveDepth: classifyMathQuestionDifficulty({ rawBlock: block, promptArabic: cleanPrompt || basePrompt, patternKind }),
+      rawDrawingTagArabic: extractedDiagrams.rawDrawingTagArabic, patternKind,
+      cognitiveDepth: classifyMathQuestionDifficulty({ rawBlock: block, promptArabic: cleanPrompt || basePrompt, patternKind }),
       allocatedMarks: Number.isFinite(rawMarks) && rawMarks > 0 ? rawMarks : 2,
       estimatedSolveMinutes: patternKind === "proof_reasoning" ? 5 : 2,
-      promptArabic: cleanPrompt || basePrompt,
+      promptArabic: cleanPrompt || recoverAskedPromptFromFigureTag(promptWithoutChoices) || promptWithoutChoices,
       givenDataArabic: rawGiven ? rawGiven.split("|").map((s) => s.trim()).filter(Boolean) : undefined,
       requiredToProveOrFindArabic: rawRequired || undefined,
       mcqChoicesArabic, correctMcqChoiceIndex, synthesizedMcqIndices, modelSolutionStepsArabic, finalCanonicalAnswerArabic,
       acceptedAnswersArabic: rawAccepted ? rawAccepted.split("|").map((s) => s.trim()).filter(Boolean) : undefined,
       figureDiagnosticsAr: extractedDiagrams.figureDiagnosticsAr,
-      attachedGeometryFigure: extractedDiagrams.attachedGeometryFigure,
-      graphSpec: extractedDiagrams.graphSpec,
-      rawSvgMarkup: extractedDiagrams.rawSvgMarkup,
-      notationLanguage: params.notationLanguage,
-      numeralMode: params.numeralMode,
+      attachedGeometryFigure: extractedDiagrams.attachedGeometryFigure, graphSpec: extractedDiagrams.graphSpec, rawSvgMarkup: extractedDiagrams.rawSvgMarkup,
+      notationLanguage: params.notationLanguage, numeralMode: params.numeralMode,
       authenticCitation: resolvedGov && !resolvedGov.includes("غير مذكور") ? { governorateNameArabic: resolvedGov } : undefined,
       answerLinesCount: 0, hasDottedDivider: true,
     };

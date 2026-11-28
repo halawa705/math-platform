@@ -167,6 +167,13 @@ export function buildStandardDocumentTitleSSOT(params: {
     .replace(/[-–—:]+/g, " ")
     .trim();
 
+  if (cleanLesson.length > 52 && cleanLesson.includes("،")) {
+    const lessonParts = cleanLesson.split("،").map((s) => s.trim()).filter(Boolean);
+    if (lessonParts.length > 2) {
+      cleanLesson = `${lessonParts.slice(0, 2).join("، ")}...`;
+    }
+  }
+
   if (!cleanLesson || cleanLesson === "الأول" || cleanLesson.length < 2) {
     cleanLesson = units.length > 0 && units[0].lessons[0] ? units[0].lessons[0].titleArabic : "تطبيقات وتمارين شاملة";
   }

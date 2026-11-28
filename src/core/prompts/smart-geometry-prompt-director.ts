@@ -34,7 +34,19 @@ const EXPLICIT_GEOMETRY_SHAPE_CUES_REGEX =
 const STATS_CUES_REGEX = /إحصاء|بيانات|مدرج|صندوق|أعمدة|قطاع|تكرار/i;
 const FUNCTIONS_CUES_REGEX = /دالة|تربيعية|خطية|مقياس|منحنى|رسم\s*بياني/i;
 
+function isPrimaryStageContext(params: GeometryPromptDetectionParams): boolean {
+  const combined = `${params.unitTitleArabic || ""} ${params.lessonTitleArabic || ""}`.trim();
+  return (
+    params.stage === "primary" ||
+    Boolean(params.gradeId && params.gradeId.startsWith("prim")) ||
+    /ابتدائي|شريط|ساعة|وحدات\s*مربعة/i.test(combined)
+  );
+}
+
 export function isGeometryContext(params: GeometryPromptDetectionParams): boolean {
+  if (isPrimaryStageContext(params)) {
+    return true;
+  }
   if (
     params.branchId === "plane_geometry" ||
     params.branchId === "solid_geometry" ||
@@ -83,10 +95,7 @@ export function buildSmartGeometryPromptGuidance(
   }
 
   // 3. المرحلة الابتدائية أو الإعدادية للهندسة (مع إرفاق توجيه مختصر للإحصاء/الدوال في الاختبارات الشاملة)
-  const isPrimary =
-    params.stage === "primary" ||
-    (params.gradeId ? params.gradeId.startsWith("prim") : false) ||
-    /ابتدائي|شريط|ساعة|وحدات\s*مربعة/i.test(combined);
+  const isPrimary = isPrimaryStageContext(params);
 
   const primaryOrPrepGeo = isPrimary
     ? buildPrimaryStageFigurePromptGuidance(notation)

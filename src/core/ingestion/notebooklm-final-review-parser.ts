@@ -14,6 +14,7 @@ import {
 } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { sanitizeNotebookLMCitationsAndLatex } from "./notebooklm-citation-latex-sanitizer";
 import { parseNotebookLMExamQuestionsToIR } from "./notebooklm-exam-questions-parser";
+import { healPrintableMathQuestionItem } from "./printable-question-self-healer-ssot";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
 
 const STAGE3_HEADER_LINE_PREFIX_REGEX =
@@ -26,27 +27,15 @@ export const MODULE_ID_NOTEBOOKLM_FINAL_REVIEW_PARSER =
   "notebooklm_final_review_parser" as const;
 
 const ARABIC_ORDINAL_INDEX_MAP: Record<string, number> = {
-  "الأولى": 1, "الأول": 1,
-  "الثانية": 2, "الثاني": 2,
-  "الثالثة": 3, "الثالث": 3,
-  "الرابعة": 4, "الرابع": 4,
-  "الخامسة": 5, "الخامس": 5,
-  "السادسة": 6, "السادس": 6,
-  "السابعة": 7, "السابع": 7,
-  "الثامنة": 8, "الثامن": 8,
-  "التاسعة": 9, "التاسع": 9,
-  "العاشرة": 10, "العاشر": 10,
-  "الحادية عشرة": 11, "الحادي عشر": 11,
-  "الثانية عشرة": 12, "الثاني عشر": 12,
-  "الثالثة عشرة": 13, "الثالث عشر": 13,
-  "الرابعة عشرة": 14, "الرابع عشر": 14,
-  "الخامسة عشرة": 15, "الخامس عشر": 15,
-  "السادسة عشرة": 16, "السادس عشر": 16,
-  "السابعة عشرة": 17, "السابع عشر": 17,
-  "الثامنة عشرة": 18, "الثامن عشر": 18,
-  "التاسعة عشرة": 19, "التاسع عشر": 19,
-  "العشرون": 20, "العشرين": 20,
-  "الثلاثون": 30, "الثلاثين": 30,
+  "الأولى": 1, "الأول": 1, "الثانية": 2, "الثاني": 2, "الثالثة": 3, "الثالث": 3,
+  "الرابعة": 4, "الرابع": 4, "الخامسة": 5, "الخامس": 5, "السادسة": 6, "السادس": 6,
+  "السابعة": 7, "السابع": 7, "الثامنة": 8, "الثامن": 8, "التاسعة": 9, "التاسع": 9,
+  "العاشرة": 10, "العاشر": 10, "الحادية عشرة": 11, "الحادي عشر": 11,
+  "الثانية عشرة": 12, "الثاني عشر": 12, "الثالثة عشرة": 13, "الثالث عشر": 13,
+  "الرابعة عشرة": 14, "الرابع عشر": 14, "الخامسة عشرة": 15, "الخامس عشر": 15,
+  "السادسة عشرة": 16, "السادس عشر": 16, "السابعة عشرة": 17, "السابع عشر": 17,
+  "الثامنة عشرة": 18, "الثامن عشر": 18, "التاسعة عشرة": 19, "التاسع عشر": 19,
+  "العشرون": 20, "العشرين": 20, "الثلاثون": 30, "الثلاثين": 30,
 };
 
 function cleanConversationalIntro(text: string): string {
@@ -56,35 +45,64 @@ function cleanConversationalIntro(text: string): string {
   ).trim();
 }
 
-const QUESTION_HEADER_REGEX =
-  /(?:^|\n)\s*(?=(?:#{1,6}\s+|[-•*]\s+)?(?:(?:حل|إجابة)\s+(?:السؤال|المسألة|التمرين)(?:\s*[:.-]?\s*(?:\[\d+\]|\(\d+\)|#?\d+|الأولى?|الثاني?ة?|الثالثة?|الرابعة?|الخامسة?|السادسة?|السابعة?|الثامنة?|التاسعة?|العاشرة?|الحادي\s*عشر|الثاني\s*عشر)?)?|(?:حل|إجابة)\s*[:.-]?\s*(?:\[\d+\]|\(\d+\)|#?\d+)|(?:السؤال|المسألة|سؤال|س)\s+(?:\[\d+\]|\(\d+\)|#?\d+|الأولى?|الثاني?ة?|الثالثة?|الرابعة?|الخامسة?|السادسة?|السابعة?|الثامنة?|التاسعة?|العاشرة?|الحادي\s*عشر|الثاني\s*عشر)|===\s*\[(?:SOLUTION|حل|QUESTION|إجابة)|\[\d+\]|\(\d+\)|#\d+\s*[:.-]?\s+|\d+[.)-]\s+))/i;
+const STRONG_SOLUTION_HEADER_SPLIT_REGEX =
+  /(?:^|\n)[ \t]*(?=(?:#{1,6}\s+|[-•*]\s+)?(?:(?:حل|إجابة)\s*(?:السؤال|المسألة|التمرين)(?:\s*[:.-]?\s*(?:\[\d+\]|\(\d+\)|#?\d+|الأولى?|الثاني?ة?|الثالثة?|الرابعة?|الخامسة?|السادسة?|السابعة?|الثامنة?|التاسعة?|العاشرة?|الحادي\s*عشر|الثاني\s*عشر))?|(?:حل|إجابة)\s*[:.-]?\s*(?:\[\d+\]|\(\d+\)|#\d+)|(?:السؤال|المسألة|سؤال|س)\s+(?:\[\d+\]|\(\d+\)|#?\d+|الأولى?|الثاني?ة?|الثالثة?|الرابعة?|الخامسة?|السادسة?|السابعة?|الثامنة?|التاسعة?|العاشرة?|الحادي\s*عشر|الثاني\s*عشر)|===\s*\[(?:SOLUTION|حل|QUESTION|إجابة)|\[\d+\]|\(\d+\)|#\d+\s*[:.-]?))/i;
 
-function splitStage3Blocks(cleaned: string): readonly string[] {
-  let blocks = cleaned.split(QUESTION_HEADER_REGEX).map((b) => b.trim()).filter((b) => b.length > 5);
+const STRONG_HEADER_FIRST_LINE_TEST =
+  /^(?:#{1,6}\s+|[-•*]\s+)?(?:(?:حل|إجابة)\s*(?:السؤال|المسألة|التمرين)|(?:حل|إجابة)\s*[:.-]?\s*(?:\[\d+\]|\(\d+\)|#\d+)|===\s*\[(?:SOLUTION|حل|QUESTION|إجابة)|(?:السؤال|المسألة|سؤال|س)\s+(?:\[\d+\]|\(\d+\)|#?\d+)|\[\d+\]|\(\d+\)|#\d+\b)/i;
+
+const BARE_NUMBERED_HEADER_SPLIT_REGEX =
+  /(?:^|\n)[ \t]*(?=\d+[.)-]\s+)/i;
+
+function splitStage3Blocks(cleaned: string): {
+  readonly blocks: readonly string[];
+  readonly usedStrongHeaders: boolean;
+} {
+  const strongBlocks = cleaned
+    .split(STRONG_SOLUTION_HEADER_SPLIT_REGEX)
+    .map((b) => b.trim())
+    .filter((b) => b.length > 5);
+  if (
+    strongBlocks.length >= 2 ||
+    (strongBlocks.length === 1 && STRONG_HEADER_FIRST_LINE_TEST.test(strongBlocks[0]))
+  ) {
+    return { blocks: strongBlocks, usedStrongHeaders: true };
+  }
+
+  let blocks = cleaned
+    .split(BARE_NUMBERED_HEADER_SPLIT_REGEX)
+    .map((b) => b.trim())
+    .filter((b) => b.length > 5);
   if (blocks.length <= 1) {
-    const stepSplits = cleaned.split(/(?:^|\n)\s*(?=خطوات[_\s]الحل\s*:)/i).map((b) => b.trim()).filter((b) => b.length > 5);
+    const stepSplits = cleaned
+      .split(/(?:^|\n)\s*(?=خطوات[_\s]الحل\s*:)/i)
+      .map((b) => b.trim())
+      .filter((b) => b.length > 5);
     if (stepSplits.length > 1) {
       blocks = stepSplits;
     } else {
-      const dblSplits = cleaned.split(/\n{2,}/).map((b) => b.trim()).filter((b) => b.length > 5);
+      const dblSplits = cleaned
+        .split(/\n{2,}/)
+        .map((b) => b.trim())
+        .filter((b) => b.length > 5);
       if (dblSplits.length > 1) {
         blocks = dblSplits;
       }
     }
   }
-  return blocks;
+  return { blocks, usedStrongHeaders: false };
 }
 
 function extractStage3EssaySolutionsByNumber(
   stage3Cleaned: string,
-  mcqOffset: number = 0
+  _mcqOffset: number = 0
 ): Map<number, readonly string[]> {
   const map = new Map<number, readonly string[]>();
   if (!stage3Cleaned) return map;
 
   const sanitized = stage3Cleaned.replace(/^[\s"“«]+|[\s"”»]+$/g, "").trim();
   const cleaned = cleanConversationalIntro(sanitized);
-  const rawBlocks = splitStage3Blocks(cleaned);
+  const { blocks: rawBlocks, usedStrongHeaders } = splitStage3Blocks(cleaned);
 
   const seqMap = new Map<number, readonly string[]>();
   let seq = 1;
@@ -95,16 +113,20 @@ function extractStage3EssaySolutionsByNumber(
       continue;
     }
 
-    const digitMatch = block.match(
-      /^(?:#{1,6}\s+|[-•*]\s+)?(?:(?:حل|إجابة)\s*(?:السؤال|المسألة|التمرين)?\s*[:.-]?\s*(?:\[(\d+)\]|\((\d+)\)|#?(\d+))|(?:السؤال|المسألة|سؤال|س)\s*(?:\[(\d+)\]|\((\d+)\)|#?(\d+))|===\s*\[(?:SOLUTION|حل|QUESTION|إجابة)\s*:\s*(\d+)\]|\[(\d+)\]|\((\d+)\)|#(\d+)\b|(\d+)[.)-]\s+)/i
-    );
+    const lines = block.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const firstLine = lines[0] ?? "";
+    const digitMatch = usedStrongHeaders
+      ? firstLine.match(
+          /^(?:#{1,6}\s+|[-•*]\s+)?(?:(?:حل|إجابة)\s*(?:السؤال|المسألة|التمرين)?\s*[:.-]?\s*(?:\[(\d+)\]|\((\d+)\)|#?(\d+))|(?:السؤال|المسألة|سؤال|س)\s*(?:\[(\d+)\]|\((\d+)\)|#?(\d+))|===\s*\[(?:SOLUTION|حل|QUESTION|إجابة)\s*:\s*(\d+)\]|\[(\d+)\]|\((\d+)\)|#(\d+)\b)/i
+        )
+      : firstLine.match(
+          /^(?:#{1,6}\s+|[-•*]\s+)?(?:(?:حل|إجابة)\s*(?:السؤال|المسألة|التمرين)?\s*[:.-]?\s*(?:\[(\d+)\]|\((\d+)\)|#?(\d+))|(?:السؤال|المسألة|سؤال|س)\s*(?:\[(\d+)\]|\((\d+)\)|#?(\d+))|===\s*\[(?:SOLUTION|حل|QUESTION|إجابة)\s*:\s*(\d+)\]|\[(\d+)\]|\((\d+)\)|#(\d+)\b|(\d+)[.)-]\s+)/i
+        );
     const matchedDigit =
       digitMatch?.[1] || digitMatch?.[2] || digitMatch?.[3] ||
       digitMatch?.[4] || digitMatch?.[5] || digitMatch?.[6] ||
       digitMatch?.[7] || digitMatch?.[8] || digitMatch?.[9] ||
       digitMatch?.[10] || digitMatch?.[11];
-
-    const lines = block.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const steps: string[] = [];
 
     for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
@@ -189,15 +211,20 @@ export function mergeFinalReviewThreeStagesToPrintableItems(params: {
 
     s1Questions.forEach((q, idx) => {
       const base = convertQuestionAssessmentIRToPrintableItem(q, params.branchNameAr);
-      resultItems.push({
-        ...base,
-        id: `rev-mcq-${idx + 1}`,
-        questionNumber: resultItems.length + 1,
-        ideaBannerTitleAr:
-          idx === 0
-            ? `أولاً: أسئلة الاختيار من متعدد (${s1Questions.length} سؤالاً)`
-            : undefined,
-      });
+      resultItems.push(
+        healPrintableMathQuestionItem(
+          {
+            ...base,
+            id: `rev-mcq-${idx + 1}`,
+            questionNumber: resultItems.length + 1,
+            ideaBannerTitleAr:
+              idx === 0
+                ? `أولاً: أسئلة الاختيار من متعدد (${s1Questions.length} سؤالاً)`
+                : undefined,
+          },
+          q.rawDrawingTagArabic
+        )
+      );
     });
   }
 
@@ -231,20 +258,25 @@ export function mergeFinalReviewThreeStagesToPrintableItems(params: {
             ? base.solutionStepsAr.filter((s) => s.trim().length > 0)
             : undefined;
 
-      resultItems.push({
-        ...base,
-        id: `rev-essay-${essayOrder}`,
-        questionNumber: resultItems.length + 1,
-        marks: q.allocatedMarks > 1 ? q.allocatedMarks : 3,
-        modelAnswerAr: finalSteps && finalSteps.length > 0
-          ? finalSteps.join(" ⇐ ")
-          : base.modelAnswerAr,
-        solutionStepsAr: finalSteps,
-        ideaBannerTitleAr:
-          idx === 0
-            ? `ثانياً: الأسئلة المقالية والبرهان (${s2Essays.length} مسألة)`
-            : undefined,
-      });
+      resultItems.push(
+        healPrintableMathQuestionItem(
+          {
+            ...base,
+            id: `rev-essay-${essayOrder}`,
+            questionNumber: resultItems.length + 1,
+            marks: q.allocatedMarks > 1 ? q.allocatedMarks : 3,
+            modelAnswerAr: finalSteps && finalSteps.length > 0
+              ? finalSteps.join(" ⇐ ")
+              : base.modelAnswerAr,
+            solutionStepsAr: finalSteps,
+            ideaBannerTitleAr:
+              idx === 0
+                ? `ثانياً: الأسئلة المقالية والبرهان (${s2Essays.length} مسألة)`
+                : undefined,
+          },
+          q.rawDrawingTagArabic
+        )
+      );
     });
   } else if (cleanS3 && resultItems.length === 0) {
     const s3Fallback = parseNotebookLMExamQuestionsToIR({

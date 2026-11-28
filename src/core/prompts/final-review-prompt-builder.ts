@@ -55,7 +55,8 @@ export function extractEssayQuestionsFromReviewStage2Reply(
       results.push(p.slice(0, 40));
     }
   }
-  return results.slice(0, 16);
+  const sliced = results.slice(0, 45);
+  return sliced.length > 20 ? sliced.map((s) => s.slice(0, 18)) : sliced;
 }
 
 export function buildFinalReviewNotebookLMPrompt(
@@ -128,7 +129,7 @@ export function buildFinalReviewNotebookLMPrompt(
     sharedRules,
     "📐 قالب الإخراج الإلزامي للمرحلة ٣:",
     "حل السؤال #1:",
-    "خطوات الحل: [الخطوة ١ | الخطوة ٢ | الخطوة ٣]",
+    "خطوات الحل: - [الخطوة ١] | - [الخطوة ٢] (بشرطة - وبلا ترقيم 1. 2. داخلي)",
     "الناتج النهائي: [الناتج داخل $...$ بالوحدة]",
   ].join("\n");
 }

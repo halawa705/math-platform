@@ -119,6 +119,13 @@ export function matchParametricPerimeterAreaFigure(
 ): CanonicalGeometryFigureIR | undefined {
   const d = description.trim();
   const western = toWesternNumeralsSSOT(d);
+  if (
+    /(?:نموذج\s*بصري|مستطيل\s*مساحة|نموذج\s*مساحة|مقسم\s*إلى|مجزأ\s*إلى|البعدان\s*الأفقيان|الأبعاد\s*الأفقية|المساحات\s*الجزئية|مساحات\s*الأجزاء|المقسوم|خارج[ا]?\s*القسمة|خوارج\s*القسمة)/i.test(
+      d
+    )
+  ) {
+    return undefined;
+  }
   if (/(?:[A-Z]{2,4}|قطر|محاور|تماثل|متوازي\s*(?:ال)?مستطيلات|مكعب|هرم)/.test(d)) return undefined;
 
   const isSquare = /مربع/i.test(d) && !/مستطيل/i.test(d);

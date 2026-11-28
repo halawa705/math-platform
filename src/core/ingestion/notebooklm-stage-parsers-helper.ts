@@ -4,26 +4,24 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 195 سطراً).
  */
 
-import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
-import { combineProblemAndTagGeometryContext } from "../geometry-engine/description-intake/problem-geometry-context-extractor";
-import { parseCartesianGraphDescription } from "../geometry-engine/graph-compositor/graph-fact-parser";
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { MathBranchId } from "../ssot/math-branches-ssot";
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
 import { synthesizeEmptyMcqChoices } from "./mcq-empty-choice-synthesizer";
-import {
-  isDiagramJustifiedForQuestion,
-  shouldTriggerGeometryDiagramForPrompt,
-  type CurriculumStageKind,
-} from "./unsolicited-diagram-guard";
+import { type CurriculumStageKind } from "./unsolicited-diagram-guard";
 import {
   mergeLogicalSolutionSteps,
   parseChoicesTupleFromBlock,
   resolveCorrectChoiceIndex,
   stripInlineChoicesFromPromptText,
 } from "./notebooklm-exam-questions-parser";
-import { cleanExamStudentPromptArabic } from "./exam-question-diagram-extractor";
+import { cleanExamStudentPromptArabic, extractExamQuestionDiagrams } from "./exam-question-diagram-extractor";
 import { hasTrueSequentialParenthesesNumbering } from "./notebooklm-unnumbered-questions-splitter";
+import {
+  hasMeaningfulPromptText,
+  healPrintableMathQuestionItem,
+  recoverAskedPromptFromFigureTag,
+} from "./printable-question-self-healer-ssot";
 
 export const MODULE_ID_NOTEBOOKLM_STAGE_PARSERS_HELPER = "notebooklm_stage_parsers_helper" as const;
 
@@ -105,7 +103,7 @@ export function parseStage2ByIdeas(s2Raw: string): {
 
     const parseSplits = (bodyRaw: string, codeRe: RegExp, _isDrill: boolean): ExtractedQuestionBlock[] => {
       const body = bodyRaw
-        .replace(/`(\[?\s*رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)\s*:[^\]`\n]+\]?)`/gi, "$1")
+        .replace(/`(\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]`\n]+\]?)`/gi, "$1")
         .replace(/^\s*`+\s*$/gm, "");
       const hasExplicitQuestionCodes = codeRe.test(body);
       const headerCodeLineRe =
@@ -127,7 +125,7 @@ export function parseStage2ByIdeas(s2Raw: string): {
         // إعادة إلحاق وسم [رسم ...] بالسؤال السابق له مباشرة حتى لا يتسرب للسؤال التالي أو يُبطل التقسيم
         const byCodeEnd: string[] = [];
         for (const piece of rawSplit) {
-          const leadingTag = piece.match(/^((?:\[?\s*رسم\s*(?:هندسي|توضيحي|بياني|إحصائي)\s*:[^\]\n]+\]?\s*\n*)+)([\s\S]*)$/i);
+          const leadingTag = piece.match(/^((?:\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي)|نموذج\s*بصري)\s*:[^\]\n]+\]?\s*\n*)+)([\s\S]*)$/i);
           if (leadingTag && byCodeEnd.length > 0) {
             byCodeEnd[byCodeEnd.length - 1] = `${byCodeEnd[byCodeEnd.length - 1]}\n${leadingTag[1].trim()}`;
             const rest = leadingTag[2].trim();
@@ -167,15 +165,13 @@ export function parseStage2ByIdeas(s2Raw: string): {
             ? rawCode.replace(/^(?:homework|hw)-/, "practice-")
             : rawCode.replace(/^(?:practice|try|drill)-/, "homework-")
           : undefined;
-        return {
-          rawText: s,
-          promptText: cleanStudentFacingMathPromptSSOT(
-            s.replace(/`(\[?\s*رسم[^\]`\n]+\]?)`/gi, "$1").replace(QUESTION_PREFIX_RE, "").replace(/^[:\s\-–•*]+/, "").trim()
-          ),
-          qCode: normalizedCode,
-          kindTag: ideaKind,
-          ideaIndex: idx + 1,
-        };
+        const strippedPrompt = cleanStudentFacingMathPromptSSOT(
+          s.replace(/`(\[?\s*(?:رسم|نموذج\s*بصري)[^\]`\n]+\]?)`/gi, "$1").replace(QUESTION_PREFIX_RE, "").replace(/^[:\s\-–•*]+/, "").trim()
+        );
+        const promptText = hasMeaningfulPromptText(strippedPrompt)
+          ? strippedPrompt
+          : recoverAskedPromptFromFigureTag(s) || strippedPrompt;
+        return { rawText: s, promptText, qCode: normalizedCode, kindTag: ideaKind, ideaIndex: idx + 1 };
       });
     };
 
@@ -212,7 +208,10 @@ export function parseSolvedExamplesFromSection(
     const baseProblem = rawProblem
       .replace(/^(?:#{1,6}\s*)?(?:\*\*|__)?(?:المثال\s*\S+|مثال\s*\S+)(?:\*\*|__)?\s*|^(?:\|\s*)?معرف\s*المثال\s*:\s*\S+\s*|^(?:\*\*|__)?(?:نص\s*المسألة|نص\s*المثال|المسألة)(?:\*\*|__)?\s*[:：]\s*/gi, "")
       .split(/(?=(?:المثال|مثال|معرف\s*المثال))/i)[0].trim();
-    const cleanProblem = cleanStudentFacingMathPromptSSOT(baseProblem);
+    const rawCleanedProblem = cleanStudentFacingMathPromptSSOT(baseProblem);
+    const cleanProblem = hasMeaningfulPromptText(rawCleanedProblem)
+      ? rawCleanedProblem
+      : recoverAskedPromptFromFigureTag(baseProblem) || rawCleanedProblem;
     const rawExampleChoices = parseChoicesTupleFromBlock(cleanProblem);
     const finalPrompt = rawExampleChoices ? stripInlineChoicesFromPromptText(cleanProblem) : cleanProblem;
     const stepsMatch = exBody.match(/(?:^|\n)\s*(?:[-•*]\s*)?(?:\*\*|__)?(?:خطوات\s*الحل(?:\s*والشرح(?:\s*بالتفصيل)?)?|خطوات_الحل|الحل(?:\s*بالتفصيل)?(?:\*\*|__)?\s*[:：]|البرهان(?:\s*والخطوات)?(?:\*\*|__)?\s*[:：])(?:\*\*|__)?\s*[:：]?\s*([\s\S]*?)(?=(?:^|\n)\s*(?:[-•*]\s*)?(?:\*\*|__)?(?:الناتج\s*النهائي|الإجابة\s*النهائية|نهاية\s*الفكرة|نهاية\s*المثال|المثال|الفكرة|$))/i);
@@ -222,14 +221,14 @@ export function parseSolvedExamplesFromSection(
     const fallbackStepsLines = !stepsMatch?.[1]
       ? stepsSearchArea.split(/\r?\n/).filter((line) => /^\s*(?:\d+[.\-–)]|\([0-9٠-٩]+\)|(?:الخطوة|خطوة)\s*\S+)\s+/.test(line)).join("\n")
       : "";
-    const cleanedStepsSource = (stepsMatch?.[1] || fallbackStepsLines).replace(/\[\s*رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)\s*:[^\]]*\]/gi, "");
+    const cleanedStepsSource = (stepsMatch?.[1] || fallbackStepsLines).replace(/\[\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]*\]/gi, "");
     const steps = mergeLogicalSolutionSteps(cleanedStepsSource).filter(
-      (l) => !/^(?:معرف\s*المثال|معرف\s*الفكرة|نص\s*المسألة|نوع\s*المسألة|المثال\s*\d+|مثال\s*\d+|الفكرة\s*\S+|\[?\s*رسم\s*(?:هندسي|توضيحي|بياني))/i.test(l) &&
+      (l) => !/^(?:معرف\s*المثال|معرف\s*الفكرة|نص\s*المسألة|نوع\s*المسألة|المثال\s*\d+|مثال\s*\d+|الفكرة\s*\S+|\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني)|نموذج\s*بصري))/i.test(l) &&
         !/example-\d+-\d+/i.test(l) && !/(?:مفهوم\s*الفكرة|القاعدة\s*الرياضية|حاول\s*بنفسك|الواجب\s*المنزلي)/i.test(l)
     );
     if (rawFinal && !steps.some((s) => s.includes(rawFinal))) steps.push(`الناتج النهائي: ${rawFinal}`);
     const synthExample = rawExampleChoices ? synthesizeEmptyMcqChoices({ choices: rawExampleChoices, solutionText: `${rawFinal} ${steps.join(" ")}` }) : undefined;
-    const geoMatch = exBody.match(/\[?\s*رسم\s*(?:هندسي|توضيحي|بياني)\s*:\s*([^\]\n]+)\]/i);
+    const geoMatch = exBody.match(/\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n]+)\]/i);
     return { promptAr: finalPrompt || ideaTitle, steps, rawFinal, geometryRaw: geoMatch?.[1], mcqChoicesAr: synthExample?.choices, synthesizedMcqIndices: synthExample && synthExample.synthesizedIndices.length > 0 ? synthExample.synthesizedIndices : undefined };
   });
 }
@@ -259,31 +258,43 @@ export function buildStage2PrintableItem(params: {
   const synthResult = rawChoices ? synthesizeEmptyMcqChoices({ choices: rawChoices, solutionText: matchedSteps?.join(" ") }) : undefined;
   const mcqChoices = synthResult?.choices;
   const synthesizedMcqIndices = synthResult && synthResult.synthesizedIndices.length > 0 ? synthResult.synthesizedIndices : undefined;
-  const graphMatch = params.block.rawText.match(/\[?\s*رسم\s*بياني\s*:\s*([^\]\n]+)\]/i);
-  const graphSpec = graphMatch?.[1] ? parseCartesianGraphDescription(graphMatch[1]) ?? undefined : undefined;
-  const geoMatch = !graphMatch ? params.block.rawText.match(/\[?\s*رسم\s*(?:هندسي|توضيحي|بياني)\s*:\s*([^\]\n]+)\]/i) : null;
-  const hasExplicitTag = Boolean(geoMatch?.[1]);
-  const baseGuard = { promptArabic: rawPrompt, hasExplicitTag, branchId: params.branchId ?? "plane_geometry", gradeId: params.gradeId, stage: params.stage, lessonTitleArabic: params.lessonTitleArabic };
-  const hasFigureRef = hasExplicitTag || shouldTriggerGeometryDiagramForPrompt(baseGuard);
-  const combinedGeo = !graphSpec && hasFigureRef ? combineProblemAndTagGeometryContext(geoMatch?.[1], rawPrompt) : "";
-  const diagramAllowed = params.branchId ? isDiagramJustifiedForQuestion({ ...baseGuard, branchId: params.branchId, rawDiagramTagText: combinedGeo }) : true;
-  const geoDiag = diagramAllowed && combinedGeo
-    ? matchGeometryWithDiagnostics({ geometryTag: geoMatch?.[1]?.trim() || undefined, problemPrompt: rawPrompt }, `${params.id}_geo`)
-    : undefined;
-  const geometryFigure = geoDiag?.figure;
-  const figureDiagnosticsAr = geoDiag && (!geoDiag.figure || geoDiag.warnings.length > 0) ? geoDiag.warnings : undefined;
+  const diag = extractExamQuestionDiagrams({
+    block: params.block.rawText,
+    basePrompt: rawPrompt,
+    rawDrawing: "",
+    branchId: params.branchId ?? "plane_geometry",
+    lessonId: params.id,
+    lessonTitleArabic: params.lessonTitleArabic ?? "",
+    orderNumber: params.questionNumber,
+    gradeId: params.gradeId,
+    stage: params.stage,
+  });
+  const hasDiagram = Boolean(diag.attachedGeometryFigure || diag.graphSpec || diag.rawSvgMarkup);
+  const cleanedPrompt = cleanExamStudentPromptArabic(rawPrompt, hasDiagram);
+  const resolvedPrompt = hasMeaningfulPromptText(cleanedPrompt)
+    ? cleanedPrompt
+    : recoverAskedPromptFromFigureTag(params.block.rawText) || params.defaultPrompt;
 
-  return {
-    id: params.id,
-    questionNumber: params.questionNumber,
-    kind: isMcq ? "mcq" : geometryFigure || graphSpec ? "essay_geometry" : "essay_algebra",
-    branchBadgeAr: params.branchNameAr, marks: isMcq ? 1 : 2,
-    promptAr: cleanExamStudentPromptArabic(rawPrompt, Boolean(geometryFigure || graphSpec)) || params.defaultPrompt,
-    mcqChoicesAr: mcqChoices,
-    synthesizedMcqIndices,
-    correctMcqIndex: resolveCorrectChoiceIndex(matchedSteps?.[matchedSteps.length - 1] || "", mcqChoices),
-    modelAnswerAr: matchedSteps ? matchedSteps.join(" ⇐ ") : params.defaultAnswer,
-    solutionStepsAr: matchedSteps, geometryFigure, graphSpec, figureDiagnosticsAr,
-    ideaBannerTitleAr: params.bannerTitleAr, ideaIndex: params.block.ideaIndex,
-  };
+  return healPrintableMathQuestionItem(
+    {
+      id: params.id,
+      questionNumber: params.questionNumber,
+      kind: isMcq ? "mcq" : diag.attachedGeometryFigure || diag.graphSpec ? "essay_geometry" : "essay_algebra",
+      branchBadgeAr: params.branchNameAr,
+      marks: isMcq ? 1 : 2,
+      promptAr: resolvedPrompt,
+      mcqChoicesAr: mcqChoices,
+      synthesizedMcqIndices,
+      correctMcqIndex: resolveCorrectChoiceIndex(matchedSteps?.[matchedSteps.length - 1] || "", mcqChoices),
+      modelAnswerAr: matchedSteps ? matchedSteps.join(" ⇐ ") : params.defaultAnswer,
+      solutionStepsAr: matchedSteps,
+      geometryFigure: diag.attachedGeometryFigure,
+      graphSpec: diag.graphSpec,
+      rawSvgMarkup: diag.rawSvgMarkup,
+      figureDiagnosticsAr: diag.figureDiagnosticsAr,
+      ideaBannerTitleAr: params.bannerTitleAr,
+      ideaIndex: params.block.ideaIndex,
+    },
+    params.block.rawText
+  );
 }

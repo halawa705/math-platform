@@ -16,6 +16,10 @@ import { parseCartesianGraphDescription } from "../geometry-engine/graph-composi
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
 import {
+  hasMeaningfulPromptText,
+  recoverAskedPromptFromFigureTag,
+} from "./printable-question-self-healer-ssot";
+import {
   isDiagramJustifiedForQuestion,
   shouldTriggerGeometryDiagramForPrompt,
   type CurriculumStageKind,
@@ -216,5 +220,12 @@ export function cleanExamStudentPromptArabic(
   if (hasRenderedFigure && hadLeadingTag && /^[\s،,.:؛\-–]*فإن\s+/i.test(stripped)) {
     stripped = stripped.replace(/^[\s،,.:؛\-–]*فإن\s+/i, "في الشكل المقابل، ");
   }
-  return cleanStudentFacingMathPromptSSOT(stripped);
+  const cleaned = cleanStudentFacingMathPromptSSOT(stripped);
+  if (!hasMeaningfulPromptText(cleaned)) {
+    const recovered = recoverAskedPromptFromFigureTag(basePrompt);
+    if (recovered) {
+      return cleanStudentFacingMathPromptSSOT(recovered);
+    }
+  }
+  return cleaned;
 }

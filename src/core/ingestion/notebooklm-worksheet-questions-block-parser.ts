@@ -9,6 +9,10 @@ import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sa
 import { synthesizeEmptyMcqChoices } from "./mcq-empty-choice-synthesizer";
 import { normalizeArabicDigitsToWestern } from "./notebooklm-worksheet-laws-table-parser";
 import {
+  hasMeaningfulPromptText,
+  recoverAskedPromptFromFigureTag,
+} from "./printable-question-self-healer-ssot";
+import {
   mergeLogicalSolutionSteps,
   parseChoicesTupleFromBlock,
   resolveCorrectChoiceIndex,
@@ -63,13 +67,21 @@ export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuest
     let promptText = (promptMatch?.[1] || body)
       .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
       .trim();
-    const diagMatch = body.match(
-      /الرسم\s*:\s*`?[ \t]*(\[(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]+\])[ \t]*`?/i
-    );
+    const diagMatch =
+      body.match(
+        /الرسم\s*:\s*`?[ \t]*(\[(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]+\])[ \t]*`?/i
+      ) ??
+      promptText.match(
+        /(\[(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]+\])/i
+      );
     const rawChoices = isMcq ? parseChoicesTupleFromBlock(body) : undefined;
-    promptText = stripInlineChoicesFromPromptText(promptText)
+    const rawPromptBeforeClean = stripInlineChoicesFromPromptText(promptText)
       .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
       .trim();
+    const cleanedPrompt = cleanStudentFacingMathPromptSSOT(rawPromptBeforeClean);
+    promptText = hasMeaningfulPromptText(cleanedPrompt)
+      ? cleanedPrompt
+      : recoverAskedPromptFromFigureTag(rawPromptBeforeClean || diagMatch?.[1] || "") || cleanedPrompt;
 
     const ansMatch = body.match(/الإجابة_الصحيحة\s*:\s*([^\n|]+)/i);
     const rawCorrect = (ansMatch?.[1]?.trim() || "")
@@ -97,7 +109,7 @@ export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuest
       ideaNumber,
       kind: isMcq ? "mcq" : "essay",
       marks,
-      promptText: cleanStudentFacingMathPromptSSOT(promptText),
+      promptText,
       diagramDesc: diagMatch?.[1],
       choices,
       synthesizedMcqIndices,

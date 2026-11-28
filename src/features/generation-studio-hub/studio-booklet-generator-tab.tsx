@@ -97,7 +97,7 @@ export default function StudioBookletGeneratorTab({
   useEffect(() => {
     setPrompt(
       buildBookletStageNotebookLMPrompt({
-        stageNumber: activeStage, gradeNameArabic: gradeNameAr, termNumber: 1, branchId,
+        stageNumber: activeStage, gradeId, gradeNameArabic: gradeNameAr, termNumber: 1, branchId,
         unitTitleArabic: unitTitleAr, lessonTitleArabic: lessonTitle,
         targetedScopeArabic: targetedScopeText,
         solvedExamplesPerIdea: effectiveExamples, drillsPerIdea: effectiveDrills,
@@ -106,7 +106,7 @@ export default function StudioBookletGeneratorTab({
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [activeStage, gradeNameAr, branchId, unitTitleAr, lessonTitle, targetedScopeText, effectiveExamples, effectiveDrills, effectiveHwMcq, effectiveHwEssay, ideas, questions, customDirectives]);
+  }, [activeStage, gradeId, gradeNameAr, branchId, unitTitleAr, lessonTitle, targetedScopeText, effectiveExamples, effectiveDrills, effectiveHwMcq, effectiveHwEssay, ideas, questions, customDirectives]);
 
   const persist = (p: Partial<ReturnType<typeof loadStudioBookletSettingsSSOT>>) => saveStudioBookletSettingsSSOT(p);
 

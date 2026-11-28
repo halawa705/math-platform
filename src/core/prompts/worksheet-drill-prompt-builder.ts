@@ -18,6 +18,7 @@ export const MODULE_ID_WORKSHEET_DRILL_PROMPT_BUILDER =
   "worksheet_drill_prompt_builder" as const;
 
 export interface WorksheetDrillPromptConfig {
+  readonly gradeId?: string;
   readonly gradeNameArabic: string;
   readonly branchId: MathBranchId;
   readonly lessonTitleArabic: string;
@@ -49,6 +50,7 @@ export function buildWorksheetDrillNotebookLMPrompt(
       branchId: config.branchId,
       notationLanguage: notationLang,
       lessonTitleArabic: config.lessonTitleArabic,
+      gradeId: config.gradeId,
     }),
     `📄 الطول: نحو (${pages}) ص A4 (${sheetsCount} ورقات وجه وظهر).`,
     "🧭 المنهجية: احصر الأفكار، اجمع القوانين بجدول واحد مرتب حسب الأفكار (أو جدول ثانٍ فقط لاختلاف الأعمدة جذرياً)، ورتب الأسئلة متتالية (الفكرة ١ ثم ٢…) بالتساوي تقريباً. بلا \\color أو HTML عدا <br>.",

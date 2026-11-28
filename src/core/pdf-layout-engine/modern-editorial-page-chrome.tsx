@@ -96,9 +96,10 @@ export function ModernEditorialPageHeader({
           </div>
           <div
             style={{ color: isPhotocopy ? "#0F172A" : palette.accentHex }}
-            className="text-[8.8pt] font-black leading-tight truncate"
+            className="text-[8.8pt] font-black leading-tight flex items-center gap-1 min-w-0"
           >
-            {documentTitle} | {editionLabel}
+            <span className="truncate min-w-0">{documentTitle}</span>
+            <span className="shrink-0 whitespace-nowrap">| {editionLabel}</span>
           </div>
         </div>
       </div>

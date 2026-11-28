@@ -5,14 +5,9 @@
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
-import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
-import { combineProblemAndTagGeometryContext } from "../geometry-engine/description-intake/problem-geometry-context-extractor";
-import { parseCartesianGraphDescription } from "../geometry-engine/graph-compositor/graph-fact-parser";
-import {
-  isDiagramJustifiedForQuestion,
-  shouldTriggerGeometryDiagramForPrompt,
-  type CurriculumStageKind,
-} from "./unsolicited-diagram-guard";
+import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
+import { extractExamQuestionDiagrams } from "./exam-question-diagram-extractor";
+import { healPrintableMathQuestionItem } from "./printable-question-self-healer-ssot";
 import { convertQuestionAssessmentIRToPrintableItem, type PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { sanitizeNotebookLMCitationsAndLatex } from "./notebooklm-citation-latex-sanitizer";
 import { parseNotebookLMExamQuestionsToIR, resolveCorrectChoiceIndex } from "./notebooklm-exam-questions-parser";
@@ -92,68 +87,47 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
       if (!concept && !rule && examples.every((e) => e.promptAr === fullTitle || e.steps.length === 0)) return;
 
       examples.forEach((ex, exIdx) => {
-        const graphSpec = ex.geometryRaw ? parseCartesianGraphDescription(ex.geometryRaw) ?? undefined : undefined;
-        const hasExplicitTag = Boolean(ex.geometryRaw);
-        const hasFigureRef =
-          hasExplicitTag ||
-          shouldTriggerGeometryDiagramForPrompt({
-            promptArabic: ex.promptAr,
-            hasExplicitTag,
-            branchId: params.branchId,
-            gradeId: params.gradeId,
-            stage: params.stage,
-            lessonTitleArabic: params.lessonTitleArabic,
-          });
-        const combinedGeo = !graphSpec && hasFigureRef
-          ? combineProblemAndTagGeometryContext(ex.geometryRaw, ex.promptAr)
-          : "";
-        const diagramAllowed = isDiagramJustifiedForQuestion({
-          promptArabic: ex.promptAr,
-          rawDiagramTagText: combinedGeo,
-          hasExplicitTag,
+        const diag = extractExamQuestionDiagrams({
+          block: ex.geometryRaw ? `${ex.promptAr} [نموذج بصري: ${ex.geometryRaw}]` : ex.promptAr,
+          basePrompt: ex.promptAr,
+          rawDrawing: ex.geometryRaw || "",
           branchId: params.branchId,
+          lessonId: `${params.lessonId}_ex_${ideaIdx + 1}`,
+          lessonTitleArabic: params.lessonTitleArabic,
+          orderNumber: exIdx + 1,
           gradeId: params.gradeId,
           stage: params.stage,
-          lessonTitleArabic: params.lessonTitleArabic,
         });
-        const geoDiag =
-          diagramAllowed && combinedGeo
-            ? matchGeometryWithDiagnostics(
-                {
-                  geometryTag: ex.geometryRaw || undefined,
-                  problemPrompt: ex.promptAr,
-                },
-                `s1_g_${ideaIdx + 1}_${exIdx + 1}`
-              )
-            : undefined;
-        const geoMatch = geoDiag?.figure;
-        const figureDiagnosticsAr =
-          geoDiag && (!geoDiag.figure || geoDiag.warnings.length > 0) ? geoDiag.warnings : undefined;
+        const geoMatch = diag.attachedGeometryFigure;
+        const graphSpec = diag.graphSpec;
         const safePromptAr =
-          !geoMatch && !graphSpec && ex.geometryRaw && !ex.promptAr.includes(ex.geometryRaw.slice(0, 12))
+          !geoMatch && !graphSpec && !diag.rawSvgMarkup && ex.geometryRaw && !ex.promptAr.includes(ex.geometryRaw.slice(0, 12))
             ? `${ex.promptAr} (${ex.geometryRaw.trim()})`
             : ex.promptAr;
-        resultItems.push({
-          id: `booklet-s1-example-${ideaIdx + 1}-${exIdx + 1}`,
-          questionNumber: ++exampleCounter,
-          ideaIndex: ideaIdx + 1,
-          kind: ex.mcqChoicesAr ? "mcq" : geoMatch || graphSpec ? "essay_geometry" : "essay_algebra",
-          branchBadgeAr: params.branchNameAr,
-          marks: 2,
-          isWorkedExample: true,
-          promptAr: safePromptAr,
-          mcqChoicesAr: ex.mcqChoicesAr,
-          synthesizedMcqIndices: ex.synthesizedMcqIndices,
-          correctMcqIndex: resolveCorrectChoiceIndex(ex.rawFinal || ex.steps.join(" "), ex.mcqChoicesAr),
-          modelAnswerAr: ex.steps.join(" ⇐ ") || ex.rawFinal || "تطبيق مباشر",
-          solutionStepsAr: ex.steps.length > 0 ? ex.steps : undefined,
-          geometryFigure: geoMatch,
-          graphSpec,
-          figureDiagnosticsAr,
-          ideaBannerTitleAr: exIdx === 0 ? fullTitle : undefined,
-          conceptExplanationAr: exIdx === 0 ? concept : undefined,
-          framedRuleAr: exIdx === 0 ? rule : undefined,
-        });
+        resultItems.push(
+          healPrintableMathQuestionItem({
+            id: `booklet-s1-example-${ideaIdx + 1}-${exIdx + 1}`,
+            questionNumber: ++exampleCounter,
+            ideaIndex: ideaIdx + 1,
+            kind: ex.mcqChoicesAr ? "mcq" : geoMatch || graphSpec ? "essay_geometry" : "essay_algebra",
+            branchBadgeAr: params.branchNameAr,
+            marks: 2,
+            isWorkedExample: true,
+            promptAr: safePromptAr,
+            mcqChoicesAr: ex.mcqChoicesAr,
+            synthesizedMcqIndices: ex.synthesizedMcqIndices,
+            correctMcqIndex: resolveCorrectChoiceIndex(ex.rawFinal || ex.steps.join(" "), ex.mcqChoicesAr),
+            modelAnswerAr: ex.steps.join(" ⇐ ") || ex.rawFinal || "تطبيق مباشر",
+            solutionStepsAr: ex.steps.length > 0 ? ex.steps : undefined,
+            geometryFigure: geoMatch,
+            graphSpec,
+            rawSvgMarkup: diag.rawSvgMarkup,
+            figureDiagnosticsAr: diag.figureDiagnosticsAr,
+            ideaBannerTitleAr: exIdx === 0 ? fullTitle : undefined,
+            conceptExplanationAr: exIdx === 0 ? concept : undefined,
+            framedRuleAr: exIdx === 0 ? rule : undefined,
+          })
+        );
       });
 
       const matchingDrills = drillsByIdea.get(ideaKey) || drillsByIdea.get(`idx-${ideaIdx + 1}`) || [];

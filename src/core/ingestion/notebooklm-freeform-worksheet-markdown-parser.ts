@@ -12,7 +12,12 @@ import {
   normalizeWorksheetTableCellText,
   parseWorksheetLawsTableMarkdownBlock,
 } from "./notebooklm-worksheet-laws-table-parser";
-import { resolveWorksheetItemDiagram } from "./notebooklm-worksheet-diagram-matcher";
+import { extractExamQuestionDiagrams } from "./exam-question-diagram-extractor";
+import {
+  hasMeaningfulPromptText,
+  healPrintableMathQuestionItem,
+  recoverAskedPromptFromFigureTag,
+} from "./printable-question-self-healer-ssot";
 import type { ParseNotebookLMWorksheetParams } from "./notebooklm-worksheet-parser";
 
 export const MODULE_ID_NOTEBOOKLM_FREEFORM_WORKSHEET_MARKDOWN_PARSER =
@@ -21,6 +26,7 @@ export const MODULE_ID_NOTEBOOKLM_FREEFORM_WORKSHEET_MARKDOWN_PARSER =
 interface FreeformParsedQuestion {
   readonly questionNumber: number;
   readonly ideaNumber: number;
+  readonly rawPromptText: string;
   readonly promptText: string;
   readonly choices: readonly [string, string, string, string];
   correctIndex?: 0 | 1 | 2 | 3;
@@ -159,14 +165,17 @@ export function parseFreeformMarkdownWorksheet(
       nextChoices.forEach((c) => {
         ordered[c.idx] = c.text;
       });
-      const promptClean = cleanStudentFacingMathPromptSSOT(
-        normalizeWorksheetTableCellText(
-          trimmed.replace(/^(?:\d+|[٠-٩]+)\s*[.\-)\]]\s*/, "")
-        )
+      const rawPrompt = trimmed.replace(/^(?:\d+|[٠-٩]+)\s*[.\-)\]]\s*/, "");
+      const cleanedPrompt = cleanStudentFacingMathPromptSSOT(
+        normalizeWorksheetTableCellText(rawPrompt)
       );
+      const promptClean = hasMeaningfulPromptText(cleanedPrompt)
+        ? cleanedPrompt
+        : recoverAskedPromptFromFigureTag(rawPrompt) || cleanedPrompt;
       questions.push({
         questionNumber: questions.length + 1,
         ideaNumber: currentIdeaNumber,
+        rawPromptText: rawPrompt,
         promptText: promptClean,
         choices: [ordered[0], ordered[1], ordered[2], ordered[3]],
       });
@@ -191,31 +200,39 @@ export function parseFreeformMarkdownWorksheet(
   }));
 
   return questions.map((q, idx) => {
-    const diag = resolveWorksheetItemDiagram({
-      promptText: q.promptText,
+    const diag = extractExamQuestionDiagrams({
+      block: q.rawPromptText,
+      basePrompt: q.rawPromptText,
+      rawDrawing: "",
       branchId,
+      lessonId: "ws-free",
+      lessonTitleArabic,
+      orderNumber: q.questionNumber,
       gradeId: params.gradeId,
       stage: params.stage,
-      lessonTitleArabic,
     });
     const correctChoice =
       q.correctIndex !== undefined ? q.choices[q.correctIndex] : "";
 
-    return {
-      id: `ws-free-q-${q.questionNumber}`,
-      questionNumber: q.questionNumber,
-      kind: "mcq",
-      branchBadgeAr: branchNameAr,
-      marks: 1,
-      promptAr: q.promptText,
-      mcqChoicesAr: q.choices,
-      correctMcqIndex: q.correctIndex,
-      modelAnswerAr: correctChoice,
-      citationBadgeAr: `الفكرة ${q.ideaNumber}`,
-      geometryFigure: diag.geometryFigure,
-      graphSpec: diag.graphSpec,
-      ideaBannerTitleAr: idx === 0 ? `ورقة عمل: ${derivedTitle}` : undefined,
-      worksheetLawsTables: idx === 0 && finalTables.length > 0 ? finalTables : undefined,
-    };
+    return healPrintableMathQuestionItem(
+      {
+        id: `ws-free-q-${q.questionNumber}`,
+        questionNumber: q.questionNumber,
+        kind: "mcq",
+        branchBadgeAr: branchNameAr,
+        marks: 1,
+        promptAr: q.promptText,
+        mcqChoicesAr: q.choices,
+        correctMcqIndex: q.correctIndex,
+        modelAnswerAr: correctChoice,
+        citationBadgeAr: `الفكرة ${q.ideaNumber}`,
+        rawSvgMarkup: diag.rawSvgMarkup,
+        geometryFigure: diag.attachedGeometryFigure,
+        graphSpec: diag.graphSpec,
+        ideaBannerTitleAr: idx === 0 ? `ورقة عمل: ${derivedTitle}` : undefined,
+        worksheetLawsTables: idx === 0 && finalTables.length > 0 ? finalTables : undefined,
+      },
+      q.rawPromptText
+    );
   });
 }
