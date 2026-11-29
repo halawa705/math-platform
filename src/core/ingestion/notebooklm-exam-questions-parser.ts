@@ -103,23 +103,16 @@ export function stripInlineChoicesFromPromptText(promptText: string): string {
 
 export function mergeLogicalSolutionSteps(rawStepsText: string): string[] {
   if (!rawStepsText) return [];
+  const isTableBlock = (s: string) => /^\s*\|.*\|/m.test(s);
   const rawLines = splitRawSolutionStepsMathSafe(rawStepsText)
-    .map((s) =>
-      s
-        .replace(/^\s*(?:[-•*]|\d+[.)-]|\(\d+\)|(?:الخطوة|خطوة)\s*(?:\d+|الأولى|الثانية|الثالثة|الرابعة)\s*[:.-]?)\s*/i, "")
-        .replace(/\s*---+\s*$/g, "")
-        .trim()
-    )
+    .map((s) => isTableBlock(s) ? s.trim() : s.replace(/^\s*(?:[-•*]|\d+[.)-]|\(\d+\)|(?:الخطوة|خطوة)\s*(?:\d+|الأولى|الثانية|الثالثة|الرابعة)\s*[:.-]?)\s*/i, "").replace(/\s*---+\s*$/g, "").trim())
     .filter((s) => s.length > 0 && !/^[-*_"'«»“”`•.\s]{1,}$/.test(s));
-
   const merged: string[] = [];
   for (const line of rawLines) {
     const prev = merged[merged.length - 1];
-    if (prev && (/[:：]\s*$/.test(prev) || (line.startsWith("$") && line.endsWith("$") && prev.length < 55))) {
+    if (prev && !isTableBlock(prev) && !isTableBlock(line) && (/[:：]\s*$/.test(prev) || (line.startsWith("$") && line.endsWith("$") && prev.length < 55 && !prev.includes("$")))) {
       merged[merged.length - 1] = `${prev} ${line}`.replace(/\s{2,}/g, " ").trim();
-    } else {
-      merged.push(line);
-    }
+    } else merged.push(line);
   }
   return merged;
 }

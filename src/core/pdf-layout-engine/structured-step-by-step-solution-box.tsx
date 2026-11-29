@@ -31,6 +31,7 @@ export const MODULE_ID_STRUCTURED_STEP_BY_STEP_SOLUTION_BOX =
  */
 function isCompactStep(stepText: string, isLast: boolean): boolean {
   if (isLast) return false;
+  if (/^\s*\|.*\|/m.test(stepText)) return false;
   const fractionCount = (stepText.match(/\\frac/g) || []).length;
   if (fractionCount > 1) return false;
   if (/\\left\(|\\times.*\\times|\+.*\-.*=/.test(stepText)) return false;

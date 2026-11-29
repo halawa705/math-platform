@@ -39,6 +39,11 @@ export interface StatisticalBoxPlotSpec {
   readonly medianVal: number;
   readonly q3Val: number;
   readonly maxVal: number;
+  readonly minLabel?: string;
+  readonly q1Label?: string;
+  readonly medianLabel?: string;
+  readonly q3Label?: string;
+  readonly maxLabel?: string;
   readonly axisMin: number;
   readonly axisMax: number;
   readonly axisStep: number;

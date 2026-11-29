@@ -105,6 +105,26 @@ export function buildGrade6BoxPlotSvgMarkup(
     <line x1="${xMax.toFixed(1)}" y1="${boxCenterY - capHalfH}" x2="${xMax.toFixed(1)}" y2="${boxCenterY + capHalfH}" stroke="${stroke}" stroke-width="1.8" />
   `;
 
+  // تسميات القيم الرمزية أو العشرية الدقيقة فوق النقاط المفتاحية
+  const hasSymbolic = Boolean(spec.minLabel || spec.q1Label || spec.medianLabel || spec.q3Label || spec.maxLabel);
+  const pointAnnotations: string[] = [];
+  const keyPoints: Array<{ x: number; y: number; val: number; custom?: string }> = [
+    { x: xMin, y: boxCenterY - capHalfH - 4, val: spec.minVal, custom: spec.minLabel },
+    { x: xQ1, y: boxTop - 5, val: spec.q1Val, custom: spec.q1Label },
+    { x: xMed, y: boxTop - 5, val: spec.medianVal, custom: spec.medianLabel },
+    { x: xQ3, y: boxTop - 5, val: spec.q3Val, custom: spec.q3Label },
+    { x: xMax, y: boxCenterY - capHalfH - 4, val: spec.maxVal, custom: spec.maxLabel },
+  ];
+  for (const kp of keyPoints) {
+    if (kp.custom || hasSymbolic || !Number.isInteger(kp.val)) {
+      const txt = kp.custom ?? formatNumeralsByModeSSOT(Math.round(kp.val * 100) / 100, numMode);
+      const fill = kp.custom ? "#C81E1E" : stroke;
+      pointAnnotations.push(
+        `<text x="${kp.x.toFixed(1)}" y="${kp.y.toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" font-family="system-ui, sans-serif" fill="${fill}">${txt}</text>`
+      );
+    }
+  }
+
   // مستطيل الصندوق وخط الوسيط
   const summaryAttr = `data-given-values="${spec.minVal},${spec.q1Val},${spec.medianVal},${spec.q3Val},${spec.maxVal}"`;
   const boxRect = `
@@ -130,6 +150,8 @@ export function buildGrade6BoxPlotSvgMarkup(
   ${whiskers}
   <!-- مستطيل الصندوق والوسيط -->
   ${boxRect}
+  <!-- تسميات النقاط المفتاحية -->
+  ${pointAnnotations.join("\n  ")}
   <!-- خط الأعداد الرئيسي -->
   <line x1="${lineStartX}" y1="${axisY}" x2="${lineEndX}" y2="${axisY}" stroke="${stroke}" stroke-width="1.6" />
   ${arrows}

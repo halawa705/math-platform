@@ -16,6 +16,7 @@ import type {
   StatisticalHistogramSpec,
 } from "../ssot/statistics-archetype-ssot";
 import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
+import { parseBoxPlotSpecInternal } from "./statistics-boxplot-spec-parser";
 
 export const MODULE_ID_STATISTICS_NATURAL_ARABIC_FACT_PARSER =
   "statistics_natural_arabic_fact_parser" as const;
@@ -43,6 +44,12 @@ export function parseDotPlotSpecFromText(raw: string): StatisticalDotPlotSpec | 
   }
 
   if (points.length === 0) {
+    for (const m of t.matchAll(/\(\s*(\d+(?:\.\d+)?)\s*[:：]\s*(\d+)\s*\)/g)) {
+      points.push({ value: Number(m[1]), count: Number(m[2]) });
+    }
+  }
+
+  if (points.length === 0) {
     for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*\(\s*(\d+)\s*\)/g)) {
       points.push({ value: Number(m[1]), count: Number(m[2]) });
     }
@@ -57,14 +64,25 @@ export function parseDotPlotSpecFromText(raw: string): StatisticalDotPlotSpec | 
 
   if (points.length < 2) return null;
 
+  const ticksM = t.match(/تدريج\s*[:=]\s*([^؛;\n\]]+)/);
+  const tickNums = ticksM
+    ? [...new Set((ticksM[1].match(/\d+(?:\.\d+)?/g) ?? []).map(Number))].sort((a, b) => a - b)
+    : [];
   const values = points.map((p) => p.value);
-  const minVal = Math.min(...values);
-  const maxVal = Math.max(...values);
+  const minVal = tickNums.length >= 2 ? Math.min(...values, tickNums[0]) : Math.min(...values);
+  const maxVal = tickNums.length >= 2 ? Math.max(...values, tickNums[tickNums.length - 1]) : Math.max(...values);
   const sorted = [...new Set(values)].sort((a, b) => a - b);
+  const tickDiffs: number[] = [];
+  for (let i = 1; i < tickNums.length; i++) {
+    const d = tickNums[i] - tickNums[i - 1];
+    if (d > 0) tickDiffs.push(d);
+  }
   const diffs: number[] = [];
   for (let i = 1; i < sorted.length; i++) diffs.push(sorted[i] - sorted[i - 1]);
   const minDiff = diffs.length > 0 ? Math.min(...diffs) : 1;
-  const step = minDiff >= 10 ? 10 : minDiff >= 5 ? 5 : minDiff >= 2 && maxVal - minVal >= 16 ? 2 : 1;
+  const step = tickDiffs.length > 0
+    ? Math.min(...tickDiffs)
+    : minDiff >= 10 ? 10 : minDiff >= 5 ? 5 : minDiff >= 2 && maxVal - minVal >= 16 ? 2 : 1;
 
   if (sorted.length >= 3) {
     const firstGap = sorted[1] - sorted[0];
@@ -174,14 +192,27 @@ export function parseHistogramSpecFromText(raw: string): StatisticalHistogramSpe
   const t = norm(raw);
   const intervals: StatisticalHistogramInterval[] = [];
 
-  const parallelMatch = t.match(/الفترات\s*[:=؛;]?\s*([\d\s\-–،,؛;]+?)\s*[؛;،,\s]*التكرار(?:ات)?\s*[:=؛;]?\s*([\d.\s،,؛;]+)/);
+  const parallelMatch = t.match(
+    /(?:ال)?(?:فترات|فئات|مجموعات)\s*[:=؛;]?\s*([^؛;\n]+?)\s*[؛;\n]\s*(?:ال)?تكرار(?:ات)?\s*[:=؛;]?\s*([\d.\s،,؛;]+)/
+  ) ?? t.match(/الفترات\s*[:=؛;]?\s*([\d\s\-–،,؛;]+?)\s*[؛;،,\s]*التكرار(?:ات)?\s*[:=؛;]?\s*([\d.\s،,؛;]+)/);
   if (parallelMatch) {
-    const ivs = parallelMatch[1].match(/\d+\s*[-–]\s*\d+/g) ?? [];
+    const tokens = parallelMatch[1].split(/[،,]/).map((s) => s.trim()).filter(Boolean);
     const freqs = (parallelMatch[2].match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
-    if (ivs.length >= 2 && ivs.length === freqs.length) {
-      for (let i = 0; i < ivs.length; i++) {
-        const [lo, hi] = ivs[i].split(/[-–]/).map((s) => Number(s.trim()));
-        intervals.push({ intervalLabel: `${lo}-${hi}`, frequency: freqs[i], lowerBound: lo, upperBound: hi });
+    if (tokens.length >= 2 && tokens.length === freqs.length) {
+      const parsedTokens = tokens.map((tok) => {
+        const closed = tok.match(/^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)$/);
+        if (closed) return { lo: Number(closed[1]), hi: Number(closed[2]) as number | undefined, label: `${closed[1]}-${closed[2]}` };
+        const open = tok.match(/^(\d+(?:\.\d+)?)\s*[-–]\s*$/);
+        if (open) return { lo: Number(open[1]), hi: undefined as number | undefined, label: `${open[1]}-` };
+        return null;
+      });
+      if (parsedTokens.every((p) => p !== null)) {
+        const valid = parsedTokens as Array<{ lo: number; hi?: number; label: string }>;
+        const inferredWidth = valid.length >= 2 ? valid[1].lo - valid[0].lo : 10;
+        for (let i = 0; i < valid.length; i++) {
+          const upper = valid[i].hi ?? valid[i + 1]?.lo ?? valid[i].lo + inferredWidth;
+          intervals.push({ intervalLabel: valid[i].label, frequency: freqs[i], lowerBound: valid[i].lo, upperBound: upper });
+        }
       }
     }
   }
@@ -198,65 +229,21 @@ export function parseHistogramSpecFromText(raw: string): StatisticalHistogramSpe
     }
   }
 
+  if (intervals.length === 0 && /مدرج/i.test(t) && !/تكرار\s*[:=]|تكرارات/i.test(t)) {
+    const bareIvs = t.match(/\d+\s*[-–]\s*\d+/g) ?? [];
+    const sampleHeights = [4, 7, 5, 6, 3];
+    if (bareIvs.length >= 2) {
+      bareIvs.forEach((iv, i) => {
+        const [lo, hi] = iv.split(/[-–]/).map((s) => Number(s.trim()));
+        intervals.push({ intervalLabel: `${lo}-${hi}`, frequency: sampleHeights[i % sampleHeights.length], lowerBound: lo, upperBound: hi });
+      });
+    }
+  }
+
   if (intervals.length < 2) return null;
   return { titleArabic: extractTitle(t, "المدرج التكراري"), xLabelArabic: "الفترات", yLabelArabic: "التكرار", intervals };
 }
 
-function medianOfSorted(arr: readonly number[]): number {
-  const n = arr.length;
-  const mid = Math.floor(n / 2);
-  return n % 2 === 1 ? arr[mid] : (arr[mid - 1] + arr[mid]) / 2;
-}
-
 export function parseBoxPlotSpecFromText(raw: string): StatisticalBoxPlotSpec | null {
-  const t = norm(raw);
-  const grab = (pattern: string): number | null => {
-    const m = t.match(new RegExp(`${pattern}\\s*[:=]?\\s*(\\d+(?:\\.\\d+)?)`));
-    return m ? Number(m[1]) : null;
-  };
-
-  const minExplicit = grab("الحد\\s*الأدنى");
-  const q1Explicit = grab("(?:الربع|الربيع)\\s*(?:الأول|السفلي)");
-  const medExplicit = grab("الوسيط");
-  const q3Explicit = grab("(?:الربع|الربيع)\\s*(?:الثالث|العلوي)");
-  const maxExplicit = grab("الحد\\s*الأقصى");
-
-  if (minExplicit !== null && q1Explicit !== null && medExplicit !== null && q3Explicit !== null && maxExplicit !== null &&
-    minExplicit <= q1Explicit && q1Explicit <= medExplicit && medExplicit <= q3Explicit && q3Explicit <= maxExplicit) {
-    const span = Math.max(maxExplicit - minExplicit, 1);
-    const axisStep = span > 25 ? 5 : span > 14 ? 2 : 1;
-    return {
-      titleArabic: "مخطط الصندوق والطرفين",
-      minVal: minExplicit, q1Val: q1Explicit, medianVal: medExplicit, q3Val: q3Explicit, maxVal: maxExplicit,
-      axisMin: Math.floor(minExplicit / axisStep) * axisStep,
-      axisMax: Math.ceil(maxExplicit / axisStep) * axisStep,
-      axisStep,
-      xLabelArabic: "القيم العددية والربيعيات",
-    };
-  }
-
-  const rawDataMatch = t.match(/(?:البيانات(?:\s*التالية)?|للقيم)\s*[:：؛;=]?\s*([\d.,،؛;\s]+)/);
-  if (rawDataMatch) {
-    const nums = (rawDataMatch[1].match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
-    if (nums.length >= 5) {
-      const sorted = [...nums].sort((a, b) => a - b);
-      const n = sorted.length;
-      const minVal = sorted[0]; const maxVal = sorted[n - 1];
-      const medianVal = medianOfSorted(sorted);
-      const q1Val = medianOfSorted(sorted.slice(0, Math.floor(n / 2)));
-      const q3Val = medianOfSorted(sorted.slice(Math.ceil(n / 2)));
-      const span = Math.max(maxVal - minVal, 1);
-      const axisStep = span > 25 ? 5 : span > 14 ? 2 : 1;
-      return {
-        titleArabic: "مخطط الصندوق والطرفين",
-        minVal, q1Val, medianVal, q3Val, maxVal,
-        axisMin: Math.floor(minVal / axisStep) * axisStep,
-        axisMax: Math.ceil(maxVal / axisStep) * axisStep,
-        axisStep,
-        xLabelArabic: "القيم العددية والربيعيات",
-      };
-    }
-  }
-
-  return null;
+  return parseBoxPlotSpecInternal(norm(raw));
 }

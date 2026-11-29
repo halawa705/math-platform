@@ -91,7 +91,13 @@ export function OfficialSchoolExamQuestionRow({
   };
 
   const renderEssaySolvedModelAnswer = () => {
-    if (!isSolvedMode || !question.modelAnswerAr) return null;
+    const steps =
+      question.solutionStepsAr && question.solutionStepsAr.length > 0
+        ? question.solutionStepsAr.filter((s) => s && s.trim().length > 0)
+        : question.modelAnswerAr?.trim()
+          ? [question.modelAnswerAr]
+          : [];
+    if (!isSolvedMode || steps.length === 0) return null;
     const isPhotocopy = settings.colorThemeId === "photocopy_black";
     return (
       <div
@@ -100,16 +106,20 @@ export function OfficialSchoolExamQuestionRow({
           borderColor: palette.solvedBorderHex,
           color: palette.solvedTextHex,
         }}
-        className="mt-1.5 p-2 rounded-lg border border-r-4 text-xs font-bold shadow-xs"
+        className="mt-1.5 p-2 rounded-lg border border-r-4 text-xs font-bold shadow-xs space-y-1"
       >
-        <span style={{ color: palette.primaryHex }} className="font-black ml-1.5">
+        <div style={{ color: palette.primaryHex }} className="font-black">
           الحل النموذجي:
-        </span>
-        <SafeKaTeXBiDiMathRenderer
-          text={question.modelAnswerAr}
-          numeralMode={numeralMode}
-          notationLanguage={notationLanguage}
-        />
+        </div>
+        {steps.map((stepText, sIdx) => (
+          <div key={sIdx} className="min-w-0">
+            <SafeKaTeXBiDiMathRenderer
+              text={stepText}
+              numeralMode={numeralMode}
+              notationLanguage={notationLanguage}
+            />
+          </div>
+        ))}
       </div>
     );
   };

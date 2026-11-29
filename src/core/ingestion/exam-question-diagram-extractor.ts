@@ -14,6 +14,7 @@ import { detectAndBuildPartialQuotientsDivisionSvg } from "../geometry-engine/ar
 import { combineProblemAndTagGeometryContext } from "../geometry-engine/description-intake/problem-geometry-context-extractor";
 import { parseCartesianGraphDescription } from "../geometry-engine/graph-compositor/graph-fact-parser";
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
+import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
 import {
   hasMeaningfulPromptText,
@@ -117,6 +118,28 @@ export function extractExamQuestionDiagrams(params: {
     }
   }
 
+  // ٣. الرسوم والجداول الإحصائية الصريحة: توجه مباشرةً للمحرك الإحصائي دون المرور بالمعالج الهندسي الإقليدي
+  const isExplicitStatsTag =
+    /\[\s*رسم\s*(?:إحصائي|احصائي)/i.test(block) ||
+    /(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|مدرج\s*تكراري|أعمدة\s*(?:بيانية|مزدوجة)|قطاع(?:ات)?\s*دائري|مضلع\s*تكراري|منحنى\s*تكراري|منحنى\s*(?:صاعد|نازل)|شجر(?:ة)?\s*(?:ال)?احتمال|جدول\s*(?:توزيع\s*)?تكراري|نوع\s*=\s*مخطط)/i.test(
+      explicitTagText
+    );
+  if (hasExplicitTag && isExplicitStatsTag) {
+    const statsFig = matchAndRenderStatisticsFigure(
+      explicitTagText,
+      `stats_${lessonId}_${orderNumber}`,
+      numeralMode,
+      notationLanguage
+    );
+    if (statsFig) {
+      return {
+        attachedGeometryFigure: statsFig,
+        rawDrawingTagArabic: explicitTagText || undefined,
+      };
+    }
+    return {};
+  }
+
   const rawGraphInput =
     graphMatch?.[1] ??
     (/دالة|منحنى|تمثيل\s*بياني|مستوى\s*إحداثي|شبكة\s*تربيعية|محور(?:ي)?\s*الإحداثيات/i.test(explicitTagText)
@@ -161,6 +184,23 @@ export function extractExamQuestionDiagrams(params: {
       graphSpec,
       rawDrawingTagArabic: explicitTagText || undefined,
     };
+  }
+
+  // أسئلة الإحصاء والاحتمالات بدون وسم [رسم هندسي:] صريح لا تُمرر أبداً إلى مصيّر المضلعات الهندسية الإقليدية
+  if (branchId === "statistics_probability" && !/\[\s*رسم\s*هندسي\s*:/i.test(block)) {
+    const implicitStats = matchAndRenderStatisticsFigure(
+      explicitTagText || basePrompt,
+      `stats_${lessonId}_${orderNumber}`,
+      numeralMode,
+      notationLanguage
+    );
+    if (implicitStats) {
+      return {
+        attachedGeometryFigure: implicitStats,
+        rawDrawingTagArabic: explicitTagText || undefined,
+      };
+    }
+    return {};
   }
 
   const geoDiag = combinedGeo

@@ -96,7 +96,7 @@ export function parseStage2ByIdeas(s2Raw: string): {
     const key = block.match(/معرف\s*الفكرة\s*:\s*(idea-\d+)/i)?.[1]?.toLowerCase() || `idea-${idx + 1}`;
     const ideaKind = block.match(/نوع\s*المسألة\s*:\s*\[?([^\]|\n]+)\]?/i)?.[1]?.trim();
 
-    const tryMatch = block.match(/(?:أولاً\s*:\s*)?(?:تمارين\s*)?\(?حاول\s*بنفسك\)?([\s\S]*?)(?=(?:^|\n)\s*(?:####?\s*)?(?:[-•*]\s*)?(?:\*\*)?(?:ثانياً\s*:\s*)?(?:تمارين\s*)?(?:الواجب\s*المنزلي|واجبات\s*منزلية|سؤال\s+الواجب)|نهاية\s*الفكرة|###\s*الفكرة|$)/i);
+    const tryMatch = block.match(/(?:أولاً\s*:\s*)?(?:تمارين\s*)?\(?حاول\s*بنفسك\)?\s*[:：]?\s*([\s\S]*?)(?=(?:^|\n)\s*(?:####?\s*)?(?:[-•*]\s*)?(?:\*\*)?(?:ثانياً\s*:\s*)?(?:تمارين\s*)?(?:الواجب\s*المنزلي|واجبات\s*منزلية|سؤال\s+الواجب)|نهاية\s*الفكرة|###\s*الفكرة|$)/i);
     const hwSecMatch = block.match(/(?:^|\n)\s*(?:####?\s*)?(?:ثانياً\s*:\s*)?(?:تمارين\s*)?(?:الواجب\s*المنزلي|واجبات\s*منزلية)\s*:?\s*\n([\s\S]*?)(?=نهاية\s*الفكرة|###\s*الفكرة|$)/i);
     const hwInlineMatch = !hwSecMatch ? block.match(/((?:^|\n)\s*(?:[-•*]\s*)?(?:\*\*)?سؤال\s+الواجب[\s\S]*?)(?=نهاية\s*الفكرة|###\s*الفكرة|$)/i) : null;
     const hwBody = hwSecMatch?.[1] ?? hwInlineMatch?.[1] ?? "";
@@ -166,7 +166,7 @@ export function parseStage2ByIdeas(s2Raw: string): {
             : rawCode.replace(/^(?:practice|try|drill)-/, "homework-")
           : undefined;
         const strippedPrompt = cleanStudentFacingMathPromptSSOT(
-          s.replace(/`(\[?\s*(?:رسم|نموذج\s*بصري)[^\]`\n]+\]?)`/gi, "$1").replace(QUESTION_PREFIX_RE, "").replace(/^[:\s\-–•*]+/, "").trim()
+          s.replace(/`(\[?\s*(?:رسم|نموذج\s*بصري)[^\]`\n]+\]?)`/gi, "$1").replace(/^[:\s]+/, "").replace(QUESTION_PREFIX_RE, "").replace(/^[:\s\-–•*]+/, "").trim()
         );
         const promptText = hasMeaningfulPromptText(strippedPrompt)
           ? strippedPrompt

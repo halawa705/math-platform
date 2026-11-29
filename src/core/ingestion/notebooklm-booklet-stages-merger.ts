@@ -6,7 +6,7 @@
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
-import { extractExamQuestionDiagrams } from "./exam-question-diagram-extractor";
+import { cleanExamStudentPromptArabic, extractExamQuestionDiagrams } from "./exam-question-diagram-extractor";
 import { healPrintableMathQuestionItem } from "./printable-question-self-healer-ssot";
 import { convertQuestionAssessmentIRToPrintableItem, type PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { sanitizeNotebookLMCitationsAndLatex } from "./notebooklm-citation-latex-sanitizer";
@@ -56,7 +56,7 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
   let drillCounter = 0;
 
   if (cleanS1) {
-    const cleanBlocksText = cleanS1.replace(/(?:^|\n)\s*نهاية\s*الفكرة[^\n]*/gi, "").replace(/\s*(?:---|___|\*\*\*)\s*/g, "\n\n");
+    const cleanBlocksText = cleanS1.replace(/(?:^|\n)\s*نهاية\s*الفكرة[^\n]*/gi, "").replace(/(?:^|\n)\s*(?:---|___|\*\*\*)\s*(?=\n|$)/g, "\n\n");
     const firstIdeaIdx = cleanBlocksText.search(IDEA_HEADER_SPLIT_REGEX);
     const rawBlocks = (firstIdeaIdx !== -1 ? cleanBlocksText.slice(firstIdeaIdx) : cleanBlocksText)
       .split(IDEA_HEADER_SPLIT_REGEX)
@@ -100,10 +100,12 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
         });
         const geoMatch = diag.attachedGeometryFigure;
         const graphSpec = diag.graphSpec;
+        const hasExDiagram = Boolean(geoMatch || graphSpec || diag.rawSvgMarkup);
+        const cleanedExPrompt = cleanExamStudentPromptArabic(ex.promptAr, hasExDiagram);
         const safePromptAr =
-          !geoMatch && !graphSpec && !diag.rawSvgMarkup && ex.geometryRaw && !ex.promptAr.includes(ex.geometryRaw.slice(0, 12))
-            ? `${ex.promptAr} (${ex.geometryRaw.trim()})`
-            : ex.promptAr;
+          !hasExDiagram && ex.geometryRaw && !cleanedExPrompt.includes(ex.geometryRaw.slice(0, 12))
+            ? `${cleanedExPrompt} (${ex.geometryRaw.trim()})`
+            : cleanedExPrompt;
         resultItems.push(
           healPrintableMathQuestionItem({
             id: `booklet-s1-example-${ideaIdx + 1}-${exIdx + 1}`,

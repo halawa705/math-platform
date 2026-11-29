@@ -38,7 +38,7 @@ export function matchAndRenderStatisticsFigure(
   numeralMode: NumeralDisplayMode = "western",
   notationLanguage: MathNotationLanguage = "arabic"
 ): CanonicalGeometryFigureIR | null {
-  if (!/(?:\[\s*رسم\s*(?:إحصائي|احصائي|بياني)|مدرج|صندوق|تمثيل\s*بالنقاط|(?:تمثيل|رسم)\s*بياني\s*بالأعمدة|بالأعمدة|(?:ال)?أعمدة\s*(?:ال)?(?:بيانية|مزدوجة|منفصلة)|قطاع(?:ات)?\s*دائري|جدول\s*(?:توزيع\s*)?تكراري|مضلع\s*تكراري|منحنى\s*تكراري|بالخطوط|صاعد|نازل|شجر(?:ة)?\s*(?:ال)?احتمال|فضاء\s*العينة)/i.test(description)) {
+  if (!/(?:\[\s*رسم\s*(?:إحصائي|احصائي|بياني)|مدرج|صندوق|(?:مخطط|تمثيل)\s*(?:بال)?نقاط|(?:تمثيل|رسم)\s*بياني\s*بالأعمدة|بالأعمدة|(?:ال)?أعمدة\s*(?:ال)?(?:بيانية|مزدوجة|منفصلة)|قطاع(?:ات)?\s*دائري|جدول\s*(?:توزيع\s*)?تكراري|مضلع\s*تكراري|منحنى\s*تكراري|بالخطوط|صاعد|نازل|شجر(?:ة)?\s*(?:ال)?احتمال|فضاء\s*العينة)/i.test(description)) {
     return null;
   }
 
@@ -149,10 +149,11 @@ export function matchAndRenderStatisticsFigure(
   } else if (parsed.chartType === "probability_tree") {
     svgMarkup = buildProbabilityTreeSvgMarkup(parsed);
     branchId = "stats_scatter_regression_line";
-  } else {
-    // الافتراضي: جدول توزيع تكراري
+  } else if (parsed.chartType === "frequency_table") {
     svgMarkup = buildFrequencyTableSvgMarkup(parsed, numeralMode);
     branchId = "stats_frequency_distribution_table";
+  } else {
+    return null;
   }
 
   return {

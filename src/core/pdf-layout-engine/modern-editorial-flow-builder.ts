@@ -65,6 +65,7 @@ function canFitSlotInMultiCol(
   if (qHasFig && idPrefix === "ed-ans") return false;
   if (qLen > 115) return false;
   const steps = getQuestionSteps(q);
+  if (steps.some((st) => /^\s*\|.*\|/m.test(st))) return false;
   if (steps.length > 3) return false;
   const stepLens = steps.map(estimateVisualChoiceLength);
   const maxStepLen = stepLens.length > 0 ? Math.max(...stepLens) : 0;
@@ -227,6 +228,7 @@ export function buildModernEditorialFlowItems(params: {
         }
         const worked = grp.list.filter(isWorkedExampleItem);
         const practice = grp.list.filter((q) => !isWorkedExampleItem(q));
+        const isHomeworkGroup = Boolean(grp.anchor?.ideaBannerTitleAr?.includes("الواجب المنزلي"));
         const workedEssays = worked.filter((q) => !isMcqItem(q));
         if (workedEssays.length > 0) {
           items.push(...packQuestionsIntoEditorialGroups({ questions: workedEssays, columnsCount, startNumber: workedEssays[0].questionNumber, isSolved: true, idPrefix: `ed-ex-${ideaIdx}` }));
@@ -235,11 +237,19 @@ export function buildModernEditorialFlowItems(params: {
           items.push({ id: `ed-ex-mcq-${ideaIdx}-${q.id || mIdx}`, kind: "question", span: "full", question: q, forceHideSolution: false, isWorkedExample: true, ideaIndex: ideaIdx });
         });
         practice.filter(isMcqItem).forEach((q, mIdx) => {
-          items.push({ id: `ed-pr-mcq-${ideaIdx}-${q.id || mIdx}`, kind: "question", span: "full", question: q, forceHideSolution: true, ideaIndex: ideaIdx });
+          items.push({
+            id: `ed-pr-mcq-${ideaIdx}-${q.id || mIdx}`,
+            kind: "question",
+            span: "full",
+            question: q,
+            sectionLocalNumber: isHomeworkGroup ? mIdx + 1 : undefined,
+            forceHideSolution: true,
+            ideaIndex: ideaIdx,
+          });
         });
         const practiceEssays = practice.filter((q) => !isMcqItem(q));
         if (practiceEssays.length > 0) {
-          items.push(...packQuestionsIntoEditorialGroups({ questions: practiceEssays, columnsCount, startNumber: practiceEssays[0].questionNumber, isSolved: false, idPrefix: `ed-pr-${ideaIdx}` }));
+          items.push(...packQuestionsIntoEditorialGroups({ questions: practiceEssays, columnsCount, startNumber: isHomeworkGroup ? 1 : practiceEssays[0].questionNumber, isSolved: false, idPrefix: `ed-pr-${ideaIdx}` }));
         }
       });
     } else {
