@@ -175,22 +175,17 @@ export function buildFlowItems(params: {
         subtitleArabic: "إجابات وتوزيع درجات رسمي لولي الأمر والمعلم",
       });
 
-      if (hasMcqs) {
-        items.push({ id: "flow-mcq-answer-key", kind: "mcq_answer_key", span: "full" });
-      }
+      const examMcqMap: Record<string, number> = {};
+      mcqs.forEach((q, idx) => { examMcqMap[q.id] = idx + 1; });
+      if (hasMcqs) items.push({ id: "flow-mcq-answer-key", kind: "mcq_answer_key", span: "full", displayNumberByQuestionId: examMcqMap });
 
       for (const q of answerableQuestions) {
-        items.push({
-          id: `flow-exam-ans-card-${q.id || q.questionNumber}`,
-          kind: "question",
-          span: "full",
-          question: q,
-          isAnswerCard: true,
-          forceHideSolution: false,
-        });
+        items.push({ id: `flow-exam-ans-card-${q.id || q.questionNumber}`, kind: "question", span: "full", question: q, isAnswerCard: true, forceHideSolution: false });
       }
     } else if (isLegacyMode && includeAnswerKey && hasMcqs) {
-      items.push({ id: "flow-mcq-answer-key", kind: "mcq_answer_key", span: "full" });
+      const examMcqMap: Record<string, number> = {};
+      mcqs.forEach((q, idx) => { examMcqMap[q.id] = idx + 1; });
+      items.push({ id: "flow-mcq-answer-key", kind: "mcq_answer_key", span: "full", displayNumberByQuestionId: examMcqMap });
     }
 
     return { items, totalIdeasCount: secIdx };
@@ -238,31 +233,17 @@ export function buildFlowItems(params: {
     });
   }
 
+  const classicMcqMap: Record<string, number> = {};
+  nonExampleQuestions.filter(isMcqQuestion).forEach((q) => { classicMcqMap[q.id] = q.questionNumber; });
+
   if (showAnswersSection && (hasMcqs || answerableQuestions.length > 0)) {
-    items.push({
-      id: "flow-answer-section-banner",
-      kind: "answer_section_banner",
-      span: "full",
-      titleArabic: "كراسة الإجابة ونماذج الحل الرسمية",
-      subtitleArabic: "مراجعة وتدقيق معتمد لولي الأمر والمعلم",
-    });
-
-    if (hasMcqs) {
-      items.push({ id: "flow-mcq-answer-key", kind: "mcq_answer_key", span: "full" });
-    }
-
+    items.push({ id: "flow-answer-section-banner", kind: "answer_section_banner", span: "full", titleArabic: "كراسة الإجابة ونماذج الحل الرسمية", subtitleArabic: "مراجعة وتدقيق معتمد لولي الأمر والمعلم" });
+    if (hasMcqs) items.push({ id: "flow-mcq-answer-key", kind: "mcq_answer_key", span: "full", displayNumberByQuestionId: classicMcqMap });
     for (const q of answerableQuestions) {
-      items.push({
-        id: `flow-ans-card-${q.id || q.questionNumber}`,
-        kind: "question",
-        span: questionSpan,
-        question: q,
-        isAnswerCard: true,
-        forceHideSolution: false,
-      });
+      items.push({ id: `flow-ans-card-${q.id || q.questionNumber}`, kind: "question", span: questionSpan, question: q, isAnswerCard: true, forceHideSolution: false });
     }
   } else if (isLegacyMode && includeAnswerKey && hasMcqs) {
-    items.push({ id: "flow-mcq-answer-key", kind: "mcq_answer_key", span: "full" });
+    items.push({ id: "flow-mcq-answer-key", kind: "mcq_answer_key", span: "full", displayNumberByQuestionId: classicMcqMap });
   }
 
   if (includeAccreditation) {

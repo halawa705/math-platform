@@ -29,6 +29,10 @@ import { buildDoubleBarChartSvgMarkup } from "./double-bar-chart-svg-builder";
 import { buildGrade6BoxPlotSvgMarkup } from "./primary-grade6-box-plot-svg-builder";
 import { buildGrade6DotPlotSvgMarkup } from "./primary-grade6-dot-plot-svg-builder";
 import { buildGrade6HistogramSvgMarkup } from "./primary-grade6-histogram-svg-builder";
+import {
+  buildStemAndLeafPlotSvgMarkup,
+  parseStemAndLeafSpecFromText,
+} from "./stem-and-leaf-plot-svg-builder";
 
 export const MODULE_ID_STATISTICS_ORCHESTRATOR = "statistics_orchestrator" as const;
 
@@ -38,8 +42,23 @@ export function matchAndRenderStatisticsFigure(
   numeralMode: NumeralDisplayMode = "western",
   notationLanguage: MathNotationLanguage = "arabic"
 ): CanonicalGeometryFigureIR | null {
-  if (!/(?:\[\s*رسم\s*(?:إحصائي|احصائي|بياني)|مدرج|صندوق|(?:مخطط|تمثيل)\s*(?:بال)?نقاط|(?:تمثيل|رسم)\s*بياني\s*بالأعمدة|بالأعمدة|(?:ال)?أعمدة\s*(?:ال)?(?:بيانية|مزدوجة|منفصلة)|قطاع(?:ات)?\s*دائري|جدول\s*(?:توزيع\s*)?تكراري|مضلع\s*تكراري|منحنى\s*تكراري|بالخطوط|صاعد|نازل|شجر(?:ة)?\s*(?:ال)?احتمال|فضاء\s*العينة)/i.test(description)) {
+  if (!/(?:\[\s*رسم\s*(?:إحصائي|احصائي|بياني)|مدرج|صندوق|(?:مخطط|تمثيل)\s*(?:بال)?نقاط|الساق\s*والأوراق|ساق\s*وأوراق|(?:تمثيل|رسم)\s*بياني\s*بالأعمدة|بالأعمدة|(?:ال)?أعمدة\s*(?:ال)?(?:بيانية|مزدوجة|منفصلة)|قطاع(?:ات)?\s*دائري|جدول\s*(?:توزيع\s*)?تكراري|مضلع\s*تكراري|منحنى\s*تكراري|بالخطوط|صاعد|نازل|شجر(?:ة)?\s*(?:ال)?احتمال|فضاء\s*العينة)/i.test(description)) {
     return null;
+  }
+
+  const stemLeafSpec = parseStemAndLeafSpecFromText(description);
+  if (stemLeafSpec) {
+    return {
+      figureId,
+      familyId: "statistics_family",
+      branchId: "stats_frequency_distribution_table",
+      titleArabic: stemLeafSpec.titleArabic,
+      notationLanguage,
+      vertices: [],
+      segments: [],
+      angles: [],
+      rawSvgMarkup: buildStemAndLeafPlotSvgMarkup(stemLeafSpec, { numeralMode }),
+    };
   }
 
   const parsed = parseStatisticsTagDescription(description);

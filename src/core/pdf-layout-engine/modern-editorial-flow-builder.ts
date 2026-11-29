@@ -237,15 +237,7 @@ export function buildModernEditorialFlowItems(params: {
           items.push({ id: `ed-ex-mcq-${ideaIdx}-${q.id || mIdx}`, kind: "question", span: "full", question: q, forceHideSolution: false, isWorkedExample: true, ideaIndex: ideaIdx });
         });
         practice.filter(isMcqItem).forEach((q, mIdx) => {
-          items.push({
-            id: `ed-pr-mcq-${ideaIdx}-${q.id || mIdx}`,
-            kind: "question",
-            span: "full",
-            question: q,
-            sectionLocalNumber: isHomeworkGroup ? mIdx + 1 : undefined,
-            forceHideSolution: true,
-            ideaIndex: ideaIdx,
-          });
+          items.push({ id: `ed-pr-mcq-${ideaIdx}-${q.id || mIdx}`, kind: "question", span: "full", question: q, sectionLocalNumber: isHomeworkGroup ? mIdx + 1 : undefined, forceHideSolution: true, ideaIndex: ideaIdx });
         });
         const practiceEssays = practice.filter((q) => !isMcqItem(q));
         if (practiceEssays.length > 0) {
@@ -283,7 +275,15 @@ export function buildModernEditorialFlowItems(params: {
       (q) => (q.solutionStepsAr?.length ?? 0) > 0 || Boolean(q.modelAnswerAr?.trim())
     );
     items.push({ id: "ed-ans-banner", kind: "answer_section_banner", span: "full", titleArabic: "كراسة الإجابة ونماذج الحل المعتمدة", subtitleArabic: "مراجعة وتدقيق نموذجي لولي الأمر والمعلم" });
-    if (hasMcqs) items.push({ id: "ed-mcq-key", kind: "mcq_answer_key", span: "full" });
+    if (hasMcqs) {
+      const mcqDisplayNumberMap: Record<string, number> = {};
+      for (const it of items) if (it.kind === "question" && isMcqItem(it.question) && !it.isWorkedExample) mcqDisplayNumberMap[it.question.id] = it.sectionLocalNumber ?? it.question.questionNumber;
+      if (!showQuestionsFlow) {
+        if (hasPedagogicalBooklet) nonExampleQs.filter((q) => isMcqItem(q) && q.id.startsWith("booklet-s2-hw-")).forEach((q, idx) => { mcqDisplayNumberMap[q.id] = idx + 1; });
+        else questions.filter(isMcqItem).forEach((q, idx) => { mcqDisplayNumberMap[q.id] = idx + 1; });
+      }
+      items.push({ id: "ed-mcq-key", kind: "mcq_answer_key", span: "full", displayNumberByQuestionId: mcqDisplayNumberMap });
+    }
     if (nonMcqAnswerables.length > 0) {
       items.push(...packQuestionsIntoEditorialGroups({
         questions: nonMcqAnswerables,

@@ -62,7 +62,12 @@ export type FlowItem =
       readonly titleArabic: string;
       readonly subtitleArabic?: string;
     }
-  | { readonly id: string; readonly kind: "mcq_answer_key"; readonly span: "full" }
+  | {
+      readonly id: string;
+      readonly kind: "mcq_answer_key";
+      readonly span: "full";
+      readonly displayNumberByQuestionId?: Readonly<Record<string, number>>;
+    }
   | { readonly id: string; readonly kind: "accreditation_footer"; readonly span: "full" }
   | {
       readonly id: string;

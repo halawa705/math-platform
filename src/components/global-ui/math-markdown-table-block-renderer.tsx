@@ -37,7 +37,39 @@ function isTableDataRowLine(line: string): boolean {
 
 function parseTableRowCells(line: string): string[] {
   const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
-  return trimmed.split("|").map((cell) => cell.trim());
+  const cells: string[] = [];
+  let current = "";
+  let inMath = false;
+  let delimLen: 1 | 2 = 1;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === "\\" && i + 1 < trimmed.length) {
+      current += ch + trimmed[i + 1];
+      i++;
+      continue;
+    }
+    if (ch === "$") {
+      const isDouble = trimmed[i + 1] === "$";
+      if (!inMath) {
+        inMath = true;
+        delimLen = isDouble ? 2 : 1;
+      } else if ((delimLen === 2 && isDouble) || (delimLen === 1 && !isDouble)) {
+        inMath = false;
+      }
+      current += isDouble ? "$$" : "$";
+      if (isDouble) i++;
+      continue;
+    }
+    if (!inMath && ch === "|") {
+      cells.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  cells.push(current.trim());
+  return cells;
 }
 
 /**

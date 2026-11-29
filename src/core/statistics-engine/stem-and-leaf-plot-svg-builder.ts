@@ -1,0 +1,132 @@
+/**
+ * @file stem-and-leaf-plot-svg-builder.ts
+ * @description محلل ومصيّر متجهي نقي (Pure Vector SVG Builder) لمخطط الساق والأوراق (Stem-and-Leaf Plot)
+ * مع عرض عمودي RTL (الساق يميناً والأوراق يساراً) وترويسة رسمية ومفتاح قراءة اختياري في الأسفل.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 160 سطراً).
+ */
+
+import {
+  formatNumeralsByModeSSOT,
+  toWesternNumeralsSSOT,
+  type NumeralDisplayMode,
+} from "../ssot/numeral-and-unit-ssot";
+
+export const MODULE_ID_STEM_AND_LEAF_PLOT_SVG_BUILDER =
+  "stem_and_leaf_plot_svg_builder" as const;
+
+export interface StatisticalStemLeafRow {
+  readonly stem: string;
+  readonly leaves: readonly string[];
+}
+
+export interface StatisticalStemAndLeafSpec {
+  readonly titleArabic: string;
+  readonly keyArabic?: string;
+  readonly rows: readonly StatisticalStemLeafRow[];
+}
+
+export interface StemAndLeafSvgOptions {
+  readonly widthPx?: number;
+  readonly numeralMode?: NumeralDisplayMode;
+  readonly strokeColorHex?: string;
+  readonly accentColorHex?: string;
+}
+
+export function parseStemAndLeafSpecFromText(raw: string): StatisticalStemAndLeafSpec | null {
+  if (!raw || !/(?:الساق\s*والأوراق|ساق\s*وأوراق)/i.test(raw)) return null;
+  if (/^\s*\|\s*الساق\s*\|/m.test(raw) && !/\[\s*رسم\s*(?:إحصائي|احصائي|بياني)/i.test(raw)) {
+    return null;
+  }
+
+  const normalized = toWesternNumeralsSSOT(raw)
+    .replace(/^\[?\s*رسم\s*(?:إحصائي|احصائي|بياني)\s*[:：]?\s*/i, "")
+    .replace(/\]$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const titleM = normalized.match(/عنوان\s*[:=]\s*([^؛;\n]+)/i);
+  const keyM = normalized.match(/(?:ال)?مفتاح\s*[:=]\s*([^؛;\n]+)/i);
+
+  const bodyForRows = normalized
+    .replace(/(?:ال)?مفتاح\s*[:=][^؛;\n]+/gi, "")
+    .replace(/عنوان\s*[:=][^؛;\n]+/gi, "")
+    .replace(/نوع\s*[:=][^؛;\n]+/gi, "");
+
+  const clauses = bodyForRows.split(/[؛;\n]/).map((c) => c.trim()).filter(Boolean);
+  const rows: StatisticalStemLeafRow[] = [];
+
+  for (const clause of clauses) {
+    const m = clause.match(/(\d+(?:\.\d+)?)\s*[:|]\s*([\d.\s،,]+)$/);
+    if (!m) continue;
+    const stem = m[1].trim();
+    const leaves = (m[2].match(/\d+(?:\.\d+)?/g) ?? []).map((x) => x.trim());
+    if (stem && leaves.length > 0) rows.push({ stem, leaves });
+  }
+
+  if (rows.length < 2) return null;
+  return {
+    titleArabic: titleM ? titleM[1].trim() : "مخطط الساق والأوراق",
+    keyArabic: keyM ? keyM[1].trim() : undefined,
+    rows,
+  };
+}
+
+export function buildStemAndLeafPlotSvgMarkup(
+  spec: StatisticalStemAndLeafSpec,
+  options: StemAndLeafSvgOptions = {}
+): string {
+  const width = options.widthPx ?? 310;
+  const stroke = options.strokeColorHex ?? "#0F172A";
+  const accent = options.accentColorHex ?? "#0D9488";
+  const numMode = options.numeralMode ?? "western";
+
+  const padX = 16;
+  const titleH = 26;
+  const headerH = 24;
+  const rowH = 22;
+  const keyH = spec.keyArabic ? 24 : 8;
+  const tableW = width - padX * 2;
+  const rowsCount = spec.rows.length;
+  const tableH = headerH + rowsCount * rowH;
+  const height = titleH + tableH + keyH + 10;
+
+  const dividerX = width - padX - 78;
+  const stemCenterX = width - padX - 39;
+  const leavesRightX = dividerX - 14;
+  const tableTop = titleH;
+
+  const rowNodes: string[] = [];
+  spec.rows.forEach((row, idx) => {
+    const y = tableTop + headerH + idx * rowH;
+    const midY = y + rowH / 2 + 3.5;
+    if (idx > 0) {
+      rowNodes.push(
+        `<line x1="${padX}" y1="${y}" x2="${width - padX}" y2="${y}" stroke="#E2E8F0" stroke-width="0.9" />`
+      );
+    }
+    rowNodes.push(
+      `<text data-given-values="${row.stem}" x="${stemCenterX.toFixed(1)}" y="${midY.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${formatNumeralsByModeSSOT(row.stem, numMode)}</text>`
+    );
+    const leavesText = row.leaves.map((lv) => formatNumeralsByModeSSOT(lv, numMode)).join("   ");
+    rowNodes.push(
+      `<text data-given-values="${row.leaves.join(",")}" x="${leavesRightX.toFixed(1)}" y="${midY.toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${leavesText}</text>`
+    );
+  });
+
+  const keySvg = spec.keyArabic
+    ? `<text x="${(width / 2).toFixed(1)}" y="${(tableTop + tableH + 17).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="${accent}">المفتاح: ${formatNumeralsByModeSSOT(spec.keyArabic, numMode)}</text>`
+    : "";
+
+  return `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="background-color: #ffffff;">
+  <text x="${(width / 2).toFixed(1)}" y="18" text-anchor="middle" font-size="11" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>
+  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="4" fill="#FFFFFF" stroke="${stroke}" stroke-width="1.4" />
+  <rect x="${padX + 0.7}" y="${tableTop + 0.7}" width="${tableW - 1.4}" height="${headerH}" rx="3" fill="#F1F5F9" />
+  <line x1="${padX}" y1="${tableTop + headerH}" x2="${width - padX}" y2="${tableTop + headerH}" stroke="${stroke}" stroke-width="1.3" />
+  <line x1="${dividerX}" y1="${tableTop}" x2="${dividerX}" y2="${tableTop + tableH}" stroke="${stroke}" stroke-width="1.5" />
+  <text x="${stemCenterX.toFixed(1)}" y="${tableTop + 16}" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui, sans-serif" fill="${accent}">الساق</text>
+  <text x="${((padX + dividerX) / 2).toFixed(1)}" y="${tableTop + 16}" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui, sans-serif" fill="${accent}">الأوراق</text>
+  ${rowNodes.join("\n  ")}
+  ${keySvg}
+</svg>`.trim();
+}

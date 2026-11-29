@@ -88,12 +88,18 @@ export default function ExamQuestionTrainingFeedbackBox({
             />
           </div>
           {activeReview.modelSolutionStepsArabic.length > 0 && (
-            <div className="text-slate-600 dark:text-slate-300 font-bold leading-relaxed">
-              <SafeKaTeXBiDiMathRenderer
-                text={activeReview.modelSolutionStepsArabic.join(" — ")}
-                numeralMode={numeralMode}
-                notationLanguage={notationLanguage}
-              />
+            <div className="space-y-1.5 text-slate-600 dark:text-slate-300 font-bold leading-relaxed">
+              {activeReview.modelSolutionStepsArabic
+                .filter((s) => s && s.trim().length > 0)
+                .map((stepText, sIdx) => (
+                  <div key={sIdx} className="min-w-0">
+                    <SafeKaTeXBiDiMathRenderer
+                      text={stepText}
+                      numeralMode={numeralMode}
+                      notationLanguage={notationLanguage}
+                    />
+                  </div>
+                ))}
             </div>
           )}
         </div>

@@ -28,11 +28,13 @@ export function OfficialMcqAnswerKeySummaryTable({
   palette,
   numeralMode,
   notationLanguage,
+  displayNumberByQuestionId,
 }: {
   readonly questions: readonly PrintableMathQuestionItem[];
   readonly palette: PrintThemePaletteTokens;
   readonly numeralMode: NumeralDisplayMode;
   readonly notationLanguage: MathNotationLanguage;
+  readonly displayNumberByQuestionId?: Readonly<Record<string, number>>;
 }) {
   const mcqItems = questions.filter(
     (q) =>
@@ -64,6 +66,7 @@ export function OfficialMcqAnswerKeySummaryTable({
         {mcqItems.map((q) => {
           const idx = q.correctMcqIndex ?? 0;
           const letter = getChoiceLetterByNotationSSOT(idx, notationLanguage);
+          const displayNum = displayNumberByQuestionId?.[q.id] ?? q.questionNumber;
           const rawChoiceVal = q.mcqChoicesAr?.[idx] || q.modelAnswerAr || "";
           const choiceVal = rawChoiceVal.replace(/[،,.;]+$/g, "").trim();
           const maxLen = gridCols === 5 ? 22 : 28;
@@ -71,7 +74,7 @@ export function OfficialMcqAnswerKeySummaryTable({
           return (
             <div key={q.id} className="px-1.5 py-0.5 border-l border-b border-slate-200 flex items-center justify-between gap-1 min-w-0">
               <span style={{ backgroundColor: palette.primaryHex }} className="text-white font-black px-1.5 py-0.2 rounded text-[0.82em] shrink-0 shadow-2xs whitespace-nowrap">
-                س{formatNumeralsByModeSSOT(q.questionNumber, numeralMode)}
+                س{formatNumeralsByModeSSOT(displayNum, numeralMode)}
               </span>
               <span style={{ color: palette.primaryHex }} className="font-bold truncate inline-flex items-center gap-1 min-w-0 text-[0.88em] whitespace-nowrap">
                 <bdi dir="ltr" className="font-black text-slate-800">({letter})</bdi>

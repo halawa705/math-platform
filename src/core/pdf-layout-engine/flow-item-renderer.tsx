@@ -166,6 +166,7 @@ export function FlowItemRenderer({
           palette={palette}
           numeralMode={settings.numeralMode}
           notationLanguage={settings.notationLanguage}
+          displayNumberByQuestionId={item.displayNumberByQuestionId}
         />
       );
     default:
