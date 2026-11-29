@@ -146,6 +146,34 @@ export function parseMultiplicationAreaModelClauses(
     if (rawCols) topColumns = extractDimensionTokens(rawCols);
   }
 
+  // دعم نموذج مساحة المستطيل الجبري للتحليل بخاصية التوزيع: عرض مشترك ومساحات أجزاء جزئية
+  const sharedWidthMatch = normalized.match(
+    /(?:العرض(?:\s*(?:الخارجي|الرأسي|المشترك))*\s*(?:يساوي|=|:)?\s*)([0-9]+(?:\.[0-9]+)?|[a-zA-Zسصع])/i
+  );
+  const partialAreaMatches = Array.from(
+    normalized.matchAll(
+      /مساحة\s*الجزء\s*(?:الأول|الثاني|الثالث|\d+)\s*(?:تساوي|يساوي|=|:)?\s*([0-9]+(?:\.[0-9]+)?\s*[a-zA-Zسصع](?:\^\d+)?|[a-zA-Zسصع](?:\^\d+)?|[0-9]+(?:\.[0-9]+)?)/gi
+    )
+  );
+  if (sharedWidthMatch?.[1] && partialAreaMatches.length >= 2) {
+    const widthToken = sanitizeMathToken(sharedWidthMatch[1]);
+    const partialAreas = partialAreaMatches
+      .map((m) => sanitizeMathToken(m[1]))
+      .filter(Boolean);
+    if (widthToken && partialAreas.length >= 2) {
+      const resolvedTop =
+        topColumns.length === partialAreas.length
+          ? topColumns
+          : partialAreas.map(() => "؟");
+      return {
+        kind: "multiplication",
+        topColumns: resolvedTop,
+        sideRows: sideRows.length > 0 ? sideRows : [widthToken],
+        cellValues: [partialAreas],
+      };
+    }
+  }
+
   if (topColumns.length === 0 || sideRows.length === 0) {
     const mulMatch = textWithoutGridDims.match(
       /([0-9]+(?:\.[0-9]+)?)\s*(?:[×*]|\sx\s)\s*([0-9]+(?:\.[0-9]+)?)/i

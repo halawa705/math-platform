@@ -1,0 +1,117 @@
+/**
+ * @file math-value-table-svg-builder.ts
+ * @description راسم متجهي حتمي لجدول القيم (المدخلات والمخرجات / المتغير المستقل والتابع x, y)
+ * كـ Vector SVG نقي معزول الاتجاه LTR للعرض والطباعة في المرحلة الابتدائية والإعدادية.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 150 سطراً).
+ */
+
+import {
+  formatNumeralsByModeSSOT,
+  toWesternNumeralsSSOT,
+  type NumeralDisplayMode,
+} from "../../ssot/numeral-and-unit-ssot";
+
+export const MODULE_ID_MATH_VALUE_TABLE_SVG_BUILDER =
+  "math_value_table_svg_builder" as const;
+
+interface ParsedValueTable {
+  readonly xLabel: string;
+  readonly yLabel: string;
+  readonly xValues: readonly string[];
+  readonly yValues: readonly string[];
+}
+
+function extractNumberTokens(segment: string): string[] {
+  const matches = segment.match(/[+-]?\d+(?:\.\d+)?/g);
+  return matches ? matches.slice(0, 8) : [];
+}
+
+function parseValueTableSpec(description: string): ParsedValueTable | null {
+  const norm = toWesternNumeralsSSOT(description || "")
+    .replace(/\\+\(|\\+\)|[`$]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!/جدول\s*قيم/i.test(norm)) return null;
+
+  const listMatches = Array.from(
+    norm.matchAll(
+      /قيم\s*(?:المدخل\s*|المخرج\s*)?([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))\s*(?:المقابلة(?:\s*لها)?\s*)?(?:هي\s*[:=]?|[:=])\s*([0-9.\-+\s,،؛;]+?)(?=\s*(?:[؛;،]?\s*و?\s*قيم|،\s*و|\]|$))/gi
+    )
+  );
+
+  if (listMatches.length >= 2) {
+    const xLabel = listMatches[0][1].trim();
+    const yLabel = listMatches[1][1].trim();
+    const xValues = extractNumberTokens(listMatches[0][2]);
+    const yValues = extractNumberTokens(listMatches[1][2]);
+    if (xValues.length >= 2 && xValues.length === yValues.length) {
+      return { xLabel, yLabel, xValues, yValues };
+    }
+  }
+
+  const pairMatches = Array.from(
+    norm.matchAll(/\(\s*([+-]?\d+(?:\.\d+)?)\s*[،,]\s*([+-]?\d+(?:\.\d+)?)\s*\)/g)
+  );
+  if (pairMatches.length >= 2) {
+    const xLabel =
+      norm.match(/(?:المدخل|المستقل|المتغيرين)\s*([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))/i)?.[1] ?? "x";
+    const yLabel =
+      norm.match(/(?:المخرج|التابع|و\s*)([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))(?![A-Za-zأ-ي])/i)?.[1] ?? "y";
+    const xValues = pairMatches.slice(0, 8).map((m) => m[1]);
+    const yValues = pairMatches.slice(0, 8).map((m) => m[2]);
+    return { xLabel, yLabel, xValues, yValues };
+  }
+
+  return null;
+}
+
+/** يبني SVG لجدول قيم يربط بين المتغيرين x و y إذا كان الوصف يصف جدول قيم صريحاً. */
+export function tryBuildMathValueTableSvg(
+  description: string,
+  numeralMode: NumeralDisplayMode = "western"
+): string | null {
+  const spec = parseValueTableSpec(description);
+  if (!spec) return null;
+
+  const fmt = (s: string) => formatNumeralsByModeSSOT(s, numeralMode);
+  const cols = spec.xValues.length;
+  const maxValLen = Math.max(
+    ...spec.xValues.map((v) => fmt(v).length),
+    ...spec.yValues.map((v) => fmt(v).length),
+    1
+  );
+  const headerW = 36;
+  const colW = Math.max(36, Math.min(54, maxValLen * 8 + 18));
+  const rowH = 24;
+  const pad = 4;
+  const tableW = headerW + cols * colW;
+  const tableH = rowH * 2;
+  const totalW = tableW + pad * 2;
+  const totalH = tableH + pad * 2;
+
+  const cells: string[] = [];
+  // عمود الترويسة (x في الصف الأول و y في الصف الثاني)
+  cells.push(
+    `<rect x="${pad}" y="${pad}" width="${headerW}" height="${rowH}" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.2" />`,
+    `<text x="${pad + headerW / 2}" y="${pad + 16}" text-anchor="middle" font-size="12" font-weight="900" font-family="system-ui, sans-serif" fill="#312E81">${fmt(spec.xLabel)}</text>`,
+    `<rect x="${pad}" y="${pad + rowH}" width="${headerW}" height="${rowH}" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.2" />`,
+    `<text x="${pad + headerW / 2}" y="${pad + rowH + 16}" text-anchor="middle" font-size="12" font-weight="900" font-family="system-ui, sans-serif" fill="#312E81">${fmt(spec.yLabel)}</text>`
+  );
+
+  for (let i = 0; i < cols; i++) {
+    const cx = pad + headerW + i * colW;
+    const bg = i % 2 === 0 ? "#FFFFFF" : "#F8FAFC";
+    cells.push(
+      `<rect x="${cx}" y="${pad}" width="${colW}" height="${rowH}" fill="${bg}" stroke="#CBD5E1" stroke-width="1" />`,
+      `<text x="${cx + colW / 2}" y="${pad + 16}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="system-ui, sans-serif" fill="#0F172A">${fmt(spec.xValues[i])}</text>`,
+      `<rect x="${cx}" y="${pad + rowH}" width="${colW}" height="${rowH}" fill="${bg}" stroke="#CBD5E1" stroke-width="1" />`,
+      `<text x="${cx + colW / 2}" y="${pad + rowH + 16}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="system-ui, sans-serif" fill="#0F172A">${fmt(spec.yValues[i])}</text>`
+    );
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" direction="ltr" viewBox="0 0 ${totalW} ${totalH}" width="100%" height="100%" style="direction: ltr; unicode-bidi: isolate; max-height: 68px; display: block; margin: auto; background: transparent;">
+    ${cells.join("")}
+    <rect x="${pad}" y="${pad}" width="${tableW}" height="${tableH}" rx="4" fill="none" stroke="#312E81" stroke-width="1.5" />
+  </svg>`;
+}

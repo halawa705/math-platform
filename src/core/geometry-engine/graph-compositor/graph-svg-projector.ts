@@ -73,6 +73,15 @@ function buildShadingSvg(
   return `<polygon points="${p1} ${p2} ${(w - pad).toFixed(1)},${(h - pad).toFixed(1)} ${pad},${(h - pad).toFixed(1)}" fill="${fillColor}" />`;
 }
 
+function computeNiceTickStep(span: number): number {
+  if (span <= 12) return 1;
+  if (span <= 24) return 2;
+  if (span <= 50) return 5;
+  if (span <= 100) return 10;
+  if (span <= 250) return 25;
+  return Math.ceil(span / 100) * 10;
+}
+
 export function projectCartesianGraphToSVGMarkup(
   spec: CartesianGraphSpec,
   options: GraphSVGProjectorOptions = {}
@@ -84,33 +93,36 @@ export function projectCartesianGraphToSVGMarkup(
   const backgroundColor = options.backgroundColorHex ?? "#FFFFFF";
   const numeralMode = options.numeralMode ?? "western";
   const notation = options.notationLanguage ?? "arabic";
-  const pad = 16;
+
+  const { xMin, xMax, yMin, yMax } = spec;
+  const pad = Math.max(Math.abs(yMin), Math.abs(yMax)) >= 10 ? 22 : 16;
   const bgRectSvg =
     backgroundColor && backgroundColor !== "transparent"
       ? `<rect x="0" y="0" width="${width}" height="${height}" rx="8" fill="${backgroundColor}" />`
       : "";
 
-  const { xMin, xMax, yMin, yMax } = spec;
   const spanX = Math.max(1, xMax - xMin);
   const spanY = Math.max(1, yMax - yMin);
   const sx = (x: number) => pad + ((x - xMin) / spanX) * (width - pad * 2);
   const sy = (y: number) => height - pad - ((y - yMin) / spanY) * (height - pad * 2);
 
-  const stepX = spanX > 12 ? 2 : 1;
-  const stepY = spanY > 12 ? 2 : 1;
+  const stepX = computeNiceTickStep(spanX);
+  const stepY = computeNiceTickStep(spanY);
   const gridLines: string[] = [];
   const tickLabels: string[] = [];
   const originX = Math.min(width - pad, Math.max(pad, sx(0)));
   const originY = Math.min(height - pad, Math.max(pad, sy(0)));
 
-  for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x += stepX) {
+  const startX = Math.ceil(xMin / stepX) * stepX;
+  for (let x = startX; x <= Math.floor(xMax); x += stepX) {
     const px = sx(x);
     gridLines.push(`<line x1="${px.toFixed(1)}" y1="${pad}" x2="${px.toFixed(1)}" y2="${height - pad}" stroke="#E2E8F0" stroke-width="0.6" />`);
     if (x !== 0) {
       tickLabels.push(`<text x="${px.toFixed(1)}" y="${(originY + 9).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="700" fill="#64748B">${formatNumeralsByModeSSOT(x, numeralMode)}</text>`);
     }
   }
-  for (let y = Math.ceil(yMin); y <= Math.floor(yMax); y += stepY) {
+  const startY = Math.ceil(yMin / stepY) * stepY;
+  for (let y = startY; y <= Math.floor(yMax); y += stepY) {
     const py = sy(y);
     gridLines.push(`<line x1="${pad}" y1="${py.toFixed(1)}" x2="${width - pad}" y2="${py.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.6" />`);
     if (y !== 0) {
@@ -118,8 +130,8 @@ export function projectCartesianGraphToSVGMarkup(
     }
   }
 
-  const xAxisLabel = notation === "english" ? "X" : "س";
-  const yAxisLabel = notation === "english" ? "Y" : "ص";
+  const xAxisLabel = spec.xAxisLabel ?? (notation === "english" ? "X" : "س");
+  const yAxisLabel = spec.yAxisLabel ?? (notation === "english" ? "Y" : "ص");
   const axesSvg = `
     <line x1="${pad}" y1="${originY.toFixed(1)}" x2="${width - pad}" y2="${originY.toFixed(1)}" stroke="${strokeColor}" stroke-width="1.2" />
     <line x1="${originX.toFixed(1)}" y1="${pad}" x2="${originX.toFixed(1)}" y2="${height - pad}" stroke="${strokeColor}" stroke-width="1.2" />
@@ -175,9 +187,12 @@ export function projectCartesianGraphToSVGMarkup(
       }
 
       const samples = 80;
+      const sampleMin = fn.domain?.min !== undefined ? Math.max(xMin, fn.domain.min) : xMin;
+      const sampleMax = fn.domain?.max !== undefined ? Math.min(xMax, fn.domain.max) : xMax;
+      const sampleSpan = Math.max(0.01, sampleMax - sampleMin);
       const pts: string[] = [];
       for (let i = 0; i <= samples; i++) {
-        const x = xMin + (i / samples) * spanX;
+        const x = sampleMin + (i / samples) * sampleSpan;
         const y = evalGraphFn(fn, x);
         if (y >= yMin - 0.5 && y <= yMax + 0.5) {
           pts.push(`${sx(x).toFixed(1)},${sy(y).toFixed(1)}`);

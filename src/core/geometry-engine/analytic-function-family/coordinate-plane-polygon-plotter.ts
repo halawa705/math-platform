@@ -40,9 +40,10 @@ export function extractCoordinatePointsFromText(rawText: string): ParsedCoordina
 
   const points: ParsedCoordinatePoint[] = [];
   const seen = new Set<string>();
-  const re = /([A-Za-zأ-ي]ـ?(?:[A-Za-z0-9]?['′])?)\s*\(\s*(-?\d+(?:\.\d+)?)\s*[,،]\s*(-?\d+(?:\.\d+)?)\s*\)/g;
+  const re = /(?<![أ-يA-Za-z])([A-Za-zأ-ي]ـ?(?:[A-Za-z0-9]?['′])?)\s*\(\s*(-?\d+(?:\.\d+)?)\s*[,،]\s*(-?\d+(?:\.\d+)?)\s*\)/g;
   for (const m of text.matchAll(re)) {
     const rawName = m[1].trim();
+    if (/^[ةو]$/.test(rawName)) continue;
     const name = rawName === "ج" ? "جـ" : rawName === "ه" ? "هـ" : rawName;
     const x = Number.parseFloat(m[2]);
     const y = Number.parseFloat(m[3]);

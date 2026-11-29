@@ -164,7 +164,11 @@ function renderMultiplicationAreaModelSvg(
   const topColsMarkup = spec.topColumns
     .map((c, i) => {
       const cx = startX + i * colW + colW / 2;
-      return `<text x="${cx}" y="${startY - 7}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1E293B">${fmt(c)}</text>`;
+      const isUnknown = isSymbolicAreaModelUnknown(c);
+      const badge = isUnknown
+        ? `<rect x="${cx - 12}" y="${startY - 20}" width="24" height="16" rx="3" fill="#FEF08A" stroke="#EAB308" stroke-width="1.3" stroke-dasharray="3 2" />`
+        : "";
+      return `${badge}<text x="${cx}" y="${startY - 7}" text-anchor="middle" font-size="11.5" font-weight="900" fill="${isUnknown ? "#854D0E" : "#1E293B"}">${fmt(c)}</text>`;
     })
     .join("");
 

@@ -33,7 +33,7 @@ function tidyLine(line: string, indentation: string): string {
 function canonicalizeSingleSegment(line: string): string {
   const diagramTags: string[] = [];
   const protectedLine = line.replace(
-    /\[\s*رسم\s*(?:هندسي|توضيحي|بياني)\s*:[^\]]*\]/gi,
+    /\[\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]*\]/gi,
     (m) => {
       diagramTags.push(m);
       return `@@DIAGRAM_TAG_${diagramTags.length - 1}@@`;

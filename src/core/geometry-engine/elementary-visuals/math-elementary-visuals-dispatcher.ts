@@ -27,6 +27,7 @@ import { buildMathBarModelSvgMarkup } from "./math-bar-model-svg-builder";
 import { parseMathAnalogClockTime, buildMathAnalogClockSvgMarkup } from "./math-analog-clock-reading-svg-builder";
 import { tryBuildMathBalanceScaleSvg } from "./math-balance-scale-svg-builder";
 import { tryBuildInequalityNumberLineSvg } from "./math-inequality-number-line-svg-builder";
+import { tryBuildMathValueTableSvg } from "./math-value-table-svg-builder";
 import { detectAndBuildAreaModelSvg } from "../arithmetic-area-model/area-model-arithmetic-svg-builder";
 import { detectAndBuildPartialQuotientsDivisionSvg } from "../arithmetic-area-model/partial-quotients-division-svg-builder";
 
@@ -115,6 +116,16 @@ export function detectAndBuildMathElementaryVisualFigure(
       "تمثيل متباينة على خط الأعداد",
       notationLanguage,
       inequalityLineSvg
+    );
+  }
+  const valueTableSvg = tryBuildMathValueTableSvg(description, numeralMode);
+  if (valueTableSvg) {
+    return buildFigureWrapper(
+      figureId,
+      "primary_bar_model",
+      "جدول القيم",
+      notationLanguage,
+      valueTableSvg
     );
   }
 

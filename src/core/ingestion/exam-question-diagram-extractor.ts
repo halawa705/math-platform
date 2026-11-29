@@ -119,8 +119,8 @@ export function extractExamQuestionDiagrams(params: {
 
   const rawGraphInput =
     graphMatch?.[1] ??
-    (/دالة|منحنى|مستوى\s*إحداثي|شبكة\s*تربيعية|محور(?:ي)?\s*الإحداثيات/i.test(cleanRawDrawing)
-      ? cleanRawDrawing
+    (/دالة|منحنى|تمثيل\s*بياني|مستوى\s*إحداثي|شبكة\s*تربيعية|محور(?:ي)?\s*الإحداثيات/i.test(explicitTagText)
+      ? explicitTagText
       : undefined);
   const graphSpec = rawGraphInput
     ? parseCartesianGraphDescription(rawGraphInput) ?? undefined

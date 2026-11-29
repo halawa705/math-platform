@@ -65,4 +65,6 @@ export interface CartesianGraphSpec {
   readonly functions: readonly GraphFunctionSpec[];
   readonly points: readonly GraphPointSpec[];
   readonly titleArabic?: string;
+  readonly xAxisLabel?: string;
+  readonly yAxisLabel?: string;
 }

@@ -17,73 +17,183 @@ export const MODULE_ID_MATH_BALANCE_SCALE_SVG_BUILDER =
 interface PanContent {
   readonly varCount: number;
   readonly varSymbol: string;
+  readonly unitSquareCount?: number;
   readonly constLabel?: string;
 }
 
+function stripLatexInlineDelimiters(raw: string): string {
+  return (raw || "")
+    .replace(/\\+\(|\\+\)|[`$]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractPanClause(
+  normalizedDesc: string,
+  targetRe: RegExp,
+  otherRe: RegExp
+): string {
+  const m = targetRe.exec(normalizedDesc);
+  if (!m) return "";
+  const afterStart = m.index + m[0].length;
+  const tail = normalizedDesc.slice(afterStart);
+  const otherM = otherRe.exec(tail);
+  const bracketEnd = tail.search(/[\]\n]/);
+  let cut = tail.length;
+  if (otherM && otherM.index < cut) cut = otherM.index;
+  if (bracketEnd !== -1 && bracketEnd < cut) cut = bracketEnd;
+  return tail.slice(0, cut).trim();
+}
+
 function parsePanSpec(clause: string, defaultSym: string): PanContent {
-  const norm = toWesternNumeralsSSOT(clause || "");
+  const norm = toWesternNumeralsSSOT(stripLatexInlineDelimiters(clause));
+  if (!norm) return { varCount: 0, varSymbol: defaultSym };
+
   let varCount = 0;
+  let unitSquareCount: number | undefined;
   let constLabel: string | undefined;
 
-  if (/قطعتان|كفتان|مكعبان|صندوقان|كتلتان/i.test(norm)) {
+  const symMatch = norm.match(
+    /(?<![A-Za-z])([xyzXYZ])(?![A-Za-z])|(?<![أ-ي])([سصع])(?![أ-ي])/
+  );
+  const varSymbol = symMatch?.[1] || symMatch?.[2] || defaultSym;
+
+  if (/مستطيلان|مستطيلين|قطعتان|قطعتين|كفتان|مكعبان|مكعبين|صندوقان|صندوقين|كتلتان|كتلتين/i.test(norm)) {
     varCount = 2;
   } else {
-    const varMatch = norm.match(
-      /(\d+)\s*(?:قطع(?:ة)?|مكعب(?:ات)?|صناديق|صندوق|أكياس|كيس|كتل(?:ة)?)/i
+    const varObjMatch = norm.match(
+      /(\d+)\s*(?:مستطيل(?:ات|ًا|اً)?|قطع(?:ة)?|مكعب(?:ات)?(?!\s*وحد(?:ة|ات))|صناديق|صندوق|أكياس|كيس|كتل(?:ة)?)/i
     );
-    if (varMatch?.[1]) varCount = Math.min(5, Math.max(1, Number(varMatch[1])));
-  }
-
-  const unitWeightMatch = norm.match(/(\d+)\s*أثقال\s*من\s*فئة\s*(\d+(?:\.\d+)?)\s*(جرام|جم|كجم)?/i);
-  if (unitWeightMatch?.[1]) {
-    const cnt = Number(unitWeightMatch[1]);
-    const val = Number(unitWeightMatch[2] || "1");
-    const total = cnt * val;
-    const unit = unitWeightMatch[3] === "جرام" ? "جم" : (unitWeightMatch[3] || "");
-    constLabel = unit ? `${total} ${unit}` : `${total}`;
-  } else {
-    const weightMatch = norm.match(
-      /(?:ثقل(?:\s*(?:وزنه|قدره))?|وزن[ها]?)\s*(\d+(?:\.\d+)?)\s*(كجم|كيلوجرام|جرام|جم)?/i
-    );
-    if (weightMatch?.[1]) {
-      const unit =
-        weightMatch[2] === "كيلوجرام" ? "كجم" : weightMatch[2] === "جرام" ? "جم" : (weightMatch[2] || "");
-      constLabel = unit ? `${weightMatch[1]} ${unit}` : weightMatch[1];
+    if (varObjMatch?.[1]) {
+      varCount = Math.min(6, Math.max(1, Number(varObjMatch[1])));
+    } else if (/مستطيل|شريط\s*(?:يمثل)?/i.test(norm)) {
+      varCount = 1;
+    } else {
+      const coeffMatch = norm.match(/(\d+)\s*(?:[xyzXYZ]|[سصع])(?![A-Za-zأ-ي])/);
+      if (coeffMatch?.[1]) {
+        varCount = Math.min(6, Math.max(1, Number(coeffMatch[1])));
+      } else if (symMatch) {
+        varCount = 1;
+      }
     }
   }
 
-  const symMatch = norm.match(/\b([xyz])\b|([سصع])(?![أ-ي])/i);
-  const varSymbol = symMatch?.[1] || symMatch?.[2] || defaultSym;
-  return { varCount, varSymbol, constLabel };
+  const unitSqMatch = norm.match(
+    /(\d+)\s*(?:مربع(?:ات|ًا|اً)?(?:\s*صغير(?:ة|ًا|اً)?)?|وحد(?:ة|ات)|مكعب(?:ات)?\s*وحد(?:ة)?|كر(?:ة|ات))(?:\s*(?:يمثل|تمثل)\s*كل\s*منها\s*(?:العدد\s*)?(\d+(?:\.\d+)?))?/i
+  );
+  if (unitSqMatch?.[1]) {
+    const cnt = Number(unitSqMatch[1]);
+    const unitVal = unitSqMatch[2] ? Number(unitSqMatch[2]) : 1;
+    if (unitVal === 1 && cnt >= 1 && cnt <= 15) {
+      unitSquareCount = cnt;
+    } else if (cnt >= 1) {
+      constLabel = String(cnt * unitVal);
+    }
+  }
+
+  if (!unitSquareCount && !constLabel) {
+    const unitWeightMatch = norm.match(
+      /(\d+)\s*أثقال\s*من\s*فئة\s*(\d+(?:\.\d+)?)\s*(جرام|جم|كجم)?/i
+    );
+    if (unitWeightMatch?.[1]) {
+      const cnt = Number(unitWeightMatch[1]);
+      const val = Number(unitWeightMatch[2] || "1");
+      const total = cnt * val;
+      const unit = unitWeightMatch[3] === "جرام" ? "جم" : (unitWeightMatch[3] || "");
+      constLabel = unit ? `${total} ${unit}` : `${total}`;
+    } else {
+      const weightMatch = norm.match(
+        /(?:ثقل(?:\s*(?:وزنه|قدره))?|وزن[ها]?)\s*(\d+(?:\.\d+)?)\s*(كجم|كيلوجرام|جرام|جم)?/i
+      );
+      if (weightMatch?.[1]) {
+        const unit =
+          weightMatch[2] === "كيلوجرام" ? "كجم" : weightMatch[2] === "جرام" ? "جم" : (weightMatch[2] || "");
+        constLabel = unit ? `${weightMatch[1]} ${unit}` : weightMatch[1];
+      } else {
+        const scrubbedVars = norm
+          .replace(/(\d+)\s*(?:مستطيل(?:ات|ًا|اً)?|قطع(?:ة)?|مكعب(?:ات)?|صناديق|صندوق|أكياس|كيس|كتل(?:ة)?)/gi, " ")
+          .replace(/\d+\s*(?:[xyzXYZ]|[سصع])(?![A-Za-zأ-ي])/g, " ");
+        const plainNumMatch = scrubbedVars.match(/(?:العدد|\+|\b)\s*(\d+(?:\.\d+)?)\b/);
+        if (plainNumMatch?.[1]) {
+          constLabel = plainNumMatch[1];
+        }
+      }
+    }
+  }
+
+  return { varCount, varSymbol, unitSquareCount, constLabel };
+}
+
+function hasPanContent(pan: PanContent): boolean {
+  return pan.varCount > 0 || Boolean(pan.constLabel) || (pan.unitSquareCount ?? 0) > 0;
+}
+
+function renderUnitSquaresGrid(
+  count: number,
+  startX: number,
+  panY: number,
+  fmt: (s: string) => string
+): { readonly markup: string; readonly width: number } {
+  const cols = count <= 4 ? count : count <= 9 ? 3 : 4;
+  const rows = Math.ceil(count / cols);
+  const sq = 11.5;
+  const gap = 2;
+  const gridW = cols * sq + (cols - 1) * gap;
+  let markup = "";
+  for (let i = 0; i < count; i++) {
+    const col = i % cols;
+    const rowFromBottom = Math.floor(i / cols);
+    const rx = startX + col * (sq + gap);
+    const ry = panY - (rowFromBottom + 1) * sq - rowFromBottom * gap;
+    markup += `<rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${sq}" height="${sq}" rx="2" fill="#FEF2F2" stroke="#C81E1E" stroke-width="1.2" /><text x="${(rx + sq / 2).toFixed(1)}" y="${(ry + 8.7).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="900" font-family="system-ui, sans-serif" fill="#C81E1E">${fmt("1")}</text>`;
+  }
+  void rows;
+  return { markup, width: gridW };
 }
 
 function renderPanItemsSvg(pan: PanContent, cx: number, panY: number, fmt: (s: string) => string): string {
-  const blocks: Array<{ kind: "var" | "const"; text: string; w: number }> = [];
-  for (let i = 0; i < pan.varCount; i++) {
-    blocks.push({ kind: "var", text: fmt(pan.varSymbol), w: 20 });
-  }
-  if (pan.constLabel) {
-    const cw = Math.max(26, Math.min(48, pan.constLabel.length * 6.5 + 8));
-    blocks.push({ kind: "const", text: fmt(pan.constLabel), w: cw });
-  }
-  if (blocks.length === 0) blocks.push({ kind: "const", text: "؟", w: 24 });
+  const varW = 21;
+  const varGap = 3;
+  const sqCount = pan.unitSquareCount ?? 0;
+  const sqCols = sqCount <= 0 ? 0 : sqCount <= 4 ? sqCount : sqCount <= 9 ? 3 : 4;
+  const sqGridW = sqCount > 0 ? sqCols * 11.5 + (sqCols - 1) * 2 : 0;
+  const constW = pan.constLabel ? Math.max(26, Math.min(50, pan.constLabel.length * 6.8 + 10)) : 0;
 
-  const gap = 3;
-  const totalW = blocks.reduce((acc, b) => acc + b.w, 0) + gap * (blocks.length - 1);
+  const segmentsWidths: number[] = [];
+  for (let i = 0; i < pan.varCount; i++) segmentsWidths.push(varW);
+  if (sqCount > 0) segmentsWidths.push(sqGridW);
+  if (pan.constLabel) segmentsWidths.push(constW);
+  if (segmentsWidths.length === 0) return "";
+
+  const groupGap = 5;
+  const totalW =
+    segmentsWidths.reduce((a, b) => a + b, 0) +
+    Math.max(0, pan.varCount - 1) * varGap +
+    ((pan.varCount > 0 && (sqCount > 0 || pan.constLabel)) ? groupGap : 0) +
+    (sqCount > 0 && pan.constLabel ? groupGap : 0);
+
   let curX = cx - totalW / 2;
+  let markup = "";
   const h = 21;
   const y = panY - h;
 
-  return blocks
-    .map((b) => {
-      const rx = curX;
-      curX += b.w + gap;
-      const fill = b.kind === "var" ? "#E0F2FE" : "#FEF2F2";
-      const stroke = b.kind === "var" ? "#0284C7" : "#C81E1E";
-      const textFill = b.kind === "var" ? "#0369A1" : "#C81E1E";
-      return `<rect x="${rx.toFixed(1)}" y="${y}" width="${b.w}" height="${h}" rx="3.5" fill="${fill}" stroke="${stroke}" stroke-width="1.5" /><text x="${(rx + b.w / 2).toFixed(1)}" y="${y + 14.5}" text-anchor="middle" font-size="10.5" font-weight="900" font-family="system-ui, sans-serif" fill="${textFill}">${b.text}</text>`;
-    })
-    .join("");
+  for (let i = 0; i < pan.varCount; i++) {
+    markup += `<rect x="${curX.toFixed(1)}" y="${y}" width="${varW}" height="${h}" rx="3.5" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5" /><text x="${(curX + varW / 2).toFixed(1)}" y="${y + 14.5}" text-anchor="middle" font-size="10.5" font-weight="900" font-family="system-ui, sans-serif" fill="#0369A1">${fmt(pan.varSymbol)}</text>`;
+    curX += varW + (i < pan.varCount - 1 ? varGap : 0);
+  }
+  if (pan.varCount > 0 && (sqCount > 0 || pan.constLabel)) curX += groupGap;
+
+  if (sqCount > 0) {
+    const grid = renderUnitSquaresGrid(sqCount, curX, panY, fmt);
+    markup += grid.markup;
+    curX += grid.width + (pan.constLabel ? groupGap : 0);
+  }
+
+  if (pan.constLabel) {
+    markup += `<rect x="${curX.toFixed(1)}" y="${y}" width="${constW}" height="${h}" rx="3.5" fill="#FEF2F2" stroke="#C81E1E" stroke-width="1.5" /><text x="${(curX + constW / 2).toFixed(1)}" y="${y + 14.5}" text-anchor="middle" font-size="10.5" font-weight="900" font-family="system-ui, sans-serif" fill="#C81E1E">${fmt(pan.constLabel)}</text>`;
+  }
+
+  return markup;
 }
 
 /** يبني SVG لميزان ذي كفتين متزن إذا كان الوصف يصف مسألة ميزان معادلات. */
@@ -95,30 +205,39 @@ export function tryBuildMathBalanceScaleSvg(
     return null;
   }
 
-  const symHint = description.match(/\b([xyz])\b|([سصع])(?![أ-ي])/i);
+  const normalized = toWesternNumeralsSSOT(stripLatexInlineDelimiters(description));
+  const symHint = normalized.match(
+    /(?<![A-Za-z])([xyzXYZ])(?![A-Za-z])|(?<![أ-ي])([سصع])(?![أ-ي])/
+  );
   const defaultSym = symHint?.[1] || symHint?.[2] || "x";
 
-  const rightMatch = description.match(/الكفة\s*اليمنى([^،.;\n\]]+)/i);
-  const leftMatch = description.match(/الكفة\s*اليسرى([^،.;\n\]]+)/i);
-  const rightPan = parsePanSpec(rightMatch?.[1] || "", defaultSym);
-  const leftPan = parsePanSpec(leftMatch?.[1] || "", defaultSym);
+  const rightMarker = /(?:ال)?كفة\s*(?:ال)?يمنى|(?:ال)?طرف\s*(?:ال)?أيمن/i;
+  const leftMarker = /(?:ال)?كفة\s*(?:ال)?يسرى|(?:ال)?طرف\s*(?:ال)?أيسر/i;
+  const rightClause = extractPanClause(normalized, rightMarker, leftMarker);
+  const leftClause = extractPanClause(normalized, leftMarker, rightMarker);
+
+  const rightPan = parsePanSpec(rightClause, defaultSym);
+  const leftPan = parsePanSpec(leftClause, defaultSym);
+  if (!hasPanContent(leftPan) && !hasPanContent(rightPan)) {
+    return null;
+  }
 
   const fmt = (s: string) => formatNumeralsByModeSSOT(s, numeralMode);
-  const leftCx = 56;
-  const rightCx = 184;
-  const panY = 72;
+  const leftCx = 66;
+  const rightCx = 214;
+  const panY = 82;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 116" width="100%" height="100%" style="display:block;margin:auto;background:transparent;">
-    <line x1="88" y1="108" x2="152" y2="108" stroke="#0F172A" stroke-width="3" stroke-linecap="round" />
-    <line x1="120" y1="22" x2="120" y2="108" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" />
-    <polygon points="120,17 113,29 127,29" fill="#0F172A" />
-    <line x1="${leftCx}" y1="26" x2="${rightCx}" y2="26" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" />
-    <line x1="${leftCx}" y1="26" x2="${leftCx - 26}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
-    <line x1="${leftCx}" y1="26" x2="${leftCx + 26}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
-    <line x1="${rightCx}" y1="26" x2="${rightCx - 26}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
-    <line x1="${rightCx}" y1="26" x2="${rightCx + 26}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
-    <path d="M ${leftCx - 34} ${panY} Q ${leftCx} ${panY + 12} ${leftCx + 34} ${panY} Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.6" />
-    <path d="M ${rightCx - 34} ${panY} Q ${rightCx} ${panY + 12} ${rightCx + 34} ${panY} Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.6" />
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 128" width="100%" height="100%" style="display:block;margin:auto;background:transparent;">
+    <line x1="104" y1="118" x2="176" y2="118" stroke="#0F172A" stroke-width="3" stroke-linecap="round" />
+    <line x1="140" y1="24" x2="140" y2="118" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" />
+    <polygon points="140,19 133,31 147,31" fill="#0F172A" />
+    <line x1="${leftCx}" y1="28" x2="${rightCx}" y2="28" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" />
+    <line x1="${leftCx}" y1="28" x2="${leftCx - 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
+    <line x1="${leftCx}" y1="28" x2="${leftCx + 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
+    <line x1="${rightCx}" y1="28" x2="${rightCx - 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
+    <line x1="${rightCx}" y1="28" x2="${rightCx + 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
+    <path d="M ${leftCx - 46} ${panY} Q ${leftCx} ${panY + 13} ${leftCx + 46} ${panY} Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.6" />
+    <path d="M ${rightCx - 46} ${panY} Q ${rightCx} ${panY + 13} ${rightCx + 46} ${panY} Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.6" />
     ${renderPanItemsSvg(leftPan, leftCx, panY, fmt)}
     ${renderPanItemsSvg(rightPan, rightCx, panY, fmt)}
   </svg>`;

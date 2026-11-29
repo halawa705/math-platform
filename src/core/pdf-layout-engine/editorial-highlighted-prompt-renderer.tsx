@@ -88,10 +88,11 @@ export function renderEditorialHighlightedPrompt(
   palette: PrintThemePaletteTokens,
   isPhotocopy: boolean
 ): React.ReactNode {
-  const cleaned = cleanStudentFacingMathPromptSSOT(rawPrompt).replace(
-    /=\s*(?:\.{2,}|\\dots|\\ldots)\s*\$/g,
-    "= $ ..."
-  );
+  const rawCleaned = cleanStudentFacingMathPromptSSOT(rawPrompt);
+  const cleaned =
+    notationLanguage === "arabic"
+      ? rawCleaned.replace(/=\s*(?:\.{2,}|\\dots|\\ldots)\s*\$/g, "= $ ...")
+      : rawCleaned;
   const kwColor = isPhotocopy ? "#0F172A" : palette.accentHex;
   const segments = splitTextIntoProseAndTableSegments(cleaned);
 
