@@ -11,6 +11,7 @@ import {
   buildStemAndLeafPlotSvgMarkup,
   parseStemAndLeafSpecFromText,
 } from "./stem-and-leaf-plot-svg-builder";
+import { buildStatisticsFigurePromptGuidance } from "../prompts/geometry-prompt-guidance-statistics";
 
 describe("Platform-Wide Statistics & Solution Table Enhancements", () => {
   it("1. Preserves math pipe delimiters like $|-2| = 2$ inside Markdown table cells", () => {
@@ -186,5 +187,18 @@ describe("Platform-Wide Statistics & Solution Table Enhancements", () => {
     const fig = matchAndRenderStatisticsFigure(tag, "stem_fig", "western", "english");
     expect(fig?.familyId).toBe("statistics_family");
     expect(fig?.rawSvgMarkup).toContain("<svg");
+  });
+
+  it("5. Prompt guidance SSOT includes compact Stem-and-Leaf tag format within < 450 chars and parses cleanly", () => {
+    const guidance = buildStatisticsFigurePromptGuidance();
+    expect(guidance).toContain("مخطط الساق والأوراق");
+    expect(guidance.length).toBeLessThan(450);
+
+    const sampleInGuidance = guidance.match(/`([^`]*مخطط الساق والأوراق[^`]*)`/)?.[1];
+    expect(sampleInGuidance).toBeDefined();
+    const parsedFromGuidance = parseStemAndLeafSpecFromText(`[رسم إحصائي: ${sampleInGuidance}]`);
+    expect(parsedFromGuidance).not.toBeNull();
+    expect(parsedFromGuidance!.rows).toHaveLength(2);
+    expect(parsedFromGuidance!.keyArabic).toBe("6|27 تعني 27.6");
   });
 });
