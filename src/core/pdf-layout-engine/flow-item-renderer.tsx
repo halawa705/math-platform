@@ -59,6 +59,8 @@ export function FlowItemRenderer({
           badgeLabelAr={item.badgeLabelAr}
           instructionAr={item.instructionAr}
           palette={palette}
+          numeralMode={settings.numeralMode}
+          notationLanguage={settings.notationLanguage}
         />
       );
     case "editorial_question_group":

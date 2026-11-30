@@ -2,9 +2,10 @@
 
 /**
  * @file editorial-highlighted-prompt-renderer.tsx
- * @description مصيّر نص السؤال في القالب المدرسي الحديث: يدمج جداول Markdown المنسقة مع الإبراز اللوني
- * للكلمات المحورية الرياضية (أوجد، فإن، فما، أثبت أن...) مع الحفاظ التام على المسافات المحيطة بالكلمات.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 115 سطراً).
+ * @description مصيّر نص السؤال في القالب المدرسي الحديث: يطبع النص رياضياً عبر `canonicalizeMathText` أولاً،
+ * ثم يدمج جداول Markdown المنسقة مع الإبراز اللوني المكمّل للكلمات المحورية الرياضية
+ * (فإن، أيهما، أوجد، ما قيمة، فما، أي مما يلي، هل، اذكر، أثبت أن، برهن أن، حلل...).
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 135 سطراً).
  */
 
 import React from "react";
@@ -14,23 +15,27 @@ import {
   splitTextIntoProseAndTableSegments,
 } from "@/components/global-ui/math-markdown-table-block-renderer";
 import { cleanStudentFacingMathPromptSSOT } from "../ingestion/notebooklm-citation-latex-sanitizer";
+import { canonicalizeMathText } from "../math-text/math-text-canonicalizer";
 import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
 import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
+import {
+  normalizeEditorialBlankDots,
+  splitProseByEditorialQuestionKeywords,
+} from "./editorial-question-red-keywords-ssot";
 
 export const MODULE_ID_EDITORIAL_HIGHLIGHTED_PROMPT_RENDERER =
   "editorial_highlighted_prompt_renderer" as const;
-
-const KEYWORD_HIGHLIGHT_REGEX =
-  /(فإن\s*:?|فما\s+قيمة\s*:?|فأوجد\s*:?|أوجد\s+بالبرهان\s*:?|أوجد\s*:?|اثبت\s+أن\s*:?|أثبت\s+أن\s*:?|برهن\s+أن\s*:?|احسب\s+بالبرهان\s*:?|احسب\s*:?|اجمع\s*:?|اطرح\s*:?|كم\s+ينقص\s*:?|ما\s+زيادة\s*:?|حلل(?:\s+كلاً\s+مما\s+يأتي\s+تحليلاً\s+تاماً)?\s*:?|أي\s+مما\s+يلي|أي\s+الأعداد\s+الآتية)/g;
 
 function renderHighlightedTextSegment(
   segmentText: string,
   numeralMode: NumeralDisplayMode,
   notationLanguage: MathNotationLanguage,
   kwColor: string,
+  isPhotocopy: boolean,
   keyPrefix: string
 ): React.ReactNode {
-  const mathAndTextTokens = segmentText.split(/(\$[^$]+\$)/g);
+  const canonicalSegment = canonicalizeMathText(segmentText);
+  const mathAndTextTokens = canonicalSegment.split(/(\$[^$]+\$)/g);
   const nodes: React.ReactNode[] = [];
   let keySeq = 0;
 
@@ -49,25 +54,31 @@ function renderHighlightedTextSegment(
       continue;
     }
 
-    const parts = token.split(KEYWORD_HIGHLIGHT_REGEX);
+    const dottedToken = normalizeEditorialBlankDots(token);
+    const parts = splitProseByEditorialQuestionKeywords(dottedToken);
     for (const part of parts) {
-      if (!part) continue;
-      if (KEYWORD_HIGHLIGHT_REGEX.test(part)) {
-        KEYWORD_HIGHLIGHT_REGEX.lastIndex = 0;
+      if (!part.text) continue;
+      if (part.isKeyword) {
         nodes.push(
-          <span key={`${keyPrefix}-kw-${keySeq++}`} style={{ color: kwColor }} className="font-black">
-            {part}
+          <span
+            key={`${keyPrefix}-kw-${keySeq++}`}
+            style={{
+              color: kwColor,
+              textDecoration: isPhotocopy ? "underline" : undefined,
+            }}
+            className="editorial-kw-highlight font-black"
+          >
+            {part.text}
           </span>
         );
       } else {
-        KEYWORD_HIGHLIGHT_REGEX.lastIndex = 0;
-        const hasLeadSpace = /^\s/.test(part);
-        const hasTrailSpace = /\s$/.test(part) && part.trim().length > 0;
+        const hasLeadSpace = /^\s/.test(part.text);
+        const hasTrailSpace = /\s$/.test(part.text) && part.text.trim().length > 0;
         nodes.push(
           <React.Fragment key={`${keyPrefix}-et-${keySeq++}`}>
             {hasLeadSpace ? " " : null}
             <SafeKaTeXBiDiMathRenderer
-              text={part}
+              text={part.text}
               numeralMode={numeralMode}
               notationLanguage={notationLanguage}
               className="!leading-[1.32]"
@@ -93,11 +104,18 @@ export function renderEditorialHighlightedPrompt(
     notationLanguage === "arabic"
       ? rawCleaned.replace(/=\s*(?:\.{2,}|\\dots|\\ldots)\s*\$/g, "= $ ...")
       : rawCleaned;
-  const kwColor = isPhotocopy ? "#0F172A" : palette.accentHex;
+  const kwColor = isPhotocopy ? "#000000" : palette.questionKeywordHex;
   const segments = splitTextIntoProseAndTableSegments(cleaned);
 
   if (segments.length === 1 && segments[0].kind === "prose") {
-    return renderHighlightedTextSegment(segments[0].text, numeralMode, notationLanguage, kwColor, "p0");
+    return renderHighlightedTextSegment(
+      segments[0].text,
+      numeralMode,
+      notationLanguage,
+      kwColor,
+      isPhotocopy,
+      "p0"
+    );
   }
 
   return (
@@ -118,7 +136,14 @@ export function renderEditorialHighlightedPrompt(
           />
         ) : (
           <div key={`pr-${sIdx}`}>
-            {renderHighlightedTextSegment(seg.text, numeralMode, notationLanguage, kwColor, `p${sIdx}`)}
+            {renderHighlightedTextSegment(
+              seg.text,
+              numeralMode,
+              notationLanguage,
+              kwColor,
+              isPhotocopy,
+              `p${sIdx}`
+            )}
           </div>
         )
       )}

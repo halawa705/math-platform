@@ -22,6 +22,8 @@ import {
   type EditorialSolutionSlot,
 } from "./modern-editorial-paired-solution-strip";
 import { EditorialCitationIdeaPill } from "./editorial-citation-idea-pill";
+import { extractInlineThreeSubItems } from "./modern-editorial-adaptive-columns-solver";
+import { ModernEditorialThreeSubItemsBlock } from "./modern-editorial-three-subitems-block";
 
 export const MODULE_ID_MODERN_EDITORIAL_PAIRED_GROUP_ROW =
   "modern_editorial_paired_group_row" as const;
@@ -55,6 +57,18 @@ export function ModernEditorialPairedGroupRow({
     display: "grid",
     gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))`,
   };
+  const soleSlot = slots.length === 1 ? slots[0] : undefined;
+  const soleHasFigure = soleSlot
+    ? Boolean(
+        soleSlot.question.geometryFigure ||
+          soleSlot.question.graphSpec ||
+          soleSlot.question.rawSvgMarkup
+      )
+    : false;
+  const inlineThreeSubItems =
+    soleSlot && !soleSlot.isSolved && !soleHasFigure
+      ? extractInlineThreeSubItems(soleSlot.question.promptAr)
+      : null;
 
   return (
     <article
@@ -145,7 +159,7 @@ export function ModernEditorialPairedGroupRow({
                       borderHex={palette.borderHex}
                       softSurfaceHex="transparent"
                       primaryHex={palette.primaryHex}
-                      accentHex={palette.accentHex}
+                      accentHex={palette.questionKeywordHex}
                       numeralMode={numeralMode}
                       notationLanguage={notationLanguage}
                       figureScale={Math.max(0.94, settings.figureScale ?? 0.96)}
@@ -179,53 +193,35 @@ export function ModernEditorialPairedGroupRow({
                       )}
                     </div>
                     {question.isWorkedExample && (
-                      <span
-                        style={{
-                          backgroundColor: isPhotocopy ? "#F1F5F9" : palette.badgeBgHex,
-                          color: palette.primaryHex,
-                        }}
-                        className="px-1.5 py-0.2 rounded text-[0.72em] font-black shrink-0"
-                      >
+                      <span style={{ backgroundColor: isPhotocopy ? "#F1F5F9" : palette.badgeBgHex, color: palette.primaryHex }} className="px-1.5 py-0.2 rounded text-[0.72em] font-black shrink-0">
                         مثال
                       </span>
                     )}
-                    <EditorialCitationIdeaPill
-                      badgeAr={question.citationBadgeAr}
-                      numeralMode={numeralMode}
-                      palette={palette}
-                    />
+                    <EditorialCitationIdeaPill badgeAr={question.citationBadgeAr} numeralMode={numeralMode} palette={palette} />
                   </div>
                   <div className="w-full flex items-center justify-center py-0.5">
                     <EmbeddedGeometrySVGDocker
-                      geometryFigure={question.geometryFigure}
-                      graphSpec={question.graphSpec}
-                      rawSvgMarkup={question.rawSvgMarkup}
-                      borderHex={palette.borderHex}
-                      softSurfaceHex="transparent"
-                      primaryHex={palette.primaryHex}
-                      accentHex={palette.accentHex}
-                      numeralMode={numeralMode}
-                      notationLanguage={notationLanguage}
-                      figureScale={Math.max(0.92, settings.figureScale ?? 0.94)}
-                      columnsCount={2}
-                      monochromePrintSafe={isPhotocopy}
-                      editorialFrameless={true}
+                      geometryFigure={question.geometryFigure} graphSpec={question.graphSpec} rawSvgMarkup={question.rawSvgMarkup}
+                      borderHex={palette.borderHex} softSurfaceHex="transparent" primaryHex={palette.primaryHex}
+                      accentHex={palette.questionKeywordHex} numeralMode={numeralMode} notationLanguage={notationLanguage}
+                      figureScale={Math.max(0.92, settings.figureScale ?? 0.94)} columnsCount={2}
+                      monochromePrintSafe={isPhotocopy} editorialFrameless={true}
                     />
                   </div>
-                  <div
-                    className={`text-[0.93em] text-slate-950 break-words leading-[1.36] ${
-                      settings.boldProseText ? "font-extrabold" : "font-bold"
-                    }`}
-                  >
-                    {renderEditorialHighlightedPrompt(
-                      cleanPrompt,
-                      numeralMode,
-                      notationLanguage,
-                      palette,
-                      isPhotocopy
-                    )}
+                  <div className={`text-[0.93em] text-slate-950 break-words leading-[1.36] ${settings.boldProseText ? "font-extrabold" : "font-bold"}`}>
+                    {renderEditorialHighlightedPrompt(cleanPrompt, numeralMode, notationLanguage, palette, isPhotocopy)}
                   </div>
                 </>
+              ) : inlineThreeSubItems ? (
+                <ModernEditorialThreeSubItemsBlock
+                  formattedNum={formattedNum}
+                  extracted={inlineThreeSubItems}
+                  numeralMode={numeralMode}
+                  notationLanguage={notationLanguage}
+                  palette={palette}
+                  isPhotocopy={isPhotocopy}
+                  boldProseText={settings.boldProseText}
+                />
               ) : (
                 <div className="flex items-start gap-1.5 w-full min-w-0">
                   <ModernEditorialDoubleRingNumberBadge
@@ -276,6 +272,7 @@ export function ModernEditorialPairedGroupRow({
         palette={palette}
         extraStretchPx={extraStretchPx}
         isContinuationTail={isContinuationTail}
+        overrideColumnsCount={inlineThreeSubItems ? 3 : undefined}
       />
     </article>
   );

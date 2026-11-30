@@ -5,6 +5,7 @@
  */
 
 import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
+import type { PageOrientationMode } from "../ssot/pdf-print-settings-ssot";
 import { isCompactTextbookMcqQuestion } from "./compact-textbook-mcq-row";
 
 export const MODULE_ID_FLOW_ITEM_MODEL = "flow_item_model" as const;
@@ -26,6 +27,7 @@ export type FlowItem =
       readonly span: "full";
       readonly anchorQuestion: PrintableMathQuestionItem;
       readonly ideaIndex: number;
+      readonly requiresLandscapePage?: boolean;
     }
   | {
       readonly id: string;
@@ -44,6 +46,7 @@ export type FlowItem =
       readonly isWorkedExample?: boolean;
       /** رقم الفكرة التابع لها السؤال/المثال إن وجد. */
       readonly ideaIndex?: number;
+      readonly requiresLandscapePage?: boolean;
     }
   | { readonly id: string; readonly kind: "idea_divider"; readonly span: "full"; readonly ideaIndex: number }
   | {
@@ -87,6 +90,7 @@ export type FlowItem =
       readonly kind: "editorial_question_group";
       readonly span: "full";
       readonly isContinuationTail?: boolean;
+      readonly requiresLandscapePage?: boolean;
       readonly slots: readonly {
         readonly question: PrintableMathQuestionItem;
         readonly displayNumber: number;
@@ -106,6 +110,7 @@ export type FlowPageSegment =
 export interface FlowPage {
   readonly pageNumber: number;
   readonly isFirstPage: boolean;
+  readonly pageOrientation?: PageOrientationMode;
   /** ما إذا كانت الترويسة الأولى في وضعها الرشيق الموفر للمساحة تلقائياً. */
   readonly isHeaderCompact?: boolean;
   readonly segments: readonly FlowPageSegment[];

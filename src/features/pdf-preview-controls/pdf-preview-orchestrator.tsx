@@ -11,14 +11,13 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { loadPersistedPDFPrintSettingsSSOT, PRINT_FONT_FAMILIES_SSOT, savePersistedPDFPrintSettingsSSOT, type PDFPrintSettingsStateSSOT } from "@/core/ssot/pdf-print-settings-ssot";
 import { saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
 import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import TwoColumnNewspaperPacker from "@/core/pdf-layout-engine/two-column-newspaper-packer";
-import MultiFormNewspaperPacker from "@/core/pdf-layout-engine/multi-form-newspaper-packer";
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
 import { resolveExamAwarePDFSettings } from "@/core/pdf-layout-engine/pdf-doc-autofit-defaults-resolver";
 import { advisePageOrientationForQuestions } from "@/core/pdf-layout-engine/page-orientation-advisor";
 import PDFPreviewTopActionBar from "./pdf-preview-top-action-bar";
 import PDFControlsGroupedToolPanel from "./pdf-controls-grouped-tool-panel";
 import PDFOrientationRecommendationBanner from "./pdf-orientation-recommendation-banner";
+import PDFTemplateIsolatedRouter from "./pdf-template-isolated-router";
 import { triggerIsolatedA4Print } from "./pdf-isolated-print-trigger";
 import { saveDocumentToOvermathDriveVault } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 
@@ -246,51 +245,19 @@ export default function PDFPreviewOrchestrator({
         </div>
       )}
 
-      {customForms && customForms.length > 0 ? (
-        selectedFormId === "all" ? (
-          <MultiFormNewspaperPacker
-            forms={customForms}
-            settings={settings}
-            subtitleAr={gradeNameAr}
-            sheetContainerRef={sheetContainerRef}
-            onPagesCountChange={setPagesCount}
-          >
-            {children}
-          </MultiFormNewspaperPacker>
-        ) : (
-          (() => {
-            const activeForm = customForms.find((f) => f.formId === selectedFormId) || customForms[0];
-            return (
-              <TwoColumnNewspaperPacker
-                settings={{
-                  ...settings,
-                  customDocumentTitle: activeForm.fullDocumentTitleAr,
-                }}
-                questions={activeForm.questions}
-                subtitleAr={gradeNameAr}
-                sheetContainerRef={sheetContainerRef}
-                onPagesCountChange={setPagesCount}
-                onAutoFitResolvedLines={handleAutoFitResolvedLines}
-                onAutoFitResolvedFontPt={setAutoFitResolvedFontPt}
-              >
-                {children}
-              </TwoColumnNewspaperPacker>
-            );
-          })()
-        )
-      ) : (
-        <TwoColumnNewspaperPacker
-          settings={settings}
-          questions={questions}
-          subtitleAr={gradeNameAr}
-          sheetContainerRef={sheetContainerRef}
-          onPagesCountChange={setPagesCount}
-          onAutoFitResolvedLines={handleAutoFitResolvedLines}
-          onAutoFitResolvedFontPt={setAutoFitResolvedFontPt}
-        >
-          {children}
-        </TwoColumnNewspaperPacker>
-      )}
+      <PDFTemplateIsolatedRouter
+        settings={settings}
+        questions={questions}
+        customForms={customForms}
+        selectedFormId={selectedFormId}
+        gradeNameAr={gradeNameAr}
+        sheetContainerRef={sheetContainerRef}
+        onPagesCountChange={setPagesCount}
+        onAutoFitResolvedLines={handleAutoFitResolvedLines}
+        onAutoFitResolvedFontPt={setAutoFitResolvedFontPt}
+      >
+        {children}
+      </PDFTemplateIsolatedRouter>
     </div>
   );
 }

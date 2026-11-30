@@ -54,6 +54,7 @@ export interface PrintThemePaletteTokens {
   readonly primaryHex: string;
   readonly secondaryHex: string;
   readonly accentHex: string;
+  readonly questionKeywordHex: string;
   readonly badgeBgHex: string;
   readonly borderHex: string;
   readonly softSurfaceHex: string;
@@ -68,12 +69,13 @@ export interface PrintThemePaletteTokens {
 export function resolvePrintThemePalette(
   themeId: PrintColorThemeId
 ): PrintThemePaletteTokens {
-  // ٠. سماوي المذكرات (الافتراضي: ألوان المذكرة المرجعية — أزرق سماوي صريح مع بنفسجي أنديجو وقرمزي هادئ)
+  // ٠. سماوي المذكرات (الافتراضي: ألوان الدحيح المرجعية — سماوي صريح مع بنفسجي أنديجو وأحمر مدرسي)
   if (themeId === "sky_editorial") {
     return {
       primaryHex: "#0284C7",
       secondaryHex: "#5B3E96",
       accentHex: "#C81E1E",
+      questionKeywordHex: "#C81E1E",
       badgeBgHex: "#E3F2F8",
       borderHex: "#2998D0",
       softSurfaceHex: "#ECE9F5",
@@ -86,58 +88,61 @@ export function resolvePrintThemePalette(
         "linear-gradient(135deg, #0369A1 0%, #0284C7 55%, #0EA5E9 100%)",
     };
   }
-  // ١. أرجواني المعاصر (باذنجاني ملكي مطفأ ومتناغم مطبعياً)
+  // ١. أخضر زمردي متوازن (واضح غير قاتم وغير باهت)
   if (themeId === "emerald_moasser") {
     return {
-      primaryHex: "#331459",
-      secondaryHex: "#4C227E",
-      accentHex: "#6B38A6",
-      badgeBgHex: "#F4EFFA",
-      borderHex: "#6E4F9E",
-      softSurfaceHex: "#FAF8FD",
-      ruleBgHex: "#F7F3FC",
-      ruleBorderHex: "#7C58B0",
-      solvedBgHex: "#F5F3FA",
-      solvedBorderHex: "#9F87C4",
-      solvedTextHex: "#2D124F",
+      primaryHex: "#047857",
+      secondaryHex: "#0F5257",
+      accentHex: "#059669",
+      questionKeywordHex: "#C81E1E",
+      badgeBgHex: "#E6F6F0",
+      borderHex: "#2F9E7E",
+      softSurfaceHex: "#EAF4F1",
+      ruleBgHex: "#F0FAF6",
+      ruleBorderHex: "#047857",
+      solvedBgHex: "#ECFDF5",
+      solvedBorderHex: "#047857",
+      solvedTextHex: "#064E3B",
       headerGradientCss:
-        "linear-gradient(135deg, #240D40 0%, #3B1866 55%, #552789 100%)",
+        "linear-gradient(135deg, #065F46 0%, #047857 55%, #10B981 100%)",
     };
   }
-  // ٢. أزرق ملكي (الافتراضي: ياقوتي ملكي عميق مع كحلي فولاذي هادئ)
+  // ٢. عنابي ياقوتي متباين (مع كلمات استفهام زرقاء بترولية مكمّلة)
   if (themeId === "math_teal") {
     return {
-      primaryHex: "#172B5E",
-      secondaryHex: "#23427C",
-      accentHex: "#2B5B9E",
-      badgeBgHex: "#EEF3FA",
-      borderHex: "#4A6FA5",
-      softSurfaceHex: "#F7F9FC",
-      ruleBgHex: "#F2F6FC",
-      ruleBorderHex: "#3B629B",
-      solvedBgHex: "#F4F8F6",
-      solvedBorderHex: "#6DA88E",
-      solvedTextHex: "#134030",
+      primaryHex: "#B81D53",
+      secondaryHex: "#6B2146",
+      accentHex: "#D6336C",
+      questionKeywordHex: "#0369A1",
+      badgeBgHex: "#FCEBF1",
+      borderHex: "#D65A84",
+      softSurfaceHex: "#F9EEF3",
+      ruleBgHex: "#FDF2F6",
+      ruleBorderHex: "#B81D53",
+      solvedBgHex: "#F0FDF4",
+      solvedBorderHex: "#15803D",
+      solvedTextHex: "#064E3B",
       headerGradientCss:
-        "linear-gradient(135deg, #112046 0%, #1B356B 55%, #284E8F 100%)",
+        "linear-gradient(135deg, #9B1644 0%, #B81D53 55%, #D6336C 100%)",
     };
   }
-  // ٣. ذهبي المراجعات (برونزي إسبرسو دافئ مع عنبري مطفأ)
+  // ٣. برتقالي Claude Code الدافئ (مع كلمات استفهام زرقاء ملكية مكمّلة راقية)
   if (themeId === "amber_gold") {
     return {
-      primaryHex: "#422008",
-      secondaryHex: "#6B3710",
-      accentHex: "#9C5A25",
-      badgeBgHex: "#FBF5EE",
-      borderHex: "#94663B",
-      softSurfaceHex: "#FCF9F4",
-      ruleBgHex: "#FAF4EC",
-      ruleBorderHex: "#A66A32",
-      solvedBgHex: "#FAF6F0",
-      solvedBorderHex: "#C49A6C",
-      solvedTextHex: "#3E1E07",
+      primaryHex: "#C65D3B",
+      secondaryHex: "#3D3929",
+      accentHex: "#D97757",
+      questionKeywordHex: "#1E40AF",
+      badgeBgHex: "#FDF2EC",
+      borderHex: "#D97757",
+      softSurfaceHex: "#F6EFEA",
+      ruleBgHex: "#FEF7F4",
+      ruleBorderHex: "#C65D3B",
+      solvedBgHex: "#F0FDF4",
+      solvedBorderHex: "#15803D",
+      solvedTextHex: "#064E3B",
       headerGradientCss:
-        "linear-gradient(135deg, #331805 0%, #592D0C 55%, #824618 100%)",
+        "linear-gradient(135deg, #B34F2E 0%, #C65D3B 55%, #D97757 100%)",
     };
   }
   // ٤. أسود نقي (تصوير ليزري حاد وعالي التباين)
@@ -146,6 +151,7 @@ export function resolvePrintThemePalette(
       primaryHex: "#000000",
       secondaryHex: "#1E293B",
       accentHex: "#334155",
+      questionKeywordHex: "#000000",
       badgeBgHex: "#F8FAFC",
       borderHex: "#1E293B",
       softSurfaceHex: "#FFFFFF",
@@ -157,12 +163,13 @@ export function resolvePrintThemePalette(
       headerGradientCss: "linear-gradient(135deg, #000000 0%, #1E293B 100%)",
     };
   }
-  // ٤ب. كحلي وذهبي فاخر (كحلي أكسفورد عميق مع لمسات ذهبية عتيقة مطفأة)
+  // ٤ب. كحلي وذهبي فاخر (كحلي أكسفورد عميق مع لمسات ذهبية عتيقة وأحمر ياقوتي للكلمات المحورية)
   if (themeId === "navy_gold") {
     return {
       primaryHex: "#0F1E36",
       secondaryHex: "#1C3358",
       accentHex: "#9A7828",
+      questionKeywordHex: "#B91C1C",
       badgeBgHex: "#F8F4EA",
       borderHex: "#344D73",
       softSurfaceHex: "#FAF8F3",
@@ -175,21 +182,22 @@ export function resolvePrintThemePalette(
         "linear-gradient(135deg, #0A1526 0%, #132644 58%, #1E3A63 100%)",
     };
   }
-  // ٥. زمردي المعاصر الأصيل (زمردي غابي عميق وحواف ميرمية هادئة)
+  // ٥. بنفسجي ملكي متوازن (أرجواني ملوكي واضح مع أحمر مدرسي مكمّل)
   return {
-    primaryHex: "#0A4736",
-    secondaryHex: "#115E49",
-    accentHex: "#1B7A62",
-    badgeBgHex: "#EDF7F4",
-    borderHex: "#3D7A68",
-    softSurfaceHex: "#F6FBF9",
-    ruleBgHex: "#F2F9F6",
-    ruleBorderHex: "#2E705C",
-    solvedBgHex: "#EEF8F4",
-    solvedBorderHex: "#6EB09B",
-    solvedTextHex: "#0A4736",
+    primaryHex: "#6D28D9",
+    secondaryHex: "#4C1D95",
+    accentHex: "#7C3AED",
+    questionKeywordHex: "#C81E1E",
+    badgeBgHex: "#EFEAFE",
+    borderHex: "#8B5CF6",
+    softSurfaceHex: "#F3EFFC",
+    ruleBgHex: "#F6F3FF",
+    ruleBorderHex: "#6D28D9",
+    solvedBgHex: "#F0FDF4",
+    solvedBorderHex: "#15803D",
+    solvedTextHex: "#064E3B",
     headerGradientCss:
-      "linear-gradient(135deg, #073629 0%, #0D523E 55%, #166B54 100%)",
+      "linear-gradient(135deg, #5B21B6 0%, #6D28D9 55%, #8B5CF6 100%)",
   };
 }
 

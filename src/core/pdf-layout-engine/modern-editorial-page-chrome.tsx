@@ -11,6 +11,10 @@ import React from "react";
 import type { OwnerTeacherIdentity } from "../ssot/teacher-identity-ssot";
 import { formatNumeralsByModeSSOT, type NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
 import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
+export {
+  ModernEditorialSectionRibbonBar,
+  ModernEditorialSubQuestionBanner,
+} from "./modern-editorial-section-banners";
 
 export const MODULE_ID_MODERN_EDITORIAL_PAGE_CHROME =
   "modern_editorial_page_chrome" as const;
@@ -68,9 +72,9 @@ export function ModernEditorialPageHeader({
     <header
       style={{
         backgroundColor: isPhotocopy ? "#F8FAFC" : palette.badgeBgHex,
-        borderBottom: `1.5px solid ${palette.borderHex}66`,
+        borderBottom: `1.2px solid ${palette.borderHex}66`,
         borderRadius: "4px 4px 0 0",
-        marginBottom: "6px",
+        marginBottom: "5px",
         minHeight: "46px",
         overflow: "hidden",
       }}
@@ -95,7 +99,7 @@ export function ModernEditorialPageHeader({
             </span>
           </div>
           <div
-            style={{ color: isPhotocopy ? "#0F172A" : palette.accentHex }}
+            style={{ color: isPhotocopy ? "#0F172A" : palette.questionKeywordHex }}
             className="text-[8.8pt] font-black leading-tight flex items-center gap-1 min-w-0"
           >
             <span className="truncate min-w-0">{documentTitle}</span>
@@ -161,8 +165,8 @@ export function ModernEditorialSideHatchedRails({
         <defs>
           <pattern
             id={patternId}
-            width="6"
-            height="6"
+            width="5"
+            height="5"
             patternTransform="rotate(45)"
             patternUnits="userSpaceOnUse"
           >
@@ -170,15 +174,17 @@ export function ModernEditorialSideHatchedRails({
               x1="0"
               y1="0"
               x2="0"
-              y2="6"
+              y2="5"
               stroke={strokeColor}
-              strokeWidth="1.5"
-              strokeOpacity="0.62"
+              strokeWidth="1.4"
+              strokeOpacity="0.68"
             />
           </pattern>
         </defs>
-        <rect x="0" y="0" width="3.5" height="100%" fill={`url(#${patternId})`} />
-        <rect x="calc(100% - 3.5px)" y="0" width="3.5" height="100%" fill={`url(#${patternId})`} />
+        <rect x="0" y="0" width="4" height="100%" fill={`url(#${patternId})`} />
+        <line x1="4.2" y1="0" x2="4.2" y2="100%" stroke={strokeColor} strokeWidth="0.6" strokeOpacity="0.45" />
+        <rect x="calc(100% - 4px)" y="0" width="4" height="100%" fill={`url(#${patternId})`} />
+        <line x1="calc(100% - 4.2px)" y1="0" x2="calc(100% - 4.2px)" y2="100%" stroke={strokeColor} strokeWidth="0.6" strokeOpacity="0.45" />
       </svg>
     </div>
   );
@@ -230,70 +236,5 @@ export function ModernEditorialPageFooter({
         </span>
       </div>
     </footer>
-  );
-}
-
-export function ModernEditorialSectionRibbonBar({
-  titleArabic,
-  palette,
-}: {
-  readonly titleArabic: string;
-  readonly palette: PrintThemePaletteTokens;
-}) {
-  return (
-    <div
-      style={{
-        backgroundColor: palette.primaryHex,
-        color: "#FFFFFF",
-        borderRadius: "3px",
-        padding: "3px 12px",
-      }}
-      className="w-full text-center font-black text-[1.08em] tracking-tight break-inside-avoid print:break-inside-avoid"
-    >
-      {titleArabic}
-    </div>
-  );
-}
-
-export function ModernEditorialSubQuestionBanner({
-  badgeLabelAr,
-  instructionAr,
-  palette,
-}: {
-  readonly badgeLabelAr: string;
-  readonly instructionAr?: string;
-  readonly palette: PrintThemePaletteTokens;
-}) {
-  const isPhotocopy = palette.primaryHex === "#000000";
-  return (
-    <div
-      style={{
-        backgroundColor: isPhotocopy ? "#F8FAFC" : palette.softSurfaceHex,
-        borderRight: `9px solid ${palette.secondaryHex}`,
-        padding: "2.5px 8px",
-      }}
-      className="w-full flex flex-wrap items-center gap-2 break-inside-avoid print:break-inside-avoid"
-    >
-      <span
-        style={{
-          border: `1.3px solid ${palette.primaryHex}`,
-          color: palette.primaryHex,
-          backgroundColor: "#FFFFFF",
-          borderRadius: "9999px",
-          padding: "0px 8px",
-        }}
-        className="text-[0.84em] font-black shrink-0"
-      >
-        {badgeLabelAr}
-      </span>
-      {instructionAr && (
-        <span
-          style={{ color: isPhotocopy ? "#0F172A" : palette.accentHex }}
-          className="text-[0.88em] font-black"
-        >
-          {instructionAr}
-        </span>
-      )}
-    </div>
   );
 }

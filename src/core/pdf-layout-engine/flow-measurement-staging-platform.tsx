@@ -151,26 +151,36 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
         )}
       </div>
 
-      {flowItems.map((item) => (
-        <React.Fragment key={item.id}>
-          <div
-            data-flow-item-id={item.id}
-            className="min-w-0"
-            style={{ ...WRAPPER_BASE_STYLE, width: item.span === "column" ? `${dims.columnWidthPx}px` : `${dims.innerWidthPx}px` }}
-          >
-            {renderFlowItem(item)}
-          </div>
-          {item.kind === "question" && item.span === "column" && (
+      {flowItems.map((item) => {
+        const needsLandscapeWidth =
+          "requiresLandscapePage" in item && Boolean(item.requiresLandscapePage);
+        const itemWidthPx =
+          item.span === "column"
+            ? dims.columnWidthPx
+            : needsLandscapeWidth
+              ? resolveFlowPageDimensions("landscape").innerWidthPx
+              : dims.innerWidthPx;
+        return (
+          <React.Fragment key={item.id}>
             <div
-              data-flow-item-id={fullWidthHeightKey(item.id)}
+              data-flow-item-id={item.id}
               className="min-w-0"
-              style={{ ...WRAPPER_BASE_STYLE, width: `${dims.innerWidthPx}px` }}
+              style={{ ...WRAPPER_BASE_STYLE, width: `${itemWidthPx}px` }}
             >
               {renderFlowItem(item)}
             </div>
-          )}
-        </React.Fragment>
-      ))}
+            {item.kind === "question" && item.span === "column" && (
+              <div
+                data-flow-item-id={fullWidthHeightKey(item.id)}
+                className="min-w-0"
+                style={{ ...WRAPPER_BASE_STYLE, width: `${dims.innerWidthPx}px` }}
+              >
+                {renderFlowItem(item)}
+              </div>
+            )}
+          </React.Fragment>
+        );
+      })}
       {splitVariantItems.map((item) => (
         <React.Fragment key={item.id}>
           <div

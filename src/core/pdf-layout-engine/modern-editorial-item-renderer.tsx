@@ -1,0 +1,134 @@
+"use client";
+
+/**
+ * @file modern-editorial-item-renderer.tsx
+ * @description مصيّر عناصر التدفق المعزول بالكامل للقالب المدرسي الحديث (`modern_editorial_handout`):
+ * مستقل تماماً عن مصيّرات القالب السيادي (المعاصر) وقالب الامتحان الرسمي، ولا يطبّق شروطهما.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 115 سطراً).
+ */
+
+import React from "react";
+import type { PDFPrintSettingsStateSSOT } from "../ssot/pdf-print-settings-ssot";
+import type { OwnerTeacherIdentity } from "../ssot/teacher-identity-ssot";
+import type { PrintThemePaletteTokens, PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
+import type { FlowItem } from "./flow-item-model";
+import { PedagogicalIdeaAndRuleCapsule } from "./a4-pedagogical-capsule-and-key-table";
+import { OfficialMcqAnswerKeySummaryTable } from "./official-mcq-answer-key-summary-table";
+import { AnswerSectionBanner } from "./answer-section-banner";
+import {
+  ModernEditorialSectionRibbonBar,
+  ModernEditorialSubQuestionBanner,
+} from "./modern-editorial-section-banners";
+import { ModernEditorialMcqRow } from "./modern-editorial-mcq-row";
+import { ModernEditorialPairedGroupRow } from "./modern-editorial-paired-group-row";
+import { SovereignDocumentAccreditationBox } from "./sovereign-a4-page-chrome-elements";
+
+export const MODULE_ID_MODERN_EDITORIAL_ITEM_RENDERER =
+  "modern_editorial_item_renderer" as const;
+
+export interface ModernEditorialItemRendererProps {
+  readonly item: FlowItem;
+  readonly settings: PDFPrintSettingsStateSSOT;
+  readonly palette: PrintThemePaletteTokens;
+  readonly identity: OwnerTeacherIdentity;
+  readonly questions: readonly PrintableMathQuestionItem[];
+  readonly extraStretchPx?: number;
+}
+
+export function ModernEditorialItemRenderer({
+  item,
+  settings,
+  palette,
+  identity,
+  questions,
+  extraStretchPx = 0,
+}: ModernEditorialItemRendererProps) {
+  const isSolvedMode = settings.answerVisibilityMode !== "questions_only";
+
+  switch (item.kind) {
+    case "editorial_ribbon_banner":
+      return <ModernEditorialSectionRibbonBar titleArabic={item.titleArabic} palette={palette} />;
+
+    case "editorial_sub_banner":
+      return (
+        <ModernEditorialSubQuestionBanner
+          badgeLabelAr={item.badgeLabelAr}
+          instructionAr={item.instructionAr}
+          palette={palette}
+          numeralMode={settings.numeralMode}
+          notationLanguage={settings.notationLanguage}
+        />
+      );
+
+    case "editorial_question_group":
+      return (
+        <ModernEditorialPairedGroupRow
+          slots={item.slots}
+          settings={settings}
+          palette={palette}
+          isContinuationTail={item.isContinuationTail}
+          extraStretchPx={extraStretchPx}
+        />
+      );
+
+    case "idea_capsule":
+      return (
+        <PedagogicalIdeaAndRuleCapsule
+          item={item.anchorQuestion}
+          palette={palette}
+          numeralMode={settings.numeralMode}
+          notationLanguage={settings.notationLanguage}
+          ideaIndex={item.ideaIndex}
+          boldProseText={settings.boldProseText}
+          maskLawsForStudent={
+            Boolean(settings.maskWorksheetLawsForStudent) &&
+            settings.answerVisibilityMode === "questions_only"
+          }
+        />
+      );
+
+    case "question": {
+      const effectiveSolved = item.forceHideSolution ? false : item.isAnswerCard ? true : isSolvedMode;
+      return (
+        <div className="w-full min-w-0 flex-1 flex flex-col">
+          <ModernEditorialMcqRow
+            question={item.question}
+            displayQuestionNumber={item.sectionLocalNumber ?? item.question.questionNumber}
+            settings={settings}
+            palette={palette}
+            isSolvedMode={effectiveSolved}
+          />
+        </div>
+      );
+    }
+
+    case "answer_section_banner":
+      return (
+        <AnswerSectionBanner
+          titleArabic={item.titleArabic}
+          subtitleArabic={item.subtitleArabic}
+          palette={palette}
+        />
+      );
+
+    case "mcq_answer_key":
+      return (
+        <OfficialMcqAnswerKeySummaryTable
+          questions={questions}
+          palette={palette}
+          numeralMode={settings.numeralMode}
+          notationLanguage={settings.notationLanguage}
+          displayNumberByQuestionId={item.displayNumberByQuestionId}
+        />
+      );
+
+    default:
+      return (
+        <SovereignDocumentAccreditationBox
+          identity={identity}
+          palette={palette}
+          numeralMode={settings.numeralMode}
+        />
+      );
+  }
+}

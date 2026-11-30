@@ -19,12 +19,12 @@ const PRINT_THEMES: readonly {
   readonly label: string;
   readonly swatchHex: string;
 }[] = [
-  { id: "sky_editorial", label: "سماوي المذكرات (الافتراضي)", swatchHex: "#0284C7" },
-  { id: "math_teal", label: "أزرق ملكي", swatchHex: "#172B5E" },
-  { id: "navy_gold", label: "كحلي وذهبي (فاخر)", swatchHex: "#0F1E36" },
-  { id: "emerald_moasser", label: "أرجواني المعاصر", swatchHex: "#331459" },
-  { id: "royal_indigo", label: "زمردي المعاصر", swatchHex: "#0A4736" },
-  { id: "amber_gold", label: "ذهبي المراجعات", swatchHex: "#592D0C" },
+  { id: "sky_editorial", label: "سماوي (الدحيح)", swatchHex: "#0284C7" },
+  { id: "navy_gold", label: "كحلي وذهبي", swatchHex: "#0F1E36" },
+  { id: "amber_gold", label: "برتقالي", swatchHex: "#D97757" },
+  { id: "emerald_moasser", label: "أخضر زمردي", swatchHex: "#047857" },
+  { id: "royal_indigo", label: "بنفسجي ملكي", swatchHex: "#6D28D9" },
+  { id: "math_teal", label: "عنابي ياقوتي", swatchHex: "#B81D53" },
   { id: "photocopy_black", label: "أسود نقي (تصوير)", swatchHex: "#000000" },
 ];
 

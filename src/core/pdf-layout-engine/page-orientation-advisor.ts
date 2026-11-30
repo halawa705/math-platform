@@ -1,17 +1,22 @@
 /**
  * @file page-orientation-advisor.ts
- * @description مستشار ذكي لاتجاه صفحة A4: يفحص أعمدة الجداول في المستند؛
- * يبقي الورقة طولية افتراضياً للمستندات العادية، ويوصي بالوضع العرضي تلقائياً عند وجود جدول عريض (≥ 7 أعمدة).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 75 سطراً).
+ * @description مستشار ذكي لاتجاه صفحة A4:
+ * يبقي جميع المستندات والمراجعات والمذكرات بالوضع الطولي (Portrait) افتراضياً دائماً؛
+ * ولا يوصي بتدوير سوى الورقة الخاصة بالجدول النصي الضخم المتعذّر عرضه طولياً فقط (≥ 7 أعمدة وعرض > 748px).
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 65 سطراً).
  */
 
 import type { PageOrientationMode } from "../ssot/pdf-print-settings-ssot";
 import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
+import {
+  estimateQuestionMinTableWidthPx,
+  WIDE_TABLE_LANDSCAPE_MIN_COLS,
+} from "./ultra-wide-table-page-detector";
 
 export const MODULE_ID_PAGE_ORIENTATION_ADVISOR =
   "page_orientation_advisor" as const;
 
-export const WIDE_TABLE_LANDSCAPE_MIN_COLS = 7 as const;
+export { WIDE_TABLE_LANDSCAPE_MIN_COLS };
 
 export interface PageOrientationAdvice {
   readonly recommendedOrientation: PageOrientationMode;
@@ -20,48 +25,28 @@ export interface PageOrientationAdvice {
   readonly adviceMessageAr: string;
 }
 
-function maxPipeTableColsInText(text: string | undefined): number {
-  if (!text || !text.includes("|")) return 0;
-  let maxCols = 0;
-  for (const line of text.split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t.startsWith("|")) continue;
-    const cols = t.replace(/^\|/, "").replace(/\|$/, "").split("|").length;
-    if (cols > maxCols) maxCols = cols;
-  }
-  return maxCols;
-}
-
 export function advisePageOrientationForQuestions(
   questions: readonly PrintableMathQuestionItem[] | undefined
 ): PageOrientationAdvice {
   let maxTableColumns = 0;
+  let hasWideTable = false;
+
   for (const q of questions ?? []) {
-    if (q.worksheetLawsTables) {
-      for (const tbl of q.worksheetLawsTables) {
-        const rowCols = tbl.rows.reduce((m, r) => Math.max(m, r.valueCells.length + 1), 0);
-        maxTableColumns = Math.max(
-          maxTableColumns,
-          tbl.headerCells.length,
-          tbl.declaredCols ?? 0,
-          rowCols
-        );
-      }
+    const assessment = estimateQuestionMinTableWidthPx(q);
+    if (assessment.maxCols > maxTableColumns) {
+      maxTableColumns = assessment.maxCols;
     }
-    maxTableColumns = Math.max(
-      maxTableColumns,
-      maxPipeTableColsInText(q.promptAr),
-      maxPipeTableColsInText(q.framedRuleAr)
-    );
+    if (assessment.requiresLandscapePage) {
+      hasWideTable = true;
+    }
   }
 
-  const hasWideTable = maxTableColumns >= WIDE_TABLE_LANDSCAPE_MIN_COLS;
   if (hasWideTable) {
     return {
-      recommendedOrientation: "landscape",
+      recommendedOrientation: "portrait",
       maxTableColumns,
       hasWideTable: true,
-      adviceMessageAr: `💡 توصية ذكية: يحتوي المستند على جدول عريض (${maxTableColumns} أعمدة)؛ تم ضبط الورقة بالعرض تلقائياً لاستيعاب جميع الأعمدة بخط واضح ومقروء.`,
+      adviceMessageAr: `💡 تنسيق ذكي تلقائي: تم تدوير ورقة الجدول العريض فقط بالعرض (${maxTableColumns} أعمدة نصية)، مع بقاء باقي صفحات المستند بالوضع الطولي الافتراضي.`,
     };
   }
 
@@ -70,6 +55,6 @@ export function advisePageOrientationForQuestions(
     maxTableColumns,
     hasWideTable: false,
     adviceMessageAr:
-      "💡 التوصية الافتراضية: الوضع الطولي هو الأنسب لهذا المستند (جميع الجداول ضمن الحد المريح ≤ ٦ أعمدة).",
+      "💡 الوضع الطولي الافتراضي: جميع الصفحات والجداول منسّقة للعرض الطولي بوضوح تام.",
   };
 }

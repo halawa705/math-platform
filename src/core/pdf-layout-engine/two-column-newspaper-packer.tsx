@@ -128,6 +128,10 @@ export default function TwoColumnNewspaperPacker({
     () => resolveFlowPageBudgets(measured.chrome, effSettings.pageOrientation),
     [measured.chrome, effSettings.pageOrientation]
   );
+  const landscapeBudgets = React.useMemo(
+    () => resolveFlowPageBudgets(measured.chrome, "landscape"),
+    [measured.chrome]
+  );
   const densityProfile = React.useMemo(
     () =>
       isSchoolExam
@@ -140,12 +144,14 @@ export default function TwoColumnNewspaperPacker({
       dropTrailingAccreditationOnlyPage(
         packFlowItemsWithBestPracticeOrder(flowItems, measured.heights, {
           budgets: pageBudgets,
+          landscapeBudgets,
+          pageOrientation: effSettings.pageOrientation ?? "portrait",
           density: densityProfile,
           skipSolutionSplits: false,
           manualCompactHeader: effSettings.compactHeader,
         })
       ),
-    [flowItems, measured.heights, pageBudgets, densityProfile, effSettings.compactHeader]
+    [flowItems, measured.heights, pageBudgets, landscapeBudgets, effSettings.pageOrientation, densityProfile, effSettings.compactHeader]
   );
 
   useEffect(() => {

@@ -48,20 +48,26 @@ export function ModernEditorialPairedSolutionStrip({
   palette,
   extraStretchPx = 0,
   isContinuationTail = false,
+  overrideColumnsCount,
 }: {
   readonly slots: readonly EditorialSolutionSlot[];
   readonly settings: PDFPrintSettingsStateSSOT;
   readonly palette: PrintThemePaletteTokens;
   readonly extraStretchPx?: number;
   readonly isContinuationTail?: boolean;
+  readonly overrideColumnsCount?: number;
 }) {
   const anySolved = slots.some((s) => s.isSolved);
   if (!anySolved && settings.answerSpaceStyle === "hidden") return null;
 
   const isPhotocopy = settings.colorThemeId === "photocopy_black";
+  const visualColsCount =
+    !anySolved && overrideColumnsCount && overrideColumnsCount > 1
+      ? overrideColumnsCount
+      : slots.length;
   const gridColsStyle: React.CSSProperties = {
     display: "grid",
-    gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))`,
+    gridTemplateColumns: `repeat(${visualColsCount}, minmax(0, 1fr))`,
   };
 
   const baseLinesCount = anySolved
@@ -71,7 +77,7 @@ export function ModernEditorialPairedSolutionStrip({
         ...slots.map((s) =>
           resolveSlotAnswerLines(
             s.question,
-            slots.length,
+            visualColsCount,
             Boolean(s.question.geometryFigure || s.question.graphSpec || s.question.rawSvgMarkup),
             settings
           )
@@ -99,12 +105,35 @@ export function ModernEditorialPairedSolutionStrip({
             style={{ color: palette.secondaryHex }}
             className="inline-flex items-center gap-1 text-[0.86em] font-black"
           >
-            <span aria-hidden="true">✍</span>
-            <span>{isContinuationTail ? "تابع الحـــــــل" : "الحـــــــل"}</span>
+            <svg
+              data-inline-icon="true"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 19l7-7 3 3-7 7-3-3z" />
+              <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+              <path d="M2 2l7.586 7.586" />
+              <circle cx="11" cy="11" r="1.5" fill="currentColor" />
+            </svg>
+            <span>{isContinuationTail ? "تابع الحـــــــــل" : "الحـــــــــل"}</span>
           </div>
-          <svg width="78" height="6" viewBox="0 0 78 6" aria-hidden="true" className="-mt-0.5">
+          <svg
+            data-inline-icon="true"
+            width="82"
+            height="6"
+            viewBox="0 0 82 6"
+            aria-hidden="true"
+            className="-mt-0.5"
+          >
             <path
-              d="M 4 2 Q 39 7 74 2"
+              d="M 4 2 Q 41 7 78 2"
               fill="none"
               stroke={palette.secondaryHex}
               strokeWidth="1.2"
@@ -115,7 +144,23 @@ export function ModernEditorialPairedSolutionStrip({
       </div>
 
       <div style={gridColsStyle} className="w-full items-stretch">
-        {slots.map((slot, idx) => {
+        {!anySolved && overrideColumnsCount && overrideColumnsCount > 1 && slots.length === 1
+          ? Array.from({ length: overrideColumnsCount }).map((_, colIdx) => (
+              <div
+                key={`sub-sol-${colIdx}`}
+                style={{
+                  borderRight: colIdx > 0 ? `1.2px solid ${palette.borderHex}88` : undefined,
+                }}
+                className="min-w-0 px-3 py-1 flex flex-col justify-start"
+              >
+                <div className="space-y-0.5 w-full">
+                  {Array.from({ length: maxLinesCount }).map((__, lIdx) => (
+                    <div key={lIdx} className={`w-full h-[18px] ${lineBorderClass}`} />
+                  ))}
+                </div>
+              </div>
+            ))
+          : slots.map((slot, idx) => {
           const steps =
             slot.question.solutionStepsAr && slot.question.solutionStepsAr.length > 0
               ? slot.question.solutionStepsAr
@@ -129,7 +174,7 @@ export function ModernEditorialPairedSolutionStrip({
               style={{
                 borderRight: idx > 0 ? `1.2px solid ${palette.borderHex}88` : undefined,
               }}
-              className="min-w-0 px-2.5 py-1 flex flex-col justify-start"
+              className="min-w-0 px-3 py-1 flex flex-col justify-start"
             >
               {slot.isSolved ? (
                 <div className="space-y-0.5 text-[0.86em] font-bold text-slate-900 leading-[1.45]">

@@ -6,11 +6,12 @@
  * لا مرحلة ترقيع لاحقة ولا قواعد اختيار خاصة: الحالة يحسمها مقياس الفراغ الصادق فقط. لا تصغير للخط ولا تجزئة لخطوة.
  */
 
+import type { PageOrientationMode } from "../ssot/pdf-print-settings-ssot";
 import { FLOW_LAYOUT_COST_WEIGHTS as W } from "../ssot/flow-layout-cost-weights-ssot";
 import { distributePageSlack, itemStretchCapPx } from "./flow-page-slack-distributor";
 import { fallbackFlowItemHeightPx, isStretchableFlowItem, type FlowItem, type FlowPage } from "./flow-item-model";
 import type { FlowDensityProfile } from "./flow-page-geometry-constants";
-import type { FlowPageBudgetsPx } from "./flow-page-budget-resolver";
+import { resolveFlowPageBudgets, type FlowPageBudgetsPx } from "./flow-page-budget-resolver";
 import { pageContentHeightPx } from "./flow-page-segments-builder";
 import { buildInlineSolutionCutLookup, type InlineSolutionCutLookup } from "./flow-dp-inline-solution-cut-options";
 import {
@@ -28,6 +29,8 @@ export interface FlowPackOptions {
   /** تعطيل خيارات قطع الحلول (أثناء المسح السريع قبل اكتمال قياس نسخ الرأس/الذيل). */
   readonly skipSolutionSplits?: boolean;
   readonly manualCompactHeader?: boolean;
+  readonly pageOrientation?: PageOrientationMode;
+  readonly landscapeBudgets?: FlowPageBudgetsPx;
 }
 
 interface DpNode {
@@ -53,10 +56,17 @@ function isBetter(a: DpNode, b: DpNode | undefined): boolean {
   return a.cost < b.cost - 1e-9;
 }
 
-export function packFlowItemsIntoPages(
+function itemRequiresLandscape(item: FlowItem): boolean {
+  return "requiresLandscapePage" in item && Boolean(item.requiresLandscapePage);
+}
+
+function packSingleOrientationChunk(
   items: readonly FlowItem[],
   heights: ReadonlyMap<string, number>,
-  options: FlowPackOptions
+  options: FlowPackOptions,
+  budgets: FlowPageBudgetsPx,
+  chunkOrientation: PageOrientationMode,
+  allowFirstPageHeader: boolean
 ): readonly FlowPage[] {
   const count = items.length;
   if (count === 0) return [];
@@ -66,7 +76,7 @@ export function packFlowItemsIntoPages(
     heightOf,
     stretchRoomOf: (item) =>
       isStretchableFlowItem(item) ? itemStretchCapPx(item, heightOf, options.density) : 0,
-    budgets: options.budgets,
+    budgets,
     density: options.density,
     manualCompactHeader: options.manualCompactHeader,
   };
@@ -85,7 +95,7 @@ export function packFlowItemsIntoPages(
     const from = nodes.get(fromKey);
     if (!from) return;
     const carry = carryItems.get(carryKey) ?? [];
-    const isFirstPage = start === 0 && carry.length === 0;
+    const isFirstPage = allowFirstPageHeader && start === 0 && carry.length === 0;
     for (let end = start; end <= count; end++) {
       const base = [...carry, ...items.slice(start, end)];
       if (base.length > 0) {
@@ -115,11 +125,9 @@ export function packFlowItemsIntoPages(
   };
 
   for (let index = 0; index < count; index++) {
-    // الصفحات التي تبدأ بذيل مرحَّل أولاً (قد تنتج عقدة بلا ترحيل عند نفس الفهرس)، ثم العقدة بلا ترحيل.
     for (const carryKey of carryKeysAt[index]) expand(index, carryKey);
     expand(index, "");
   }
-  // ذيل مرحَّل في نهاية المستند (الكائن الأخير مقطوع) يحتاج صفحة أخيرة خاصة.
   for (const carryKey of carryKeysAt[count]) {
     const from = nodes.get(nodeKey(count, carryKey));
     const carry = carryItems.get(carryKey) ?? [];
@@ -136,8 +144,8 @@ export function packFlowItemsIntoPages(
   return pageSlices.map((slice, pageIdx) => {
     const segments = buildPageSegments(ctx, slice, pageSlices[pageIdx + 1]?.[0]);
     const used = pageContentHeightPx(segments, heightOf, options.density.gapMinPx);
-    const { budget, isHeaderCompact } = resolvePageBudget(ctx, pageIdx === 0, used);
-    return distributePageSlack({
+    const { budget, isHeaderCompact } = resolvePageBudget(ctx, allowFirstPageHeader && pageIdx === 0, used);
+    const distributed = distributePageSlack({
       pageNumber: pageIdx + 1,
       segments,
       budgetPx: budget,
@@ -146,5 +154,73 @@ export function packFlowItemsIntoPages(
       isLastPage: pageIdx === pageSlices.length - 1,
       isHeaderCompact,
     });
+    return { ...distributed, pageOrientation: chunkOrientation };
   });
+}
+
+export function packFlowItemsIntoPages(
+  items: readonly FlowItem[],
+  heights: ReadonlyMap<string, number>,
+  options: FlowPackOptions
+): readonly FlowPage[] {
+  if (items.length === 0) return [];
+  const baseOrientation: PageOrientationMode = options.pageOrientation ?? "portrait";
+  const hasMixedWideTables =
+    baseOrientation !== "landscape" && items.some(itemRequiresLandscape);
+
+  if (!hasMixedWideTables) {
+    return packSingleOrientationChunk(
+      items,
+      heights,
+      options,
+      options.budgets,
+      baseOrientation,
+      true
+    );
+  }
+
+  const landscapeBudgets =
+    options.landscapeBudgets ?? resolveFlowPageBudgets(undefined, "landscape");
+  const allPages: FlowPage[] = [];
+  let portraitBuffer: FlowItem[] = [];
+
+  const flushPortrait = () => {
+    if (portraitBuffer.length === 0) return;
+    allPages.push(
+      ...packSingleOrientationChunk(
+        portraitBuffer,
+        heights,
+        options,
+        options.budgets,
+        "portrait",
+        allPages.length === 0
+      )
+    );
+    portraitBuffer = [];
+  };
+
+  for (const item of items) {
+    if (itemRequiresLandscape(item)) {
+      flushPortrait();
+      allPages.push(
+        ...packSingleOrientationChunk(
+          [item],
+          heights,
+          options,
+          landscapeBudgets,
+          "landscape",
+          allPages.length === 0
+        )
+      );
+    } else {
+      portraitBuffer.push(item);
+    }
+  }
+  flushPortrait();
+
+  return allPages.map((pg, idx) => ({
+    ...pg,
+    pageNumber: idx + 1,
+    isFirstPage: idx === 0,
+  }));
 }

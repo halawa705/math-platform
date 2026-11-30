@@ -15,6 +15,7 @@ import type {
 import { isCompactTextbookMcqQuestion } from "./compact-textbook-mcq-row";
 import { buildModernEditorialFlowItems } from "./modern-editorial-flow-builder";
 import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-slicer";
+import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
 import type { FlowItem } from "./flow-item-model";
 
 export const MODULE_ID_FLOW_ITEMS_BUILDER = "flow_items_builder" as const;
@@ -209,6 +210,7 @@ export function buildFlowItems(params: {
             span: "full",
             anchorQuestion: capAnchor,
             ideaIndex,
+            requiresLandscapePage: estimateQuestionMinTableWidthPx(capAnchor).requiresLandscapePage,
           });
         });
       }

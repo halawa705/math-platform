@@ -1,10 +1,10 @@
 /**
  * @file modern-editorial-flow-builder.ts
- * @description محرك بناء تدفق القالب المدرسي الحديث (للمذكرات والمراجعات وأوراق العمل):
- * يحافظ بالكامل على كبسولات الأفكار والشرح والقوانين والأمثلة المحلولة في المذكرات،
- * يبقي النماذج الحسابية والبصرية في تسلسلها الطبيعي دون تصنيفها كهندسة،
- * ويوحد الترقيم 100% بين ورقة الأسئلة وكراسة الإجابة ويمنع تكديس الحلول الطويلة في عمودين.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 245 سطراً).
+ * @description محرك بناء تدفق القالب المدرسي الحديث المعزول (للمذكرات والمراجعات وأوراق العمل):
+ * - يحافظ بالكامل على كبسولات الأفكار والشرح والقوانين والأمثلة المحلولة في المذكرات.
+ * - يستقل تماماً عن زر عدد الأعمدة الخاص بالقالب السيادي، ويطبق التصنيف التكيّفي الذكي (3 أعمدة / عمودان / عرض كامل).
+ * - يرفع الجمل الأمرية المتكررة (مثل «حلل تحليلاً تاماً:») إلى شريط القسم الفرعي مع ترقيم موحد بين الأسئلة وكراسة الإجابة.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 240 سطراً).
  */
 
 import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
@@ -13,8 +13,12 @@ import type {
   PageOrientationMode,
 } from "../ssot/pdf-print-settings-ssot";
 import type { FlowItem } from "./flow-item-model";
-import { estimateVisualChoiceLength } from "./compact-mcq-inline-prompt-renderer";
 import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-slicer";
+import {
+  hoistSharedGroupInstructions,
+  packEditorialQuestionsAdaptive,
+} from "./modern-editorial-adaptive-columns-solver";
+import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
 
 export const MODULE_ID_MODERN_EDITORIAL_FLOW_BUILDER = "modern_editorial_flow_builder" as const;
 
@@ -26,146 +30,36 @@ const isMcqItem = (q: PrintableMathQuestionItem): boolean =>
 const isWorkedExampleItem = (q: PrintableMathQuestionItem): boolean =>
   Boolean(q.isWorkedExample) || (q.id.startsWith("booklet-s1-") && !q.id.includes("-drill-"));
 
-const hasDiagram = (q: PrintableMathQuestionItem): boolean =>
-  Boolean(q.geometryFigure || q.graphSpec || q.rawSvgMarkup);
-
-/** يميز مسائل الهندسة الإقليدية الصرفة عن النماذج الحسابية والبصرية والإحصائية والأشكال المركبة للمحيط والمساحة. */
-const isTrueEuclideanGeometryEssay = (q: PrintableMathQuestionItem): boolean =>
-  Boolean(q.geometryFigure) &&
-  q.geometryFigure!.familyId !== "primary_visual_models_family" &&
-  q.geometryFigure!.familyId !== "statistics_family" &&
-  q.geometryFigure!.branchId !== "quad_composite_rectilinear_shape" &&
-  !(
-    q.geometryFigure!.familyId === "quadrilateral_family" &&
+/** يميز مسائل الهندسة الإقليدية الصرفة (بما يشمل متوازي الأضلاع والمستطيل والمعين وشبه المنحرف) عن النماذج الحسابية والبصرية. */
+const isTrueEuclideanGeometryEssay = (q: PrintableMathQuestionItem): boolean => {
+  if (!q.geometryFigure) return false;
+  const fig = q.geometryFigure;
+  if (fig.familyId === "primary_visual_models_family" || fig.familyId === "statistics_family") {
+    return false;
+  }
+  if (fig.branchId === "quad_composite_rectilinear_shape" || fig.rawSvgMarkup || q.rawSvgMarkup) {
+    return false;
+  }
+  if (
+    fig.familyId === "quadrilateral_family" &&
+    fig.branchId === "quad_rectangle_square_rhombus" &&
     !/(?:هندسة|مثلثات)/.test(q.branchBadgeAr || "") &&
-    !/برهن|أثبت/.test(q.promptAr)
-  ) &&
-  !q.geometryFigure!.rawSvgMarkup &&
-  !q.rawSvgMarkup;
-
-function getQuestionSteps(q: PrintableMathQuestionItem): readonly string[] {
-  if (q.solutionStepsAr && q.solutionStepsAr.length > 0) return q.solutionStepsAr;
-  return q.modelAnswerAr?.trim() ? [q.modelAnswerAr] : [];
-}
-
-function canFitSlotInMultiCol(
-  q: PrintableMathQuestionItem,
-  isSolved: boolean,
-  idPrefix: string
-): boolean {
-  const qHasFig = hasDiagram(q);
-  const qHasTable = /\n\s*\|.*\|/.test(q.promptAr);
-  if (qHasTable) return false;
-  const qLen = estimateVisualChoiceLength(q.promptAr);
-
-  if (!isSolved) {
-    return (!qHasFig && qLen <= 145) || (qHasFig && qLen <= 130);
+    !/برهن|أثبت|متوازي|معين|مربع|مستطيل|شبه\s*منحرف/.test(q.promptAr)
+  ) {
+    return false;
   }
-
-  if (qHasFig && idPrefix === "ed-ans") return false;
-  if (qLen > 115) return false;
-  const steps = getQuestionSteps(q);
-  if (steps.some((st) => /^\s*\|.*\|/m.test(st))) return false;
-  if (steps.length > 3) return false;
-  const stepLens = steps.map(estimateVisualChoiceLength);
-  const maxStepLen = stepLens.length > 0 ? Math.max(...stepLens) : 0;
-  const totalStepsLen = stepLens.reduce((sum, n) => sum + n, 0);
-  return maxStepLen <= 62 && totalStepsLen <= 155;
-}
-
-function packQuestionsIntoEditorialGroups(params: {
-  readonly questions: readonly PrintableMathQuestionItem[];
-  readonly columnsCount: 1 | 2;
-  readonly startNumber: number;
-  readonly isSolved: boolean;
-  readonly idPrefix: string;
-  readonly explicitDisplayNumbers?: ReadonlyMap<string, number>;
-}): readonly FlowItem[] {
-  const { questions, columnsCount, startNumber, isSolved, idPrefix, explicitDisplayNumbers } = params;
-  const result: FlowItem[] = [];
-  let cursor = 0;
-  let seqNum = startNumber;
-  let groupSeq = 0;
-
-  const numFor = (q: PrintableMathQuestionItem): number =>
-    explicitDisplayNumbers?.get(q.id) ?? seqNum++;
-
-  while (cursor < questions.length) {
-    const q = questions[cursor];
-    const qHasFig = hasDiagram(q);
-    const qLen = estimateVisualChoiceLength(q.promptAr);
-    const qFitsMultiCol = canFitSlotInMultiCol(q, isSolved, idPrefix);
-
-    if (columnsCount === 1 || !qFitsMultiCol) {
-      result.push({
-        id: `${idPrefix}-g-${++groupSeq}`,
-        kind: "editorial_question_group",
-        span: "full",
-        slots: [{ question: q, displayNumber: numFor(q), isSolved }],
-      });
-      cursor += 1;
-      continue;
-    }
-
-    if (!isSolved && !qHasFig && qLen <= 44 && cursor + 2 < questions.length) {
-      const q2 = questions[cursor + 1];
-      const q3 = questions[cursor + 2];
-      if (!hasDiagram(q2) && !hasDiagram(q3) && estimateVisualChoiceLength(q2.promptAr) <= 44 && estimateVisualChoiceLength(q3.promptAr) <= 44) {
-        result.push({
-          id: `${idPrefix}-g-${++groupSeq}`,
-          kind: "editorial_question_group",
-          span: "full",
-          slots: [
-            { question: q, displayNumber: numFor(q), isSolved },
-            { question: q2, displayNumber: numFor(q2), isSolved },
-            { question: q3, displayNumber: numFor(q3), isSolved },
-          ],
-        });
-        cursor += 3;
-        continue;
-      }
-    }
-
-    if (cursor + 1 < questions.length) {
-      const nextQ = questions[cursor + 1];
-      const diagramCompat = isSolved || qHasFig === hasDiagram(nextQ);
-      const stepsBalanced = !isSolved || Math.abs(getQuestionSteps(q).length - getQuestionSteps(nextQ).length) <= 1;
-      if (diagramCompat && canFitSlotInMultiCol(nextQ, isSolved, idPrefix) && stepsBalanced) {
-        result.push({
-          id: `${idPrefix}-g-${++groupSeq}`,
-          kind: "editorial_question_group",
-          span: "full",
-          slots: [
-            { question: q, displayNumber: numFor(q), isSolved },
-            { question: nextQ, displayNumber: numFor(nextQ), isSolved },
-          ],
-        });
-        cursor += 2;
-        continue;
-      }
-    }
-
-    result.push({
-      id: `${idPrefix}-g-${++groupSeq}`,
-      kind: "editorial_question_group",
-      span: "full",
-      slots: [{ question: q, displayNumber: numFor(q), isSolved }],
-    });
-    cursor += 1;
-  }
-
-  return result;
-}
+  return true;
+};
 
 export function buildModernEditorialFlowItems(params: {
   readonly questions: readonly PrintableMathQuestionItem[];
-  readonly columnsCount: 1 | 2;
+  readonly columnsCount?: 1 | 2;
   readonly includeAnswerKey: boolean;
   readonly includeAccreditation?: boolean;
   readonly answerVisibilityMode?: DocumentAnswerVisibilityMode;
   readonly pageOrientation?: PageOrientationMode;
 }): { readonly items: readonly FlowItem[]; readonly totalIdeasCount: number } {
-  const { questions, columnsCount, answerVisibilityMode, pageOrientation } = params;
+  const { questions, answerVisibilityMode, pageOrientation } = params;
   const isParentEdition = answerVisibilityMode === "questions_with_answers";
   const isAnswerKeyOnly = answerVisibilityMode === "answer_key_only";
   const showQuestionsFlow = !isAnswerKeyOnly;
@@ -223,6 +117,7 @@ export function buildModernEditorialFlowItems(params: {
               span: "full",
               anchorQuestion: capAnchor,
               ideaIndex: ideaIdx,
+              requiresLandscapePage: estimateQuestionMinTableWidthPx(capAnchor).requiresLandscapePage,
             });
           });
         }
@@ -231,17 +126,49 @@ export function buildModernEditorialFlowItems(params: {
         const isHomeworkGroup = Boolean(grp.anchor?.ideaBannerTitleAr?.includes("الواجب المنزلي"));
         const workedEssays = worked.filter((q) => !isMcqItem(q));
         if (workedEssays.length > 0) {
-          items.push(...packQuestionsIntoEditorialGroups({ questions: workedEssays, columnsCount, startNumber: workedEssays[0].questionNumber, isSolved: true, idPrefix: `ed-ex-${ideaIdx}` }));
+          items.push(
+            ...packEditorialQuestionsAdaptive({
+              questions: workedEssays,
+              startNumber: workedEssays[0].questionNumber,
+              isSolved: true,
+              idPrefix: `ed-ex-${ideaIdx}`,
+            })
+          );
         }
         worked.filter(isMcqItem).forEach((q, mIdx) => {
-          items.push({ id: `ed-ex-mcq-${ideaIdx}-${q.id || mIdx}`, kind: "question", span: "full", question: q, forceHideSolution: false, isWorkedExample: true, ideaIndex: ideaIdx });
+          items.push({
+            id: `ed-ex-mcq-${ideaIdx}-${q.id || mIdx}`,
+            kind: "question",
+            span: "full",
+            question: q,
+            forceHideSolution: false,
+            isWorkedExample: true,
+            ideaIndex: ideaIdx,
+            requiresLandscapePage: estimateQuestionMinTableWidthPx(q).requiresLandscapePage,
+          });
         });
         practice.filter(isMcqItem).forEach((q, mIdx) => {
-          items.push({ id: `ed-pr-mcq-${ideaIdx}-${q.id || mIdx}`, kind: "question", span: "full", question: q, sectionLocalNumber: isHomeworkGroup ? mIdx + 1 : undefined, forceHideSolution: true, ideaIndex: ideaIdx });
+          items.push({
+            id: `ed-pr-mcq-${ideaIdx}-${q.id || mIdx}`,
+            kind: "question",
+            span: "full",
+            question: q,
+            sectionLocalNumber: isHomeworkGroup ? mIdx + 1 : undefined,
+            forceHideSolution: true,
+            ideaIndex: ideaIdx,
+            requiresLandscapePage: estimateQuestionMinTableWidthPx(q).requiresLandscapePage,
+          });
         });
         const practiceEssays = practice.filter((q) => !isMcqItem(q));
         if (practiceEssays.length > 0) {
-          items.push(...packQuestionsIntoEditorialGroups({ questions: practiceEssays, columnsCount, startNumber: isHomeworkGroup ? 1 : practiceEssays[0].questionNumber, isSolved: false, idPrefix: `ed-pr-${ideaIdx}` }));
+          items.push(
+            ...packEditorialQuestionsAdaptive({
+              questions: practiceEssays,
+              startNumber: isHomeworkGroup ? 1 : practiceEssays[0].questionNumber,
+              isSolved: false,
+              idPrefix: `ed-pr-${ideaIdx}`,
+            })
+          );
         }
       });
     } else {
@@ -249,19 +176,54 @@ export function buildModernEditorialFlowItems(params: {
       if (mcqs.length > 0) {
         items.push({ id: "ed-ribbon-mcq", kind: "editorial_ribbon_banner", span: "full", titleArabic: "اختر الإجابة الصحيحة من بين الإجابات المعطاة" });
         mcqs.forEach((q, idx) => {
-          items.push({ id: `ed-mcq-${q.id || idx + 1}`, kind: "question", span: "full", question: q, sectionLocalNumber: idx + 1, forceHideSolution: true });
+          items.push({
+            id: `ed-mcq-${q.id || idx + 1}`,
+            kind: "question",
+            span: "full",
+            question: q,
+            sectionLocalNumber: idx + 1,
+            forceHideSolution: true,
+            requiresLandscapePage: estimateQuestionMinTableWidthPx(q).requiresLandscapePage,
+          });
         });
       }
       if (orderedEssays.length > 0) {
         items.push({ id: "ed-ribbon-essay", kind: "editorial_ribbon_banner", span: "full", titleArabic: "المقالي" });
         let subIdx = 0;
+        const emitRuns = (
+          essays: readonly PrintableMathQuestionItem[],
+          defaultInstruction: string,
+          idBase: string,
+          startNum: number
+        ) => {
+          const runs = hoistSharedGroupInstructions(essays);
+          let runningNum = startNum;
+          runs.forEach((run, rIdx) => {
+            items.push({
+              id: `ed-sub-${idBase}-${rIdx}`,
+              kind: "editorial_sub_banner",
+              span: "full",
+              badgeLabelAr: `السؤال ${ARABIC_ORDINALS[subIdx++] ?? subIdx}`,
+              instructionAr: run.hoistedInstructionAr ?? defaultInstruction,
+            });
+            items.push(
+              ...packEditorialQuestionsAdaptive({
+                questions: run.questions,
+                startNumber: runningNum,
+                isSolved: false,
+                idPrefix: `ed-${idBase}-${rIdx}`,
+                explicitDisplayNumbers: essayDisplayNumberMap,
+              })
+            );
+            runningNum += run.questions.length;
+          });
+        };
+
         if (nonGeoEssays.length > 0) {
-          items.push({ id: "ed-sub-alg", kind: "editorial_sub_banner", span: "full", badgeLabelAr: `السؤال ${ARABIC_ORDINALS[subIdx++] ?? subIdx}`, instructionAr: "أجب عن الأسئلة الآتية :" });
-          items.push(...packQuestionsIntoEditorialGroups({ questions: nonGeoEssays, columnsCount, startNumber: 1, isSolved: false, idPrefix: "ed-alg", explicitDisplayNumbers: essayDisplayNumberMap }));
+          emitRuns(nonGeoEssays, "أجب عن الأسئلة الآتية :", "alg", 1);
         }
         if (trueGeoEssays.length > 0) {
-          items.push({ id: "ed-sub-geo", kind: "editorial_sub_banner", span: "full", badgeLabelAr: `السؤال ${ARABIC_ORDINALS[subIdx++] ?? subIdx}`, instructionAr: "أسئلة الهندسة والبرهان :" });
-          items.push(...packQuestionsIntoEditorialGroups({ questions: trueGeoEssays, columnsCount, startNumber: nonGeoEssays.length + 1, isSolved: false, idPrefix: "ed-geo", explicitDisplayNumbers: essayDisplayNumberMap }));
+          emitRuns(trueGeoEssays, "أسئلة الهندسة والبرهان :", "geo", nonGeoEssays.length + 1);
         }
       }
     }
@@ -285,14 +247,15 @@ export function buildModernEditorialFlowItems(params: {
       items.push({ id: "ed-mcq-key", kind: "mcq_answer_key", span: "full", displayNumberByQuestionId: mcqDisplayNumberMap });
     }
     if (nonMcqAnswerables.length > 0) {
-      items.push(...packQuestionsIntoEditorialGroups({
-        questions: nonMcqAnswerables,
-        columnsCount,
-        startNumber: 1,
-        isSolved: true,
-        idPrefix: "ed-ans",
-        explicitDisplayNumbers: hasPedagogicalBooklet ? undefined : essayDisplayNumberMap,
-      }));
+      items.push(
+        ...packEditorialQuestionsAdaptive({
+          questions: nonMcqAnswerables,
+          startNumber: 1,
+          isSolved: true,
+          idPrefix: "ed-ans",
+          explicitDisplayNumbers: hasPedagogicalBooklet ? undefined : essayDisplayNumberMap,
+        })
+      );
     }
   }
 

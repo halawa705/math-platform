@@ -173,8 +173,8 @@ export default function PDFControlsGroupedToolPanel({
               onChangeDensity={(densityMode) => set({ densityMode })}
             />
           </ToolRow>
-          {settings.paperTemplateId !== "official_school_exam" && (
-            <ToolRow labelAr="الأعمدة">
+          {settings.paperTemplateId === "classic_sovereign" && (
+            <ToolRow labelAr="الأعمدة (خاص بالقالب السيادي)">
               <PDFColumnsLayoutToggle
                 columnsCount={settings.columnsCount}
                 showDivider={settings.showColumnDivider}

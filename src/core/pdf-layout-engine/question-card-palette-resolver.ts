@@ -47,34 +47,34 @@ export function resolveAnswerThemeTokens(
             accentStepBorderHex: "#5B3E96",
           };
 
-    case "emerald_moasser": // أرجواني المعاصر -> باذنجاني ملكي هادئ مع أنديجو رصين
+    case "emerald_moasser": // أخضر زمردي متوازن -> زمردي مع فيروزي غابي
       return isOddQuestion
         ? {
-            badgeBgColorHex: "#331459",
-            badgeGradientCss: "linear-gradient(135deg, #240D40 0%, #4C227E 100%)",
-            cardBorderColorHex: "#6E4F9E",
-            accentStepBorderHex: "#4C227E",
+            badgeBgColorHex: "#047857",
+            badgeGradientCss: "linear-gradient(135deg, #065F46 0%, #059669 100%)",
+            cardBorderColorHex: "#2F9E7E",
+            accentStepBorderHex: "#047857",
           }
         : {
-            badgeBgColorHex: "#24194A",
-            badgeGradientCss: "linear-gradient(135deg, #1E153F 0%, #3E2D75 100%)",
-            cardBorderColorHex: "#65589E",
-            accentStepBorderHex: "#332563",
+            badgeBgColorHex: "#0F5257",
+            badgeGradientCss: "linear-gradient(135deg, #0B3F43 0%, #146B70 100%)",
+            cardBorderColorHex: "#3B8B90",
+            accentStepBorderHex: "#0F5257",
           };
 
-    case "amber_gold": // ذهبي المراجعات -> برونزي إسبرسو مع عنبري مطفأ
+    case "amber_gold": // برتقالي كلود كود -> تيراكوتا دافئ مع فحمي دافئ
       return isOddQuestion
         ? {
-            badgeBgColorHex: "#422008",
-            badgeGradientCss: "linear-gradient(135deg, #331805 0%, #6B3710 100%)",
-            cardBorderColorHex: "#94663B",
-            accentStepBorderHex: "#6B3710",
+            badgeBgColorHex: "#C65D3B",
+            badgeGradientCss: "linear-gradient(135deg, #B34F2E 0%, #D97757 100%)",
+            cardBorderColorHex: "#D97757",
+            accentStepBorderHex: "#C65D3B",
           }
         : {
-            badgeBgColorHex: "#592D0C",
-            badgeGradientCss: "linear-gradient(135deg, #472409 0%, #824618 100%)",
-            cardBorderColorHex: "#A66A32",
-            accentStepBorderHex: "#6B3710",
+            badgeBgColorHex: "#3D3929",
+            badgeGradientCss: "linear-gradient(135deg, #2C291D 0%, #524D38 100%)",
+            cardBorderColorHex: "#9C7B65",
+            accentStepBorderHex: "#3D3929",
           };
 
     case "navy_gold": // كحلي وذهبي -> كحلي أكسفورد عميق مع برونزي ذهبي عتيق مطفأ
@@ -92,19 +92,19 @@ export function resolveAnswerThemeTokens(
             accentStepBorderHex: "#9A7828",
           };
 
-    case "royal_indigo": // زمردي المعاصر -> زمردي غابي عميق مع ميرمية هادئة
+    case "royal_indigo": // بنفسجي ملكي متوازن
       return isOddQuestion
         ? {
-            badgeBgColorHex: "#0A4736",
-            badgeGradientCss: "linear-gradient(135deg, #073629 0%, #115E49 100%)",
-            cardBorderColorHex: "#3D7A68",
-            accentStepBorderHex: "#115E49",
+            badgeBgColorHex: "#6D28D9",
+            badgeGradientCss: "linear-gradient(135deg, #5B21B6 0%, #7C3AED 100%)",
+            cardBorderColorHex: "#8B5CF6",
+            accentStepBorderHex: "#6D28D9",
           }
         : {
-            badgeBgColorHex: "#12423D",
-            badgeGradientCss: "linear-gradient(135deg, #0C332F 0%, #195E57 100%)",
-            cardBorderColorHex: "#467E77",
-            accentStepBorderHex: "#12423D",
+            badgeBgColorHex: "#4C1D95",
+            badgeGradientCss: "linear-gradient(135deg, #3B1575 0%, #6D28D9 100%)",
+            cardBorderColorHex: "#7C3AED",
+            accentStepBorderHex: "#4C1D95",
           };
 
     case "photocopy_black": // تصوير ليزري -> فحمي وأسود عالي التباين
@@ -122,20 +122,20 @@ export function resolveAnswerThemeTokens(
             accentStepBorderHex: "#1E293B",
           };
 
-    case "math_teal": // الأزرق الملكي -> ياقوتي ملكي هادئ مع كحلي فولاذي رصين
+    case "math_teal": // عنابي ياقوتي متباين
     default:
       return isOddQuestion
         ? {
-            badgeBgColorHex: "#172B5E",
-            badgeGradientCss: "linear-gradient(135deg, #112046 0%, #23427C 100%)",
-            cardBorderColorHex: "#4A6FA5",
-            accentStepBorderHex: "#23427C",
+            badgeBgColorHex: "#B81D53",
+            badgeGradientCss: "linear-gradient(135deg, #9B1644 0%, #D6336C 100%)",
+            cardBorderColorHex: "#D65A84",
+            accentStepBorderHex: "#B81D53",
           }
         : {
-            badgeBgColorHex: "#1C3B5E",
-            badgeGradientCss: "linear-gradient(135deg, #142B47 0%, #2B5B8A 100%)",
-            cardBorderColorHex: "#4E78A0",
-            accentStepBorderHex: "#1C3B5E",
+            badgeBgColorHex: "#6B2146",
+            badgeGradientCss: "linear-gradient(135deg, #541836 0%, #8C2B5B 100%)",
+            cardBorderColorHex: "#B05B82",
+            accentStepBorderHex: "#6B2146",
           };
   }
 }

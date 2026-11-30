@@ -106,7 +106,7 @@ export function ModernEditorialMcqRow({
     <article
       style={{
         backgroundColor: "transparent",
-        borderBottom: `1px solid ${palette.borderHex}66`,
+        borderBottom: `1px solid ${palette.secondaryHex}45`,
         padding: "2px 4px 2.5px 4px",
         breakInside: "avoid",
       }}
@@ -219,7 +219,7 @@ export function ModernEditorialMcqRow({
               borderHex={palette.borderHex}
               softSurfaceHex="transparent"
               primaryHex={palette.primaryHex}
-              accentHex={palette.accentHex}
+              accentHex={palette.questionKeywordHex}
               numeralMode={numeralMode}
               notationLanguage={notationLanguage}
               figureScale={Math.max(0.92, settings.figureScale ?? 0.92)}

@@ -103,13 +103,22 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
 }: SovereignDiscretePageViewProps) {
   const isSchoolExam = settings.paperTemplateId === "official_school_exam";
   const isModernEditorial = settings.paperTemplateId === "modern_editorial_handout";
-  const pageDims = resolveFlowPageDimensions(settings.pageOrientation);
+  const baseOrientation = settings.pageOrientation ?? "portrait";
+  const sheetOrientation = page.pageOrientation ?? baseOrientation;
+  const pageDims = resolveFlowPageDimensions(sheetOrientation);
+  const baseDims = resolveFlowPageDimensions(baseOrientation);
+  const mixedScaleFactor = sheetOrientation !== baseOrientation ? Number((baseDims.pageWidthPx / pageDims.pageWidthPx).toFixed(4)) : 1;
+  const isMixedScaled = mixedScaleFactor < 1;
 
-  return (
+  const sheetSection = (
     <section
+      data-page-orientation={sheetOrientation}
       style={{
         width: `${pageDims.pageWidthPx}px`,
         height: `${pageDims.pageHeightPx}px`,
+        minWidth: `${pageDims.pageWidthPx}px`,
+        transform: isMixedScaled ? `scale(${mixedScaleFactor})` : undefined,
+        transformOrigin: isMixedScaled ? "top center" : undefined,
         backgroundColor: "#ffffff",
         color: "#0f172a",
         fontFamily: activeFont.cssFontStack,
@@ -271,5 +280,12 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
         palette={palette}
       />
     </section>
+  );
+
+  if (!isMixedScaled) return sheetSection;
+  return (
+    <div style={{ width: `${baseDims.pageWidthPx}px`, height: `${Math.round(pageDims.pageHeightPx * mixedScaleFactor)}px` }} className="mixed-orientation-sheet-shell flex justify-center items-start overflow-visible print:w-auto print:h-auto print:block">
+      {sheetSection}
+    </div>
   );
 });

@@ -44,7 +44,13 @@ export default function PDFOrientationRecommendationBanner({
         onClick={() => onSwitchOrientation(nextOrientation)}
         className="min-h-[44px] sm:min-h-0 px-3 py-1 rounded-xl bg-white dark:bg-slate-900 border border-current/25 text-xs font-black shadow-2xs shrink-0 cursor-pointer"
       >
-        {isLandscape ? "↩️ تحويل إلى طولي" : "↔️ تحويل إلى عرضي"}
+        {isLandscape
+          ? advice.hasWideTable
+            ? "↩️ العودة للطولي الذكي"
+            : "↩️ تحويل إلى طولي"
+          : advice.hasWideTable
+            ? "↔️ عرض كامل المستند بالعرض"
+            : "↔️ تحويل إلى عرضي"}
       </button>
     </div>
   );
