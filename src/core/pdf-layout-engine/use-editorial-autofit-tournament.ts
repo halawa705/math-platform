@@ -222,12 +222,14 @@ export function buildEditorialInputSignature(
 export function resolveEditorialRungSettings(
   settings: PDFPrintSettingsStateSSOT,
   rung: AutoFitRung | undefined,
-  hasManualLines: boolean
+  hasManualLines: boolean,
+  forcedTemplateId?: PDFPrintSettingsStateSSOT["paperTemplateId"]
 ): PDFPrintSettingsStateSSOT {
-  if (!rung) return { ...settings, paperTemplateId: "modern_editorial_handout" };
+  const paperTemplateId = forcedTemplateId ?? settings.paperTemplateId;
+  if (!rung) return { ...settings, paperTemplateId };
   return {
     ...settings,
-    paperTemplateId: "modern_editorial_handout",
+    paperTemplateId,
     exactFontSizePt: rung.fontPt as PDFPrintSettingsStateSSOT["exactFontSizePt"],
     figureScale: rung.figureScale,
     compactHeader: rung.compactHeader,

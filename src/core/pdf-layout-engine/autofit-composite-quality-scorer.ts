@@ -93,8 +93,8 @@ export function scorePackedPagesOccupancy(
   };
 }
 
-function candidateFingerprint(entry: EvaluatedTournamentEntry): string {
-  return `${entry.metrics.pagesCount}|${entry.rung.fontPt}|${entry.orderStrategy}|${Math.round(entry.metrics.avgFillRatio * 100)}`;
+function layoutKey(entry: EvaluatedTournamentEntry): string {
+  return `${entry.metrics.pagesCount}|${entry.rung.fontPt}|${entry.rung.answerLines}|${entry.orderStrategy}`;
 }
 
 function buildCandidate(
@@ -120,44 +120,84 @@ export function selectTopEditorialTournamentCandidates(
   entries: readonly EvaluatedTournamentEntry[]
 ): readonly EditorialTournamentCandidate[] {
   if (entries.length === 0) return [];
-  const valid = entries.filter((e) => e.metrics.overflowCount === 0);
-  const pool = valid.length > 0 ? valid : entries;
+  const minOverflow = Math.min(...entries.map((e) => e.metrics.overflowCount));
+  const cleanPool = entries.filter((e) => e.metrics.overflowCount === minOverflow);
+  const extendedPool = entries.filter((e) => e.metrics.overflowCount <= minOverflow + 1);
 
-  const byScore = [...pool].sort((a, b) => b.metrics.compositeScore - a.metrics.compositeScore);
+  const byScore = [...cleanPool].sort((a, b) => b.metrics.compositeScore - a.metrics.compositeScore);
   const bestOverall = byScore[0];
   const picks: EditorialTournamentCandidate[] = [
     buildCandidate(bestOverall, "الأفضل امتلاءً وتوازناً", "🏆", "best"),
   ];
-  const seenFingerprints = new Set<string>([candidateFingerprint(bestOverall)]);
+  const seenKeys = new Set<string>([layoutKey(bestOverall)]);
   const seenRungs = new Set<number>([bestOverall.rungIndex]);
 
-  // المرشح الثاني: أقصى توفير للورق (أقل عدد صفحات ثم أعلى متوسط امتلاء)
-  const byFewestPages = [...pool].sort((a, b) => {
-    if (a.metrics.pagesCount !== b.metrics.pagesCount) return a.metrics.pagesCount - b.metrics.pagesCount;
-    return b.metrics.avgFillRatio - a.metrics.avgFillRatio;
-  });
+  const markUsed = (entry: EvaluatedTournamentEntry) => {
+    seenKeys.add(layoutKey(entry));
+    seenRungs.add(entry.rungIndex);
+  };
+
+  // المرشح الثاني: أقصى توفير للورق (أقل عدد صفحات ثم أعلى متوسط امتلاء، وبخط أصغر عند التساوي)
+  const sortFewest = (list: readonly EvaluatedTournamentEntry[]) =>
+    [...list].sort((a, b) => {
+      if (a.metrics.pagesCount !== b.metrics.pagesCount) return a.metrics.pagesCount - b.metrics.pagesCount;
+      if (Math.abs(b.metrics.avgFillRatio - a.metrics.avgFillRatio) > 0.005) {
+        return b.metrics.avgFillRatio - a.metrics.avgFillRatio;
+      }
+      return a.rung.fontPt - b.rung.fontPt;
+    });
+  const fewestClean = sortFewest(cleanPool);
+  const fewestExt = sortFewest(extendedPool);
   const compactPick =
-    byFewestPages.find((e) => !seenRungs.has(e.rungIndex) && !seenFingerprints.has(candidateFingerprint(e))) ??
-    byFewestPages.find((e) => !seenFingerprints.has(candidateFingerprint(e)));
+    fewestClean.find((e) => !seenKeys.has(layoutKey(e))) ??
+    fewestClean.find((e) => !seenRungs.has(e.rungIndex)) ??
+    fewestExt.find((e) => !seenRungs.has(e.rungIndex));
   if (compactPick) {
     picks.push(buildCandidate(compactPick, "أقصى توفير للورق", "📦", "compact"));
-    seenFingerprints.add(candidateFingerprint(compactPick));
-    seenRungs.add(compactPick.rungIndex);
+    markUsed(compactPick);
   }
 
-  // المرشح الثالث: خط أكبر وأريح للقراءة (أكبر fontPt مع امتلاء مقبول)
-  const byLargerFont = [...pool].sort((a, b) => {
-    const aGoodFill = a.metrics.minNonLastFillRatio >= 0.84 ? 1 : 0;
-    const bGoodFill = b.metrics.minNonLastFillRatio >= 0.84 ? 1 : 0;
-    if (aGoodFill !== bGoodFill) return bGoodFill - aGoodFill;
-    if (a.rung.fontPt !== b.rung.fontPt) return b.rung.fontPt - a.rung.fontPt;
-    return b.metrics.compositeScore - a.metrics.compositeScore;
-  });
-  const comfortPick =
-    byLargerFont.find((e) => !seenRungs.has(e.rungIndex) && !seenFingerprints.has(candidateFingerprint(e))) ??
-    byLargerFont.find((e) => !seenFingerprints.has(candidateFingerprint(e)));
-  if (comfortPick) {
-    picks.push(buildCandidate(comfortPick, "خط أكبر وأريح", "🔍", "comfort"));
+  // المرشح الثالث: خط أكبر وأريح للقراءة أولاً، وإلا تنسيق متوازن بديل حتى يظهر دائماً خيار ثالث
+  const sortComfort = (list: readonly EvaluatedTournamentEntry[]) =>
+    [...list].sort((a, b) => {
+      const aGoodFill = a.metrics.minNonLastFillRatio >= 0.84 ? 1 : 0;
+      const bGoodFill = b.metrics.minNonLastFillRatio >= 0.84 ? 1 : 0;
+      if (aGoodFill !== bGoodFill) return bGoodFill - aGoodFill;
+      if (a.rung.fontPt !== b.rung.fontPt) return b.rung.fontPt - a.rung.fontPt;
+      return b.metrics.compositeScore - a.metrics.compositeScore;
+    });
+
+  const comfortLarger =
+    sortComfort(cleanPool.filter((e) => !seenRungs.has(e.rungIndex) && e.rung.fontPt > bestOverall.rung.fontPt))[0] ??
+    sortComfort(extendedPool.filter((e) => !seenRungs.has(e.rungIndex) && e.rung.fontPt > bestOverall.rung.fontPt))[0];
+
+  if (comfortLarger) {
+    picks.push(buildCandidate(comfortLarger, "خط أكبر وأريح", "🔍", "comfort"));
+    return picks;
+  }
+
+  const sortAlt = (list: readonly EvaluatedTournamentEntry[]) =>
+    [...list].sort((a, b) => {
+      if (a.rung.fontPt !== b.rung.fontPt) return b.rung.fontPt - a.rung.fontPt;
+      return b.metrics.compositeScore - a.metrics.compositeScore;
+    });
+
+  const altPick =
+    sortAlt(cleanPool).find((e) => !seenKeys.has(layoutKey(e))) ??
+    sortAlt(cleanPool).find((e) => !seenRungs.has(e.rungIndex)) ??
+    sortAlt(extendedPool).find((e) => !seenRungs.has(e.rungIndex)) ??
+    sortAlt(entries).find((e) => !seenRungs.has(e.rungIndex));
+
+  if (altPick) {
+    const isComfortFont = altPick.rung.fontPt >= 13;
+    picks.push(
+      buildCandidate(
+        altPick,
+        isComfortFont ? "قراءة مريحة متوازنة" : "تنسيق متوازن بديل",
+        isComfortFont ? "📖" : "⚖️",
+        "alt"
+      )
+    );
   }
 
   return picks;

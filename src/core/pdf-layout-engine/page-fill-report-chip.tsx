@@ -39,9 +39,20 @@ export function PageFillReportChip({
               ? "text-amber-300"
               : "text-rose-300";
         return (
-          <span key={row.pageNumber} className={colorClass}>
+          <button
+            key={row.pageNumber}
+            type="button"
+            title={`انتقل إلى صفحة ${row.pageNumber}`}
+            onClick={() => {
+              if (typeof document === "undefined") return;
+              document
+                .querySelector<HTMLElement>(`[data-pdf-page-number="${row.pageNumber}"]`)
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className={`${colorClass} cursor-pointer hover:underline focus:outline-none`}
+          >
             {formatNumeralsByModeSSOT(`${pct}%`, numeralMode)}
-          </span>
+          </button>
         );
       })}
     </div>

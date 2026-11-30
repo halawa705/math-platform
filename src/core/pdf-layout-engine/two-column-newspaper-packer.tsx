@@ -28,7 +28,13 @@ import { PreExportIngestionAuditPill } from "./pre-export-ingestion-audit-pill";
 import { SovereignDiscretePageView } from "./sovereign-discrete-page-view";
 import { useA4MobileZoomScale } from "./use-a4-mobile-zoom-scale";
 import { useAutoFitSweepPhaseController } from "./use-autofit-sweep-controller";
+import {
+  resolveEditorialRungSettings,
+  useEditorialAutoFitTournament,
+} from "./use-editorial-autofit-tournament";
 import { useFlowStagingLiveMeasurer } from "./use-flow-staging-live-measurer";
+import { PDFAutoFitCandidatesPillBar } from "../../features/pdf-preview-controls/pdf-autofit-candidates-pill-bar";
+import { PDFLowOccupancyQuickInspector } from "../../features/pdf-preview-controls/pdf-low-occupancy-quick-inspector";
 
 export const MODULE_ID_TWO_COLUMN_NEWSPAPER_PACKER = "two_column_newspaper_packer" as const;
 
@@ -71,33 +77,31 @@ export default function TwoColumnNewspaperPacker({
   const ladder = React.useMemo(() => getLadderForMode(mode), [mode]);
   const hasManualLines = settings.hasManualEssayLinesLock === true;
   const inputSignature = `${questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.customDocumentTitle}|${mode}|${settings.targetMaxPages ?? ""}`;
+  const isSchoolExam = settings.paperTemplateId === "official_school_exam";
+  const useTournamentMode = mode === "booklet_fill" && !isSchoolExam && settings.targetMaxPages === undefined;
+
+  const tournament = useEditorialAutoFitTournament({ mode: useTournamentMode ? mode : "off", ladder, inputSignature });
   const { sweep, submitMeasuredPages } = useAutoFitSweepPhaseController({
-    mode, rungCount: ladder.length, inputSignature,
+    mode: useTournamentMode ? "off" : mode,
+    rungCount: ladder.length,
+    inputSignature,
   });
-  const activeRung = mode === "off" || sweep.phase === "idle" ? 0 : sweep.probeRungIndex;
-  const rung = mode === "off" ? undefined : ladder[Math.min(activeRung, Math.max(0, ladder.length - 1))];
   const settledSigRef = useRef<string>("");
   if (sweep.phase === "done") settledSigRef.current = inputSignature;
-  const isSweepingOrPending =
-    mode !== "off" &&
-    ladder.length > 0 &&
-    (sweep.phase === "sweeping" || (sweep.phase === "idle" && settledSigRef.current !== inputSignature));
+  const activeRung = useTournamentMode
+    ? tournament.activeRungIndex
+    : mode === "off" || sweep.phase === "idle"
+      ? 0
+      : sweep.probeRungIndex;
+  const rung = mode === "off" ? undefined : ladder[Math.min(activeRung, Math.max(0, ladder.length - 1))];
+  const isSweepingOrPending = useTournamentMode
+    ? tournament.isPendingForSignature
+    : mode !== "off" &&
+      ladder.length > 0 &&
+      (sweep.phase === "sweeping" || (sweep.phase === "idle" && settledSigRef.current !== inputSignature));
 
   const effSettings = React.useMemo(
-    () =>
-      rung
-        ? {
-            ...settings,
-            exactFontSizePt: rung.fontPt as PDFPrintSettingsStateSSOT["exactFontSizePt"],
-            figureScale: rung.figureScale,
-            compactHeader: rung.compactHeader,
-            hideAccreditation: rung.hideAccreditation,
-            essayAnswerLinesCount: hasManualLines && settings.essayAnswerLinesCount !== undefined
-              ? settings.essayAnswerLinesCount
-              : rung.answerLines,
-            answerSpaceLines: rung.answerLines,
-          }
-        : settings,
+    () => resolveEditorialRungSettings(settings, rung, hasManualLines),
     [settings, rung, hasManualLines]
   );
   const measureStamp = rung ? `rung-${activeRung}` : "off";
@@ -105,7 +109,6 @@ export default function TwoColumnNewspaperPacker({
   const palette = resolvePrintThemePalette(effSettings.colorThemeId);
   const totalMarks = questions.reduce((sum, q) => sum + q.marks, 0);
   const isSolvedMode = effSettings.answerVisibilityMode !== "questions_only" || questions.some((q) => q.id.startsWith("booklet-s1-"));
-  const isSchoolExam = effSettings.paperTemplateId === "official_school_exam";
   const effectiveColumnsCount = isSchoolExam ? 1 : effSettings.columnsCount;
 
   const { items: flowItems, totalIdeasCount } = React.useMemo(
@@ -155,30 +158,51 @@ export default function TwoColumnNewspaperPacker({
   );
 
   useEffect(() => {
-    submitMeasuredPages(measured.stamp, discretePages, settings.targetMaxPages, measured.fontsReady);
-  }, [submitMeasuredPages, measured.stamp, discretePages, settings.targetMaxPages, measured.fontsReady]);
+    if (useTournamentMode) {
+      tournament.submitRungResult(measured.stamp, measured.fontsReady, discretePages, measured.heights, "original");
+    } else {
+      submitMeasuredPages(measured.stamp, discretePages, settings.targetMaxPages, measured.fontsReady);
+    }
+  }, [useTournamentMode, tournament.submitRungResult, submitMeasuredPages, measured.stamp, discretePages, settings.targetMaxPages, measured.fontsReady, measured.heights]);
 
-  useEffect(() => { if (!isSweepingOrPending) onPagesCountChange?.(discretePages.length); }, [discretePages.length, isSweepingOrPending, onPagesCountChange]);
-  const sweepDoneReportedRef = useRef<boolean>(false);
+  const activePages = useTournamentMode && tournament.phase === "done" && tournament.selectedCandidate
+    ? tournament.selectedCandidate.pages
+    : discretePages;
+  const activeHeights = useTournamentMode && tournament.phase === "done" && tournament.selectedCandidate
+    ? tournament.selectedCandidate.heights
+    : measured.heights;
+  const activeSweep = useTournamentMode ? tournament.compatSweep : sweep;
+
+  useEffect(() => { if (!isSweepingOrPending) onPagesCountChange?.(activePages.length); }, [activePages.length, isSweepingOrPending, onPagesCountChange]);
+  const sweepDoneReportedRef = useRef<string>("");
   useEffect(() => {
-    if (sweep.phase === "sweeping") {
-      sweepDoneReportedRef.current = false;
-    } else if (sweep.phase === "done" && rung && !sweepDoneReportedRef.current) {
-      sweepDoneReportedRef.current = true;
-      if (!hasManualLines) {
-        onAutoFitResolvedLines?.(rung.answerLines);
+    if (useTournamentMode) {
+      if (tournament.phase === "done" && tournament.selectedCandidate) {
+        const key = `${inputSignature}|${tournament.selectedCandidate.id}`;
+        if (sweepDoneReportedRef.current !== key) {
+          sweepDoneReportedRef.current = key;
+          if (!hasManualLines) onAutoFitResolvedLines?.(tournament.selectedCandidate.rung.answerLines);
+          onAutoFitResolvedFontPt?.(tournament.selectedCandidate.rung.fontPt);
+        }
       }
+      return;
+    }
+    if (sweep.phase === "sweeping") {
+      sweepDoneReportedRef.current = "";
+    } else if (sweep.phase === "done" && rung && sweepDoneReportedRef.current !== inputSignature) {
+      sweepDoneReportedRef.current = inputSignature;
+      if (!hasManualLines) onAutoFitResolvedLines?.(rung.answerLines);
       onAutoFitResolvedFontPt?.(rung.fontPt);
     }
-  }, [sweep.phase, rung?.answerLines, rung?.fontPt, hasManualLines, onAutoFitResolvedLines, onAutoFitResolvedFontPt]);
+  }, [useTournamentMode, tournament.phase, tournament.selectedCandidate, sweep.phase, rung, inputSignature, hasManualLines, onAutoFitResolvedLines, onAutoFitResolvedFontPt]);
 
-  const stableRef = useRef({ pages: discretePages, settings: effSettings, heights: measured.heights });
+  const stableRef = useRef({ pages: activePages, settings: effSettings, heights: activeHeights });
   if (!isSweepingOrPending || stableRef.current.pages.length === 0) {
-    stableRef.current = { pages: discretePages, settings: effSettings, heights: measured.heights };
+    stableRef.current = { pages: activePages, settings: effSettings, heights: activeHeights };
   }
-  const viewPages = isSweepingOrPending ? stableRef.current.pages : discretePages;
+  const viewPages = isSweepingOrPending ? stableRef.current.pages : activePages;
   const viewSettings = isSweepingOrPending ? stableRef.current.settings : effSettings;
-  const viewHeights = isSweepingOrPending ? stableRef.current.heights : measured.heights;
+  const viewHeights = isSweepingOrPending ? stableRef.current.heights : activeHeights;
 
   const renderStagingItem = (item: FlowItem) => (
     <FlowItemRenderer key={item.id} item={item} settings={effSettings} palette={palette} identity={identity} questions={questions} />
@@ -205,11 +229,18 @@ export default function TwoColumnNewspaperPacker({
           <span>📄 نظام إنتاج صفحات A4 السيادي المستقل</span>
           <span className="text-amber-300">إجمالي الورق: {formatNumeralsByModeSSOT(viewPages.length, viewSettings.numeralMode)} صفحة A4</span>
           <span className="text-emerald-300">المسائل: {formatNumeralsByModeSSOT(questions.length, viewSettings.numeralMode)}</span>
-          <AutoFitStatusBadge sweep={sweep} fontPt={viewSettings.exactFontSizePt} targetMaxPages={settings.targetMaxPages} questionsCount={questions.length} numeralMode={viewSettings.numeralMode} />
+          <AutoFitStatusBadge sweep={activeSweep} fontPt={viewSettings.exactFontSizePt} targetMaxPages={settings.targetMaxPages} questionsCount={questions.length} numeralMode={viewSettings.numeralMode} />
           <PageFillReportChip pages={viewPages} heights={viewHeights} numeralMode={viewSettings.numeralMode} />
           <PreExportIngestionAuditPill questions={questions} numeralMode={viewSettings.numeralMode} />
           {viewPages.some((page) => page.overflowsBudget) && <span className="text-rose-300">⚠️ يوجد عنصر أطول من الصفحة (قد يُقصّ)</span>}
         </div>
+      )}
+
+      {useTournamentMode && tournament.phase === "done" && (
+        <PDFAutoFitCandidatesPillBar candidates={tournament.candidates} selectedId={tournament.selectedCandidate?.id ?? null} onSelect={tournament.selectCandidate} numeralMode={viewSettings.numeralMode} />
+      )}
+      {!isSchoolExam && !isSweepingOrPending && questions.length > 0 && (
+        <PDFLowOccupancyQuickInspector pages={viewPages} heights={viewHeights} candidates={useTournamentMode ? tournament.candidates : []} selectedCandidateId={tournament.selectedCandidate?.id ?? null} onSelectCandidate={useTournamentMode ? tournament.selectCandidate : undefined} numeralMode={viewSettings.numeralMode} />
       )}
 
       <FlowMeasurementStagingPlatform
@@ -219,7 +250,7 @@ export default function TwoColumnNewspaperPacker({
         skipSplitVariants={false}
       />
 
-      {sweep.phase === "sweeping" && (
+      {activeSweep.phase === "sweeping" && (
         <div className="print:hidden mb-2 px-3 py-1 rounded-full bg-indigo-900/80 text-white text-xs font-black">⏳ جارٍ ضبط الصفحات تلقائياً…</div>
       )}
 

@@ -34,6 +34,7 @@ import {
 } from "./use-editorial-autofit-tournament";
 import { useFlowStagingLiveMeasurer } from "./use-flow-staging-live-measurer";
 import { PDFAutoFitCandidatesPillBar } from "../../features/pdf-preview-controls/pdf-autofit-candidates-pill-bar";
+import { PDFLowOccupancyQuickInspector } from "../../features/pdf-preview-controls/pdf-low-occupancy-quick-inspector";
 
 export const MODULE_ID_MODERN_EDITORIAL_TEMPLATE_PACKER =
   "modern_editorial_template_packer" as const;
@@ -95,7 +96,7 @@ export default function ModernEditorialTemplatePacker({
   const rung = mode === "off" ? undefined : ladder[Math.min(activeRungIndex, Math.max(0, ladder.length - 1))];
 
   const effSettings = React.useMemo<PDFPrintSettingsStateSSOT>(
-    () => resolveEditorialRungSettings(settings, rung, hasManualLines),
+    () => resolveEditorialRungSettings(settings, rung, hasManualLines, "modern_editorial_handout"),
     [settings, rung, hasManualLines]
   );
   const measureStamp = rung ? `rung-${activeRungIndex}` : "off";
@@ -220,6 +221,9 @@ export default function ModernEditorialTemplatePacker({
 
       {phase === "done" && (
         <PDFAutoFitCandidatesPillBar candidates={candidates} selectedId={selectedCandidate?.id ?? null} onSelect={selectCandidate} numeralMode={viewSettings.numeralMode} />
+      )}
+      {phase !== "sweeping" && questions.length > 0 && (
+        <PDFLowOccupancyQuickInspector pages={viewPages} heights={viewHeights} candidates={candidates} selectedCandidateId={selectedCandidate?.id ?? null} onSelectCandidate={selectCandidate} numeralMode={viewSettings.numeralMode} />
       )}
 
       <FlowMeasurementStagingPlatform

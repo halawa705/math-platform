@@ -62,6 +62,7 @@ export const ModernEditorialDiscretePageSheet = React.memo(
 
     const sheetSection = (
       <section
+        data-pdf-page-number={page.pageNumber}
         data-page-orientation={sheetOrientation}
         style={{
           width: `${pageDims.pageWidthPx}px`,

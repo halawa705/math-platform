@@ -245,6 +245,47 @@ describe("Modern Editorial Tournament, Granularity, Splitting & Elastic Trim", (
     expect(candidates[1].labelAr).toBe("أقصى توفير للورق");
     expect(candidates[1].metrics.pagesCount).toBe(2);
     expect(candidates[2].labelAr).toBe("خط أكبر وأريح");
-    expect(candidates[2].rung.fontPt).toBe(13.5);
+    expect(candidates[2].rung.fontPt).toBe(14);
+  });
+
+  it("always returns 3 distinct candidates even when larger font rungs overflow by 1 or #1 is max font", () => {
+    const ladder = getLadderForMode("booklet_fill");
+    const makePg = (used: number, budget: number): FlowPage => ({
+      pageNumber: 1,
+      isFirstPage: true,
+      segments: [],
+      usedHeightPx: used,
+      budgetHeightPx: budget,
+      gapPx: 6,
+      targetHeightPxById: {},
+      overflowsBudget: used > budget + 1,
+    });
+
+    // الحالة أ: الدرجات الكبرى (0 و1) بها فيض صفحة واحدة، و(2..5) لها نفس عدد الصفحات لكن بدرجات وخطوط مختلفة
+    const overPages = [makePg(970, 950), makePg(910, 950)];
+    const sameCountHigh = [makePg(925, 950), makePg(920, 950)];
+    const sameCountMid = [makePg(915, 950), makePg(905, 950)];
+    const sameCountCompact = [makePg(895, 950), makePg(890, 950)];
+    const caseACandidates = selectTopEditorialTournamentCandidates([
+      { rungIndex: 0, rung: ladder[0], orderStrategy: "original", pages: overPages, heights: new Map(), metrics: scorePackedPagesOccupancy(overPages, ladder[0]) },
+      { rungIndex: 1, rung: ladder[1], orderStrategy: "original", pages: overPages, heights: new Map(), metrics: scorePackedPagesOccupancy(overPages, ladder[1]) },
+      { rungIndex: 2, rung: ladder[2], orderStrategy: "original", pages: sameCountHigh, heights: new Map(), metrics: scorePackedPagesOccupancy(sameCountHigh, ladder[2]) },
+      { rungIndex: 3, rung: ladder[3], orderStrategy: "original", pages: sameCountMid, heights: new Map(), metrics: scorePackedPagesOccupancy(sameCountMid, ladder[3]) },
+      { rungIndex: 4, rung: ladder[4], orderStrategy: "original", pages: sameCountCompact, heights: new Map(), metrics: scorePackedPagesOccupancy(sameCountCompact, ladder[4]) },
+    ]);
+    expect(caseACandidates).toHaveLength(3);
+    expect(new Set(caseACandidates.map((c) => c.rungIndex)).size).toBe(3);
+
+    // الحالة ب: المرشح #1 يختار أكبر خط بالفعل (14pt)، والمرشح #2 يختار التوفير (12pt) -> يظهر خيار ثالث متوازن بديل
+    const maxFontBest = [makePg(935, 950), makePg(930, 950), makePg(925, 950)];
+    const midPages = [makePg(905, 950), makePg(905, 950), makePg(880, 950)];
+    const compactTwo = [makePg(900, 950), makePg(860, 950)];
+    const caseBCandidates = selectTopEditorialTournamentCandidates([
+      { rungIndex: 0, rung: ladder[0], orderStrategy: "original", pages: maxFontBest, heights: new Map(), metrics: scorePackedPagesOccupancy(maxFontBest, ladder[0]) },
+      { rungIndex: 1, rung: ladder[1], orderStrategy: "original", pages: midPages, heights: new Map(), metrics: scorePackedPagesOccupancy(midPages, ladder[1]) },
+      { rungIndex: 5, rung: ladder[5], orderStrategy: "desc", pages: compactTwo, heights: new Map(), metrics: scorePackedPagesOccupancy(compactTwo, ladder[5]) },
+    ]);
+    expect(caseBCandidates).toHaveLength(3);
+    expect(["📖", "⚖️"]).toContain(caseBCandidates[2].badgeIcon);
   });
 });

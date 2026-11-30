@@ -32,9 +32,9 @@ export function PDFAutoFitCandidatesPillBar({
   return (
     <div
       dir="rtl"
-      className="print:hidden w-full max-w-[794px] mb-3 overflow-x-auto no-scrollbar whitespace-nowrap"
+      className="print:hidden w-full max-w-[794px] mb-3 overflow-x-auto no-scrollbar whitespace-nowrap sm:overflow-visible sm:whitespace-normal"
     >
-      <div className="inline-flex items-center gap-2 px-1 py-0.5">
+      <div className="inline-flex sm:flex sm:flex-wrap items-center sm:justify-center gap-2 px-1 py-0.5">
         <span className="text-[11px] font-black text-slate-600 dark:text-slate-300 shrink-0">
           خيارات التنسيق المقترحة:
         </span>
