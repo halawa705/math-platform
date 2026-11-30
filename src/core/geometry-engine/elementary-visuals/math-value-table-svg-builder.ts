@@ -21,9 +21,26 @@ interface ParsedValueTable {
   readonly yValues: readonly string[];
 }
 
-function extractNumberTokens(segment: string): string[] {
-  const matches = segment.match(/[+-]?\d+(?:\.\d+)?/g);
+const TABLE_CELL_TOKEN_RE = /(?:[+-]?\d+(?:\.\d+)?|؟|\?|\.{2,3}|…)/g;
+
+function extractValueTokens(segment: string): string[] {
+  const matches = segment.match(TABLE_CELL_TOKEN_RE);
   return matches ? matches.slice(0, 8) : [];
+}
+
+function isUnknownPlaceholderCell(val: string): boolean {
+  return /^(?:[؟?…]+|\.{2,3})$/.test(val.trim());
+}
+
+function formatTableCellText(
+  val: string,
+  numeralMode: NumeralDisplayMode
+): string {
+  const trimmed = val.trim();
+  if (trimmed === "..." || trimmed === ".." || trimmed === "…") {
+    return numeralMode === "eastern" ? "؟" : "?";
+  }
+  return formatNumeralsByModeSSOT(trimmed, numeralMode);
 }
 
 function parseValueTableSpec(description: string): ParsedValueTable | null {
@@ -36,22 +53,24 @@ function parseValueTableSpec(description: string): ParsedValueTable | null {
 
   const listMatches = Array.from(
     norm.matchAll(
-      /قيم\s*(?:المدخل\s*|المخرج\s*)?([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))\s*(?:المقابلة(?:\s*لها)?\s*)?(?:هي\s*[:=]?|[:=])\s*([0-9.\-+\s,،؛;]+?)(?=\s*(?:[؛;،]?\s*و?\s*قيم|،\s*و|\]|$))/gi
+      /قيم\s*(?:المدخل\s*|المخرج\s*)?([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))\s*(?:المقابلة(?:\s*لها)?\s*)?(?:هي\s*[:=]?|[:=])\s*([0-9.\-+\s,،؛;؟?…]+?)(?=\s*(?:[؛;،]?\s*و?\s*قيم|،\s*و|\]|$))/gi
     )
   );
 
   if (listMatches.length >= 2) {
     const xLabel = listMatches[0][1].trim();
     const yLabel = listMatches[1][1].trim();
-    const xValues = extractNumberTokens(listMatches[0][2]);
-    const yValues = extractNumberTokens(listMatches[1][2]);
+    const xValues = extractValueTokens(listMatches[0][2]);
+    const yValues = extractValueTokens(listMatches[1][2]);
     if (xValues.length >= 2 && xValues.length === yValues.length) {
       return { xLabel, yLabel, xValues, yValues };
     }
   }
 
   const pairMatches = Array.from(
-    norm.matchAll(/\(\s*([+-]?\d+(?:\.\d+)?)\s*[،,]\s*([+-]?\d+(?:\.\d+)?)\s*\)/g)
+    norm.matchAll(
+      /\(\s*([+-]?\d+(?:\.\d+)?|؟|\?|\.{2,3}|…)\s*[،,]\s*([+-]?\d+(?:\.\d+)?|؟|\?|\.{2,3}|…)\s*\)/g
+    )
   );
   if (pairMatches.length >= 2) {
     const xLabel =
@@ -65,7 +84,7 @@ function parseValueTableSpec(description: string): ParsedValueTable | null {
 
   const clauseMatches = Array.from(
     norm.matchAll(
-      /عندما\s*([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))\s*=\s*([+-]?\d+(?:\.\d+)?)\s*(?:فإن|تكون|يكون|يقابلها|يقابله)\s*([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))\s*=\s*([+-]?\d+(?:\.\d+)?)/gi
+      /عندما\s*([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))\s*=\s*([+-]?\d+(?:\.\d+)?|؟|\?|\.{2,3}|…)\s*(?:فإن|تكون|يكون|يقابلها|يقابله)\s*([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))\s*=\s*([+-]?\d+(?:\.\d+)?|؟|\?|\.{2,3}|…)/gi
     )
   );
   if (clauseMatches.length >= 2) {
@@ -87,7 +106,7 @@ export function tryBuildMathValueTableSvg(
   const spec = parseValueTableSpec(description);
   if (!spec) return null;
 
-  const fmt = (s: string) => formatNumeralsByModeSSOT(s, numeralMode);
+  const fmt = (s: string) => formatTableCellText(s, numeralMode);
   const cols = spec.xValues.length;
   const maxValLen = Math.max(
     ...spec.xValues.map((v) => fmt(v).length),
@@ -114,12 +133,14 @@ export function tryBuildMathValueTableSvg(
 
   for (let i = 0; i < cols; i++) {
     const cx = pad + headerW + i * colW;
-    const bg = i % 2 === 0 ? "#FFFFFF" : "#F8FAFC";
+    const baseBg = i % 2 === 0 ? "#FFFFFF" : "#F8FAFC";
+    const xUnknown = isUnknownPlaceholderCell(spec.xValues[i]);
+    const yUnknown = isUnknownPlaceholderCell(spec.yValues[i]);
     cells.push(
-      `<rect x="${cx}" y="${pad}" width="${colW}" height="${rowH}" fill="${bg}" stroke="#CBD5E1" stroke-width="1" />`,
-      `<text x="${cx + colW / 2}" y="${pad + 16}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="system-ui, sans-serif" fill="#0F172A">${fmt(spec.xValues[i])}</text>`,
-      `<rect x="${cx}" y="${pad + rowH}" width="${colW}" height="${rowH}" fill="${bg}" stroke="#CBD5E1" stroke-width="1" />`,
-      `<text x="${cx + colW / 2}" y="${pad + rowH + 16}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="system-ui, sans-serif" fill="#0F172A">${fmt(spec.yValues[i])}</text>`
+      `<rect x="${cx}" y="${pad}" width="${colW}" height="${rowH}" fill="${xUnknown ? "#FEF3C7" : baseBg}" stroke="${xUnknown ? "#F59E0B" : "#CBD5E1"}" stroke-width="${xUnknown ? "1.3" : "1"}" />`,
+      `<text x="${cx + colW / 2}" y="${pad + 16}" text-anchor="middle" font-size="11.5" font-weight="${xUnknown ? "900" : "800"}" font-family="system-ui, sans-serif" fill="${xUnknown ? "#B45309" : "#0F172A"}">${fmt(spec.xValues[i])}</text>`,
+      `<rect x="${cx}" y="${pad + rowH}" width="${colW}" height="${rowH}" fill="${yUnknown ? "#FEF3C7" : baseBg}" stroke="${yUnknown ? "#F59E0B" : "#CBD5E1"}" stroke-width="${yUnknown ? "1.3" : "1"}" />`,
+      `<text x="${cx + colW / 2}" y="${pad + rowH + 16}" text-anchor="middle" font-size="11.5" font-weight="${yUnknown ? "900" : "800"}" font-family="system-ui, sans-serif" fill="${yUnknown ? "#B45309" : "#0F172A"}">${fmt(spec.yValues[i])}</text>`
     );
   }
 

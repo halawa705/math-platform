@@ -13,6 +13,7 @@ import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
 import { cleanExamStudentPromptArabic, extractExamQuestionDiagrams } from "./exam-question-diagram-extractor";
 import { classifyMathQuestionDifficulty } from "./math-question-difficulty-classifier";
 import { normalizeWorksheetTableCellText } from "./notebooklm-worksheet-laws-table-parser";
+import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
 
 export const MODULE_ID_NOTEBOOKLM_FREEFORM_EXAM_MARKDOWN_FALLBACK =
   "notebooklm_freeform_exam_markdown_fallback" as const;
@@ -64,7 +65,7 @@ export function parseFreeformExamMarkdownToIR(params: {
       i++;
       continue;
     }
-    if (!t || /^-{3,}$/.test(t) || t.startsWith(">") || t.startsWith("#") || t.startsWith("📄") || t.includes("إذا أردت")) {
+    if (!t || /^-{3,}$/.test(t) || t.startsWith(">") || t.startsWith("#") || t.startsWith("📄") || t.includes("إذا أردت") || isNonQuestionMetaBlock(t)) {
       i++;
       continue;
     }
@@ -83,7 +84,7 @@ export function parseFreeformExamMarkdownToIR(params: {
       look++;
     }
 
-    if (choicesFound.length === 4) {
+    if (choicesFound.length === 4 && new Set(choicesFound.map((c) => c.idx)).size === 4) {
       const tuple = ["", "", "", ""];
       choicesFound.forEach((c) => {
         tuple[c.idx] = c.text;

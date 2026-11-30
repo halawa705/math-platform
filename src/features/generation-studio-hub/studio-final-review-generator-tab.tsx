@@ -16,6 +16,7 @@ import {
   type FinalReviewStageNumber,
 } from "@/core/prompts/final-review-prompt-builder";
 import { mergeFinalReviewThreeStagesToPrintableItems } from "@/core/ingestion/notebooklm-final-review-parser";
+import { auditFinalReviewStagesQuality } from "@/core/ingestion/review-stages-quality-auditor";
 import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { copyPromptAndOpenGradeNotebookLmSSOT } from "@/core/ssot/teacher-identity-ssot";
 import {
@@ -32,6 +33,7 @@ import StudioStageStepperPills from "./studio-stage-stepper-pills";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
 import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
 import StudioFigureDiagnosticsBanner, { type FigureDiagnosticRow } from "./studio-figure-diagnostics-banner";
+import StudioReviewStagesQualityBanner from "./studio-review-stages-quality-banner";
 
 export const MODULE_ID_STUDIO_FINAL_REVIEW_GENERATOR_TAB = "studio_final_review_generator_tab" as const;
 
@@ -86,6 +88,25 @@ export default function StudioFinalReviewGeneratorTab({
 
   const effectiveMcq = mcqEnabled ? mcqCount : 0;
   const effectiveEssay = essayEnabled ? essayCount : 0;
+
+  const qualityReport = useMemo(
+    () =>
+      auditFinalReviewStagesQuality({
+        stage1Raw: replies[1],
+        stage2Raw: replies[2],
+        stage3Raw: replies[3],
+        expectedMcqCount: effectiveMcq,
+        expectedEssayCount: effectiveEssay,
+        branchId,
+        branchNameAr,
+        titleArabic:
+          scope === "final_exam_night_capsule"
+            ? "المراجعة النهائية الشاملة"
+            : "مراجعة اختبار الشهر",
+        gradeId,
+      }),
+    [replies, effectiveMcq, effectiveEssay, branchId, branchNameAr, scope, gradeId]
+  );
 
   useEffect(() => {
     setPrompt(
@@ -206,6 +227,7 @@ export default function StudioFinalReviewGeneratorTab({
         contextNoteAr={activeStage === 3 && essays.length > 0 ? `تمت قراءة ${essays.length} مسألة مقالية من المرحلة ٢` : undefined}
       />
 
+      <StudioReviewStagesQualityBanner report={qualityReport} />
       <StudioFigureDiagnosticsBanner rows={diagRows} />
       <StudioStickyPrimaryActionBar
         primaryLabelAr="📄 إنشاء المراجعة ومعاينتها" onPrimary={() => buildPdf(replies[3].trim().length > 5)}
