@@ -24,12 +24,12 @@ export interface PerimeterAreaBuilderOptions {
 }
 
 export function extractArabicLengthUnit(text: string): ArabicMathUnit {
-  if (/ديسم|ديسي\s*متر/i.test(text)) return "ديسم";
-  if (/مم|مليمتر/i.test(text)) return "مم";
-  if (/كم|كيلومتر/i.test(text)) return "كم";
-  if (/سم|سنتيمتر/i.test(text)) return "سم";
-  if (/(?:^|\s)م[²2]?(?:\s|$|[،.])/i.test(text) || /متر|أمتار/i.test(text)) return "م";
-  if (/وحدة|وحدات/i.test(text)) return "وحدة";
+  if (/(?<![\u0621-\u064A])ديسم(?![\u0621-\u064A])|ديسي\s*متر/i.test(text)) return "ديسم";
+  if (/(?<![\u0621-\u064A])مم(?![\u0621-\u064A])|مليمتر/i.test(text)) return "مم";
+  if (/(?:[0-9٠-٩$)\s]\s*كم(?![\u0621-\u064A])(?!\s+(?:يبلغ|يساوي|تساوي|طول|عرض|محيط|مساحة|متراً|سنتيمتراً|ضعفاً|يوماً))|كيلومتر)/i.test(text)) return "كم";
+  if (/(?<![\u0621-\u064A])سم[²³23]?(?![\u0621-\u064A])|سنتيمتر/i.test(text)) return "سم";
+  if (/(?:^|[\s0-9٠-٩$)])م[²³23]?(?=(?:[\s،,.;:!?)\]]|$))|متر(?:اً|ا)?|أمتار/i.test(text)) return "م";
+  if (/(?<![\u0621-\u064A])وحد(?:ة|ات)(?![\u0621-\u064A])/i.test(text)) return "وحدة";
   return "سم";
 }
 

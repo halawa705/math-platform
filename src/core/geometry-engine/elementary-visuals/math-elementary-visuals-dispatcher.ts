@@ -28,6 +28,7 @@ import { parseMathAnalogClockTime, buildMathAnalogClockSvgMarkup } from "./math-
 import { tryBuildMathBalanceScaleSvg } from "./math-balance-scale-svg-builder";
 import { tryBuildInequalityNumberLineSvg } from "./math-inequality-number-line-svg-builder";
 import { tryBuildMathValueTableSvg } from "./math-value-table-svg-builder";
+import { tryBuildElapsedTimeNumberLineSvg } from "./math-elapsed-time-number-line-svg-builder";
 import { detectAndBuildAreaModelSvg } from "../arithmetic-area-model/area-model-arithmetic-svg-builder";
 import { detectAndBuildPartialQuotientsDivisionSvg } from "../arithmetic-area-model/partial-quotients-division-svg-builder";
 
@@ -97,36 +98,15 @@ export function detectAndBuildMathElementaryVisualFigure(
     );
   }
 
-  // 0. ميزان الكفتين المتزن وخط أعداد المتباينات
-  const balanceSvg = tryBuildMathBalanceScaleSvg(description, numeralMode);
-  if (balanceSvg) {
-    return buildFigureWrapper(
-      figureId,
-      "primary_bar_model",
-      "ميزان ذو كفتين متزن",
-      notationLanguage,
-      balanceSvg
-    );
-  }
-  const inequalityLineSvg = tryBuildInequalityNumberLineSvg(description, numeralMode);
-  if (inequalityLineSvg) {
-    return buildFigureWrapper(
-      figureId,
-      "primary_bar_model",
-      "تمثيل متباينة على خط الأعداد",
-      notationLanguage,
-      inequalityLineSvg
-    );
-  }
-  const valueTableSvg = tryBuildMathValueTableSvg(description, numeralMode);
-  if (valueTableSvg) {
-    return buildFigureWrapper(
-      figureId,
-      "primary_bar_model",
-      "جدول القيم",
-      notationLanguage,
-      valueTableSvg
-    );
+  // 0. ميزان الكفتين، خط أعداد الوقت المنقضي، خط أعداد المتباينات، وجدول القيم
+  const directBuilders: ReadonlyArray<[string, string | null]> = [
+    ["ميزان ذو كفتين متزن", tryBuildMathBalanceScaleSvg(description, numeralMode)],
+    ["خط أعداد الوقت المنقضي", tryBuildElapsedTimeNumberLineSvg(description, numeralMode)],
+    ["تمثيل متباينة على خط الأعداد", tryBuildInequalityNumberLineSvg(description, numeralMode)],
+    ["جدول القيم", tryBuildMathValueTableSvg(description, numeralMode)],
+  ];
+  for (const [title, svg] of directBuilders) {
+    if (svg) return buildFigureWrapper(figureId, "primary_bar_model", title, notationLanguage, svg);
   }
 
   // 1. مخطط فن (مجموعات الأعداد المتداخلة أو نظرية المجموعات أو العوامل الأولية)

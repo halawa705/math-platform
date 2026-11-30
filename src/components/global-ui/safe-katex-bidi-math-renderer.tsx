@@ -145,6 +145,12 @@ export default function SafeKaTeXBiDiMathRenderer({
             <span key={`${idx}-op-glue`} className="inline-block whitespace-nowrap">
               <span className="math-prose-segment">{op}{"\u00A0"}</span>
               {renderFormula(nextNode.latex)}
+              {nextNode.kind === "quantity" && (
+                <>
+                  {"\u00A0"}
+                  <span className="math-prose-segment">{nextNode.unit}</span>
+                </>
+              )}
             </span>
           );
           idx += 1;

@@ -231,7 +231,7 @@ export function cleanExamStudentPromptArabic(
   const hadLeadingTag = /^`?[ \t]*\[\s*(?:رسم|نموذج\s*بصري)/i.test(basePrompt.trim());
   const withFallbackTag = hasRenderedFigure
     ? basePrompt.replace(
-        /`?[ \t]*\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*[^\]\n`]+\][ \t]*`?/gi,
+        /`?[ \t]*\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*[^\]\n`]+\]\.?[ \t]*`?/gi,
         ""
       )
     : basePrompt.replace(
@@ -255,7 +255,7 @@ export function cleanExamStudentPromptArabic(
       /(?:\{\s*محافظة\s+[^}\n]+\s*\}|\[\s*(محافظة\s+[^\]\n]+)\s*\]|\(\s*(محافظة\s+[^)\n]+)\s*\))/gi,
       ""
     )
-    .replace(/^[\s،,.:؛\-–]+(?=(?:فإن|المتباينة|أوجد|احسب|ما\b|كم\b|حدد))/i, "")
+    .replace(/^(?:[\s،,.;:؛\-–]+(?![0-9٠-٩]))+/, "")
     .trim();
   if (hasRenderedFigure && hadLeadingTag && /^[\s،,.:؛\-–]*فإن\s+/i.test(stripped)) {
     stripped = stripped.replace(/^[\s،,.:؛\-–]*فإن\s+/i, "في الشكل المقابل، ");

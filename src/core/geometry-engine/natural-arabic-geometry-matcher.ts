@@ -104,7 +104,7 @@ export function matchOptionalGeometryFigureFromArabicDescription(
   }
 
   if (/منحنى|دالة\s*تربيعية|شبكة\s*بيانية/i.test(desc)) return buildQuadraticParabolaCurveFigure({ figureId, notationLanguage, description: desc });
-  if (/خط\s*(?:ال)?أعداد|فترة/i.test(desc)) return buildNumberLineIntervalFigure({ figureId, notationLanguage, description: desc });
+  if (/خط\s*(?:ال)?أعداد|فترة/i.test(desc) && !/(?:الوقت\s*المنقضي|الزمن\s*المنقضي|الساعة\s*\d)/i.test(desc)) return buildNumberLineIntervalFigure({ figureId, notationLanguage, description: desc });
   if (/(?:(?:ال)?مستوى\s*(?:ال)?إحداثي|شبكة\s*تربيعية|محوري\s*الإحداثيات)/i.test(desc) && /(?:ارسم|مث[ّل]?\s*بياني|عي[ّن]?\s*النقاط|مضلع|قطعة)/i.test(desc)) {
     const coordPoly = buildCoordinatePlanePolygonFigure({ figureId, notationLanguage, description: desc });
     if (coordPoly) return coordPoly;
@@ -135,7 +135,7 @@ export function matchOptionalGeometryFigureFromArabicDescription(
   const hasExtraConstructionPoints = /∈|امتداد|نمد|منتصف|[A-Z]{2}\s*(?:\/\/|⊥|∩)\s*[A-Z]{2}|مثلث\s*[A-Z]{3}|خماسي|سداسي|سباعي|ثماني|تساعي|عشاري|يشتركان|مضلعان|مقعر/.test(cleanDesc);
   if (/شبه\s*منحرف/i.test(desc) && !hasExtraConstructionPoints) return buildTrapezoidAltitudesFigure({ figureId, notationLanguage });
   if (/ساعة\s*رملية|فراشة|تقاطع\s*قطعتين/i.test(desc)) return buildHourglassButterflySimilarityFigure({ figureId, notationLanguage });
-  if (/(?:^|\s)(?:ال)?(?:مستطيل|مربع|معين)(?:\s|$|[،.])/i.test(desc) && !/مستطيلان|مربعان/i.test(desc) && !hasExtraConstructionPoints) return buildRectangleSquareRhombusFigure({ figureId, notationLanguage });
+  if (/(?:^|\s)(?:ال)?(?:مستطيل|مربع|معين)(?:\s|$|[،.])/i.test(desc) && !/مستطيلان|مربعان|(?:ال)?نموذج\s*(?:ال)?شريطي/i.test(desc) && !hasExtraConstructionPoints) return buildRectangleSquareRhombusFigure({ figureId, notationLanguage });
   if (/متوازي\s*(?:ال)?أضلاع/i.test(desc) && !/متوازيا/i.test(desc) && !hasExtraConstructionPoints) return buildParallelogramDiagonalsFigure({ figureId, notationLanguage });
 
   if (/هرم/i.test(desc)) {
