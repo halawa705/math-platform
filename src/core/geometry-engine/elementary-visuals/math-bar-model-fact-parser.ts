@@ -16,7 +16,7 @@ export type MathBarModelCell =
 
 export interface MathBarModelFacts {
   readonly whole: MathBarModelCell;
-  readonly parts: readonly [MathBarModelCell, MathBarModelCell];
+  readonly parts: readonly MathBarModelCell[];
 }
 
 const KNOWN_UNITS: readonly string[] = [
@@ -43,11 +43,15 @@ function grabAfterLabel(text: string, labelPattern: string): string | null {
   return m ? m[1].trim() : null;
 }
 
-function isArithmeticallyConsistent(whole: MathBarModelCell, a: MathBarModelCell, b: MathBarModelCell): boolean {
-  if (whole.kind !== "number" || a.kind !== "number" || b.kind !== "number") return true;
-  if (whole.unit !== a.unit || a.unit !== b.unit) return true;
+function isArithmeticallyConsistent(
+  whole: MathBarModelCell,
+  parts: readonly MathBarModelCell[]
+): boolean {
+  if (whole.kind !== "number" || parts.some((p) => p.kind !== "number")) return true;
+  if (parts.some((p) => p.unit !== whole.unit)) return true;
   const n = (c: { value: string }): number => parseFloat(c.value.replace(/,/g, ""));
-  return Math.abs(n(whole) - (n(a) + n(b))) < 1e-9;
+  const sum = parts.reduce((acc, p) => acc + n(p as { value: string }), 0);
+  return Math.abs(n(whole) - sum) < 1e-9;
 }
 
 export function parseMathBarModelFacts(description: string): MathBarModelFacts | null {
@@ -58,45 +62,57 @@ export function parseMathBarModelFacts(description: string): MathBarModelFacts |
   if (!/(?:ال)?نموذج\s*(?:ال)?شريطي/i.test(norm)) return null;
 
   let wholeRaw = grabAfterLabel(norm, "الكل");
-  let firstRaw = grabAfterLabel(norm, "الجزء\\s*الأول");
-  let secondRaw = grabAfterLabel(norm, "الجزء\\s*الثاني");
-  if (!firstRaw || !secondRaw) {
-    const both = grabAfterLabel(norm, "الجزءان");
-    const pair = both?.split(/\s+و\s*/);
-    if (pair && pair.length === 2) [firstRaw, secondRaw] = pair;
-  }
-
-  // استخراج طبيعي من النثر العربي (مستطيل علوي كلي / مستطيلين سفليين / أحدهما ... والآخر)
   if (!wholeRaw) {
     const wholeMatch = norm.match(
       /(?:المستطيل\s*العلوي|مستطيل\s*علوي(?:\s*كلي)?|الكل(?:\s*في\s*الأعلى)?)\s*(?:\(الكل\))?[^،.؛\n]{0,45}?(?:المتغير|العدد|القيمة|يساوي|به|على)\s*[:=]?\s*([0-9,]+(?:\.\d+)?|[A-Za-z]|؟|\?)/i
     );
     if (wholeMatch?.[1]) wholeRaw = wholeMatch[1].trim();
   }
+  if (!wholeRaw) return null;
+  const whole = parseCell(wholeRaw);
+  if (!whole) return null;
 
-  if (!firstRaw || !secondRaw) {
-    const pairMatch = norm.match(
-      /(?:القيمتان|الجزءان|العددان|الجزأين)[^:،.\n]{0,20}[:=]\s*([0-9,]+(?:\.\d+)?|[A-Za-z]|؟|\?)\s+و\s+([0-9,]+(?:\.\d+)?|[A-Za-z]|؟|\?)/i
-    );
-    if (pairMatch?.[1] && pairMatch?.[2]) {
-      firstRaw = pairMatch[1].trim();
-      secondRaw = pairMatch[2].trim();
-    } else {
-      const splitPartsMatch = norm.match(
-        /(?:أحدهما|أحد\s*الجزأين)[^،.؛\n]{0,35}?(?:المتغير|العدد|القيمة|على|به|يساوي|بالأسفل)?\s*[:=]?\s*([0-9,]+(?:\.\d+)?|[A-Za-z]|؟|\?)[\s\S]{0,40}?(?:والآخر|الآخر)[^،.؛\n]{0,30}?(?:المتغير|العدد|القيمة|على|به|يساوي)?\s*[:=]?\s*([0-9,]+(?:\.\d+)?|[A-Za-z]|؟|\?)/i
-      );
-      if (splitPartsMatch?.[1] && splitPartsMatch?.[2]) {
-        firstRaw = splitPartsMatch[1].trim();
-        secondRaw = splitPartsMatch[2].trim();
-      }
+  const rawParts: string[] = [];
+  const ordinalLabels = [
+    "الجزء\\s*الأول",
+    "الجزء\\s*الثاني",
+    "الجزء\\s*الثالث",
+    "الجزء\\s*الرابع",
+  ];
+  for (const lbl of ordinalLabels) {
+    const found = grabAfterLabel(norm, lbl);
+    if (found) rawParts.push(found);
+  }
+
+  if (rawParts.length < 2) {
+    rawParts.length = 0;
+    const listRaw =
+      grabAfterLabel(norm, "(?:الأجزاء|الجزءان)") ??
+      norm.match(
+        /(?:القيمتان|القيم|الأجزاء|الجزءان|الأعداد|العددان)[^:،.\n]{0,25}[:=]\s*([^؛.\n\]]+)/i
+      )?.[1];
+    if (listRaw) {
+      const items = listRaw
+        .split(/\s*(?:،|(?<!\d),(?!\d)|\s+و\s+)\s*/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (items.length >= 2 && items.length <= 4) rawParts.push(...items);
     }
   }
 
-  if (!wholeRaw || !firstRaw || !secondRaw) return null;
-  const whole = parseCell(wholeRaw);
-  const first = parseCell(firstRaw);
-  const second = parseCell(secondRaw);
-  if (!whole || !first || !second) return null;
-  if (!isArithmeticallyConsistent(whole, first, second)) return null;
-  return { whole, parts: [first, second] };
+  if (rawParts.length < 2) {
+    const splitPartsMatch = norm.match(
+      /(?:أحدهما|أحد\s*الجزأين)[^،.؛\n]{0,35}?(?:المتغير|العدد|القيمة|على|به|يساوي|بالأسفل)?\s*[:=]?\s*([0-9,]+(?:\.\d+)?|[A-Za-z]|؟|\?)[\s\S]{0,40}?(?:والآخر|الآخر)[^،.؛\n]{0,30}?(?:المتغير|العدد|القيمة|على|به|يساوي)?\s*[:=]?\s*([0-9,]+(?:\.\d+)?|[A-Za-z]|؟|\?)/i
+    );
+    if (splitPartsMatch?.[1] && splitPartsMatch?.[2]) {
+      rawParts.push(splitPartsMatch[1].trim(), splitPartsMatch[2].trim());
+    }
+  }
+
+  if (rawParts.length < 2 || rawParts.length > 4) return null;
+  const parsedParts = rawParts.map(parseCell);
+  if (parsedParts.some((p) => p === null)) return null;
+  const parts = parsedParts as MathBarModelCell[];
+  if (!isArithmeticallyConsistent(whole, parts)) return null;
+  return { whole, parts };
 }

@@ -173,7 +173,7 @@ export function synthesizeVerbalPolygonFacts(
   // الحالة د: مضلع منتظم بطول ضلع صريح (دون محيط أو حساب زاوية مجرد)
   if (/منتظم/.test(plain)) {
     const cleanLenSrc = body.replace(/محيط[هـا]?[^،؛.\n]{0,30}\d+(?:\.\d+)?\s*(?:سم|م)/g, " ");
-    const sideM = cleanLenSrc.match(/طول\s+ضلع[هـا]?\s*(?:يساوي|=)?\s*(\d+(?:\.\d+)?)\s*(سم|م|كم|مم|ديسم)?/);
+    const sideM = cleanLenSrc.match(/طول\s+ضلع[هـا]?\s*(?:يساوي|=)?\s*(\d+(?:\.\d+)?)\s*(سم|م|كم|مم|ديسم)?(?![\u0621-\u064A])/);
     if (sideM) {
       return [`${word} منتظم ${lbls}`, `AB = ${sideM[1]} ${sideM[2] || "سم"}`];
     }

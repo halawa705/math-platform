@@ -41,8 +41,8 @@ function tryBuildSimpleArabicCircleFigure(
   if (!/(?:نصف\s*(?:ال)?قطر|قطر(?:ها|ه)?|نق|محيط\s*الدائرة|مساحة\s*الدائرة|ط\s*نق)/.test(d)) return undefined;
 
   const segName = "(?:[أ-ي]ـ?\\s*[أ-ي]ـ?\\s*)?";
-  const radM = d.match(new RegExp(`(?:نصف\\s*(?:ال)?قطر(?:ها|ه)?|نق)\\s*${segName}=?\\s*(\\d+(?:\\.\\d+)?)\\s*(سم|م|ديسم|مم)?`, "i"));
-  const diaM = !radM ? d.match(new RegExp(`(?:طول\\s*)?(?:ال)?قطر(?:ها|ه)?\\s*${segName}=?\\s*(\\d+(?:\\.\\d+)?)\\s*(سم|م|ديسم|مم)?`, "i")) : null;
+  const radM = d.match(new RegExp(`(?:نصف\\s*(?:ال)?قطر(?:ها|ه)?|نق)\\s*${segName}=?\\s*(\\d+(?:\\.\\d+)?)\\s*(سم|م|ديسم|مم)?(?![\\u0621-\\u064A])`, "i"));
+  const diaM = !radM ? d.match(new RegExp(`(?:طول\\s*)?(?:ال)?قطر(?:ها|ه)?\\s*${segName}=?\\s*(\\d+(?:\\.\\d+)?)\\s*(سم|م|ديسم|مم)?(?![\\u0621-\\u064A])`, "i")) : null;
   const radiusVal = radM ? Number(radM[1]) : undefined;
   const diameterVal = diaM ? Number(diaM[1]) : undefined;
   const unit = radM?.[2] || diaM?.[2] || "سم";

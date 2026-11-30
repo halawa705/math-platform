@@ -177,7 +177,7 @@ export function matchPrimaryAltitudeAreaAndStandaloneFigure(
   if (/⊥|\\perp/.test(d) && !/(?:قاعد[ةت]|ارتفاع)/.test(d)) return undefined;
 
   const seg = "(?:[أ-ي]ـ?\\s*[أ-ي]ـ?\\s*)?";
-  const num = "=?\\s*(\\d+(?:\\.\\d+)?)\\s*(سم|م|ديسم|مم)?";
+  const num = "=?\\s*(\\d+(?:\\.\\d+)?)\\s*(سم|م|ديسم|مم)?(?![\\u0621-\\u064A])";
   const baseM = d.match(new RegExp(`(?:طول\\s*)?(?:ال)?قاعد(?:ة|ت)(?:ها|ه)?\\s*${seg}${num}`, "i")) || d.match(new RegExp(`(?:^|[؛;\\s])ب\\s*جـ?\\s*${num}`, "i"));
   const heightM = d.match(new RegExp(`(?:ال)?ارتفاع(?:ها|ه)?(?:\\s*(?:المناظر|الأصغر))?\\s*${seg}${num}`, "i"));
   const areaM = d.match(/مساحت(?:ها|ه)?\s*=?\s*(\d+(?:\.\d+)?)/i);

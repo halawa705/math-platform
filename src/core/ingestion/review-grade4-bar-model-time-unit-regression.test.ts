@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import SafeKaTeXBiDiMathRenderer from "../../components/global-ui/safe-katex-bidi-math-renderer";
 import { parseMathBarModelFacts } from "../geometry-engine/elementary-visuals/math-bar-model-fact-parser";
+import { buildMathBarModelSvgMarkup } from "../geometry-engine/elementary-visuals/math-bar-model-svg-builder";
 import { tryBuildElapsedTimeNumberLineSvg } from "../geometry-engine/elementary-visuals/math-elapsed-time-number-line-svg-builder";
 import { extractArabicLengthUnit } from "../geometry-engine/quadrilateral-family/rectangle-square-perimeter-area-builder";
 import { mergeFinalReviewThreeStagesToPrintableItems } from "./notebooklm-final-review-parser";
@@ -133,5 +134,31 @@ describe("Grade 4 system-level regression — bar models, elapsed time, unit sub
       })
     );
     expect((html2.match(/سم/g) ?? []).length).toBe(2);
+  });
+
+  it("supports 3-part and 4-part bar models and rejects arithmetically inconsistent multi-part sums", () => {
+    const threePart = parseMathBarModelFacts(
+      "النموذج الشريطي: الكل: 8,750؛ الأجزاء: 3,200، 2,850، x"
+    );
+    expect(threePart).not.toBeNull();
+    expect(threePart?.parts.length).toBe(3);
+    const svg3 = buildMathBarModelSvgMarkup(threePart!, "western");
+    expect((svg3.match(/<rect/g) ?? []).length).toBe(4);
+    expect(svg3).toContain("3,200");
+    expect(svg3).toContain("2,850");
+    expect(svg3).toContain("x");
+
+    const fourPart = parseMathBarModelFacts(
+      "النموذج الشريطي: الكل: 100؛ الجزء الأول: 25؛ الجزء الثاني: 25؛ الجزء الثالث: 20؛ الجزء الرابع: y"
+    );
+    expect(fourPart).not.toBeNull();
+    expect(fourPart?.parts.length).toBe(4);
+    const svg4 = buildMathBarModelSvgMarkup(fourPart!, "western");
+    expect((svg4.match(/<rect/g) ?? []).length).toBe(5);
+
+    const inconsistent = parseMathBarModelFacts(
+      "النموذج الشريطي: الكل: 100؛ الأجزاء: 20، 30، 40"
+    );
+    expect(inconsistent).toBeNull();
   });
 });

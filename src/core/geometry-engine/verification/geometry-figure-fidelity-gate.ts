@@ -113,7 +113,7 @@ export function checkFigureFidelityToPrompt(
   }
 
   const stripUnits = (s: string) =>
-    s.replace(/(?:سم²|م²|سم|مم|كم|ديسم|متر|م|وحدات\s*طول|وحدة\s*طول|وحدات|وحدة|درجة|°)/gi, "").trim();
+    s.replace(/(?<![\u0621-\u064A])(?:سم²|م²|سم|مم|كم|ديسم|متر|م|وحدات\s*طول|وحدة\s*طول|وحدات|وحدة|درجة|°)(?![\u0621-\u064A])/gi, "").trim();
 
   // فحص الأرقام المكتوبة على الأضلاع
   for (const seg of figure.segments) {
