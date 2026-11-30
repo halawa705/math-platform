@@ -5,6 +5,7 @@ import {
   type PrintColorThemeId,
 } from "../ssot/pdf-print-settings-ssot";
 import { buildFlowItems } from "./flow-items-builder";
+import { buildModernEditorialFlowItems } from "./modern-editorial-flow-builder";
 import { isStretchableFlowItem } from "./flow-item-model";
 import { buildEditorialGroupSplitVariants } from "./editorial-group-solution-splitter";
 import { isCompactTextbookMcqQuestion } from "./compact-textbook-mcq-row";
@@ -258,11 +259,9 @@ describe("Official School Exam Template & Flow Items Builder", () => {
       },
     ];
 
-    const { items } = buildFlowItems({
+    const { items } = buildModernEditorialFlowItems({
       questions: bookletQuestions,
-      columnsCount: 2,
       includeAnswerKey: false,
-      paperTemplateId: "modern_editorial_handout",
       answerVisibilityMode: "questions_only",
     });
 

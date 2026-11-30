@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { splitTextIntoProseAndTableSegments } from "../../components/global-ui/math-markdown-table-block-renderer";
 import { buildFlowItems } from "../pdf-layout-engine/flow-items-builder";
+import { buildModernEditorialFlowItems } from "../pdf-layout-engine/modern-editorial-flow-builder";
 import { OfficialMcqAnswerKeySummaryTable } from "../pdf-layout-engine/official-mcq-answer-key-summary-table";
 import { resolvePrintThemePalette, type PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import ExamQuestionTrainingFeedbackBox from "../../features/student-learning-portal/exam-session/exam-question-training-feedback-box";
@@ -113,11 +114,9 @@ describe("Platform-Wide Statistics & Solution Table Enhancements", () => {
       },
     ];
 
-    const edFlow = buildFlowItems({
+    const edFlow = buildModernEditorialFlowItems({
       questions,
-      columnsCount: 2,
       includeAnswerKey: true,
-      paperTemplateId: "modern_editorial_handout",
       answerVisibilityMode: "questions_with_answers",
     });
     const edKey = edFlow.items.find((i) => i.kind === "mcq_answer_key");

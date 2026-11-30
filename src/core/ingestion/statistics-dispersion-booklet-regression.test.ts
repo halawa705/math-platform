@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mergeBookletThreeStagesRepliesToPrintableItems } from "./notebooklm-booklet-stages-merger";
 import { buildFlowItems } from "../pdf-layout-engine/flow-items-builder";
+import { buildModernEditorialFlowItems } from "../pdf-layout-engine/modern-editorial-flow-builder";
 import { splitTextIntoProseAndTableSegments } from "../../components/global-ui/math-markdown-table-block-renderer";
 import {
   parseBoxPlotSpecFromText,
@@ -304,13 +305,20 @@ describe("3rd Prep Statistics Dispersion Booklet System-Level Regression", () =>
 
     // 6. All 3 templates build clean flows and Modern Editorial Homework numbering is sequential 1..N and 1..M
     for (const templateId of ["classic_sovereign", "modern_editorial_handout", "official_school_exam"] as const) {
-      const flow = buildFlowItems({
-        questions: items,
-        columnsCount: 2,
-        includeAnswerKey: true,
-        paperTemplateId: templateId,
-        answerVisibilityMode: "questions_with_answers",
-      });
+      const flow =
+        templateId === "modern_editorial_handout"
+          ? buildModernEditorialFlowItems({
+              questions: items,
+              includeAnswerKey: true,
+              answerVisibilityMode: "questions_with_answers",
+            })
+          : buildFlowItems({
+              questions: items,
+              columnsCount: 2,
+              includeAnswerKey: true,
+              paperTemplateId: templateId,
+              answerVisibilityMode: "questions_with_answers",
+            });
       expect(flow.items.length).toBeGreaterThan(0);
 
       if (templateId === "modern_editorial_handout") {

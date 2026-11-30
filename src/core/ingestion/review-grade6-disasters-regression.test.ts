@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mergeFinalReviewThreeStagesToPrintableItems } from "./notebooklm-final-review-parser";
 import { parseNotebookLMExamQuestionsToIR } from "./notebooklm-exam-questions-parser";
 import { parseGradeRibbonInfo } from "../pdf-layout-engine/modern-editorial-page-chrome";
-import { buildFlowItems } from "../pdf-layout-engine/flow-items-builder";
+import { buildModernEditorialFlowItems } from "../pdf-layout-engine/modern-editorial-flow-builder";
 import { dropTrailingAccreditationOnlyPage, type FlowPage } from "../pdf-layout-engine/flow-item-model";
 import { buildStandardDocumentTitleSSOT } from "../ssot/curriculum-document-title-builder";
 import {
@@ -143,11 +143,9 @@ describe("Review Grade 6 Disasters End-to-End Regression", () => {
     expect(essays[1].solutionStepsAr?.join(" ")).toContain("48");
     expect(essays[2].solutionStepsAr?.join(" ")).toContain("5x + 1");
 
-    const { items } = buildFlowItems({
+    const { items } = buildModernEditorialFlowItems({
       questions: merged,
-      columnsCount: 2,
       includeAnswerKey: false,
-      paperTemplateId: "modern_editorial_handout",
     });
     expect(items.some((it) => it.kind === "idea_capsule")).toBe(false);
     expect(items.some((it) => it.kind === "editorial_ribbon_banner")).toBe(true);

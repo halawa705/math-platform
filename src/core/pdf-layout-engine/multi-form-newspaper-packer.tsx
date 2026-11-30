@@ -16,6 +16,10 @@ import { getLadderForMode } from "./autofit-ladders";
 import { decideBestAutoFitRung, type AutoFitProbe } from "./autofit-decision";
 import { buildFlowItems } from "./flow-items-builder";
 import { FlowItemRenderer } from "./flow-item-renderer";
+import { buildModernEditorialFlowItems } from "./modern-editorial-flow-builder";
+import { ModernEditorialItemRenderer } from "./modern-editorial-item-renderer";
+import { ModernEditorialDiscretePageSheet } from "./modern-editorial-discrete-page-sheet";
+import { ModernEditorialPageFooter, ModernEditorialPageHeader } from "./modern-editorial-page-chrome";
 import { FlowMeasurementStagingPlatform } from "./flow-measurement-staging-platform";
 import { resolveFlowPageBudgets } from "./flow-page-budget-resolver";
 import {
@@ -104,21 +108,27 @@ export default function MultiFormNewspaperPacker({
 
   const palette = resolvePrintThemePalette(effSettings.colorThemeId);
   const isSchoolExam = effSettings.paperTemplateId === "official_school_exam";
+  const isModernEditorial = effSettings.paperTemplateId === "modern_editorial_handout";
   const effectiveColumnsCount = isSchoolExam ? 1 : effSettings.columnsCount;
   const isSolvedMode = effSettings.answerVisibilityMode !== "questions_only";
 
   const formFlows = useMemo(
     () => forms.map((f) => {
-      const { items, totalIdeasCount } = buildFlowItems({
-        questions: f.questions, columnsCount: effectiveColumnsCount, includeAnswerKey: isSolvedMode,
-        includeAccreditation: !effSettings.hideAccreditation && !isSchoolExam,
-        paperTemplateId: effSettings.paperTemplateId, answerVisibilityMode: effSettings.answerVisibilityMode, pageOrientation: effSettings.pageOrientation,
-      });
+      const { items, totalIdeasCount } = isModernEditorial
+        ? buildModernEditorialFlowItems({
+            questions: f.questions, includeAnswerKey: isSolvedMode, includeAccreditation: !effSettings.hideAccreditation,
+            answerVisibilityMode: effSettings.answerVisibilityMode, pageOrientation: effSettings.pageOrientation,
+          })
+        : buildFlowItems({
+            questions: f.questions, columnsCount: effectiveColumnsCount, includeAnswerKey: isSolvedMode,
+            includeAccreditation: !effSettings.hideAccreditation && !isSchoolExam,
+            paperTemplateId: effSettings.paperTemplateId, answerVisibilityMode: effSettings.answerVisibilityMode, pageOrientation: effSettings.pageOrientation,
+          });
       const namespacedItems: readonly FlowItem[] = items.map((it) => ({ ...it, id: `${f.formId}::${it.id}` }));
       const totalMarks = f.questions.reduce((sum, q) => sum + q.marks, 0);
       return { form: f, items: namespacedItems, totalIdeasCount, totalMarks };
     }),
-    [forms, effectiveColumnsCount, isSolvedMode, effSettings.hideAccreditation, isSchoolExam, effSettings.paperTemplateId, effSettings.answerVisibilityMode, effSettings.pageOrientation]
+    [forms, effectiveColumnsCount, isSolvedMode, effSettings.hideAccreditation, isSchoolExam, isModernEditorial, effSettings.paperTemplateId, effSettings.answerVisibilityMode, effSettings.pageOrientation]
   );
 
   const questionsByFormId = useMemo(
@@ -207,17 +217,16 @@ export default function MultiFormNewspaperPacker({
     itemSettings: PDFPrintSettingsStateSSOT,
     questions: PrintableExamFormGroup["questions"],
     extraStretchPx?: number
-  ) => (
-    <FlowItemRenderer
-      key={item.id}
-      item={item}
-      settings={itemSettings}
-      palette={palette}
-      identity={identity}
-      questions={questions}
-      extraStretchPx={extraStretchPx}
-    />
-  );
+  ) =>
+    isModernEditorial ? (
+      <ModernEditorialItemRenderer key={item.id} item={item} settings={itemSettings} palette={palette} identity={identity} questions={questions} extraStretchPx={extraStretchPx} />
+    ) : (
+      <FlowItemRenderer key={item.id} item={item} settings={itemSettings} palette={palette} identity={identity} questions={questions} extraStretchPx={extraStretchPx} />
+    );
+
+  const editorialHeader = isModernEditorial ? (
+    <ModernEditorialPageHeader identity={identity} palette={palette} documentTitle={stagingSettings.customDocumentTitle} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode} numeralMode={stagingSettings.numeralMode} />
+  ) : undefined;
 
   return (
     <div ref={viewportWrapperRef} className="w-full overflow-hidden flex flex-col items-center bg-slate-200/70 dark:bg-slate-900/60 rounded-3xl p-2 sm:p-5 border border-slate-300/80 dark:border-slate-800 relative">
@@ -236,6 +245,8 @@ export default function MultiFormNewspaperPacker({
         renderFlowItem={(it) => renderItem(it, effSettings, questionsByFormId.get(it.id.split("::")[0]) ?? forms[0]?.questions ?? [])}
         settings={stagingSettings} identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr}
         isSolvedMode={isSolvedMode} totalIdeasCount={1} totalQuestionsCount={allStagingItems.length} totalMarks={100} skipSplitVariants={isSweeping}
+        customFirstHeader={editorialHeader} customRunningHeader={editorialHeader}
+        customFooter={isModernEditorial ? <ModernEditorialPageFooter identity={identity} palette={palette} pageNumber={88} numeralMode={stagingSettings.numeralMode} /> : undefined}
       />
 
       <div
@@ -250,17 +261,26 @@ export default function MultiFormNewspaperPacker({
             const formSpecificSettings: PDFPrintSettingsStateSSOT = { ...fp.formSettings, customDocumentTitle: fp.form.fullDocumentTitleAr };
             return (
               <div key={fp.form.formId} className="multi-form-block flex flex-col gap-5 print:gap-0 relative break-after-page">
-                {fp.pages.map((page) => (
-                  <SovereignDiscretePageView
-                    key={`${fp.form.formId}-p-${page.pageNumber}`}
-                    page={page} totalPagesCount={fp.pages.length} settings={formSpecificSettings} identity={identity} palette={palette}
-                    activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode} totalIdeasCount={fp.totalIdeasCount}
-                    totalQuestionsCount={fp.form.questions.length} totalMarks={fp.totalMarks}
-                    renderFlowItem={(item, extraStretchPx) =>
-                      renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx)
-                    }
-                  />
-                ))}
+                {fp.pages.map((page) =>
+                  isModernEditorial ? (
+                    <ModernEditorialDiscretePageSheet
+                      key={`${fp.form.formId}-p-${page.pageNumber}`}
+                      page={page} settings={formSpecificSettings} identity={identity} palette={palette}
+                      activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode}
+                      renderFlowItem={(item, extraStretchPx) => renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx)}
+                    />
+                  ) : (
+                    <SovereignDiscretePageView
+                      key={`${fp.form.formId}-p-${page.pageNumber}`}
+                      page={page} totalPagesCount={fp.pages.length} settings={formSpecificSettings} identity={identity} palette={palette}
+                      activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode} totalIdeasCount={fp.totalIdeasCount}
+                      totalQuestionsCount={fp.form.questions.length} totalMarks={fp.totalMarks}
+                      renderFlowItem={(item, extraStretchPx) =>
+                        renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx)
+                      }
+                    />
+                  )
+                )}
               </div>
             );
           })}

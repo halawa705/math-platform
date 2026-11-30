@@ -37,29 +37,54 @@ describe("Modern Editorial ('الدحيح') Themes, Red Keywords & Adaptive 3/2/
     expect(resolvePrintThemePalette("photocopy_black").questionKeywordHex).toBe("#000000");
   });
 
-  it("highlights all interrogative and command keywords with strict Arabic word boundaries", () => {
-    const samples = [
-      "إذا كان المستقيمان متوازيين فإن الزاويتين متبادلتان",
-      "أيهما أكبر مساحة؟",
-      "ما الصيغة الرياضية التي تعبر عن المساحة؟",
-      "فما قياس الزاوية الخارجة؟",
-      "أى مما يلى يساوى 8y؟",
-      "هل الشعاعان على استقامة واحدة؟",
-      "اذكر نوع المثلث ثم أوجد محيطه",
-      "اثبت أن المثلثين متطابقان وبرهن أن الضلعين متساويان",
+  it("highlights all interrogative and command keywords with strict Arabic word boundaries and zero false positives", () => {
+    const samples: readonly { readonly text: string; readonly expectedKeyword: string }[] = [
+      { text: "إذا كان المستقيمان متوازيين فإن الزاويتين متبادلتان", expectedKeyword: "فإن" },
+      { text: "أيهما أكبر مساحة؟", expectedKeyword: "أيهما" },
+      { text: "ما الصيغة الرياضية التي تعبر عن المساحة؟", expectedKeyword: "ما الصيغة" },
+      { text: "فما قياس الزاوية الخارجة؟", expectedKeyword: "فما قياس" },
+      { text: "أى مما يلى يساوى 8y؟", expectedKeyword: "أى مما يلى" },
+      { text: "هل الشعاعان على استقامة واحدة؟", expectedKeyword: "هل" },
+      { text: "ولماذا؟", expectedKeyword: "ولماذا" },
+      { text: "اذكر نوع المثلث ثم أوجد محيطه", expectedKeyword: "اذكر" },
+      { text: "اثبت أن المثلثين متطابقان وبرهن أن الضلعين متساويان", expectedKeyword: "اثبت أن" },
+      { text: "بكم طريقة يمكن اختيار فريق من 3 طلاب؟", expectedKeyword: "بكم" },
+      { text: "في أي ربع تقع النقطة (-3, 4)؟", expectedKeyword: "في أي" },
+      { text: "متى يكون المستقيمان متعامدين؟", expectedKeyword: "متى" },
+      { text: "ماذا تلاحظ على أطوال الأضلاع المتقابلة؟", expectedKeyword: "ماذا" },
+      { text: "ما إحداثيا نقطة منتصف القطعة المستقيمة؟", expectedKeyword: "ما إحداثيا" },
+      { text: "ما مجال الدالة الكسرية؟", expectedKeyword: "ما مجال" },
+      { text: "ما الوسط الحسابي للقيم الآتية؟", expectedKeyword: "ما الوسط" },
+      { text: "حل المعادلة: 2x - 5 = 9", expectedKeyword: "حل المعادلة:" },
+      { text: "ادرس اطراد الدالة ثم استنتج القيمة العظمى", expectedKeyword: "ادرس" },
+      { text: "اكتب معادلة المستقيم المار بالنقطة (1, 2)", expectedKeyword: "اكتب" },
+      { text: "بين نوع المثلث بالنسبة لزواياه", expectedKeyword: "بين نوع" },
+      { text: "ضع في أبسط صورة المقدار التالي:", expectedKeyword: "ضع في أبسط صورة" },
+      { text: "عبر عن المساحة بدلالة x", expectedKeyword: "عبر عن" },
+      { text: "قرب لأقرب جزء من مائة", expectedKeyword: "قرب لأقرب" },
     ];
 
-    for (const text of samples) {
+    for (const { text, expectedKeyword } of samples) {
       const segs = splitProseByEditorialQuestionKeywords(text);
       const highlighted = segs.filter((s) => s.isKeyword).map((s) => s.text.trim());
-      expect(highlighted.length).toBeGreaterThanOrEqual(1);
+      expect(highlighted).toContain(expectedKeyword);
     }
 
-    // Must NOT falsely highlight "ما" inside "مما" or "بينما"
-    const falseMatchCheck = splitProseByEditorialQuestionKeywords(
-      "بينما نجد كل مما يحيط بالشكل"
-    );
-    expect(falseMatchCheck.some((s) => s.isKeyword)).toBe(false);
+    // Must NOT falsely highlight homographs inside non-interrogative phrases
+    const safeProseCases = [
+      "بينما نجد كل مما يحيط بالشكل",
+      "النسبة بين عدد الأولاد وعدد البنات",
+      "بدوران ما حول نقطة الأصل",
+      "أي أن المستقيم يوازي المحور",
+    ];
+    for (const safeText of safeProseCases) {
+      const segs = splitProseByEditorialQuestionKeywords(safeText);
+      expect(segs.some((s) => s.isKeyword)).toBe(false);
+    }
+
+    // In "مجموعة حل المعادلة:", only "أوجد" highlights — NOT noun "حل المعادلة"
+    const solveNounSegs = splitProseByEditorialQuestionKeywords("أوجد مجموعة حل المعادلة:");
+    expect(solveNounSegs.filter((s) => s.isKeyword).map((s) => s.text.trim())).toEqual(["أوجد"]);
   });
 
   it("hoists shared imperative prefixes and packs short items in 3 cols, medium/geometry in 2 cols, and long word problems in 1 col regardless of columnsCount", () => {

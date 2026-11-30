@@ -25,10 +25,6 @@ import {
   OfficialSchoolRunningPageHeader,
 } from "./official-school-exam-page-chrome";
 import { OfficialSchoolPageFooterBar } from "./official-school-exam-frame-and-footer";
-import {
-  ModernEditorialPageFooter,
-  ModernEditorialPageHeader,
-} from "./modern-editorial-page-chrome";
 
 export const MODULE_ID_FLOW_MEASUREMENT_STAGING_PLATFORM = "flow_measurement_staging_platform" as const;
 
@@ -46,12 +42,27 @@ export interface FlowMeasurementStagingPlatformProps {
   readonly totalQuestionsCount: number;
   readonly totalMarks: number;
   readonly skipSplitVariants?: boolean;
+  readonly customFirstHeader?: React.ReactNode;
+  readonly customRunningHeader?: React.ReactNode;
+  readonly customFooter?: React.ReactNode;
 }
 
 const WRAPPER_BASE_STYLE: React.CSSProperties = { display: "flow-root" };
 
 export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlatformProps) {
-  const { stagingRef, flowItems, renderFlowItem, settings, identity, palette, activeFont, skipSplitVariants = false } = props;
+  const {
+    stagingRef,
+    flowItems,
+    renderFlowItem,
+    settings,
+    identity,
+    palette,
+    activeFont,
+    skipSplitVariants = false,
+    customFirstHeader,
+    customRunningHeader,
+    customFooter,
+  } = props;
   const numeralMode = settings.numeralMode;
   const dims = resolveFlowPageDimensions(settings.pageOrientation);
   // نسخ رأس/ذيل الأمثلة المحلولة (تقسيم الحل بين صفحتين) تُقاس بعرض الصفحة الكامل عند استقرار الدرجة النهائية.
@@ -81,15 +92,8 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
       }}
     >
       <div data-flow-chrome="first" style={WRAPPER_BASE_STYLE}>
-        {settings.paperTemplateId === "modern_editorial_handout" ? (
-          <ModernEditorialPageHeader
-            identity={identity}
-            palette={palette}
-            documentTitle={settings.customDocumentTitle}
-            subtitleAr={props.subtitleAr}
-            isSolvedMode={props.isSolvedMode}
-            numeralMode={numeralMode}
-          />
+        {customFirstHeader ? (
+          customFirstHeader
         ) : settings.paperTemplateId === "official_school_exam" ? (
           <OfficialSchoolFirstPageHeader
             identity={identity}
@@ -110,15 +114,8 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
         )}
       </div>
       <div data-flow-chrome="running" style={WRAPPER_BASE_STYLE}>
-        {settings.paperTemplateId === "modern_editorial_handout" ? (
-          <ModernEditorialPageHeader
-            identity={identity}
-            palette={palette}
-            documentTitle={settings.customDocumentTitle}
-            subtitleAr={props.subtitleAr}
-            isSolvedMode={props.isSolvedMode}
-            numeralMode={numeralMode}
-          />
+        {customRunningHeader ? (
+          customRunningHeader
         ) : settings.paperTemplateId === "official_school_exam" ? (
           <OfficialSchoolRunningPageHeader
             identity={identity}
@@ -137,13 +134,8 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
         )}
       </div>
       <div data-flow-chrome="footer" style={WRAPPER_BASE_STYLE}>
-        {settings.paperTemplateId === "modern_editorial_handout" ? (
-          <ModernEditorialPageFooter
-            identity={identity}
-            palette={palette}
-            pageNumber={88}
-            numeralMode={numeralMode}
-          />
+        {customFooter ? (
+          customFooter
         ) : settings.paperTemplateId === "official_school_exam" ? (
           <OfficialSchoolPageFooterBar identity={identity} pageNumber={88} totalPages={88} numeralMode={numeralMode} palette={palette} />
         ) : (

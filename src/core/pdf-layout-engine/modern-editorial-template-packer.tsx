@@ -18,6 +18,7 @@ import { AutoFitStatusBadge } from "./autofit-status-badge";
 import { buildModernEditorialFlowItems } from "./modern-editorial-flow-builder";
 import { ModernEditorialItemRenderer } from "./modern-editorial-item-renderer";
 import { ModernEditorialDiscretePageSheet } from "./modern-editorial-discrete-page-sheet";
+import { ModernEditorialPageFooter, ModernEditorialPageHeader } from "./modern-editorial-page-chrome";
 import { FlowMeasurementStagingPlatform } from "./flow-measurement-staging-platform";
 import { resolveFlowPageBudgets } from "./flow-page-budget-resolver";
 import { FLOW_DENSITY_PROFILES, resolveFlowPageDimensions } from "./flow-page-geometry-constants";
@@ -210,6 +211,17 @@ export default function ModernEditorialTemplatePacker({
     [viewSettings, palette, identity, questions]
   );
 
+  const editorialHeader = (
+    <ModernEditorialPageHeader
+      identity={identity}
+      palette={palette}
+      documentTitle={effSettings.customDocumentTitle}
+      subtitleAr={subtitleAr}
+      isSolvedMode={isSolvedMode}
+      numeralMode={effSettings.numeralMode}
+    />
+  );
+
   return (
     <div ref={viewportWrapperRef} className="w-full overflow-hidden flex flex-col items-center bg-slate-200/70 dark:bg-slate-900/60 rounded-3xl p-2 sm:p-5 border border-slate-300/80 dark:border-slate-800 relative">
       {questions.length > 0 && (
@@ -238,6 +250,9 @@ export default function ModernEditorialTemplatePacker({
         totalQuestionsCount={questions.length}
         totalMarks={totalMarks}
         skipSplitVariants={false}
+        customFirstHeader={editorialHeader}
+        customRunningHeader={editorialHeader}
+        customFooter={<ModernEditorialPageFooter identity={identity} palette={palette} pageNumber={88} numeralMode={effSettings.numeralMode} />}
       />
 
       {sweep.phase === "sweeping" && (

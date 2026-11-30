@@ -13,7 +13,6 @@ import type {
   PrintPaperTemplateId,
 } from "../ssot/pdf-print-settings-ssot";
 import { isCompactTextbookMcqQuestion } from "./compact-textbook-mcq-row";
-import { buildModernEditorialFlowItems } from "./modern-editorial-flow-builder";
 import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-slicer";
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
 import type { FlowItem } from "./flow-item-model";
@@ -82,17 +81,6 @@ export function buildFlowItems(params: {
     answerVisibilityMode,
     pageOrientation,
   } = params;
-
-  if (paperTemplateId === "modern_editorial_handout") {
-    return buildModernEditorialFlowItems({
-      questions,
-      columnsCount,
-      includeAnswerKey,
-      includeAccreditation,
-      answerVisibilityMode,
-      pageOrientation,
-    });
-  }
 
   const questionSpan = columnsCount === 2 ? "column" : "full";
   const nonExampleQuestions = questions.filter((q) => !isSolvedExample(q));
