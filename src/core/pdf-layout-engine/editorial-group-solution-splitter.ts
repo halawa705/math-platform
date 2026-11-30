@@ -34,12 +34,12 @@ export function buildEditorialGroupSplitVariants(
   if (maxSteps < 2) return [];
 
   const variants: SolutionSplitVariant[] = [];
-  for (let k = 1; k < maxSteps; k++) {
+  for (let k = 0; k < maxSteps; k++) {
     const headSlots = item.slots.map((slot, idx) => ({
       ...slot,
       question: {
         ...slot.question,
-        solutionStepsAr: slotStepsList[idx].slice(0, k),
+        solutionStepsAr: k === 0 ? [] : slotStepsList[idx].slice(0, k),
         modelAnswerAr: "",
       },
     }));
@@ -58,6 +58,7 @@ export function buildEditorialGroupSplitVariants(
         id: `${item.id}~head${k}`,
         slots: headSlots,
         isContinuationTail: false,
+        hideSolutionStrip: k === 0 ? true : undefined,
       },
       tail: {
         ...item,

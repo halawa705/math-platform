@@ -31,6 +31,8 @@ export interface FlowPackOptions {
   readonly manualCompactHeader?: boolean;
   readonly pageOrientation?: PageOrientationMode;
   readonly landscapeBudgets?: FlowPageBudgetsPx;
+  readonly allowSubstantialCapsuleAtBottom?: boolean;
+  readonly itemElasticTrimCapPx?: number;
 }
 
 interface DpNode {
@@ -79,6 +81,8 @@ function packSingleOrientationChunk(
     budgets,
     density: options.density,
     manualCompactHeader: options.manualCompactHeader,
+    allowSubstantialCapsuleAtBottom: options.allowSubstantialCapsuleAtBottom,
+    itemElasticTrimCapPx: options.itemElasticTrimCapPx,
   };
   const cutsAt = options.skipSolutionSplits ? NO_CUTS : buildInlineSolutionCutLookup(items, heights);
 
@@ -153,6 +157,7 @@ function packSingleOrientationChunk(
       density: options.density,
       isLastPage: pageIdx === pageSlices.length - 1,
       isHeaderCompact,
+      itemElasticTrimCapPx: options.itemElasticTrimCapPx,
     });
     return { ...distributed, pageOrientation: chunkOrientation };
   });

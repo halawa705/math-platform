@@ -33,6 +33,7 @@ export interface ModernEditorialItemRendererProps {
   readonly identity: OwnerTeacherIdentity;
   readonly questions: readonly PrintableMathQuestionItem[];
   readonly extraStretchPx?: number;
+  readonly trimmedLinesCount?: number;
 }
 
 export function ModernEditorialItemRenderer({
@@ -42,6 +43,7 @@ export function ModernEditorialItemRenderer({
   identity,
   questions,
   extraStretchPx = 0,
+  trimmedLinesCount = 0,
 }: ModernEditorialItemRendererProps) {
   const isSolvedMode = settings.answerVisibilityMode !== "questions_only";
 
@@ -67,7 +69,9 @@ export function ModernEditorialItemRenderer({
           settings={settings}
           palette={palette}
           isContinuationTail={item.isContinuationTail}
+          hideSolutionStrip={item.hideSolutionStrip}
           extraStretchPx={extraStretchPx}
+          trimmedLinesCount={trimmedLinesCount}
         />
       );
 

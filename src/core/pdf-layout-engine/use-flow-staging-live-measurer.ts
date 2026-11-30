@@ -16,9 +16,15 @@ export interface FlowMeasureSnapshot {
   readonly heights: ReadonlyMap<string, number>;
   readonly chrome: FlowChromeHeightsPx | undefined;
   readonly stamp: string;
+  readonly fontsReady: boolean;
 }
 
-const EMPTY_SNAPSHOT: FlowMeasureSnapshot = { heights: new Map(), chrome: undefined, stamp: "" };
+const EMPTY_SNAPSHOT: FlowMeasureSnapshot = { heights: new Map(), chrome: undefined, stamp: "", fontsReady: false };
+
+function isFontsLoadedNow(): boolean {
+  if (typeof document === "undefined" || !document.fonts) return true;
+  return document.fonts.status === "loaded";
+}
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 function readNodeHeightPx(node: HTMLElement): number {
@@ -26,7 +32,7 @@ function readNodeHeightPx(node: HTMLElement): number {
 }
 
 function isSameSnapshot(a: FlowMeasureSnapshot, b: FlowMeasureSnapshot): boolean {
-  if (a.stamp !== b.stamp) return false;
+  if (a.stamp !== b.stamp || a.fontsReady !== b.fontsReady) return false;
   if (a.heights.size !== b.heights.size) return false;
   for (const [id, h] of b.heights) if (a.heights.get(id) !== h) return false;
   return (
@@ -36,7 +42,7 @@ function isSameSnapshot(a: FlowMeasureSnapshot, b: FlowMeasureSnapshot): boolean
   );
 }
 
-function readSnapshot(container: HTMLElement, stamp: string): FlowMeasureSnapshot {
+function readSnapshot(container: HTMLElement, stamp: string, fontsReady: boolean): FlowMeasureSnapshot {
   const heights = new Map<string, number>();
   container.querySelectorAll<HTMLElement>("[data-flow-item-id]").forEach((node) => {
     const id = node.getAttribute("data-flow-item-id");
@@ -50,6 +56,7 @@ function readSnapshot(container: HTMLElement, stamp: string): FlowMeasureSnapsho
     heights,
     chrome: { firstHeaderPx: chromeOf("first"), runningHeaderPx: chromeOf("running"), footerPx: chromeOf("footer") },
     stamp,
+    fontsReady,
   };
 }
 
@@ -59,8 +66,27 @@ export function useFlowStagingLiveMeasurer(
   observeKey: unknown,
   stamp = ""
 ): FlowMeasureSnapshot {
+  const [fontsReady, setFontsReady] = useState<boolean>(isFontsLoadedNow);
   const [snapshot, setSnapshot] = useState<FlowMeasureSnapshot>(EMPTY_SNAPSHOT);
   const frameRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (fontsReady) return;
+    let disposed = false;
+    const markReady = () => {
+      if (!disposed) setFontsReady(true);
+    };
+    const fallbackTimer = setTimeout(markReady, 450);
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(markReady).catch(markReady);
+    } else {
+      markReady();
+    }
+    return () => {
+      disposed = true;
+      clearTimeout(fallbackTimer);
+    };
+  }, [fontsReady]);
 
   useIsomorphicLayoutEffect(() => {
     const container = stagingRef.current;
@@ -69,7 +95,7 @@ export function useFlowStagingLiveMeasurer(
 
     const measure = () => {
       if (cancelled) return;
-      const next = readSnapshot(container, stamp);
+      const next = readSnapshot(container, stamp, fontsReady || isFontsLoadedNow());
       setSnapshot((prev) => (isSameSnapshot(prev, next) ? prev : next));
     };
     const schedule = () => {
@@ -81,9 +107,6 @@ export function useFlowStagingLiveMeasurer(
     measure();
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
     container.querySelectorAll<HTMLElement>("[data-flow-item-id], [data-flow-chrome]").forEach((n) => observer?.observe(n));
-    if (typeof document !== "undefined" && document.fonts && document.fonts.status !== "loaded") {
-      document.fonts.ready.then(schedule).catch(() => {});
-    }
     container.addEventListener("load", schedule, true);
 
     return () => {
@@ -92,7 +115,7 @@ export function useFlowStagingLiveMeasurer(
       container.removeEventListener("load", schedule, true);
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
     };
-  }, [stagingRef, observeKey, stamp]);
+  }, [stagingRef, observeKey, stamp, fontsReady]);
 
   return snapshot;
 }

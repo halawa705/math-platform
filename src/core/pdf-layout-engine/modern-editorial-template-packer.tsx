@@ -22,13 +22,18 @@ import { ModernEditorialPageFooter, ModernEditorialPageHeader } from "./modern-e
 import { FlowMeasurementStagingPlatform } from "./flow-measurement-staging-platform";
 import { resolveFlowPageBudgets } from "./flow-page-budget-resolver";
 import { FLOW_DENSITY_PROFILES, resolveFlowPageDimensions } from "./flow-page-geometry-constants";
-import { packFlowItemsIntoPages } from "./flow-page-packer";
+import { packModernEditorialWithBestOrder } from "./modern-editorial-boundary-pack-optimizer";
 import { dropTrailingAccreditationOnlyPage, type FlowItem } from "./flow-item-model";
 import { PageFillReportChip } from "./page-fill-report-chip";
 import { PreExportIngestionAuditPill } from "./pre-export-ingestion-audit-pill";
 import { useA4MobileZoomScale } from "./use-a4-mobile-zoom-scale";
-import { useAutoFitSweepPhaseController } from "./use-autofit-sweep-controller";
+import {
+  buildEditorialInputSignature,
+  resolveEditorialRungSettings,
+  useEditorialAutoFitTournament,
+} from "./use-editorial-autofit-tournament";
 import { useFlowStagingLiveMeasurer } from "./use-flow-staging-live-measurer";
+import { PDFAutoFitCandidatesPillBar } from "../../features/pdf-preview-controls/pdf-autofit-candidates-pill-bar";
 
 export const MODULE_ID_MODERN_EDITORIAL_TEMPLATE_PACKER =
   "modern_editorial_template_packer" as const;
@@ -71,60 +76,46 @@ export default function ModernEditorialTemplatePacker({
   const activeFont = PRINT_FONT_FAMILIES_SSOT[settings.fontFamilyId];
   const mode = settings.autoFitMode ?? "off";
   const ladder = React.useMemo(() => getLadderForMode(mode), [mode]);
-  const [activeRung, setActiveRung] = React.useState(0);
-  const rung = mode === "off" ? undefined : ladder[Math.min(activeRung, Math.max(0, ladder.length - 1))];
   const hasManualLines = settings.hasManualEssayLinesLock === true;
-  const inputSignature = `${questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}|modern_editorial|${baseOrientation}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.customDocumentTitle}|${mode}|${settings.targetMaxPages ?? ""}`;
+  const inputSignature = React.useMemo(
+    () => buildEditorialInputSignature(questions, settings, baseOrientation, mode),
+    [questions, settings, baseOrientation, mode]
+  );
 
-  const { sweep, submitMeasuredPages } = useAutoFitSweepPhaseController({
-    mode,
-    rungCount: ladder.length,
-    inputSignature,
-  });
-  const settledSigRef = useRef<string>("");
-  if (sweep.phase === "done") settledSigRef.current = inputSignature;
-  const isSweepingOrPending =
-    mode !== "off" &&
-    ladder.length > 0 &&
-    (sweep.phase === "sweeping" || (sweep.phase === "idle" && settledSigRef.current !== inputSignature));
+  const {
+    phase,
+    isPendingForSignature: isSweepingOrPending,
+    activeRungIndex,
+    candidates,
+    selectedCandidate,
+    selectCandidate,
+    submitRungResult,
+    compatSweep,
+  } = useEditorialAutoFitTournament({ mode, ladder, inputSignature });
+  const rung = mode === "off" ? undefined : ladder[Math.min(activeRungIndex, Math.max(0, ladder.length - 1))];
 
   const effSettings = React.useMemo<PDFPrintSettingsStateSSOT>(
-    () =>
-      rung
-        ? {
-            ...settings,
-            paperTemplateId: "modern_editorial_handout",
-            exactFontSizePt: rung.fontPt as PDFPrintSettingsStateSSOT["exactFontSizePt"],
-            figureScale: rung.figureScale,
-            compactHeader: rung.compactHeader,
-            hideAccreditation: rung.hideAccreditation,
-            essayAnswerLinesCount:
-              hasManualLines && settings.essayAnswerLinesCount !== undefined
-                ? settings.essayAnswerLinesCount
-                : rung.answerLines,
-            answerSpaceLines: rung.answerLines,
-          }
-        : { ...settings, paperTemplateId: "modern_editorial_handout" },
+    () => resolveEditorialRungSettings(settings, rung, hasManualLines),
     [settings, rung, hasManualLines]
   );
-  const measureStamp = rung ? `rung-${activeRung}` : "off";
+  const measureStamp = rung ? `rung-${activeRungIndex}` : "off";
 
   const palette = resolvePrintThemePalette(effSettings.colorThemeId);
   const totalMarks = questions.reduce((sum, q) => sum + q.marks, 0);
-  const isSolvedMode =
-    effSettings.answerVisibilityMode !== "questions_only" ||
-    questions.some((q) => q.id.startsWith("booklet-s1-"));
+  const isAnswerEdition = effSettings.answerVisibilityMode !== "questions_only";
+  const includeAnswerKeyInFlow =
+    isAnswerEdition || questions.some((q) => q.id.startsWith("booklet-s1-"));
 
   const { items: flowItems, totalIdeasCount } = React.useMemo(
     () =>
       buildModernEditorialFlowItems({
         questions,
-        includeAnswerKey: isSolvedMode,
+        includeAnswerKey: includeAnswerKeyInFlow,
         includeAccreditation: !effSettings.hideAccreditation,
         answerVisibilityMode: effSettings.answerVisibilityMode,
         pageOrientation: baseOrientation,
       }),
-    [questions, isSolvedMode, effSettings.hideAccreditation, effSettings.answerVisibilityMode, baseOrientation]
+    [questions, includeAnswerKeyInFlow, effSettings.hideAccreditation, effSettings.answerVisibilityMode, baseOrientation]
   );
 
   const stagingStamp = `${flowItems.length}:modern_editorial:${baseOrientation}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}`;
@@ -141,85 +132,76 @@ export default function ModernEditorialTemplatePacker({
     () => FLOW_DENSITY_PROFILES[effSettings.densityMode] ?? FLOW_DENSITY_PROFILES.ultra_compact,
     [effSettings.densityMode]
   );
-  const discretePages = React.useMemo(
-    () =>
-      dropTrailingAccreditationOnlyPage(
-        packFlowItemsIntoPages(flowItems, measured.heights, {
-          budgets: pageBudgets,
-          landscapeBudgets,
-          pageOrientation: baseOrientation,
-          density: densityProfile,
-          skipSolutionSplits: false,
-          manualCompactHeader: effSettings.compactHeader,
-        })
-      ),
-    [flowItems, measured.heights, pageBudgets, landscapeBudgets, baseOrientation, densityProfile, effSettings.compactHeader]
-  );
+  const canTrimLines =
+    !isAnswerEdition &&
+    effSettings.answerSpaceStyle !== "hidden" &&
+    !hasManualLines &&
+    (effSettings.answerSpaceLines ?? 2) >= 2;
+  const packed = React.useMemo(() => {
+    const result = packModernEditorialWithBestOrder(
+      flowItems,
+      measured.heights,
+      {
+        budgets: pageBudgets,
+        landscapeBudgets,
+        pageOrientation: baseOrientation,
+        density: densityProfile,
+        skipSolutionSplits: false,
+        manualCompactHeader: effSettings.compactHeader,
+        allowSubstantialCapsuleAtBottom: true,
+        itemElasticTrimCapPx: canTrimLines ? 18 : 0,
+      },
+      rung
+    );
+    return {
+      pages: dropTrailingAccreditationOnlyPage(result.pages),
+      orderStrategy: result.orderStrategy,
+    };
+  }, [flowItems, measured.heights, pageBudgets, landscapeBudgets, baseOrientation, densityProfile, effSettings.compactHeader, canTrimLines, rung]);
 
   useEffect(() => {
-    submitMeasuredPages(measured.stamp, discretePages, settings.targetMaxPages);
-  }, [submitMeasuredPages, measured.stamp, discretePages, settings.targetMaxPages]);
+    submitRungResult(measured.stamp, measured.fontsReady, packed.pages, measured.heights, packed.orderStrategy);
+  }, [submitRungResult, measured.stamp, measured.fontsReady, packed, measured.heights]);
+
+  const activePages = phase === "done" && selectedCandidate ? selectedCandidate.pages : packed.pages;
+  const activeHeights = phase === "done" && selectedCandidate ? selectedCandidate.heights : measured.heights;
 
   useEffect(() => {
-    setActiveRung(sweep.phase === "idle" ? 0 : sweep.probeRungIndex);
-  }, [sweep.phase, sweep.probeRungIndex]);
-  useEffect(() => {
-    if (!isSweepingOrPending) onPagesCountChange?.(discretePages.length);
-  }, [discretePages.length, isSweepingOrPending, onPagesCountChange]);
+    if (!isSweepingOrPending) onPagesCountChange?.(activePages.length);
+  }, [activePages.length, isSweepingOrPending, onPagesCountChange]);
 
-  const sweepDoneReportedRef = useRef<boolean>(false);
+  const lastReportedKeyRef = useRef<string>("");
   useEffect(() => {
-    if (sweep.phase === "sweeping") {
-      sweepDoneReportedRef.current = false;
-    } else if (sweep.phase === "done" && rung && !sweepDoneReportedRef.current) {
-      sweepDoneReportedRef.current = true;
-      if (!hasManualLines) onAutoFitResolvedLines?.(rung.answerLines);
-      onAutoFitResolvedFontPt?.(rung.fontPt);
+    if (phase === "done" && selectedCandidate) {
+      const reportKey = `${inputSignature}|${selectedCandidate.id}`;
+      if (lastReportedKeyRef.current !== reportKey) {
+        lastReportedKeyRef.current = reportKey;
+        if (!hasManualLines) onAutoFitResolvedLines?.(selectedCandidate.rung.answerLines);
+        onAutoFitResolvedFontPt?.(selectedCandidate.rung.fontPt);
+      }
     }
-  }, [sweep.phase, rung?.answerLines, rung?.fontPt, hasManualLines, onAutoFitResolvedLines, onAutoFitResolvedFontPt]);
+  }, [phase, selectedCandidate, inputSignature, hasManualLines, onAutoFitResolvedLines, onAutoFitResolvedFontPt]);
 
-  const stableRef = useRef({ pages: discretePages, settings: effSettings, heights: measured.heights });
+  const stableRef = useRef({ pages: activePages, settings: effSettings, heights: activeHeights });
   if (!isSweepingOrPending || stableRef.current.pages.length === 0) {
-    stableRef.current = { pages: discretePages, settings: effSettings, heights: measured.heights };
+    stableRef.current = { pages: activePages, settings: effSettings, heights: activeHeights };
   }
-  const viewPages = isSweepingOrPending ? stableRef.current.pages : discretePages;
+  const viewPages = isSweepingOrPending ? stableRef.current.pages : activePages;
   const viewSettings = isSweepingOrPending ? stableRef.current.settings : effSettings;
-  const viewHeights = isSweepingOrPending ? stableRef.current.heights : measured.heights;
+  const viewHeights = isSweepingOrPending ? stableRef.current.heights : activeHeights;
 
   const renderStagingItem = (item: FlowItem) => (
-    <ModernEditorialItemRenderer
-      key={item.id}
-      item={item}
-      settings={effSettings}
-      palette={palette}
-      identity={identity}
-      questions={questions}
-    />
+    <ModernEditorialItemRenderer key={item.id} item={item} settings={effSettings} palette={palette} identity={identity} questions={questions} />
   );
   const renderViewItem = React.useCallback(
-    (item: FlowItem, extraStretchPx?: number) => (
-      <ModernEditorialItemRenderer
-        key={item.id}
-        item={item}
-        settings={viewSettings}
-        palette={palette}
-        identity={identity}
-        questions={questions}
-        extraStretchPx={extraStretchPx}
-      />
+    (item: FlowItem, extraStretchPx?: number, trimmedLinesCount?: number) => (
+      <ModernEditorialItemRenderer key={item.id} item={item} settings={viewSettings} palette={palette} identity={identity} questions={questions} extraStretchPx={extraStretchPx} trimmedLinesCount={trimmedLinesCount} />
     ),
     [viewSettings, palette, identity, questions]
   );
 
   const editorialHeader = (
-    <ModernEditorialPageHeader
-      identity={identity}
-      palette={palette}
-      documentTitle={effSettings.customDocumentTitle}
-      subtitleAr={subtitleAr}
-      isSolvedMode={isSolvedMode}
-      numeralMode={effSettings.numeralMode}
-    />
+    <ModernEditorialPageHeader identity={identity} palette={palette} documentTitle={effSettings.customDocumentTitle} subtitleAr={subtitleAr} isSolvedMode={isAnswerEdition} numeralMode={effSettings.numeralMode} />
   );
 
   return (
@@ -229,11 +211,15 @@ export default function ModernEditorialTemplatePacker({
           <span>📘 القالب المدرسي الحديث (مستقل)</span>
           <span className="text-amber-300">إجمالي الورق: {formatNumeralsByModeSSOT(viewPages.length, viewSettings.numeralMode)} صفحة A4</span>
           <span className="text-emerald-300">المسائل: {formatNumeralsByModeSSOT(questions.length, viewSettings.numeralMode)}</span>
-          <AutoFitStatusBadge sweep={sweep} fontPt={viewSettings.exactFontSizePt} targetMaxPages={settings.targetMaxPages} questionsCount={questions.length} numeralMode={viewSettings.numeralMode} />
+          <AutoFitStatusBadge sweep={compatSweep} fontPt={viewSettings.exactFontSizePt} targetMaxPages={settings.targetMaxPages} questionsCount={questions.length} numeralMode={viewSettings.numeralMode} />
           <PageFillReportChip pages={viewPages} heights={viewHeights} numeralMode={viewSettings.numeralMode} />
           <PreExportIngestionAuditPill questions={questions} numeralMode={viewSettings.numeralMode} />
           {viewPages.some((page) => page.overflowsBudget) && <span className="text-rose-300">⚠️ يوجد عنصر أطول من الصفحة (قد يُقصّ)</span>}
         </div>
+      )}
+
+      {phase === "done" && (
+        <PDFAutoFitCandidatesPillBar candidates={candidates} selectedId={selectedCandidate?.id ?? null} onSelect={selectCandidate} numeralMode={viewSettings.numeralMode} />
       )}
 
       <FlowMeasurementStagingPlatform
@@ -245,7 +231,7 @@ export default function ModernEditorialTemplatePacker({
         palette={palette}
         activeFont={activeFont}
         subtitleAr={subtitleAr}
-        isSolvedMode={isSolvedMode}
+        isSolvedMode={isAnswerEdition}
         totalIdeasCount={totalIdeasCount}
         totalQuestionsCount={questions.length}
         totalMarks={totalMarks}
@@ -255,8 +241,8 @@ export default function ModernEditorialTemplatePacker({
         customFooter={<ModernEditorialPageFooter identity={identity} palette={palette} pageNumber={88} numeralMode={effSettings.numeralMode} />}
       />
 
-      {sweep.phase === "sweeping" && (
-        <div className="print:hidden mb-2 px-3 py-1 rounded-full bg-indigo-900/80 text-white text-xs font-black">⏳ جارٍ ضبط الصفحات تلقائياً…</div>
+      {phase === "sweeping" && (
+        <div className="print:hidden mb-2 px-3 py-1 rounded-full bg-indigo-900/80 text-white text-xs font-black">⏳ جارٍ تقييم أفضل تنسيق للصفحات…</div>
       )}
 
       <div
@@ -284,7 +270,7 @@ export default function ModernEditorialTemplatePacker({
                 palette={palette}
                 activeFont={activeFont}
                 subtitleAr={subtitleAr}
-                isSolvedMode={isSolvedMode}
+                isSolvedMode={isAnswerEdition}
                 renderFlowItem={renderViewItem}
               />
             ))

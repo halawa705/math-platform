@@ -90,6 +90,7 @@ export type FlowItem =
       readonly kind: "editorial_question_group";
       readonly span: "full";
       readonly isContinuationTail?: boolean;
+      readonly hideSolutionStrip?: boolean;
       readonly requiresLandscapePage?: boolean;
       readonly slots: readonly {
         readonly question: PrintableMathQuestionItem;
@@ -120,6 +121,8 @@ export interface FlowPage {
   readonly gapPx: number;
   /** الارتفاع المستهدف للبطاقات الممدَّدة فقط (id ← px)؛ البطاقة غير المذكورة تبقى بارتفاعها المقاس. */
   readonly targetHeightPxById: Readonly<Record<string, number>>;
+  /** تقليص طوعي لسطور الحل الفارغة في حالة الاحتواء المرن (-18px/سطر لرفع امتلاء الصفحة). */
+  readonly trimmedLinesById?: Readonly<Record<string, number>>;
   /** صحيح إن لم يتسع محتوى الصفحة لميزانيتها (كائن أطول من الصفحة) — يُبلَّغ عنه ولا يُخفى. */
   readonly overflowsBudget: boolean;
 }

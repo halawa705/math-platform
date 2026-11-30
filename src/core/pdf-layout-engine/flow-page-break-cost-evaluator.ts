@@ -23,6 +23,8 @@ export interface PageCostContext {
   readonly budgets: FlowPageBudgetsPx;
   readonly density: FlowDensityProfile;
   readonly manualCompactHeader?: boolean;
+  readonly allowSubstantialCapsuleAtBottom?: boolean;
+  readonly itemElasticTrimCapPx?: number;
 }
 
 export interface PageCandidateFlags {
@@ -78,7 +80,13 @@ export function evaluatePageCandidate(
   const segments = buildPageSegments(ctx, pageItems, flags.nextItem);
   const used = pageContentHeightPx(segments, ctx.heightOf, gap);
   const { budget } = resolvePageBudget(ctx, flags.isFirstPage, used);
-  const elastic = resolveElasticPageFit({ segments, usedHeightPx: used, budgetPx: budget, gapPx: gap });
+  const elastic = resolveElasticPageFit({
+    segments,
+    usedHeightPx: used,
+    budgetPx: budget,
+    gapPx: gap,
+    itemElasticTrimCapPx: ctx.itemElasticTrimCapPx,
+  });
   const oversized = !elastic.fits;
   const effectiveUsed = Math.min(budget, used - elastic.absorbedPx);
   const first = pageItems[0];
@@ -86,7 +94,11 @@ export function evaluatePageCandidate(
   const lone = pageItems.length === 1;
 
   let cost = oversized ? W.oversizedPenalty : 0;
-  if (last.kind === "idea_capsule" && !flags.isLastPage) cost += lone ? W.orphanPenalty : W.capsuleAtPageBottomCost;
+  if (last.kind === "idea_capsule" && !flags.isLastPage) {
+    const fillRatio = budget > 0 ? effectiveUsed / budget : 0;
+    const allowAtBottom = Boolean(ctx.allowSubstantialCapsuleAtBottom && !lone && fillRatio >= 0.8);
+    if (!allowAtBottom) cost += lone ? W.orphanPenalty : W.capsuleAtPageBottomCost;
+  }
   if ((last.kind === "editorial_ribbon_banner" || last.kind === "editorial_sub_banner") && !flags.isLastPage) {
     cost += W.orphanPenalty;
   }
@@ -126,7 +138,10 @@ export function evaluatePageCandidate(
   cost += (W.columnImbalanceWeight * columnsImbalancePx(segments, ctx.heightOf, gap) / budget) ** 2;
 
   for (const item of pageItems) {
-    if (item.kind === "question" && item.solutionSlice && !item.solutionSlice.isTail && item.solutionSlice.to === 0) {
+    if (
+      (item.kind === "question" && item.solutionSlice && !item.solutionSlice.isTail && item.solutionSlice.to === 0) ||
+      (item.kind === "editorial_question_group" && item.hideSolutionStrip)
+    ) {
       cost += W.zeroStepHeadCost;
     }
   }

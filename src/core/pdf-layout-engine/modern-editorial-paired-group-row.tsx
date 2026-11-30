@@ -35,7 +35,9 @@ export interface ModernEditorialPairedGroupRowProps {
   readonly settings: PDFPrintSettingsStateSSOT;
   readonly palette: PrintThemePaletteTokens;
   readonly isContinuationTail?: boolean;
+  readonly hideSolutionStrip?: boolean;
   readonly extraStretchPx?: number;
+  readonly trimmedLinesCount?: number;
 }
 
 function stripLeadingFigurePrefix(promptAr: string): string {
@@ -47,7 +49,9 @@ export function ModernEditorialPairedGroupRow({
   settings,
   palette,
   isContinuationTail = false,
+  hideSolutionStrip = false,
   extraStretchPx = 0,
+  trimmedLinesCount = 0,
 }: ModernEditorialPairedGroupRowProps) {
   if (slots.length === 0) return null;
   const numeralMode = settings.numeralMode;
@@ -266,14 +270,17 @@ export function ModernEditorialPairedGroupRow({
       )}
 
       {/* ٢. شريط «✍ الحـــــل» ومساحة الكتابة / الحلول المقسومة عمودياً */}
-      <ModernEditorialPairedSolutionStrip
-        slots={slots}
-        settings={settings}
-        palette={palette}
-        extraStretchPx={extraStretchPx}
-        isContinuationTail={isContinuationTail}
-        overrideColumnsCount={inlineThreeSubItems ? 3 : undefined}
-      />
+      {!hideSolutionStrip && (
+        <ModernEditorialPairedSolutionStrip
+          slots={slots}
+          settings={settings}
+          palette={palette}
+          extraStretchPx={extraStretchPx}
+          trimmedLinesCount={trimmedLinesCount}
+          isContinuationTail={isContinuationTail}
+          overrideColumnsCount={inlineThreeSubItems ? 3 : undefined}
+        />
+      )}
     </article>
   );
 }

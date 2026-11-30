@@ -104,14 +104,7 @@ export default function PDFPreviewOrchestrator({
 
   const handleAutoFitResolvedLines = useCallback(
     (resolvedLines: number) => {
-      setSettings((prev) => {
-        if (prev.hasManualEssayLinesLock || prev.essayAnswerLinesCount === resolvedLines) return prev;
-        const updated = { ...prev, essayAnswerLinesCount: resolvedLines };
-        savePersistedPDFPrintSettingsSSOT(updated);
-        saveStudioGlobalContextSSOT({ essayAnswerLinesCount: resolvedLines });
-        onAutoFitResolvedLines?.(resolvedLines);
-        return updated;
-      });
+      onAutoFitResolvedLines?.(resolvedLines);
     },
     [onAutoFitResolvedLines]
   );

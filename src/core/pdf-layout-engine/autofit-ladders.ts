@@ -18,10 +18,11 @@ const r = (fontPt: number, figureScale: number, answerLines: 1 | 2 | 3, compactH
   ({ fontPt, figureScale, answerLines, compactHeader, hideAccreditation });
 
 const BOOKLET_FILL_LADDER: readonly AutoFitRung[] = [
-  r(13.5, 0.98, 3, false, false),
-  r(13, 0.94, 3, false, false),
-  r(12.5, 0.92, 2, false, false),
-  r(12, 0.88, 2, false, false),
+  r(13.5, 1, 3, false, false),
+  r(13, 0.96, 3, false, false),
+  r(12.5, 0.94, 2, false, false),
+  r(12.5, 0.9, 2, true, false),
+  r(12, 0.88, 2, true, false),
   r(12, 0.84, 2, true, true),
 ];
 

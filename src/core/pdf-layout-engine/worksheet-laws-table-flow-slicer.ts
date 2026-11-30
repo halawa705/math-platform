@@ -31,15 +31,37 @@ function sliceSingleLawsTable(
   return chunks;
 }
 
+export interface ExpandCapsuleLawsOptions {
+  readonly separateProseFromTables?: boolean;
+}
+
 export function expandCapsuleIntoFlowReadyAnchors(
   anchor: PrintableMathQuestionItem,
-  isLandscape = false
+  isLandscape = false,
+  options?: ExpandCapsuleLawsOptions
 ): readonly PrintableMathQuestionItem[] {
   const tables = anchor.worksheetLawsTables;
   if (!tables || tables.length === 0) return [anchor];
 
   const maxRows = isLandscape ? 8 : 13;
   const allSlices = tables.flatMap((t) => sliceSingleLawsTable(t, maxRows));
+  const hasProse = Boolean(
+    anchor.ideaBannerTitleAr?.trim() ||
+    anchor.conceptExplanationAr?.trim() ||
+    anchor.framedRuleAr?.trim()
+  );
+  if (options?.separateProseFromTables && hasProse) {
+    const proseAnchor: PrintableMathQuestionItem = { ...anchor, worksheetLawsTables: undefined };
+    const tableAnchors: PrintableMathQuestionItem[] = allSlices.map((slice, idx) => ({
+      ...anchor,
+      id: `${anchor.id}-laws-slice-${idx}`,
+      ideaBannerTitleAr: undefined,
+      conceptExplanationAr: undefined,
+      framedRuleAr: undefined,
+      worksheetLawsTables: [slice],
+    }));
+    return [proseAnchor, ...tableAnchors];
+  }
   if (allSlices.length <= 1) return [anchor];
 
   return allSlices.map((slice, idx) =>

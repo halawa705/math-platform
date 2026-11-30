@@ -32,7 +32,11 @@ export interface ModernEditorialDiscretePageSheetProps {
   readonly activeFont: PrintFontFamilySpecification;
   readonly subtitleAr?: string;
   readonly isSolvedMode: boolean;
-  readonly renderFlowItem: (item: FlowItem, extraStretchPx?: number) => React.ReactNode;
+  readonly renderFlowItem: (
+    item: FlowItem,
+    extraStretchPx?: number,
+    trimmedLinesCount?: number
+  ) => React.ReactNode;
 }
 
 export const ModernEditorialDiscretePageSheet = React.memo(
@@ -98,6 +102,7 @@ export const ModernEditorialDiscretePageSheet = React.memo(
                 targetHeightPx !== undefined
                   ? Math.max(0, targetHeightPx - segment.heightPx)
                   : 0;
+              const trimmedLinesCount = page.trimmedLinesById?.[segment.item.id] ?? 0;
               return (
                 <div
                   key={segment.item.id}
@@ -105,7 +110,7 @@ export const ModernEditorialDiscretePageSheet = React.memo(
                   style={targetHeightPx ? { minHeight: `${targetHeightPx}px` } : undefined}
                 >
                   <div className="flex-1 min-w-0 flex flex-col">
-                    {renderFlowItem(segment.item, extraStretchPx)}
+                    {renderFlowItem(segment.item, extraStretchPx, trimmedLinesCount)}
                   </div>
                 </div>
               );

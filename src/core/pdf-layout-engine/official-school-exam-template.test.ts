@@ -274,8 +274,14 @@ describe("Official School Exam Template & Flow Items Builder", () => {
       expect(workedGroup.slots[0].isSolved).toBe(true);
       expect(workedGroup.slots[1].isSolved).toBe(true);
       const splits = buildEditorialGroupSplitVariants(workedGroup);
-      expect(splits.length).toBe(1);
-      expect(splits[0].tail.kind === "editorial_question_group" && splits[0].tail.isContinuationTail).toBe(true);
+      expect(splits.length).toBe(2);
+      expect(splits[0].k).toBe(0);
+      expect(splits[1].k).toBe(1);
+      expect(
+        splits.every(
+          (s) => s.tail.kind === "editorial_question_group" && s.tail.isContinuationTail === true
+        )
+      ).toBe(true);
     }
     expect(DEFAULT_PDF_PRINT_SETTINGS_SSOT.watermarkScalePct).toBe(100);
     expect(DEFAULT_PDF_PRINT_SETTINGS_SSOT.watermarkPlacement).toBe("auto");

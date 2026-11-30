@@ -47,6 +47,7 @@ export function ModernEditorialPairedSolutionStrip({
   settings,
   palette,
   extraStretchPx = 0,
+  trimmedLinesCount = 0,
   isContinuationTail = false,
   overrideColumnsCount,
 }: {
@@ -54,6 +55,7 @@ export function ModernEditorialPairedSolutionStrip({
   readonly settings: PDFPrintSettingsStateSSOT;
   readonly palette: PrintThemePaletteTokens;
   readonly extraStretchPx?: number;
+  readonly trimmedLinesCount?: number;
   readonly isContinuationTail?: boolean;
   readonly overrideColumnsCount?: number;
 }) {
@@ -84,7 +86,8 @@ export function ModernEditorialPairedSolutionStrip({
         )
       );
   const bonusLines = !anySolved && extraStretchPx >= 18 ? Math.min(10, Math.floor(extraStretchPx / 19)) : 0;
-  const maxLinesCount = baseLinesCount + bonusLines;
+  const trimmed = !anySolved && trimmedLinesCount > 0 ? Math.max(0, trimmedLinesCount) : 0;
+  const maxLinesCount = Math.max(1, baseLinesCount + bonusLines - trimmed);
 
   const lineBorderClass =
     settings.answerSpaceStyle === "lined"

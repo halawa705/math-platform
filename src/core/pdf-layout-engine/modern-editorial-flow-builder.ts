@@ -108,7 +108,8 @@ export function buildModernEditorialFlowItems(params: {
         if (grp.anchor) {
           const capsuleAnchors = expandCapsuleIntoFlowReadyAnchors(
             grp.anchor,
-            pageOrientation === "landscape"
+            pageOrientation === "landscape",
+            { separateProseFromTables: true }
           );
           capsuleAnchors.forEach((capAnchor, cIdx) => {
             items.push({

@@ -69,13 +69,13 @@ export default function TwoColumnNewspaperPacker({
   const activeFont = PRINT_FONT_FAMILIES_SSOT[settings.fontFamilyId];
   const mode = settings.autoFitMode ?? "off";
   const ladder = React.useMemo(() => getLadderForMode(mode), [mode]);
-  const [activeRung, setActiveRung] = React.useState(0);
-  const rung = mode === "off" ? undefined : ladder[Math.min(activeRung, Math.max(0, ladder.length - 1))];
   const hasManualLines = settings.hasManualEssayLinesLock === true;
   const inputSignature = `${questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.customDocumentTitle}|${mode}|${settings.targetMaxPages ?? ""}`;
   const { sweep, submitMeasuredPages } = useAutoFitSweepPhaseController({
     mode, rungCount: ladder.length, inputSignature,
   });
+  const activeRung = mode === "off" || sweep.phase === "idle" ? 0 : sweep.probeRungIndex;
+  const rung = mode === "off" ? undefined : ladder[Math.min(activeRung, Math.max(0, ladder.length - 1))];
   const settledSigRef = useRef<string>("");
   if (sweep.phase === "done") settledSigRef.current = inputSignature;
   const isSweepingOrPending =
@@ -155,10 +155,9 @@ export default function TwoColumnNewspaperPacker({
   );
 
   useEffect(() => {
-    submitMeasuredPages(measured.stamp, discretePages, settings.targetMaxPages);
-  }, [submitMeasuredPages, measured.stamp, discretePages, settings.targetMaxPages]);
+    submitMeasuredPages(measured.stamp, discretePages, settings.targetMaxPages, measured.fontsReady);
+  }, [submitMeasuredPages, measured.stamp, discretePages, settings.targetMaxPages, measured.fontsReady]);
 
-  useEffect(() => { setActiveRung(sweep.phase === "idle" ? 0 : sweep.probeRungIndex); }, [sweep.phase, sweep.probeRungIndex]);
   useEffect(() => { if (!isSweepingOrPending) onPagesCountChange?.(discretePages.length); }, [discretePages.length, isSweepingOrPending, onPagesCountChange]);
   const sweepDoneReportedRef = useRef<boolean>(false);
   useEffect(() => {

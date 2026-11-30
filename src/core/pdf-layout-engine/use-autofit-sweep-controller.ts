@@ -13,7 +13,12 @@ export function useAutoFitSweepPhaseController(params: {
   readonly inputSignature: string;
 }): {
   readonly sweep: AutoFitSweepState;
-  readonly submitMeasuredPages: (measureStamp: string, pages: readonly FlowPage[], targetMaxPages?: number) => void;
+  readonly submitMeasuredPages: (
+    measureStamp: string,
+    pages: readonly FlowPage[],
+    targetMaxPages?: number,
+    fontsReady?: boolean
+  ) => void;
 } {
   const { mode, rungCount, inputSignature } = params;
   const [sweep, dispatch] = useReducer(autoFitSweepReducer, INITIAL_AUTOFIT_SWEEP_STATE);
@@ -23,8 +28,8 @@ export function useAutoFitSweepPhaseController(params: {
   }, [mode, rungCount, inputSignature]);
 
   const submitMeasuredPages = useCallback(
-    (measureStamp: string, pages: readonly FlowPage[], targetMaxPages?: number) => {
-      if (sweep.phase !== "sweeping" || pages.length === 0) return;
+    (measureStamp: string, pages: readonly FlowPage[], targetMaxPages?: number, fontsReady = true) => {
+      if (!fontsReady || sweep.phase !== "sweeping" || pages.length === 0) return;
       if (measureStamp !== `rung-${sweep.probeRungIndex}`) return;
       const last = pages[pages.length - 1];
       const avgFill =
