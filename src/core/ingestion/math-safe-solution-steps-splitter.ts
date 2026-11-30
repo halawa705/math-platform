@@ -46,15 +46,34 @@ export function splitRawSolutionStepsMathSafe(rawStepsText: string): string[] {
     const proseSegment = proseLines.join("\n");
     let current = "";
     let inMath = false;
-    let mathDelimiterLen: 1 | 2 = 1;
+    let mathDelimiterKind: "dollar1" | "dollar2" | "paren" | "bracket" = "dollar1";
     const len = proseSegment.length;
 
     for (let i = 0; i < len; i++) {
       const ch = proseSegment[i];
 
-      // تجاهل المحارف المهربة بـ backslash مثل \$
+      // تتبع محددات LaTeX بصيغة \(...\) و \[...\] قبل الهروب العام
       if (ch === "\\" && i + 1 < len) {
-        current += ch + proseSegment[i + 1];
+        const next = proseSegment[i + 1];
+        if (!inMath && (next === "(" || next === "[")) {
+          inMath = true;
+          mathDelimiterKind = next === "(" ? "paren" : "bracket";
+          current += ch + next;
+          i++;
+          continue;
+        }
+        if (
+          inMath &&
+          ((mathDelimiterKind === "paren" && next === ")") ||
+            (mathDelimiterKind === "bracket" && next === "]"))
+        ) {
+          inMath = false;
+          current += ch + next;
+          i++;
+          continue;
+        }
+        // تجاهل المحارف المهربة بـ backslash مثل \$
+        current += ch + next;
         i++;
         continue;
       }
@@ -64,10 +83,10 @@ export function splitRawSolutionStepsMathSafe(rawStepsText: string): string[] {
         const isDouble = proseSegment[i + 1] === "$";
         if (!inMath) {
           inMath = true;
-          mathDelimiterLen = isDouble ? 2 : 1;
-        } else if (mathDelimiterLen === 2 && isDouble) {
+          mathDelimiterKind = isDouble ? "dollar2" : "dollar1";
+        } else if (mathDelimiterKind === "dollar2" && isDouble) {
           inMath = false;
-        } else if (mathDelimiterLen === 1 && !isDouble) {
+        } else if (mathDelimiterKind === "dollar1" && !isDouble) {
           inMath = false;
         }
         current += isDouble ? "$$" : "$";

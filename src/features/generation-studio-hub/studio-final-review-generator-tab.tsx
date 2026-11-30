@@ -159,12 +159,12 @@ export default function StudioFinalReviewGeneratorTab({
       <StudioCollapsibleSectionCard icon="🔢" titleAr="أعداد الأسئلة" summaryAr={summaryAr}>
         <div className="grid grid-cols-2 gap-2.5 pt-2">
           <StudioNumberStepperField
-            labelAr="أسئلة اختر" value={mcqCount} min={0} max={60} enabled={mcqEnabled}
+            labelAr="أسئلة اختر" value={mcqCount} min={0} max={100} enabled={mcqEnabled}
             onToggleEnabled={(v) => { setMcqEnabled(v); persist({ mcqEnabled: v }); }}
             onChange={(v) => { setMcqCount(v); persist({ mcqCount: v }); }}
           />
           <StudioNumberStepperField
-            labelAr="أسئلة مقالية" value={essayCount} min={0} max={40} enabled={essayEnabled}
+            labelAr="أسئلة مقالية" value={essayCount} min={0} max={100} enabled={essayEnabled}
             onToggleEnabled={(v) => { setEssayEnabled(v); persist({ essayEnabled: v }); }}
             onChange={(v) => { setEssayCount(v); persist({ essayCount: v }); }}
           />

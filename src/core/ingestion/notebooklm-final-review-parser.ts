@@ -15,6 +15,8 @@ import {
 import { sanitizeNotebookLMCitationsAndLatex } from "./notebooklm-citation-latex-sanitizer";
 import { parseNotebookLMExamQuestionsToIR } from "./notebooklm-exam-questions-parser";
 import { healPrintableMathQuestionItem } from "./printable-question-self-healer-ssot";
+import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
+import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
 
 const STAGE3_HEADER_LINE_PREFIX_REGEX =
@@ -27,15 +29,14 @@ export const MODULE_ID_NOTEBOOKLM_FINAL_REVIEW_PARSER =
   "notebooklm_final_review_parser" as const;
 
 const ARABIC_ORDINAL_INDEX_MAP: Record<string, number> = {
-  "الأولى": 1, "الأول": 1, "الثانية": 2, "الثاني": 2, "الثالثة": 3, "الثالث": 3,
-  "الرابعة": 4, "الرابع": 4, "الخامسة": 5, "الخامس": 5, "السادسة": 6, "السادس": 6,
-  "السابعة": 7, "السابع": 7, "الثامنة": 8, "الثامن": 8, "التاسعة": 9, "التاسع": 9,
-  "العاشرة": 10, "العاشر": 10, "الحادية عشرة": 11, "الحادي عشر": 11,
+  الأولى: 1, الأول: 1, الثانية: 2, الثاني: 2, الثالثة: 3, الثالث: 3, الرابعة: 4, الرابع: 4,
+  الخامسة: 5, الخامس: 5, السادسة: 6, السادس: 6, السابعة: 7, السابع: 7, الثامنة: 8, الثامن: 8,
+  التاسعة: 9, التاسع: 9, العاشرة: 10, العاشر: 10, "الحادية عشرة": 11, "الحادي عشر": 11,
   "الثانية عشرة": 12, "الثاني عشر": 12, "الثالثة عشرة": 13, "الثالث عشر": 13,
   "الرابعة عشرة": 14, "الرابع عشر": 14, "الخامسة عشرة": 15, "الخامس عشر": 15,
   "السادسة عشرة": 16, "السادس عشر": 16, "السابعة عشرة": 17, "السابع عشر": 17,
   "الثامنة عشرة": 18, "الثامن عشر": 18, "التاسعة عشرة": 19, "التاسع عشر": 19,
-  "العشرون": 20, "العشرين": 20, "الثلاثون": 30, "الثلاثين": 30,
+  العشرون: 20, العشرين: 20, الثلاثون: 30, الثلاثين: 30,
 };
 
 function cleanConversationalIntro(text: string): string {
@@ -138,17 +139,19 @@ function extractStage3EssaySolutionsByNumber(
         )
         .trim();
 
-      if (!line || /^[-*_]{3,}$/.test(line) || /^(?:💡|📄)?\s*هل\s+(?:ننتقل|ترغب|تود)\b/i.test(line)) continue;
+      if (!line || /^[-*_]{3,}$/.test(line) || /^(?:💡|📄|📋|📝)?\s*هل\s+(?:ننتقل|ترغب|تود)\b/i.test(line) || isNonQuestionMetaBlock(line)) continue;
 
       if (/^خطوات[_\s]الحل\s*:\s*/i.test(line)) {
         const afterColon = line.replace(/^خطوات[_\s]الحل\s*:\s*/i, "").trim();
         if (afterColon) {
-          steps.push(...afterColon.split(/\s*\|\s*/).map((s) => s.trim()).filter(Boolean));
+          steps.push(
+            ...splitRawSolutionStepsMathSafe(afterColon).map((s) => s.trim()).filter(Boolean)
+          );
         }
       } else if (/^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)/i.test(line)) {
         steps.push(line);
       } else {
-        const parts = line.split(/\s*\|\s*/).map((s) => s.trim()).filter(Boolean);
+        const parts = splitRawSolutionStepsMathSafe(line).map((s) => s.trim()).filter(Boolean);
         steps.push(...parts);
       }
     }
@@ -233,13 +236,8 @@ export function mergeFinalReviewThreeStagesToPrintableItems(params: {
   const essaySolutionsMap = extractStage3EssaySolutionsByNumber(cleanS3, s1Count);
   if (cleanS2) {
     const s2Essays = parseNotebookLMExamQuestionsToIR({
-      rawText: cleanS2,
-      branchId: params.branchId,
-      unitId: "review-essay-unit",
-      lessonId: "review-essay",
-      lessonTitleArabic: params.titleArabic,
-      gradeId: params.gradeId,
-      stage: params.stage,
+      rawText: cleanS2, branchId: params.branchId, unitId: "review-essay-unit", lessonId: "review-essay",
+      lessonTitleArabic: params.titleArabic, gradeId: params.gradeId, stage: params.stage, disableMcqAutoDetection: true,
     });
 
     s2Essays.forEach((q, idx) => {

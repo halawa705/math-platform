@@ -17,89 +17,14 @@ import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
 import { classifyMathQuestionDifficulty, stripDifficultyMarkerFromPrompt } from "./math-question-difficulty-classifier";
 import { hasTrueSequentialDotNumbering, hasTrueSequentialParenthesesNumbering, splitUnnumberedQuestionParagraphs } from "./notebooklm-unnumbered-questions-splitter";
 import { parseFreeformExamMarkdownToIR } from "./notebooklm-freeform-exam-markdown-fallback";
+import {
+  parseChoicesTupleFromBlock,
+  stripInlineChoicesFromPromptText,
+} from "./mcq-choice-markers-parser-helper";
+
+export { parseChoicesTupleFromBlock, stripInlineChoicesFromPromptText };
 
 export const MODULE_ID_NOTEBOOKLM_EXAM_QUESTIONS_PARSER = "notebooklm_exam_questions_parser" as const;
-
-const OPTION_MARKER_REGEX =
-  /(?:^|\n|\s+)(\(\s*(?:أ|ا|ب|جـ?|د|A|B|C|D)\s*\)|(?:أ|ب|جـ|د)\s*[)\].:-])(?=\s|$|\n)/gi;
-
-export function parseChoicesTupleFromBlock(
-  rawBlock: string,
-  rawKind = ""
-): readonly [string, string, string, string] | undefined {
-  if (!rawBlock) return undefined;
-  const cleanChoice = (c: string) =>
-    c
-      .trim()
-      .replace(/^(?:(?:أ|ا|ب|جـ?|د|[ABCD1-4])[)\].:-]\s*|\((?:أ|ا|ب|جـ?|د|[ABCD1-4])\)\s*)/i, "")
-      .replace(/\|\s*معرف\s*السؤال.*$/i, "")
-      .replace(/^\s*\|\s*|\s*\|\s*$/g, "")
-      .replace(/\s*---+\s*$/g, "")
-      .replace(/[،,.;]+$/g, "")
-      .trim();
-
-  const explicitChoicesLine = rawBlock.match(/(?:^|\n)\s*(?:البدائل|الاختيارات|\[?OPTIONS\]?|\[?CHOICES\]?)\s*:\s*([^\n]+)/i)?.[1];
-  if (explicitChoicesLine) {
-    const rawPipes = explicitChoicesLine.split("|").map(cleanChoice);
-    if (rawPipes.length >= 4) return [rawPipes[0], rawPipes[1], rawPipes[2], rawPipes[3]];
-  }
-
-  if (/(?:مقالي|برهان|أكمل|قصيرة|essay|proof|comp|short)/i.test(rawKind)) {
-    return undefined;
-  }
-
-  const preAnswerText = (
-    rawBlock.split(/\n\s*(?:الإجابة[_\s]*الصحيحة|الإجابة[_\s]*النهائية|الناتج[_\s]*النهائي|خطوات[_\s]*الحل|البرهان|الحل|الشرح)\s*:/i)[0] || rawBlock
-  ).replace(/^\s*\|.*$/gm, "");
-  const markers = Array.from(preAnswerText.matchAll(OPTION_MARKER_REGEX));
-  if (markers.length < 4) return undefined;
-
-  const isExplicitMcq = /(?:اختر|mcq|multiple|اختيار)/i.test(rawKind) || /\[اختر\]|اختر\s+الإجابة/i.test(rawBlock);
-  if (!isExplicitMcq) {
-    const stemBeforeA = preAnswerText.slice(0, markers[0].index ?? 0);
-    if (
-      /(?:اذكر|احسب|أوجد|اوجد|بيّن|بين|حدد|قارن|برهن|أثبت|اثبت|اشرح|اختبر)[\s\S]{0,90}(?:لكل\s+(?:مضلع\s+|شكل\s+)?من|كلاً\s+من|كل\s+من|الآتية\s*:|مما\s+يأتي\s*:)/i.test(
-        stemBeforeA
-      ) ||
-      /^(?:\s*[-•*]?\s*)(?:اذكر|احسب|أوجد|اوجد|بيّن|بين|قارن|اشرح|برهن|اختبر)\b/i.test(stemBeforeA)
-    ) {
-      return undefined;
-    }
-  }
-  const stopTailMatch = preAnswerText.slice((markers[3].index ?? 0) + markers[3][0].length).match(/\n\s*(?:الإجابة|الحل|خطوات|الناتج|\|\s*معرف)/i);
-  const hardEnd = stopTailMatch?.index !== undefined ? (markers[3].index ?? 0) + markers[3][0].length + stopTailMatch.index : preAnswerText.length;
-  const slots = [0, 1, 2, 3].map((i) => {
-    const start = (markers[i].index ?? 0) + markers[i][0].length;
-    const end = i < 3 ? (markers[i + 1].index ?? hardEnd) : hardEnd;
-    return cleanChoice(preAnswerText.slice(start, Math.max(start, end)));
-  });
-  return [slots[0], slots[1], slots[2], slots[3]];
-}
-
-export function stripInlineChoicesFromPromptText(promptText: string): string {
-  if (!promptText) return "";
-  const lines = promptText.split("\n");
-  const nonTableLines: string[] = [];
-  for (const line of lines) {
-    if (/^\s*\|.*\|\s*$/.test(line)) {
-      nonTableLines.push(line);
-      continue;
-    }
-    const inlineIdx = line.search(
-      /(?:^|\s+)(?:\(\s*(?:أ|ا)\s*\)|أ\s*[)\].:-])(?:\s|$)[\s\S]*?(?:\(\s*ب\s*\)|ب\s*[)\].:-])(?:\s|$)/i
-    );
-    if (inlineIdx >= 0) {
-      if (inlineIdx > 2) nonTableLines.push(line.slice(0, inlineIdx).trim());
-      break;
-    }
-    nonTableLines.push(line);
-  }
-  const joined = nonTableLines.join("\n").trim();
-  const multiLineOptIdx = joined.search(
-    /(?:^|\n)\s*(?:\(\s*(?:أ|ا)\s*\)|أ\s*[)\].:-])[^\n|]*\n\s*(?:\(\s*ب\s*\)|ب\s*[)\].:-])(?:\s|$)/i
-  );
-  return multiLineOptIdx >= 0 ? joined.slice(0, multiLineOptIdx).trim() : joined;
-}
 
 export function mergeLogicalSolutionSteps(rawStepsText: string): string[] {
   if (!rawStepsText) return [];
@@ -151,6 +76,7 @@ export function parseNotebookLMExamQuestionsToIR(params: {
   readonly stage?: CurriculumStageKind;
   readonly notationLanguage?: MathNotationLanguage;
   readonly numeralMode?: NumeralDisplayMode;
+  readonly disableMcqAutoDetection?: boolean;
 }): readonly QuestionAssessmentIR[] {
   let { cleanedText } = sanitizeNotebookLMCitationsAndLatex(params.rawText);
   if (!cleanedText) return [];
@@ -233,7 +159,11 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       .trim();
 
     const basePrompt = healFourRaysHallucination(explicitPrompt || fallbackPrompt || block);
-    const rawChoices = parseChoicesTupleFromBlock(block, rawKind);
+    const isExplicitMcqKind = /(?:اختر|mcq|multiple|اختيار)/i.test(rawKind);
+    const rawChoices =
+      params.disableMcqAutoDetection && !isExplicitMcqKind
+        ? undefined
+        : parseChoicesTupleFromBlock(block, rawKind);
     const promptWithoutChoices = rawChoices ? stripInlineChoicesFromPromptText(basePrompt) : basePrompt;
     const extractedDiagrams = extractExamQuestionDiagrams({
       block,
@@ -268,7 +198,8 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       rawKind.includes("mcq") || rawKind.includes("اختر") || rawKind.includes("multiple") || mcqChoicesArabic !== undefined ? "mcq"
         : rawKind.includes("short") || rawKind.includes("قصيرة") ? "direct_answer"
         : rawKind.includes("proof") || rawKind.includes("برهان") || rawKind.includes("مقالي") || rawKind.includes("essay") ? "proof_reasoning"
-        : rawKind.includes("comp") || rawKind.includes("أكمل") ? "completion" : "direct_answer";
+        : rawKind.includes("comp") || rawKind.includes("أكمل") ? "completion"
+        : params.disableMcqAutoDetection ? "proof_reasoning" : "direct_answer";
 
     return {
       questionId: `q_${params.lessonId}_${orderNumber}`, displayOrderNumber: orderNumber,

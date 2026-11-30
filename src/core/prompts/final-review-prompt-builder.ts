@@ -55,7 +55,7 @@ export function extractEssayQuestionsFromReviewStage2Reply(
       results.push(p.slice(0, 40));
     }
   }
-  const sliced = results.slice(0, 45);
+  const sliced = results.slice(0, 120);
   return sliced.length > 20 ? sliced.map((s) => s.slice(0, 18)) : sliced;
 }
 
@@ -117,10 +117,13 @@ export function buildFinalReviewNotebookLMPrompt(
     ].join("\n");
   }
 
+  const extractedEssays = config.extractedStage2EssayQuestions ?? [];
   const stage2Summary =
-    config.extractedStage2EssayQuestions && config.extractedStage2EssayQuestions.length > 0
-      ? `📌 مسائل المرحلة ٢ المطلوب حلها: ${config.extractedStage2EssayQuestions.join(" | ")}.`
-      : `📌 اكتب الحل النموذجي للمسائل المقالية الـ (${essayCount}) الصادرة في المرحلة ٢ بالترتيب من #1 حتى #${essayCount}.`;
+    extractedEssays.length > 40
+      ? `📌 اكتب الحل النموذجي لجميع المسائل المقالية الـ (${extractedEssays.length}) الصادرة في المرحلة ٢ بالترتيب من #1 حتى #${extractedEssays.length}.`
+      : extractedEssays.length > 0
+        ? `📌 مسائل المرحلة ٢ المطلوب حلها: ${extractedEssays.join(" | ")}.`
+        : `📌 اكتب الحل النموذجي للمسائل المقالية الـ (${essayCount}) الصادرة في المرحلة ٢ بالترتيب من #1 حتى #${essayCount}.`;
 
   return [
     `${scopeLabel} (المرحلة ٣: إجابات مقالي المرحلة ٢): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,

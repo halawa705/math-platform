@@ -63,6 +63,19 @@ function parseValueTableSpec(description: string): ParsedValueTable | null {
     return { xLabel, yLabel, xValues, yValues };
   }
 
+  const clauseMatches = Array.from(
+    norm.matchAll(
+      /عندما\s*([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))\s*=\s*([+-]?\d+(?:\.\d+)?)\s*(?:فإن|تكون|يكون|يقابلها|يقابله)\s*([A-Za-z]|(?<![أ-ي])[سصع](?![أ-ي]))\s*=\s*([+-]?\d+(?:\.\d+)?)/gi
+    )
+  );
+  if (clauseMatches.length >= 2) {
+    const xLabel = clauseMatches[0][1].trim();
+    const yLabel = clauseMatches[0][3].trim();
+    const xValues = clauseMatches.slice(0, 8).map((m) => m[2]);
+    const yValues = clauseMatches.slice(0, 8).map((m) => m[4]);
+    return { xLabel, yLabel, xValues, yValues };
+  }
+
   return null;
 }
 
