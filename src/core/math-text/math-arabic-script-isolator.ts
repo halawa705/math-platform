@@ -164,16 +164,23 @@ function splitLeadingRelation(latex: string): string {
 }
 
 function unwrapArabicAlternativeParens(inner: string): string {
-  return inner
-    .replace(
-      /\\text\{\s*\(\s*(أو|و|أي|حيث)\s*\}\s*([\s\S]+?)\s*\\text\{\s*\)\s*\}/g,
-      (_m, w: string, rest: string) => ` (${w.trim()} $${rest.trim()}$) `
-    )
-    .replace(
-      /(?:\\left)?\(\s*(?:\\text\{\s*(أو|و|أي|حيث)\s*\}|(أو|و|أي|حيث))\s+([^()]+?)(?:\\right)?\)/g,
-      (_m, w1: string | undefined, w2: string | undefined, rest: string) =>
-        ` (${(w1 ?? w2 ?? "").trim()} $${rest.trim()}$) `
-    );
+  const m1 = inner.match(/\\text\{\s*\(\s*(أو|و|أي|حيث)\s*\}\s*([\s\S]+?)\s*(?:\\text\{\s*\)\s*\}|\))/);
+  const m2 = !m1
+    ? inner.match(/(?:\\left)?\(\s*(?:\\text\{\s*(أو|و|أي|حيث)\s*\}|(أو|و|أي|حيث))\s+([^()]+?)(?:\\right)?\)/)
+    : null;
+  const hit = m1 ?? m2;
+  if (!hit || hit.index === undefined) return inner;
+  const before = inner.slice(0, hit.index).trim();
+  const after = inner.slice(hit.index + hit[0].length).trim();
+  const word = (m1 ? m1[1] : (m2![1] ?? m2![2] ?? "")).trim();
+  const rest = (m1 ? m1[2] : m2![3]).trim();
+  return [
+    before ? isolateArabicInMath(before) : "",
+    `(${word} ${isolateArabicInMath(rest)})`,
+    after ? isolateArabicInMath(after) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** يعيد نصاً قانونياً: إما `$latex$` واحدة، أو تسلسل ذرات (نص ورياضيات) إن وُجد عربي نثري. */
@@ -182,13 +189,15 @@ export function isolateArabicInMath(inner: string): string {
   if (altUnwrapped !== inner) {
     return altUnwrapped.replace(/\$([^$]+)\$/g, (_m, sub: string) => isolateArabicInMath(sub));
   }
-  const fixedSubscriptText = inner.replace(
-    /_\{([^{}]*\\text\{[^{}]+\}[^{}]*)\}/g,
-    (_m, subBody: string) => {
-      const merged = subBody.replace(/\\text\{([^{}]*)\}\s*([A-Za-z0-9])\s*\\text\{([^{}]*)\}/g, "\\text{$1 $2 $3}");
-      return `_{${merged}}`;
-    }
-  );
+  const fixedSubscriptText = inner
+    .replace(
+      /_\{([^{}]*\\text\{[^{}]+\}[^{}]*)\}/g,
+      (_m, subBody: string) => {
+        const merged = subBody.replace(/\\text\{([^{}]*)\}\s*([A-Za-z0-9])\s*\\text\{([^{}]*)\}/g, "\\text{$1 $2 $3}");
+        return `_{${merged}}`;
+      }
+    )
+    .replace(/\\text\{([^{}]*?لـ)\s*\}/g, "\\text{$1}\\,");
   const pieces = scanTopLevelPieces(fixedSubscriptText);
   const hasProse = pieces.some((p) => p.kind === "prose");
   if (!hasProse) {

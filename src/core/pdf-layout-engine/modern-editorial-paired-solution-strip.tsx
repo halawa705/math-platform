@@ -111,14 +111,19 @@ export function ModernEditorialPairedSolutionStrip({
     <>
       <div
         style={{
-          backgroundColor: isPhotocopy ? "#F1F5F9" : `${palette.softSurfaceHex}D9`,
-          padding: "1px 8px",
+          background: palette.solutionStripGradientCss,
+          backgroundColor: palette.solutionStripBgHex,
+          borderTop: `1px solid ${palette.solutionStripBorderHex}`,
+          borderBottom: `1px solid ${palette.solutionStripBorderHex}`,
+          padding: "2px 8px",
+          WebkitPrintColorAdjust: "exact",
+          printColorAdjust: "exact",
         }}
         className="w-full flex items-center justify-center"
       >
         <div className="inline-flex flex-col items-center leading-none">
           <div
-            style={{ color: palette.secondaryHex }}
+            style={{ color: palette.solutionStripTextHex }}
             className="inline-flex items-center gap-1 text-[0.86em] font-black"
           >
             <svg
@@ -151,7 +156,7 @@ export function ModernEditorialPairedSolutionStrip({
             <path
               d="M 4 2 Q 41 7 78 2"
               fill="none"
-              stroke={palette.secondaryHex}
+              stroke={palette.solutionStripTextHex}
               strokeWidth="1.2"
               strokeLinecap="round"
             />
@@ -165,7 +170,7 @@ export function ModernEditorialPairedSolutionStrip({
               <div
                 key={`sub-sol-${colIdx}`}
                 style={{
-                  borderRight: colIdx > 0 ? `1.2px solid ${palette.borderHex}88` : undefined,
+                  borderRight: colIdx > 0 ? `1.5px solid ${palette.solutionStripBorderHex}` : undefined,
                 }}
                 className="min-w-0 px-3 py-1 flex flex-col justify-start"
               >
@@ -188,7 +193,7 @@ export function ModernEditorialPairedSolutionStrip({
             <div
               key={`sol-${slot.question.id || idx}`}
               style={{
-                borderRight: idx > 0 ? `1.2px solid ${palette.borderHex}88` : undefined,
+                borderRight: idx > 0 ? `1.5px solid ${palette.solutionStripBorderHex}` : undefined,
               }}
               className="min-w-0 px-3 py-1 flex flex-col justify-start"
             >

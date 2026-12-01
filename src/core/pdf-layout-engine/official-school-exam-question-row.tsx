@@ -109,7 +109,17 @@ export function OfficialSchoolExamQuestionRow({
         }}
         className="mt-1.5 p-2 rounded-lg border border-r-4 text-xs font-bold shadow-xs space-y-1"
       >
-        <div style={{ color: palette.primaryHex }} className="font-black">
+        <div
+          style={{
+            background: palette.solutionStripGradientCss,
+            backgroundColor: palette.solutionStripBgHex,
+            color: palette.solutionStripTextHex,
+            borderBottom: `1px solid ${palette.solutionStripBorderHex}`,
+            WebkitPrintColorAdjust: "exact",
+            printColorAdjust: "exact",
+          }}
+          className="font-black px-2 py-0.5 rounded"
+        >
           الحل النموذجي:
         </div>
         <div

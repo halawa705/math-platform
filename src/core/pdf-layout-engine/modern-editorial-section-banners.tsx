@@ -28,6 +28,8 @@ export function ModernEditorialSectionRibbonBar({
         color: "#FFFFFF",
         borderRadius: "3px",
         padding: "3px 12px",
+        WebkitPrintColorAdjust: "exact",
+        printColorAdjust: "exact",
       }}
       className="w-full text-center font-black text-[1.08em] tracking-tight break-inside-avoid print:break-inside-avoid"
     >
@@ -53,16 +55,21 @@ export function ModernEditorialSubQuestionBanner({
   return (
     <div
       style={{
-        backgroundColor: isPhotocopy ? "#F8FAFC" : palette.softSurfaceHex,
-        borderRight: `9px solid ${palette.secondaryHex}`,
+        background: isPhotocopy ? "#F1F5F9" : palette.solutionStripGradientCss,
+        backgroundColor: isPhotocopy ? "#F1F5F9" : palette.softSurfaceHex,
+        borderTop: `1px solid ${palette.solutionStripBorderHex}`,
+        borderBottom: `1px solid ${palette.solutionStripBorderHex}`,
+        borderRight: `9px solid ${palette.solutionStripTextHex}`,
         padding: "2.5px 8px",
+        WebkitPrintColorAdjust: "exact",
+        printColorAdjust: "exact",
       }}
       className="w-full flex flex-wrap items-center gap-2 break-inside-avoid print:break-inside-avoid"
     >
       <span
         style={{
-          border: `1.4px solid ${palette.secondaryHex}`,
-          color: palette.primaryHex,
+          border: `1.4px solid ${palette.solutionStripTextHex}`,
+          color: palette.solutionStripTextHex,
           backgroundColor: "#FFFFFF",
           borderRadius: "9999px",
           padding: "0px 8px",

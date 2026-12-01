@@ -34,8 +34,30 @@ export function extractOrderedSimilarityTriangles(
     const t1 = parseLabelList(mSim[1]);
     const t2 = parseLabelList(mSim[2]);
     if (t1 && t1.length === 3 && t2 && t2.length === 3) {
-      const mRatio = clean.match(/(?:نسبة|معامل)\s*(?:التشابه)?\s*(?:تساوي|=)\s*(\d+(?:\.\d+)?)/i);
-      const ratio = mRatio ? Number(mRatio[1]) : undefined;
+      const mRatio = clean.match(
+        /(?:نسبة|معامل)\s*(?:ال)?تشابه(?:\s*بينهما)?\s*(?:تساوي|=)?\s*(?:\(?\s*(\d+(?:\.\d+)?)\s*\)?\s*\/\s*\(?\s*(\d+(?:\.\d+)?)\s*\)?|(\d+(?:\.\d+)?))/i
+      );
+      let ratio = mRatio
+        ? mRatio[1] && mRatio[2]
+          ? Number(mRatio[1]) / Math.max(Number(mRatio[2]), 1e-6)
+          : Number(mRatio[3])
+        : undefined;
+      if (ratio === undefined) {
+        const mSide = clean.match(
+          /\b([A-Z]{2})\s*=\s*(?:\(?\s*(\d+(?:\.\d+)?)\s*\)?\s*\/\s*\(?\s*(\d+(?:\.\d+)?)\s*\)?|(\d+(?:\.\d+)?))\s*([A-Z]{2})\b/
+        );
+        if (mSide) {
+          const factor = mSide[2] && mSide[3] ? Number(mSide[2]) / Math.max(Number(mSide[3]), 1e-6) : Number(mSide[4]);
+          const sLeftInT1 = t1.includes(mSide[1][0]) && t1.includes(mSide[1][1]);
+          const sRightInT2 = t2.includes(mSide[5][0]) && t2.includes(mSide[5][1]);
+          const sLeftInT2 = t2.includes(mSide[1][0]) && t2.includes(mSide[1][1]);
+          const sRightInT1 = t1.includes(mSide[5][0]) && t1.includes(mSide[5][1]);
+          if (Number.isFinite(factor) && factor > 0) {
+            if (sLeftInT1 && sRightInT2) ratio = factor;
+            else if (sLeftInT2 && sRightInT1) ratio = 1 / factor;
+          }
+        }
+      }
       return {
         tri1: [t1[0], t1[1], t1[2]],
         tri2: [t2[0], t2[1], t2[2]],

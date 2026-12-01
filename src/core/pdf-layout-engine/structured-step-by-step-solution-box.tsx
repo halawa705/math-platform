@@ -103,7 +103,16 @@ export function StructuredStepByStepSolutionBox({
       className="mt-1 pt-0.5 border-t border-slate-200/90 space-y-1 min-w-0"
     >
       {/* رأس قسم خطوات الحل */}
-      <div className="font-black flex flex-wrap items-center justify-between gap-1 text-slate-900 text-[0.86em]">
+      <div
+        style={{
+          background: palette.solutionStripGradientCss,
+          backgroundColor: palette.solutionStripBgHex,
+          borderColor: palette.solutionStripBorderHex,
+          WebkitPrintColorAdjust: "exact",
+          printColorAdjust: "exact",
+        }}
+        className="font-black flex flex-wrap items-center justify-between gap-1 text-slate-900 text-[0.86em] px-2 py-0.5 rounded border"
+      >
         <span className="inline-flex items-center gap-1">
           <span
             style={{
@@ -120,7 +129,7 @@ export function StructuredStepByStepSolutionBox({
             </span>
           </span>
           {!isContinuation && (
-            <span className="text-slate-600 font-bold text-[0.8em]">
+            <span style={{ color: palette.solutionStripTextHex }} className="font-bold text-[0.8em]">
               خطوات الحل والشرح:
             </span>
           )}

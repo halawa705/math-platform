@@ -159,6 +159,25 @@ export default function SafeKaTeXBiDiMathRenderer({
           continue;
         }
         const localized = localizeGeometricEntitiesInPlainText(node.value, notationLanguage);
+        const enParenParts = localized.split(/(\([A-Za-z][A-Za-z0-9\s\-+*=^/]*-[A-Za-z][A-Za-z0-9\s\-+*=^/]*\))/g);
+        if (enParenParts.length > 1) {
+          rendered.push(
+            <React.Fragment key={idx}>
+              {enParenParts.map((part, pIdx) =>
+                pIdx % 2 === 1 ? (
+                  <bdi key={pIdx} dir="ltr" style={{ unicodeBidi: "isolate" }} className="inline-block whitespace-nowrap mx-0.5">
+                    {formatNumeralsByModeSSOT(part, numeralMode)}
+                  </bdi>
+                ) : (
+                  <span key={pIdx} className="math-prose-segment">
+                    {formatNumeralsByModeSSOT(part, numeralMode)}
+                  </span>
+                )
+              )}
+            </React.Fragment>
+          );
+          continue;
+        }
         rendered.push(
           <span key={idx} className="math-prose-segment">
             {formatNumeralsByModeSSOT(localized, numeralMode)}

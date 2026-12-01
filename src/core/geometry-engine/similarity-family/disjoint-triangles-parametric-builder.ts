@@ -60,7 +60,25 @@ export function buildDisjointSimilarTrianglesFigure(
     apexY1 = 4.0;
   }
 
-  // 2. إحداثيات المثلث الأول T1
+  // 2. معامل قياس المثلثين (عند ratio < 1 مثل AB = 1/4 DE يكون الأول أصغر من الثاني)
+  const scale1 =
+    opts.ratio && opts.ratio > 0 && opts.ratio < 1
+      ? Math.max(0.52, Math.min(0.82, Number(opts.ratio.toFixed(2))))
+      : 1.0;
+  const scale2 =
+    opts.ratio && opts.ratio >= 1
+      ? Math.max(0.45, Math.min(0.85, Number((1 / opts.ratio).toFixed(2))))
+      : opts.ratio && opts.ratio > 0 && opts.ratio < 1
+        ? 1.0
+        : 0.7;
+
+  const baseWidth2 = baseWidth1 * scale2;
+  const apexX2 = apexX1 * scale2;
+  const apexY2 = apexY1 * scale2;
+  baseWidth1 = baseWidth1 * scale1;
+  apexX1 = apexX1 * scale1;
+  apexY1 = apexY1 * scale1;
+
   const xOffset1 = 1.0;
   const yBase = 1.0;
 
@@ -80,17 +98,6 @@ export function buildDisjointSimilarTrianglesFigure(
     position: { x: Number((xOffset1 + baseWidth1).toFixed(2)), y: yBase },
   };
 
-  // 3. معامل تكبير/تصغير المثلث الثاني T2
-  let scale = 0.7;
-  if (opts.ratio && opts.ratio > 0) {
-    scale = opts.ratio >= 1 ? Number((1 / opts.ratio).toFixed(2)) : Number(opts.ratio.toFixed(2));
-    // ضمان بقاء المقياس في حدود بصرية متناسقة بين 0.4 و 0.9
-    scale = Math.max(0.45, Math.min(0.85, scale));
-  }
-
-  const baseWidth2 = baseWidth1 * scale;
-  const apexX2 = apexX1 * scale;
-  const apexY2 = apexY1 * scale;
   const xOffset2 = xOffset1 + baseWidth1 + 3.2; // مسافة فاصلة مريحة بين المثلثين
 
   const vA2: CanonicalVertexNode = {

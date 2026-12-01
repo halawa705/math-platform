@@ -18,6 +18,10 @@ export interface StudentAnswerSpaceDockerProps {
   readonly answerSpaceStyle: AnswerSpaceStyleMode;
   readonly isMcq?: boolean;
   readonly lineCount?: number;
+  readonly solutionStripBgHex?: string;
+  readonly solutionStripGradientCss?: string;
+  readonly solutionStripBorderHex?: string;
+  readonly solutionStripTextHex?: string;
 }
 
 export function StudentAnswerSpaceDocker({
@@ -27,11 +31,16 @@ export function StudentAnswerSpaceDocker({
   answerSpaceStyle,
   isMcq = false,
   lineCount = 2,
+  solutionStripBgHex,
+  solutionStripGradientCss,
+  solutionStripBorderHex,
+  solutionStripTextHex,
 }: StudentAnswerSpaceDockerProps) {
   if (answerSpaceStyle === "hidden" || isMcq || !lineCount || lineCount <= 0) return null;
 
-  const labelColor = isBookletDrill ? "#4338CA" : isBookletHomework ? "#9D174D" : primaryHex;
-  const labelText = "الإجابة:";
+  const hasRichStrip = Boolean(solutionStripGradientCss || solutionStripBgHex);
+  const labelColor = solutionStripTextHex ?? (isBookletDrill ? "#4338CA" : isBookletHomework ? "#9D174D" : primaryHex);
+  const labelText = hasRichStrip ? "الحـــــــــل" : "الإجابة:";
 
   const gapClass = lineCount <= 3 ? "gap-1.5" : lineCount <= 6 ? "gap-1" : "gap-0.5";
   const itemHeightClass = lineCount <= 3 ? "h-[22px]" : lineCount <= 5 ? "h-[19px]" : "h-[16px]";
@@ -55,20 +64,39 @@ export function StudentAnswerSpaceDocker({
   const isPhotocopy = primaryHex === "#000000";
   return (
     <div
-      className={`mt-auto px-2 pb-1.5 pt-1 ${
+      className={`mt-auto ${
+        hasRichStrip ? "" : "px-2 pt-1"
+      } pb-1.5 ${
         isPhotocopy ? "bg-white" : "bg-slate-50/70"
       } border-t border-slate-200 flex flex-col ${gapClass}`}
     >
-      {Array.from({ length: lineCount }, (_, i) => i + 1).map((lineIdx) => (
-        <div key={lineIdx} className={`${itemHeightClass} w-full flex items-end gap-2`} style={lineIdx === 1 ? { minHeight: "1.1em" } : undefined}>
-          {lineIdx === 1 && (
-            <span style={{ color: labelColor }} className="text-[0.74em] font-black leading-none shrink-0 select-none self-center">
-              {labelText}
-            </span>
-          )}
-          {renderLine(lineIdx)}
+      {hasRichStrip && (
+        <div
+          style={{
+            background: solutionStripGradientCss ?? solutionStripBgHex,
+            backgroundColor: solutionStripBgHex,
+            borderBottom: `1px solid ${solutionStripBorderHex ?? "#CBD5E1"}`,
+            color: labelColor,
+            WebkitPrintColorAdjust: "exact",
+            printColorAdjust: "exact",
+          }}
+          className="w-full px-2 py-0.5 flex items-center justify-center text-[0.76em] font-black leading-none select-none"
+        >
+          {labelText.replace(":", "")}
         </div>
-      ))}
+      )}
+      <div className={`${hasRichStrip ? "px-2 pt-0.5" : ""} flex flex-col ${gapClass}`}>
+        {Array.from({ length: lineCount }, (_, i) => i + 1).map((lineIdx) => (
+          <div key={lineIdx} className={`${itemHeightClass} w-full flex items-end gap-2`} style={lineIdx === 1 ? { minHeight: "1.1em" } : undefined}>
+            {!hasRichStrip && lineIdx === 1 && (
+              <span style={{ color: labelColor }} className="text-[0.74em] font-black leading-none shrink-0 select-none self-center">
+                {labelText}
+              </span>
+            )}
+            {renderLine(lineIdx)}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -117,7 +117,7 @@ export function solveVertexLabelPlacement(params: {
   const baseAngle = hasUpwardRayFromBottomVertex ? Math.PI / 2 : Math.atan2(sy - centerSy, sx - centerSx);
   const textW = Math.max(11, label.length * 6.4);
   const textH = 11.5;
-  const radii = isRayTip ? [11.5, 15] : [10, 13.5, 16.5];
+  const radii = isRayTip ? [12.5, 16] : [11.5, 14.5, 17.5];
   const angleOffsets = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, Math.PI / 2, -Math.PI / 2, Math.PI];
 
   let best = { lx: sx + Math.cos(baseAngle) * radii[0], ly: sy + Math.sin(baseAngle) * radii[0] + 3.2, cost: Infinity, box: createCenteredBox(sx, sy, textW, textH) };
@@ -128,7 +128,8 @@ export function solveVertexLabelPlacement(params: {
       const cy = sy + Math.sin(a) * r;
       const box = createCenteredBox(cx, cy, textW, textH);
       const interiorFlipPenalty = hasUpwardRayFromBottomVertex && cy < sy - 2 ? 180 : 0;
-      const cost = scoreCandidateBox(box, occupiedBoxes, segments, bounds) + (r - radii[0]) * 4 + ai * 1.5 + interiorFlipPenalty;
+      const incidentPenalty = incidentSegs.some((s) => pointToSegmentDist(cx, cy, s.x1, s.y1, s.x2, s.y2) < 6.0) ? 110 : 0;
+      const cost = scoreCandidateBox(box, occupiedBoxes, segments, bounds) + (r - radii[0]) * 4 + ai * 1.5 + interiorFlipPenalty + incidentPenalty;
       if (cost < best.cost) {
         best = { lx: cx, ly: cy + 3.2, cost, box };
         if (cost === 0) { occupiedBoxes.push(box); return { lx: best.lx, ly: best.ly, box }; }
@@ -163,9 +164,9 @@ export function solveSegmentPillOrBracketPlacement(params: {
   const pillH = 11.5;
 
   if (seg.isCompositeSpan && !seg.isInteriorSpan) {
-    const offsets = [20, 26, -20, -26, 33];
+    const offsets = [24, 30, -24, -30, 36];
     const ts = [0.5, 0.35, 0.65];
-    let best = { lx: midX + nx * 20, ly: midY + ny * 20 + 2.8, offset: 20, cost: Infinity, box: createCenteredBox(midX, midY, pillW, pillH) };
+    let best = { lx: midX + nx * 24, ly: midY + ny * 24 + 2.8, offset: 24, cost: Infinity, box: createCenteredBox(midX, midY, pillW, pillH) };
     for (const off of offsets) {
       for (const t of ts) {
         const bx = seg.x1 + dx * t + nx * off;
@@ -192,8 +193,8 @@ export function solveSegmentPillOrBracketPlacement(params: {
 
   const isSplitMidAvoid = Boolean(seg.hasMidDecor || seg.isCompositeSpan);
   const tList = isSplitMidAvoid ? [0.28, 0.72, 0.34, 0.66, 0.22, 0.78, 0.5] : [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74];
-  const distList = seg.isInteriorSpan ? [0, 6, -6, 10, -10] : [9, 13, 17, 22, -10, -14];
-  let best = { lx: midX + nx * 9, ly: midY + ny * 9 + 2.8, cost: Infinity, box: createCenteredBox(midX, midY, pillW, pillH) };
+  const distList = seg.isInteriorSpan ? [0, 6, -6, 10, -10] : [12, 16, 20, 24, -12, -16];
+  let best = { lx: midX + nx * 12, ly: midY + ny * 12 + 2.8, cost: Infinity, box: createCenteredBox(midX, midY, pillW, pillH) };
   const ignoreOwn = seg.isInteriorSpan ? seg : undefined;
 
   for (let di = 0; di < distList.length; di++) {
@@ -220,7 +221,9 @@ export function solveInteriorBadgePlacement(params: {
 }): { cx: number; cy: number; box: ScreenBox } {
   const { targetCx, targetCy, badgeW, badgeH, geomBounds, occupiedBoxes, allSegments } = params;
   const centerBox = createCenteredBox(targetCx, targetCy, badgeW, badgeH);
-  if (scoreCandidateBox(centerBox, occupiedBoxes, allSegments) === 0) {
+  const centerBlockedByText = occupiedBoxes.some((ob) => boxOverlapArea(centerBox, ob, 1) > 0);
+  const centerCrossedByLine = allSegments.some((s) => pointToSegmentDist(targetCx, targetCy, s.x1, s.y1, s.x2, s.y2) < 4.5);
+  if (!centerBlockedByText && !centerCrossedByLine) {
     occupiedBoxes.push(centerBox);
     return { cx: targetCx, cy: targetCy, box: centerBox };
   }

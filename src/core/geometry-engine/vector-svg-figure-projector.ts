@@ -122,6 +122,15 @@ export function projectGeometryFigureToSVGMarkup(
     });
 
   const occupiedBoxes: ScreenBox[] = [];
+  if (figure.coordinateGrid?.enabled) {
+    const origin = toScreen(0, 0);
+    const yTop = toScreen(0, figure.coordinateGrid.yRange?.[1] ?? 10);
+    const xRight = toScreen(figure.coordinateGrid.xRange?.[1] ?? 10, 0);
+    occupiedBoxes.push(
+      { minX: origin.sx - 18, minY: Math.min(yTop.sy, origin.sy), maxX: origin.sx + 4, maxY: origin.sy + 4 },
+      { minX: origin.sx - 4, minY: origin.sy - 2, maxX: Math.max(origin.sx, xRight.sx), maxY: origin.sy + 16 }
+    );
+  }
   const obstacleSegments: ScreenSegmentObstacle[] = [];
   const segmentMeta = figure.segments.map((seg) => {
     const fromV = vertexMap.get(seg.fromVertexId);
@@ -255,7 +264,8 @@ export function projectGeometryFigureToSVGMarkup(
       !isEd && isUnknown
         ? `<rect x="${(placement.lx - placement.pillW / 2).toFixed(1)}" y="${(placement.ly - 8).toFixed(1)}" width="${placement.pillW.toFixed(1)}" height="11" rx="3" fill="${GIVEN_LABEL_BACKGROUND_FILL}" stroke="${UNKNOWN_LABEL_BORDER}" stroke-width="0.8" stroke-dasharray="${UNKNOWN_LABEL_DASHARRAY}" />`
         : "";
-    return `${bracketSvg}${labelBoxSvg}<text x="${placement.lx.toFixed(1)}" y="${placement.ly.toFixed(1)}" text-anchor="middle" font-size="${isEd ? "10.0" : "8.0"}" font-weight="${isEd ? "900" : "800"}" font-family="system-ui, sans-serif" fill="${pillTextCol}" stroke="${GIVEN_LABEL_HALO_STROKE}" stroke-width="${isEd ? "2.6" : GIVEN_LABEL_HALO_WIDTH}" paint-order="stroke" stroke-linejoin="round">${displayInnerSvg}</text>`;
+    const haloStrokeW = obs.isInteriorSpan && !isUnknown ? "5.2" : isEd ? "2.6" : GIVEN_LABEL_HALO_WIDTH;
+    return `${bracketSvg}${labelBoxSvg}<text x="${placement.lx.toFixed(1)}" y="${placement.ly.toFixed(1)}" text-anchor="middle" font-size="${isEd ? "10.0" : "8.0"}" font-weight="${isEd ? "900" : "800"}" font-family="system-ui, sans-serif" fill="${pillTextCol}" stroke="${GIVEN_LABEL_HALO_STROKE}" stroke-width="${haloStrokeW}" paint-order="stroke" stroke-linejoin="round">${displayInnerSvg}</text>`;
   }).join("");
 
   const interiorBadgesSvg = (figure.interiorBadges ?? []).map((b) => {

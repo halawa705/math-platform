@@ -4,6 +4,9 @@ import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-
 import { projectGeometryFigureToSVGMarkup } from "../geometry-engine/vector-svg-figure-projector";
 import { computeGeometryFigureAspect } from "../pdf-layout-engine/question-figure-box-size";
 import { canonicalizeMathText } from "../math-text/math-text-canonicalizer";
+import { resolvePrintThemePalette } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintColorThemeId } from "../ssot/pdf-print-settings-ssot";
+import { buildHourglassIntersectionFigure } from "../geometry-engine/similarity-family/hourglass-intersection-parametric-builder";
 
 const TRIG_PREAMBLE = `### جدول النسب المثلثية للزوايا الخاصة (\\(30^\\circ, 60^\\circ, 45^\\circ\\))
 
@@ -213,10 +216,69 @@ describe("Prep-3 Unit-3 Geometry & Trigonometry Real Output Regression", () => {
     }
   });
 
-  it("heals nested \\text{ (أو } ... \\text{)} equations cleanly in canonicalizer", () => {
+  it("heals nested \\text{ (أو } ... \\text{)} equations cleanly and wraps both sides in $...$", () => {
     const out = canonicalizeMathText("\\(y = -\\frac{2}{3}x - 3 \\text{ (أو } 2x + 3y + 9 = 0\\text{)}\\)");
     expect(out).not.toContain("{ ");
     expect(out).toContain("(أو");
-    expect(out).toContain("2x + 3y + 9 = 0");
+    expect(out).toContain("$y = -\\frac{2}{3}x - 3$");
+    expect(out).toContain("$2x + 3y + 9 = 0$");
+  });
+
+  it("provides vibrant harmonized solutionStrip tokens across all 7 color themes", () => {
+    const themes: readonly PrintColorThemeId[] = [
+      "sky_editorial",
+      "royal_indigo",
+      "emerald_moasser",
+      "math_teal",
+      "amber_gold",
+      "navy_gold",
+      "photocopy_black",
+    ];
+    for (const tid of themes) {
+      const p = resolvePrintThemePalette(tid);
+      expect(p.solutionStripBgHex).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(p.solutionStripBorderHex).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(p.solutionStripTextHex).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(p.solutionStripGradientCss).toContain("linear-gradient(");
+    }
+  });
+
+  it("scales T1 smaller than T2 for AB = 1/4 DE (Q11) and opens hourglass angle (Essay Q30)", () => {
+    const q11 = matchGeometryWithDiagnostics(
+      "[رسم هندسي: \\Delta ABC \\sim \\Delta DEF ; AB = \\frac{1}{4} DE ; المطلوب: محيط المثلث]",
+      "q11_scale",
+      "english"
+    );
+    expect(q11.figure).toBeDefined();
+    const xs1 = q11.figure!.vertices.slice(0, 3).map((v) => v.position.x);
+    const xs2 = q11.figure!.vertices.slice(3, 6).map((v) => v.position.x);
+    expect(Math.max(...xs1) - Math.min(...xs1)).toBeLessThan(Math.max(...xs2) - Math.min(...xs2));
+
+    const q30 = buildHourglassIntersectionFigure({
+      figureId: "q30_hg",
+      notationLanguage: "english",
+      intersectionVertex: "E",
+      tri1Endpoints: ["A", "C"],
+      tri2Endpoints: ["B", "D"],
+      hasParallel: false,
+      givenLengths: new Map([
+        ["AE", { text: "4", numeric: 4 }],
+        ["BE", { text: "6", numeric: 6 }],
+        ["CE", { text: "3", numeric: 3 }],
+        ["DE", { text: "8", numeric: 8 }],
+      ]),
+    });
+    const vE = q30.vertices.find((v) => v.label === "E")!.position;
+    const vA = q30.vertices.find((v) => v.label === "A")!.position;
+    const vC = q30.vertices.find((v) => v.label === "C")!.position;
+    const angDeg =
+      (Math.acos(
+        ((vA.x - vE.x) * (vC.x - vE.x) + (vA.y - vE.y) * (vC.y - vE.y)) /
+          (Math.hypot(vA.x - vE.x, vA.y - vE.y) * Math.hypot(vC.x - vE.x, vC.y - vE.y))
+      ) *
+        180) /
+      Math.PI;
+    expect(angDeg).toBeGreaterThanOrEqual(70);
+    expect(angDeg).toBeLessThanOrEqual(100);
   });
 });

@@ -115,9 +115,10 @@ export function projectGeometryAnglesSVGMarkup(
       Boolean(ang.degreesLabel && (ang.degreesLabel.includes("؟") || ang.degreesLabel.includes("?")));
     const sameVertexPriorCount = opts.angles.slice(0, opts.angles.indexOf(ang)).filter((o) => o.vertexId === ang.vertexId).length;
     const sharesVertexWithOther = isUnknownAngle && opts.angles.some((o) => o !== ang && o.vertexId === ang.vertexId);
-    const rArc = sharesVertexWithOther ? (sameVertexPriorCount > 0 ? 18 : 14) : 14;
+    const isPureArcMark = ang.markSymbol === "arc" && !ang.degreesLabel && ang.degrees === undefined;
+    const rArc = sharesVertexWithOther ? (sameVertexPriorCount > 0 ? 18 : 14) : isPureArcMark ? 17 : 14;
     const isEd = Boolean(opts.editorialTextbookStyle);
-    const arcStrokeColor = isEd ? "#0F172A" : isUnknownAngle ? "#D97706" : opts.accentColor;
+    const arcStrokeColor = isPureArcMark ? opts.accentColor : isEd ? "#0F172A" : isUnknownAngle ? "#D97706" : opts.accentColor;
     const arcFillColor = isUnknownAngle ? "#F59E0B" : opts.accentColor;
     const arcDashAttr = !isEd && isUnknownAngle ? ` stroke-dasharray="3,2"` : "";
 
@@ -127,13 +128,13 @@ export function projectGeometryAnglesSVGMarkup(
     const ey = vy + Math.sin(endAng) * rArc;
 
     // قطاع زاوي ممتلئ في القوالب الملونة، وقوس كتاب مدرسي أسود حاد بدون تعبئة في القالب المدرسي الحديث
-    if (!isEd) {
+    if (!isEd || isPureArcMark) {
       elements.push(
-        `<path d="M ${vx.toFixed(1)} ${vy.toFixed(1)} L ${sx.toFixed(1)} ${sy.toFixed(1)} A ${rArc} ${rArc} 0 ${largeArcFlag} ${sweepFlag} ${ex.toFixed(1)} ${ey.toFixed(1)} Z" fill="${arcFillColor}" fill-opacity="${isUnknownAngle ? "0.11" : "0.14"}" stroke="none" />`
+        `<path d="M ${vx.toFixed(1)} ${vy.toFixed(1)} L ${sx.toFixed(1)} ${sy.toFixed(1)} A ${rArc} ${rArc} 0 ${largeArcFlag} ${sweepFlag} ${ex.toFixed(1)} ${ey.toFixed(1)} Z" fill="${arcFillColor}" fill-opacity="${isPureArcMark ? "0.18" : isUnknownAngle ? "0.11" : "0.14"}" stroke="none" />`
       );
     }
     elements.push(
-      `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${rArc} ${rArc} 0 ${largeArcFlag} ${sweepFlag} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${arcStrokeColor}" stroke-width="${isEd ? "1.45" : "1.4"}"${arcDashAttr} />`
+      `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${rArc} ${rArc} 0 ${largeArcFlag} ${sweepFlag} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${arcStrokeColor}" stroke-width="${isPureArcMark ? "1.75" : isEd ? "1.45" : "1.4"}"${arcDashAttr} />`
     );
 
     // 3. كتابة قياس الزاوية (نص أو درجات) - لا يُكتب أي قياس رقمي إذا وُجدت علامة تطابق أو تنصيف رمزية (نقطة أو علامة x)

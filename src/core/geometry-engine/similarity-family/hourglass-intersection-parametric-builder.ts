@@ -65,10 +65,10 @@ export function buildHourglassIntersectionFigure(
 
   // عندما لا يوجد توازٍ معطى وتُعطى أطوال الأشعة الأربعة (مثل EA=4, EB=6, EC=3, ED=8) نرسم بمقياس دقيق 100% على مستقيمين متقاطعين
   if (!opts.hasParallel && lenAMid && lenBMid && lenCMid && lenDMid) {
-    const u1x = Math.cos((152 * Math.PI) / 180);
-    const u1y = Math.sin((152 * Math.PI) / 180);
-    const u2x = Math.cos((28 * Math.PI) / 180);
-    const u2y = Math.sin((28 * Math.PI) / 180);
+    const u1x = Math.cos((132 * Math.PI) / 180);
+    const u1y = Math.sin((132 * Math.PI) / 180);
+    const u2x = Math.cos((48 * Math.PI) / 180);
+    const u2y = Math.sin((48 * Math.PI) / 180);
     vA = {
       id: `${opts.figureId}_v_${a}`,
       label: localizeGeometricVertexLabelSSOT(a, notation),
