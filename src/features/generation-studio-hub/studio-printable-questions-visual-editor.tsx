@@ -1,0 +1,276 @@
+"use client";
+
+/**
+ * @file studio-printable-questions-visual-editor.tsx
+ * @description شاشة معاينة وتعديل شاملة لجميع أسئلة التبويب الحالي (اختبار، نماذج، مذكرة، مراجعة، ورقة عمل)
+ * بأسلوب الاختبار الإلكتروني الواضح مع بحث فوري وزر حذف وتعديل مبسط لكل سؤال.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 260 سطراً).
+ */
+
+import { useMemo, useState } from "react";
+import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
+import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
+import { EmbeddedGeometrySVGDocker } from "@/core/pdf-layout-engine/embedded-geometry-svg-docker";
+import StudioSingleQuestionNoLatexEditor from "./studio-single-question-no-latex-editor";
+
+export const MODULE_ID_STUDIO_PRINTABLE_QUESTIONS_VISUAL_EDITOR =
+  "studio_printable_questions_visual_editor" as const;
+
+const CHOICE_LETTERS_AR = ["أ", "ب", "جـ", "د"] as const;
+
+export interface StudioPrintableQuestionsVisualEditorProps {
+  readonly questions?: readonly PrintableMathQuestionItem[];
+  readonly forms?: readonly PrintableExamFormGroup[];
+  readonly notationLanguage: MathNotationLanguage;
+  readonly numeralMode?: NumeralDisplayMode;
+  readonly onUpdateQuestions: (next: readonly PrintableMathQuestionItem[]) => void;
+  readonly onUpdateForms: (next: readonly PrintableExamFormGroup[]) => void;
+  readonly onGoToPreview: () => void;
+  readonly onBackToBuilder: () => void;
+}
+
+export default function StudioPrintableQuestionsVisualEditor({
+  questions,
+  forms,
+  notationLanguage,
+  numeralMode = "western",
+  onUpdateQuestions,
+  onUpdateForms,
+  onGoToPreview,
+  onBackToBuilder,
+}: StudioPrintableQuestionsVisualEditorProps) {
+  const [selectedFormIdx, setSelectedFormIdx] = useState<number>(0);
+  const [searchText, setSearchText] = useState<string>("");
+  const [kindFilter, setKindFilter] = useState<"all" | "mcq" | "essay">("all");
+  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+
+  const hasForms = Boolean(forms && forms.length > 0);
+  const safeFormIdx = hasForms ? Math.min(selectedFormIdx, forms!.length - 1) : 0;
+  const activeList: readonly PrintableMathQuestionItem[] = hasForms
+    ? forms![safeFormIdx]?.questions ?? []
+    : questions ?? [];
+
+  const filteredWithDisplayNum = useMemo(() => {
+    const term = searchText.trim().toLowerCase();
+    return activeList
+      .map((q, idx) => ({ q, displayNum: idx + 1 }))
+      .filter(({ q, displayNum }) => {
+        if (kindFilter === "mcq" && q.kind !== "mcq") return false;
+        if (kindFilter === "essay" && q.kind === "mcq") return false;
+        if (!term) return true;
+        if (String(displayNum) === term || `س${displayNum}` === term) return true;
+        return (
+          q.promptAr.toLowerCase().includes(term) ||
+          (q.modelAnswerAr || "").toLowerCase().includes(term) ||
+          (q.mcqChoicesAr || []).some((c) => c.toLowerCase().includes(term))
+        );
+      });
+  }, [activeList, kindFilter, searchText]);
+
+  const commitListUpdate = (nextRaw: readonly PrintableMathQuestionItem[]) => {
+    const renumbered = nextRaw.map((item, idx) => ({
+      ...item,
+      questionNumber: idx + 1,
+    }));
+    if (hasForms) {
+      onUpdateForms(
+        forms!.map((f, idx) => (idx === safeFormIdx ? { ...f, questions: renumbered } : f))
+      );
+    } else {
+      onUpdateQuestions(renumbered);
+    }
+  };
+
+  const handleSaveQuestion = (updated: PrintableMathQuestionItem) => {
+    commitListUpdate(activeList.map((item) => (item.id === updated.id ? updated : item)));
+    setEditingQuestionId(null);
+  };
+
+  const handleDeleteQuestion = (questionId: string) => {
+    commitListUpdate(activeList.filter((item) => item.id !== questionId));
+    if (editingQuestionId === questionId) setEditingQuestionId(null);
+  };
+
+  if (activeList.length === 0) {
+    return (
+      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+        <p className="text-sm font-black text-slate-700 dark:text-slate-200">
+          لا توجد أسئلة جاهزة للمعاينة في هذا التبويب بعد.
+        </p>
+        <p className="text-xs font-bold text-slate-500">
+          الصق رد الأسئلة في خطوة الإعداد أولاً، ثم افتح المعاينة والتعديل.
+        </p>
+        <button
+          type="button"
+          onClick={onBackToBuilder}
+          className="min-h-[44px] px-5 rounded-2xl bg-indigo-900 text-white text-xs font-black cursor-pointer"
+        >
+          ⚙️ العودة إلى الإعداد وتوليد الأسئلة
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {/* شريط الإجراءات والبحث العلوي */}
+      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-black text-indigo-950 dark:text-teal-300">
+            👁️ معاينة وتعديل الأسئلة ({activeList.length} سؤال)
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onBackToBuilder}
+              className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              ⚙️ الإعداد
+            </button>
+            <button
+              type="button"
+              onClick={onGoToPreview}
+              className="min-h-[40px] px-3 rounded-xl bg-gradient-to-l from-indigo-900 to-violet-700 text-white text-xs font-black cursor-pointer shadow-xs"
+            >
+              📄 معاينة الورقة A4
+            </button>
+          </div>
+        </div>
+
+        {hasForms && forms!.length > 1 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {forms!.map((f, idx) => (
+              <button
+                key={f.formId}
+                type="button"
+                onClick={() => {
+                  setSelectedFormIdx(idx);
+                  setEditingQuestionId(null);
+                }}
+                className={`min-h-[38px] px-3 rounded-xl text-xs font-black shrink-0 cursor-pointer ${
+                  idx === safeFormIdx
+                    ? "bg-indigo-900 text-white"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                {f.formTitleAr} ({f.questions.length})
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="search"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="ابحث برقم السؤال (مثل 14) أو بأي كلمة من السؤال..."
+            className="flex-1 min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+          />
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+            {(
+              [
+                ["all", "الكل"],
+                ["mcq", "اختر"],
+                ["essay", "مقالي"],
+              ] as const
+            ).map(([val, lbl]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setKindFilter(val)}
+                className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${
+                  kindFilter === val
+                    ? "bg-teal-600 text-white"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* قائمة بطاقات الأسئلة بأسلوب الاختبار الإلكتروني */}
+      <div className="space-y-2.5">
+        {filteredWithDisplayNum.map(({ q, displayNum }) => {
+          const isEditing = editingQuestionId === q.id;
+          return (
+            <div
+              key={q.id}
+              className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="px-2.5 py-1 rounded-xl bg-indigo-900 dark:bg-teal-700 text-white text-xs font-black">
+                    س{displayNum}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-black">
+                    {q.kind === "mcq" ? "اختر" : q.isWorkedExample ? "مثال محلول" : "مقالي"}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setEditingQuestionId(isEditing ? null : q.id)}
+                    className="min-h-[40px] px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-teal-300 text-xs font-black cursor-pointer"
+                  >
+                    {isEditing ? "✕ إغلاق" : "✏️ تعديل"}
+                  </button>
+                  {activeList.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteQuestion(q.id)}
+                      className="min-h-[40px] px-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs font-black cursor-pointer"
+                    >
+                      🗑️ حذف
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {isEditing ? (
+                <StudioSingleQuestionNoLatexEditor question={q} displayNumber={displayNum} notationLanguage={notationLanguage} numeralMode={numeralMode} onSave={handleSaveQuestion} onCancel={() => setEditingQuestionId(null)} />
+              ) : (
+                <div className="space-y-2">
+                  <div className="text-sm font-extrabold text-slate-900 dark:text-slate-100 leading-relaxed">
+                    <SafeKaTeXBiDiMathRenderer text={q.promptAr} numeralMode={numeralMode} notationLanguage={notationLanguage} />
+                  </div>
+                  {(q.geometryFigure || q.graphSpec || q.rawSvgMarkup) && (
+                    <div className="flex justify-center py-1">
+                      <EmbeddedGeometrySVGDocker geometryFigure={q.geometryFigure} graphSpec={q.graphSpec} rawSvgMarkup={q.rawSvgMarkup} borderHex="#CBD5E1" softSurfaceHex="#F8FAFC" primaryHex="#0284C7" accentHex="#C81E1E" numeralMode={numeralMode} notationLanguage={notationLanguage} columnsCount={1} editorialFrameless />
+                    </div>
+                  )}
+                  {q.mcqChoicesAr && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {q.mcqChoicesAr.map((ch, cIdx) => {
+                        const isCorrect = q.correctMcqIndex === cIdx;
+                        return (
+                          <div key={cIdx} className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 ${isCorrect ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-950 dark:text-emerald-200 font-black" : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"}`}>
+                            <span className="font-black">({CHOICE_LETTERS_AR[cIdx]})</span>
+                            <span className="min-w-0 flex-1"><SafeKaTeXBiDiMathRenderer text={ch} numeralMode={numeralMode} notationLanguage={notationLanguage} /></span>
+                            {isCorrect && <span className="text-emerald-600 font-black">✓</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {(q.solutionStepsAr?.length || q.modelAnswerAr) && (
+                    <div className="px-3 py-2 rounded-xl bg-teal-50/70 dark:bg-slate-800/70 border border-teal-200/70 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 space-y-1">
+                      <span className="text-[11px] font-black text-teal-800 dark:text-teal-300 block">الإجابة / خطوات الحل:</span>
+                      <SafeKaTeXBiDiMathRenderer text={q.modelAnswerAr || q.solutionStepsAr?.join(" ⇐ ") || ""} numeralMode={numeralMode} notationLanguage={notationLanguage} />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

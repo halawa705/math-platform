@@ -24,6 +24,7 @@ import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
 import StudioContextRibbonBar from "./studio-context-ribbon-bar";
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioMobilePaneFloatingSwitch, { type StudioActivePane } from "./studio-mobile-pane-floating-switch";
+import StudioPrintableQuestionsVisualEditor from "./studio-printable-questions-visual-editor";
 import StudioExamGeneratorTab from "./studio-exam-generator-tab";
 import StudioExamFormsGeneratorTab from "./studio-exam-forms-generator-tab";
 import StudioBookletGeneratorTab from "./studio-booklet-generator-tab";
@@ -82,27 +83,13 @@ export default function TeacherGenerationStudioView() {
     const curr = loadPersistedPDFPrintSettingsSSOT();
     savePersistedPDFPrintSettingsSSOT({ ...curr, essayAnswerLinesCount: cnt, hasManualEssayLinesLock: isManual });
     setSheetQuestions((prev) =>
-      prev
-        ? prev.map((q) => {
-            const isMcq = q.kind === "mcq" || (q.mcqChoicesAr !== undefined && q.mcqChoicesAr.length > 0);
-            return {
-              ...q,
-              answerLinesCount: isMcq ? 0 : cnt,
-            };
-          })
-        : prev
+      prev ? prev.map((q) => ({ ...q, answerLinesCount: q.kind === "mcq" || q.mcqChoicesAr?.length ? 0 : cnt })) : prev
     );
     setSheetForms((prev) =>
       prev
         ? prev.map((form) => ({
             ...form,
-            questions: form.questions.map((q) => {
-              const isMcq = q.kind === "mcq" || (q.mcqChoicesAr !== undefined && q.mcqChoicesAr.length > 0);
-              return {
-                ...q,
-                answerLinesCount: isMcq ? 0 : cnt,
-              };
-            }),
+            questions: form.questions.map((q) => ({ ...q, answerLinesCount: q.kind === "mcq" || q.mcqChoicesAr?.length ? 0 : cnt })),
           }))
         : prev
     );
@@ -152,6 +139,7 @@ export default function TeacherGenerationStudioView() {
   const syncQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); };
   const applyQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); setPane("preview"); };
   const applyForms = (forms: readonly PrintableExamFormGroup[]) => { setSheetForms(forms); setPane("preview"); };
+  const totalEditableQuestions = sheetForms ? sheetForms.reduce((s, f) => s + f.questions.length, 0) : (sheetQuestions?.length ?? 0);
 
   const contextSummary = `${grade.nameArabic} • ${targetedScopeText || `${unitTitle || "الوحدة"} • ${lessonTitle}`}`;
 
@@ -159,9 +147,20 @@ export default function TeacherGenerationStudioView() {
     <div dir="rtl" className="min-h-screen overflow-x-hidden pb-28 md:pb-12 bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100">
       <TopFourCentersNavigationBar activeCenter="studio" />
       <main className="max-w-3xl mx-auto px-3 sm:px-5 pt-4 space-y-3">
-        <header className="px-1">
-          <h1 className="text-lg font-black">استوديو التوليد والطباعة</h1>
-          <p className="text-[11px] font-bold text-slate-500">اختر النوع ← جهّز المحتوى ← عاين الورقة واطبعها</p>
+        <header className="px-1 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="text-lg font-black">استوديو التوليد والطباعة</h1>
+            <p className="text-[11px] font-bold text-slate-500">اختر النوع ← جهّز المحتوى ← عاين وعدّل الأسئلة واطبعها</p>
+          </div>
+          {totalEditableQuestions > 0 && activeTabId !== "geometry_lab" && activeTabId !== "figure_review" && (
+            <button
+              type="button"
+              onClick={() => setPane(pane === "inspect" ? "preview" : "inspect")}
+              className="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer shadow-xs"
+            >
+              {pane === "inspect" ? "📄 العودة لمعاينة A4" : `✏️ معاينة وتعديل الأسئلة (${totalEditableQuestions})`}
+            </button>
+          )}
         </header>
 
         <SegmentedWorkspaceTabsBar tabs={STUDIO_TABS} activeTabId={activeTabId} onSelectTab={updateTab} />
@@ -254,6 +253,18 @@ export default function TeacherGenerationStudioView() {
           {activeTabId === "figure_review" && <StudioFigureHumanReviewTab />}
         </div>
 
+        {pane === "inspect" && (
+          <StudioPrintableQuestionsVisualEditor
+            questions={sheetQuestions}
+            forms={sheetForms}
+            notationLanguage={notationLanguage}
+            onUpdateQuestions={setSheetQuestions}
+            onUpdateForms={setSheetForms}
+            onGoToPreview={() => setPane("preview")}
+            onBackToBuilder={() => setPane("builder")}
+          />
+        )}
+
         {pane === "preview" && (
           <PDFPreviewOrchestrator
             key={sheetTitle} customTitle={sheetTitle} customQuestions={sheetQuestions}
@@ -261,13 +272,15 @@ export default function TeacherGenerationStudioView() {
             essayAnswerLinesCount={essayAnswerLinesCount}
             hasManualEssayLinesLock={hasManualLinesLock}
             onAutoFitResolvedLines={handleAutoFitResolvedLines}
+            questionsCount={totalEditableQuestions}
+            onOpenQuestionsEditor={() => setPane("inspect")}
             onClosePreview={() => setPane("builder")}
           />
         )}
       </main>
 
       {activeTabId !== "geometry_lab" && activeTabId !== "figure_review" && (
-        <StudioMobilePaneFloatingSwitch activePane={pane} onChangePane={setPane} />
+        <StudioMobilePaneFloatingSwitch activePane={pane} questionsCount={totalEditableQuestions} onChangePane={setPane} />
       )}
     </div>
   );

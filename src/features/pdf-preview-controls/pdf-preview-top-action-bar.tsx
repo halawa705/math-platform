@@ -22,6 +22,8 @@ export interface PDFPreviewTopActionBarProps {
   readonly isToolsOpen: boolean;
   readonly driveFeedback: string | null;
   readonly onClosePreview?: () => void;
+  readonly questionsCount?: number;
+  readonly onOpenQuestionsEditor?: () => void;
   readonly onUpdateSettings: (next: PDFPrintSettingsStateSSOT) => void;
   readonly onPrintNow: () => void;
   readonly onSaveToDrive: () => void;
@@ -34,6 +36,8 @@ export default function PDFPreviewTopActionBar({
   isToolsOpen,
   driveFeedback,
   onClosePreview,
+  questionsCount = 0,
+  onOpenQuestionsEditor,
   onUpdateSettings,
   onPrintNow,
   onSaveToDrive,
@@ -54,6 +58,21 @@ export default function PDFPreviewTopActionBar({
           </span>
           <span className="px-2 py-0.5 rounded-lg bg-amber-200/80 dark:bg-amber-900/60 text-[11px] font-black">
             ✕ إغلاق المعاينة
+          </span>
+        </button>
+      )}
+      {onOpenQuestionsEditor && questionsCount > 0 && (
+        <button
+          type="button"
+          onClick={onOpenQuestionsEditor}
+          className="w-full min-h-[44px] rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 border-2 border-emerald-400 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200 text-xs font-black cursor-pointer flex items-center justify-between px-3 shadow-2xs transition-all"
+        >
+          <span className="flex items-center gap-1.5">
+            <span>✏️</span>
+            <span>معاينة وحذف وتعديل الأسئلة بصرياً (بدون رموز معقدة)</span>
+          </span>
+          <span className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black">
+            {questionsCount} سؤال
           </span>
         </button>
       )}

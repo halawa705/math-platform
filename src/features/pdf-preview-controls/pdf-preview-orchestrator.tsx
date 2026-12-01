@@ -31,6 +31,8 @@ export interface PDFPreviewOrchestratorProps {
   readonly hasManualEssayLinesLock?: boolean;
   readonly onAutoFitResolvedLines?: (lines: number) => void;
   readonly onClosePreview?: () => void;
+  readonly questionsCount?: number;
+  readonly onOpenQuestionsEditor?: () => void;
   readonly children?: React.ReactNode;
 }
 
@@ -44,6 +46,8 @@ export default function PDFPreviewOrchestrator({
   hasManualEssayLinesLock = false,
   onAutoFitResolvedLines,
   onClosePreview,
+  questionsCount,
+  onOpenQuestionsEditor,
   children,
 }: PDFPreviewOrchestratorProps) {
   const userChangedAutoFitRef = useRef<boolean>(false);
@@ -186,6 +190,8 @@ export default function PDFPreviewOrchestrator({
         isToolsOpen={isToolsOpen}
         driveFeedback={driveFeedback}
         onClosePreview={onClosePreview}
+        questionsCount={questionsCount ?? (customForms ? customForms.reduce((s, f) => s + f.questions.length, 0) : questions.length)}
+        onOpenQuestionsEditor={onOpenQuestionsEditor}
         onUpdateSettings={handleUpdateSettings}
         onPrintNow={handlePrintNow}
         onSaveToDrive={handleSaveToDrive}

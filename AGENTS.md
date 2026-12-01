@@ -204,6 +204,11 @@ Defining any shared state or reference data in more than one place is **STRICTLY
    - Report exact counts, exact failures, exact diagnostics, and honest gaps plainly—without promotional fluff or defensive rationalization.
 2. **Concise Signal Only:**
    - Keep every reply brief and high-signal, presenting real evidence cleanly.
+3. **Plain Non-Technical Language & Honest Impact Disclosure (`تبسيط الرد واختصاره لصاحب المنصة غير المبرمج`):**
+   - The Platform Owner is **not a programmer** and does not read code or LaTeX syntax.
+   - Keep every response **as short and simple as possible** in plain everyday Arabic, avoiding code jargon, file paths, symbol names, or technical explanations unless strictly needed.
+   - Focus ONLY on **what will change for the user** and state **honestly the percentage/extent to which the change solves the problem**, with zero lying or sugarcoating.
+   - **Mandatory Non-Omission Rule:** This simplification **NEVER** omits or skips **Phase 3 (Pending Legacy Cleanup Reminder)** when applicable, nor **Section 9 (Mandatory Proactive Complementary & Existing-Feature Synergy Recommendations)** at the end of every completed change (write Section 9 briefly and in plain non-technical Arabic too).
 
 ---
 
