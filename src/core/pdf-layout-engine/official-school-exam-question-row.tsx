@@ -98,7 +98,7 @@ export function OfficialSchoolExamQuestionRow({
         : question.modelAnswerAr?.trim()
           ? [question.modelAnswerAr]
           : [];
-    if (!isSolvedMode || (steps.length === 0 && !question.solutionGraphSpec)) return null;
+    if (!isSolvedMode || (steps.length === 0 && !question.solutionGraphSpec && !question.solutionRawSvgMarkup)) return null;
     const isPhotocopy = settings.colorThemeId === "photocopy_black";
     return (
       <div
@@ -124,7 +124,7 @@ export function OfficialSchoolExamQuestionRow({
         </div>
         <div
           className={
-            question.solutionGraphSpec
+            question.solutionGraphSpec || question.solutionRawSvgMarkup
               ? "flex flex-row items-start justify-between gap-3 w-full"
               : "space-y-1 w-full"
           }
@@ -140,16 +140,17 @@ export function OfficialSchoolExamQuestionRow({
               </div>
             ))}
           </div>
-          {question.solutionGraphSpec && (
+          {(question.solutionGraphSpec || question.solutionRawSvgMarkup) && (
             <SolutionCartesianGraphBox
               solutionGraphSpec={question.solutionGraphSpec}
+              solutionRawSvgMarkup={question.solutionRawSvgMarkup}
               primaryHex={palette.primaryHex}
               accentHex={palette.secondaryHex}
               borderHex={palette.borderHex}
               numeralMode={numeralMode}
               notationLanguage={notationLanguage}
               monochromePrintSafe={isPhotocopy}
-              widthPx={195}
+              widthPx={question.solutionRawSvgMarkup ? 225 : 195}
               heightPx={150}
             />
           )}

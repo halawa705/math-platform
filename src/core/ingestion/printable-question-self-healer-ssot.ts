@@ -10,6 +10,10 @@ import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-h
 import { stripNotebookLMStageEnvelope } from "./notebooklm-stage-envelope-cleaner";
 import { enrichGraphingQuestionWithTableAndSolutionGraph } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
 import { enrichStandardDeviationSolutionWithTable } from "../statistics-engine/standard-deviation-solution-table-synthesizer";
+import {
+  isStudentAskedToConstructStatsChart,
+  synthesizeStatisticalConstructionSolutionSvg,
+} from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
 
 export const MODULE_ID_PRINTABLE_QUESTION_SELF_HEALER_SSOT =
   "printable_question_self_healer_ssot" as const;
@@ -128,6 +132,17 @@ export function healPrintableMathQuestionItem(
     };
   }
 
+  const isStatsConstruction = isStudentAskedToConstructStatsChart(resolvedPrompt);
+  const synthesizedStatsSolutionSvg = isStatsConstruction
+    ? item.solutionRawSvgMarkup ??
+      synthesizeStatisticalConstructionSolutionSvg({
+        promptText: resolvedPrompt,
+        solutionSteps: cleanSteps,
+        modelAnswerText: cleanModelAnswer,
+      }) ??
+      undefined
+    : item.solutionRawSvgMarkup;
+
   const stdDevEnriched = enrichStandardDeviationSolutionWithTable({
     promptText: resolvedPrompt,
     rawDrawingTagArabic: rawSourceWithTag,
@@ -135,13 +150,21 @@ export function healPrintableMathQuestionItem(
     modelAnswerText: cleanModelAnswer,
   });
 
-  if (stdDevEnriched) {
+  if (stdDevEnriched || isStatsConstruction) {
     return {
       ...item,
       promptAr: resolvedPrompt,
-      modelAnswerAr: stdDevEnriched.enrichedModelAnswer || cleanModelAnswer,
-      solutionStepsAr:
-        stdDevEnriched.enrichedSteps.length > 0 ? stdDevEnriched.enrichedSteps : undefined,
+      modelAnswerAr: stdDevEnriched?.enrichedModelAnswer || cleanModelAnswer,
+      solutionStepsAr: stdDevEnriched
+        ? stdDevEnriched.enrichedSteps.length > 0
+          ? stdDevEnriched.enrichedSteps
+          : undefined
+        : cleanSteps && cleanSteps.length > 0
+          ? cleanSteps
+          : undefined,
+      geometryFigure: isStatsConstruction ? undefined : item.geometryFigure,
+      rawSvgMarkup: isStatsConstruction ? undefined : item.rawSvgMarkup,
+      solutionRawSvgMarkup: synthesizedStatsSolutionSvg,
     };
   }
 

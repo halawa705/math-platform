@@ -16,6 +16,7 @@ import { parseCartesianGraphDescription } from "../geometry-engine/graph-composi
 import { synthesizeQuadraticCurveFromPrompt } from "../geometry-engine/graph-compositor/quadratic-curve-prompt-synthesizer";
 import { synthesizeLinearIntersectionFromPrompt } from "../geometry-engine/graph-compositor/linear-intersection-prompt-synthesizer";
 import { isFunctionGraphingQuestionPrompt } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
+import { isStudentAskedToConstructStatsChart } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
@@ -91,8 +92,8 @@ export function extractExamQuestionDiagrams(params: {
 
   const fullDrawingContext = `${basePrompt} ${explicitTagText}`.trim();
 
-  // أسئلة «مثل بيانياً / ارسم منحنى» لا يُرفق بها رسم في متن السؤال إطلاقاً منعاً للتسريب (يُعرض الجدول والرسم حصرياً في الحل)
-  if (isFunctionGraphingQuestionPrompt(basePrompt)) {
+  // أسئلة «مثل بيانياً / ارسم منحنى» أو «مثل البيانات بمخطط النقاط/الصندوق» لا يُرفق بها رسم في متن السؤال منعاً للتسريب (يُعرض الرسم حصرياً في الحل)
+  if (isFunctionGraphingQuestionPrompt(basePrompt) || isStudentAskedToConstructStatsChart(basePrompt)) {
     return {};
   }
 

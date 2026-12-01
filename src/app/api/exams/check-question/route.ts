@@ -109,6 +109,7 @@ export async function POST(req: Request) {
       finalAnswerArabic: keyItem.finalAnswerArabic,
       modelSolutionStepsArabic: keyItem.modelSolutionStepsArabic,
       solutionGraphSpec: keyItem.solutionGraphSpec,
+      solutionRawSvgMarkup: keyItem.solutionRawSvgMarkup,
     };
 
     await saveExamAttemptMetaServer({

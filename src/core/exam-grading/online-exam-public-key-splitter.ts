@@ -43,6 +43,7 @@ export interface OnlineAnswerKeyItem {
   readonly modelSolutionStepsArabic: readonly string[];
   readonly finalAnswerArabic: string;
   readonly solutionGraphSpec?: CartesianGraphSpec;
+  readonly solutionRawSvgMarkup?: string;
   readonly lessonTitleArabic?: string;
   readonly branchId?: MathBranchId;
 }
@@ -90,6 +91,7 @@ export function splitExamIntoPublicAndKey(
       modelSolutionStepsArabic: q.modelSolutionStepsArabic,
       finalAnswerArabic: q.finalCanonicalAnswerArabic,
       solutionGraphSpec: q.solutionGraphSpec,
+      solutionRawSvgMarkup: q.solutionRawSvgMarkup,
       lessonTitleArabic: q.lessonTitleArabic,
       branchId: q.branchId,
     };

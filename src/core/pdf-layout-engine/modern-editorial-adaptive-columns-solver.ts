@@ -157,7 +157,7 @@ export function classifyEditorialSlotTier(
   const qLen = estimateVisualChoiceLength(cleanText);
 
   if (isSolved) {
-    if (q.solutionGraphSpec) return 1;
+    if (q.solutionGraphSpec || q.solutionRawSvgMarkup) return 1;
     if (qHasFig && idPrefix === "ed-ans") return 1;
     if (qLen > 105) return 1;
     const steps = getQuestionSteps(q);

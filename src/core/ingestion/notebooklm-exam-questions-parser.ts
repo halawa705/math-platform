@@ -14,6 +14,10 @@ import { extractExamQuestionDiagrams, cleanExamStudentPromptArabic } from "./exa
 import { recoverAskedPromptFromFigureTag } from "./printable-question-self-healer-ssot";
 import { enrichGraphingQuestionWithTableAndSolutionGraph } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
 import { enrichStandardDeviationSolutionWithTable } from "../statistics-engine/standard-deviation-solution-table-synthesizer";
+import {
+  isStudentAskedToConstructStatsChart,
+  synthesizeStatisticalConstructionSolutionSvg,
+} from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
 import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
 import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
 import { classifyMathQuestionDifficulty, stripDifficultyMarkerFromPrompt } from "./math-question-difficulty-classifier";
@@ -224,9 +228,19 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       rawDrawingTagArabic: extractedDiagrams.rawDrawingTagArabic,
       solutionSteps: baseStepsAfterGraph,
       modelAnswerText: baseAnsAfterGraph,
+      notationLanguage: params.notationLanguage,
     });
     const finalSolutionSteps = stdDevEnriched ? stdDevEnriched.enrichedSteps : baseStepsAfterGraph;
     const finalAnswerArabic = stdDevEnriched ? stdDevEnriched.enrichedModelAnswer : baseAnsAfterGraph;
+    const isStatsConstruction = isStudentAskedToConstructStatsChart(finalPromptArabic);
+    const solutionRawSvgMarkup = isStatsConstruction
+      ? synthesizeStatisticalConstructionSolutionSvg({
+          promptText: finalPromptArabic,
+          solutionSteps: finalSolutionSteps,
+          modelAnswerText: finalAnswerArabic,
+          numeralMode: params.numeralMode,
+        }) ?? undefined
+      : undefined;
 
     return {
       questionId: `q_${params.lessonId}_${orderNumber}`, displayOrderNumber: orderNumber,
@@ -243,10 +257,11 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       finalCanonicalAnswerArabic: finalAnswerArabic,
       acceptedAnswersArabic: rawAccepted ? rawAccepted.split("|").map((s) => s.trim()).filter(Boolean) : undefined,
       figureDiagnosticsAr: extractedDiagrams.figureDiagnosticsAr,
-      attachedGeometryFigure: extractedDiagrams.attachedGeometryFigure,
+      attachedGeometryFigure: graphingEnriched || isStatsConstruction ? undefined : extractedDiagrams.attachedGeometryFigure,
       graphSpec: graphingEnriched ? undefined : extractedDiagrams.graphSpec,
       solutionGraphSpec: graphingEnriched?.solutionGraphSpec,
-      rawSvgMarkup: extractedDiagrams.rawSvgMarkup,
+      solutionRawSvgMarkup,
+      rawSvgMarkup: graphingEnriched || isStatsConstruction ? undefined : extractedDiagrams.rawSvgMarkup,
       notationLanguage: params.notationLanguage, numeralMode: params.numeralMode,
       authenticCitation: resolvedGov && !resolvedGov.includes("غير مذكور") ? { governorateNameArabic: resolvedGov } : undefined,
       answerLinesCount: 0, hasDottedDivider: true,

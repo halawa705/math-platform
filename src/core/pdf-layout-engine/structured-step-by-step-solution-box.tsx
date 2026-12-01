@@ -148,17 +148,20 @@ export function StructuredStepByStepSolutionBox({
         )}
       </div>
 
-      {/* شبكة خطوات الحل المؤطرة والمنظمة بذكاء + التمثيل البياني للحل إن وُجد */}
+      {/* شبكة خطوات الحل المؤطرة والمنظمة بذكاء + التمثيل البياني أو الإحصائي للحل إن وُجد */}
+      {(() => {
+        const hasSolutionVisual = Boolean(item.solutionGraphSpec || item.solutionRawSvgMarkup);
+        return (
       <div
         className={
-          item.solutionGraphSpec && !isContinuedOnNextPage && columnsCount === 1
+          hasSolutionVisual && !isContinuedOnNextPage && columnsCount === 1
             ? "flex flex-row items-start justify-between gap-3 w-full"
-            : item.solutionGraphSpec && !isContinuedOnNextPage
+            : hasSolutionVisual && !isContinuedOnNextPage
               ? "space-y-1.5 w-full"
               : "w-full"
         }
       >
-        <div className={`flex-1 min-w-0 ${useTwoColLayout && !item.solutionGraphSpec ? "grid grid-cols-2 gap-1 items-stretch" : "space-y-1"}`}>
+        <div className={`flex-1 min-w-0 ${useTwoColLayout && !hasSolutionVisual ? "grid grid-cols-2 gap-1 items-stretch" : "space-y-1"}`}>
         {steps.map((rawStepText, idx) => {
           const isExplicitFinal = /^الناتج\s*النهائي\s*:/i.test(rawStepText);
           const absIdx = idx + stepOffset;
@@ -172,7 +175,7 @@ export function StructuredStepByStepSolutionBox({
             .replace(/^(?:[-•*–—]\s+)+/, "")
             .trim();
 
-          const canBeHalf = useTwoColLayout && !item.solutionGraphSpec && isCompactStep(cleanStepText, isLast);
+          const canBeHalf = useTwoColLayout && !hasSolutionVisual && isCompactStep(cleanStepText, isLast);
 
           return (
             <div
@@ -221,20 +224,23 @@ export function StructuredStepByStepSolutionBox({
         })}
         </div>
 
-        {item.solutionGraphSpec && !isContinuedOnNextPage && (
+        {hasSolutionVisual && !isContinuedOnNextPage && (
           <SolutionCartesianGraphBox
             solutionGraphSpec={item.solutionGraphSpec}
+            solutionRawSvgMarkup={item.solutionRawSvgMarkup}
             primaryHex={palette.primaryHex}
             accentHex={palette.secondaryHex}
             borderHex={palette.borderHex}
             numeralMode={numeralMode}
             notationLanguage={notationLanguage}
             monochromePrintSafe={isPhotocopy}
-            widthPx={columnsCount === 1 ? 205 : 185}
+            widthPx={item.solutionRawSvgMarkup ? 235 : columnsCount === 1 ? 205 : 185}
             heightPx={columnsCount === 1 ? 155 : 140}
           />
         )}
       </div>
+        );
+      })()}
 
       {isContinuedOnNextPage && (
         <div className="text-[0.8em] font-black text-slate-500 text-left">يتبع الحل في الصفحة التالية ◂</div>

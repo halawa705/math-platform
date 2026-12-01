@@ -1,0 +1,133 @@
+import React from "react";
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { splitExamIntoPublicAndKey } from "../exam-grading/online-exam-public-key-splitter";
+import { parseNotebookLMExamQuestionsToIR } from "../ingestion/notebooklm-exam-questions-parser";
+import { healPrintableMathQuestionItem } from "../ingestion/printable-question-self-healer-ssot";
+import { convertQuestionAssessmentIRToPrintableItem, resolvePrintThemePalette } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { SolutionCartesianGraphBox } from "../pdf-layout-engine/solution-cartesian-graph-box";
+import { StructuredStepByStepSolutionBox } from "../pdf-layout-engine/structured-step-by-step-solution-box";
+import { enrichStandardDeviationSolutionWithTable } from "./standard-deviation-solution-table-synthesizer";
+
+describe("Grade 6 & Prep 3 Statistics Solution-Only Construction & Std-Dev Formula Upgrades", () => {
+  it("1. Keeps student prompt free of Dot Plot while synthesizing exact solutionRawSvgMarkup for Grade 6 construction questions", () => {
+    const questions = parseNotebookLMExamQuestionsToIR({
+      rawText: [
+        "=== [سؤال: 1] ===",
+        "النوع: مقالي",
+        "النص: مثل البيانات الآتية بمخطط النقاط: 14, 16, 14, 18, 20، ثم احسب المدى بيانياً.",
+        "خطوات_الحل: أصغر قيمة = 14 وأكبر قيمة = 20؛ المدى = 20 - 14 = 6",
+      ].join("\n"),
+      branchId: "statistics_probability",
+      unitId: "u6",
+      lessonId: "dot-plot-prim6",
+      lessonTitleArabic: "التمثيل بالنقاط",
+      gradeId: "prim6",
+      stage: "primary",
+      numeralMode: "western",
+      notationLanguage: "english",
+    });
+
+    expect(questions).toHaveLength(1);
+    const q = questions[0];
+    expect(q.attachedGeometryFigure).toBeUndefined();
+    expect(q.rawSvgMarkup).toBeUndefined();
+    expect(q.solutionRawSvgMarkup).toContain("<svg");
+    expect(q.solutionRawSvgMarkup).toContain('data-given-values="14,2"');
+
+    const printable = healPrintableMathQuestionItem(
+      convertQuestionAssessmentIRToPrintableItem(q, "الإحصاء والاحتمالات")
+    );
+    expect(printable.geometryFigure).toBeUndefined();
+    expect(printable.rawSvgMarkup).toBeUndefined();
+    expect(printable.solutionRawSvgMarkup).toContain("<svg");
+
+    const { publicQuestions, answerKey } = splitExamIntoPublicAndKey(questions);
+    expect(publicQuestions[0]).not.toHaveProperty("solutionRawSvgMarkup");
+    expect(answerKey[0].solutionRawSvgMarkup).toContain("<svg");
+  });
+
+  it("2. Synthesizes Box Plot SVG ONLY inside solutions for both 5-number summary and raw data construction questions", () => {
+    const qs = parseNotebookLMExamQuestionsToIR({
+      rawText: [
+        "=== [سؤال: 1] ===",
+        "النوع: مقالي",
+        "النص: مثل بيانياً بمخطط صندوق تقريبي مجموعة بيانات إذا علمت أن: القيمة الدنيا = 20، الربيع الأول = 35، الوسيط = 50، الربيع الثالث = 65، القيمة القصوى = 80.",
+        "خطوات_الحل: نحدد القيم الخمس على خط الأعداد ثم نرسم الصندوق والطرفين.",
+        "=== [سؤال: 2] ===",
+        "النوع: مقالي",
+        "النص: مثل القيم الآتية بمخطط الصندوق: 12، 15، 18، 20، 22، 25، 30.",
+        "خطوات_الحل: الوسيط = 20، الربيع الأدنى = 15، الربيع الأعلى = 25.",
+      ].join("\n"),
+      branchId: "statistics_probability",
+      unitId: "u6",
+      lessonId: "box-plot-prim6",
+      lessonTitleArabic: "مخطط الصندوق",
+      gradeId: "prim6",
+      stage: "primary",
+    });
+
+    expect(qs).toHaveLength(2);
+    expect(qs[0].attachedGeometryFigure).toBeUndefined();
+    expect(qs[0].solutionRawSvgMarkup).toContain('data-given-values="20,35,50,65,80"');
+    expect(qs[1].attachedGeometryFigure).toBeUndefined();
+    expect(qs[1].solutionRawSvgMarkup).toContain('data-given-values="12,15,20,25,30"');
+  });
+
+  it("3. Renders solutionRawSvgMarkup cleanly inside SolutionCartesianGraphBox & StructuredStepByStepSolutionBox", () => {
+    const qs = parseNotebookLMExamQuestionsToIR({
+      rawText: [
+        "=== [سؤال: 1] ===",
+        "النوع: مقالي",
+        "النص: مثل البيانات الآتية بمخطط النقاط: 10, 20, 20, 30.",
+        "خطوات_الحل: المدى = 30 - 10 = 20",
+      ].join("\n"),
+      branchId: "statistics_probability",
+      unitId: "u6",
+      lessonId: "dot-render",
+      lessonTitleArabic: "مخطط النقاط",
+    });
+    const item = convertQuestionAssessmentIRToPrintableItem(qs[0], "الإحصاء");
+    const boxHtml = renderToStaticMarkup(
+      React.createElement(SolutionCartesianGraphBox, {
+        solutionRawSvgMarkup: item.solutionRawSvgMarkup,
+      })
+    );
+    expect(boxHtml).toContain("التمثيل الإحصائي النموذجي");
+    expect(boxHtml).toContain("<svg");
+
+    const palette = resolvePrintThemePalette("sky_editorial");
+    const solHtml = renderToStaticMarkup(
+      React.createElement(StructuredStepByStepSolutionBox, {
+        item,
+        palette,
+        themeId: "sky_editorial",
+        numeralMode: "western",
+        notationLanguage: "english",
+      })
+    );
+    expect(solHtml).toContain("التمثيل الإحصائي النموذجي");
+    expect(solHtml).toContain("<svg");
+  });
+
+  it("4. Appends verified final Standard Deviation formula step automatically and supports Arabic notation", () => {
+    const enResult = enrichStandardDeviationSolutionWithTable({
+      promptText: "احسب الانحراف المعياري للقيم: 8، 9، 7، 6، 5.",
+      solutionSteps: ["الوسط الحسابي = 7"],
+      modelAnswerText: "7",
+      notationLanguage: "english",
+    });
+    expect(enResult).not.toBeNull();
+    expect(enResult!.enrichedSteps.some((s) => s.includes("\\sigma = \\sqrt{\\frac{10}{5}} \\approx 1.41"))).toBe(true);
+
+    const arResult = enrichStandardDeviationSolutionWithTable({
+      promptText: "احسب الانحراف المعياري للتوزيع: القيم (س): 1، 2، 3 ؛ التكرار (ك): 2، 6، 2",
+      solutionSteps: ["الوسط الحسابي س̄ = 2"],
+      modelAnswerText: "0.63",
+      notationLanguage: "arabic",
+    });
+    expect(arResult).not.toBeNull();
+    expect(arResult!.enrichedSteps.some((s) => s.includes("| س | ك | س × ك |"))).toBe(true);
+    expect(arResult!.enrichedSteps.some((s) => s.includes("ع = √(4 ÷ 10)") && s.includes("0.63"))).toBe(true);
+  });
+});

@@ -75,6 +75,7 @@ export async function POST(req: Request) {
       finalAnswerArabic: k.finalAnswerArabic,
       modelSolutionStepsArabic: k.modelSolutionStepsArabic,
       solutionGraphSpec: k.solutionGraphSpec,
+      solutionRawSvgMarkup: k.solutionRawSvgMarkup,
     }));
 
     return NextResponse.json({

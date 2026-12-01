@@ -200,7 +200,8 @@ export function ModernEditorialPairedSolutionStrip({
               {slot.isSolved ? (
                 <div
                   className={
-                    slot.question.solutionGraphSpec && !slot.isContinuedOnNextPage
+                    (slot.question.solutionGraphSpec || slot.question.solutionRawSvgMarkup) &&
+                    !slot.isContinuedOnNextPage
                       ? "flex flex-row items-start justify-between gap-3 w-full"
                       : "w-full"
                   }
@@ -246,16 +247,18 @@ export function ModernEditorialPairedSolutionStrip({
                       );
                     })}
                   </div>
-                  {slot.question.solutionGraphSpec && !slot.isContinuedOnNextPage && (
+                  {(slot.question.solutionGraphSpec || slot.question.solutionRawSvgMarkup) &&
+                    !slot.isContinuedOnNextPage && (
                     <SolutionCartesianGraphBox
                       solutionGraphSpec={slot.question.solutionGraphSpec}
+                      solutionRawSvgMarkup={slot.question.solutionRawSvgMarkup}
                       primaryHex={palette.primaryHex}
                       accentHex={palette.secondaryHex}
                       borderHex={palette.borderHex}
                       numeralMode={settings.numeralMode}
                       notationLanguage={settings.notationLanguage}
                       monochromePrintSafe={isPhotocopy}
-                      widthPx={205}
+                      widthPx={slot.question.solutionRawSvgMarkup ? 235 : 205}
                       heightPx={155}
                     />
                   )}

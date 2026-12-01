@@ -54,6 +54,7 @@ export default function ExamQuestionTrainingFeedbackBox({
             finalAnswerArabic: trainingFeedback.finalAnswerArabic,
             modelSolutionStepsArabic: trainingFeedback.modelSolutionStepsArabic,
             solutionGraphSpec: trainingFeedback.solutionGraphSpec,
+            solutionRawSvgMarkup: trainingFeedback.solutionRawSvgMarkup,
           }
         : null;
 
@@ -104,10 +105,11 @@ export default function ExamQuestionTrainingFeedbackBox({
                 ))}
             </div>
           )}
-          {activeReview.solutionGraphSpec && (
+          {(activeReview.solutionGraphSpec || activeReview.solutionRawSvgMarkup) && (
             <div className="pt-1 flex justify-center">
               <SolutionCartesianGraphBox
                 solutionGraphSpec={activeReview.solutionGraphSpec}
+                solutionRawSvgMarkup={activeReview.solutionRawSvgMarkup}
                 numeralMode={numeralMode}
                 notationLanguage={notationLanguage}
                 widthPx={245}

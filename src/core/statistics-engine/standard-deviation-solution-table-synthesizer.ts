@@ -5,7 +5,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 270 سطراً).
  */
 
-import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
+import { toWesternNumeralsSSOT, type MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import { parseHistogramSpecFromText } from "./statistics-natural-arabic-fact-parser";
 import { parseStemAndLeafSpecFromText } from "./stem-and-leaf-plot-svg-builder";
 
@@ -17,11 +17,17 @@ export interface EnrichStandardDeviationSolutionParams {
   readonly rawDrawingTagArabic?: string;
   readonly solutionSteps?: readonly string[];
   readonly modelAnswerText?: string;
+  readonly notationLanguage?: MathNotationLanguage;
 }
 
 export interface EnrichedStandardDeviationSolutionResult {
   readonly enrichedSteps: readonly string[];
   readonly enrichedModelAnswer: string;
+}
+
+interface SynthesizedStdDevPayload {
+  readonly tableMd: string;
+  readonly formulaLine: string;
 }
 
 function normalizeMathDigits(text: string): string {
@@ -31,10 +37,7 @@ function normalizeMathDigits(text: string): string {
     .replace(/^\s*\|(?:\s*:?-{2,}:?\s*\|)+\s*$/gm, "");
 }
 
-function hasExistingMarkdownTable(
-  solutionSteps?: readonly string[],
-  modelAnswerText?: string
-): boolean {
+function hasExistingMarkdownTable(solutionSteps?: readonly string[], modelAnswerText?: string): boolean {
   const combined = [...(solutionSteps ?? []), modelAnswerText ?? ""].join("\n");
   return /(?:^|\n)\s*\|[^\n]+\|\s*\n\s*\|\s*:?-{2,}:?/m.test(combined);
 }
@@ -42,20 +45,31 @@ function hasExistingMarkdownTable(
 function fmtNum(val: number): string {
   const rounded = Math.round(val * 1000) / 1000;
   if (Math.abs(rounded) < 1e-9) return "0";
-  if (Number.isInteger(rounded)) return String(rounded);
-  return String(Number(rounded.toFixed(2)));
+  return Number.isInteger(rounded) ? String(rounded) : String(Number(rounded.toFixed(2)));
 }
 
 function isInverseOrConceptualStdDevQuestion(prompt: string): boolean {
   const clean = normalizeMathDigits(prompt);
   if (!/(?:انحراف\s*معياري|الانحراف\s*المعياري|\\sigma)/i.test(clean)) return true;
-  if (/(?:إذا\s*كان\s*(?:ال)?انحراف\s*(?:ال)?معياري|مجموع\s*مربعات\s*انحرافات)/i.test(clean)) {
-    return true;
-  }
-  return false;
+  return /(?:إذا\s*كان\s*(?:ال)?انحراف\s*(?:ال)?معياري|مجموع\s*مربعات\s*انحرافات)/i.test(clean);
 }
 
-function tryBuildGroupedTableMarkdown(combinedSource: string): string | null {
+function buildFormulaLine(sumSq: number, countN: number, isArabic: boolean): string {
+  const sigmaVal = Math.sqrt(sumSq / countN);
+  const rounded = fmtNum(sigmaVal);
+  const isExact = Math.abs(sigmaVal - Math.round(sigmaVal * 1000) / 1000) < 1e-6;
+  const rel = isExact ? "=" : "\\approx";
+  if (isArabic) {
+    const arRel = isExact ? "=" : "≈";
+    return `الانحراف المعياري: ع = √(${fmtNum(sumSq)} ÷ ${fmtNum(countN)}) ${arRel} ${rounded}`;
+  }
+  return `الانحراف المعياري: $\\sigma = \\sqrt{\\frac{${fmtNum(sumSq)}}{${fmtNum(countN)}}} ${rel} ${rounded}$`;
+}
+
+function tryBuildGroupedTableMarkdown(
+  combinedSource: string,
+  isArabic: boolean
+): SynthesizedStdDevPayload | null {
   const hist = parseHistogramSpecFromText(combinedSource);
   if (!hist || hist.intervals.length < 2) return null;
 
@@ -83,15 +97,24 @@ function tryBuildGroupedTableMarkdown(combinedSource: string): string | null {
     return `| $${label}$ | $${fmtNum(x)}$ | $${fmtNum(b.frequency)}$ | $${fmtNum(xf)}$ | $${fmtNum(dev)}$ | $${fmtNum(devSq)}$ | $${fmtNum(devSqF)}$ |`;
   });
 
-  return [
-    "| المجموعات | مركز المجموعة ($x$) | $f$ | $x \\cdot f$ | $x - \\bar{x}$ | $(x - \\bar{x})^2$ | $(x - \\bar{x})^2 \\cdot f$ |",
-    "| :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
-    ...rows,
-    `| **المجموع** | — | $${fmtNum(totalFreq)}$ | $${fmtNum(sumXF)}$ | — | — | $${fmtNum(sumSqDevF)}$ |`,
-  ].join("\n");
+  const header = isArabic
+    ? "| المجموعات | مركز المجموعة (س) | ك | س × ك | س − س̄ | (س − س̄)² | (س − س̄)² × ك |"
+    : "| المجموعات | مركز المجموعة ($x$) | $f$ | $x \\cdot f$ | $x - \\bar{x}$ | $(x - \\bar{x})^2$ | $(x - \\bar{x})^2 \\cdot f$ |";
+  return {
+    tableMd: [
+      header,
+      "| :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+      ...rows,
+      `| **المجموع** | — | $${fmtNum(totalFreq)}$ | $${fmtNum(sumXF)}$ | — | — | $${fmtNum(sumSqDevF)}$ |`,
+    ].join("\n"),
+    formulaLine: buildFormulaLine(sumSqDevF, totalFreq, isArabic),
+  };
 }
 
-function tryBuildFrequencyTableMarkdown(promptText: string): string | null {
+function tryBuildFrequencyTableMarkdown(
+  promptText: string,
+  isArabic: boolean
+): SynthesizedStdDevPayload | null {
   const t = normalizeMathDigits(promptText);
   const m = t.match(
     /(?:القيم|المفردات|الدرجات|العمر|الأعمار|الأجور)\s*(?:\([^)]*\))?\s*[:：=]\s*([^\n]+?)\s*(?:[؛;\n/|]+\s*|\s{2,})(?:التكرار(?:ات)?)\s*(?:\([^)]*\))?\s*[:：=]\s*([^\n]+)/i
@@ -120,12 +143,18 @@ function tryBuildFrequencyTableMarkdown(promptText: string): string | null {
     return `| $${fmtNum(x)}$ | $${fmtNum(f)}$ | $${fmtNum(xf)}$ | $${fmtNum(dev)}$ | $${fmtNum(devSq)}$ | $${fmtNum(devSqF)}$ |`;
   });
 
-  return [
-    "| $x$ | $f$ | $x \\cdot f$ | $x - \\bar{x}$ | $(x - \\bar{x})^2$ | $(x - \\bar{x})^2 \\cdot f$ |",
-    "| :---: | :---: | :---: | :---: | :---: | :---: |",
-    ...rows,
-    `| **المجموع** | $${fmtNum(totalF)}$ | $${fmtNum(sumXF)}$ | — | — | $${fmtNum(sumSqDevF)}$ |`,
-  ].join("\n");
+  const header = isArabic
+    ? "| س | ك | س × ك | س − س̄ | (س − س̄)² | (س − س̄)² × ك |"
+    : "| $x$ | $f$ | $x \\cdot f$ | $x - \\bar{x}$ | $(x - \\bar{x})^2$ | $(x - \\bar{x})^2 \\cdot f$ |";
+  return {
+    tableMd: [
+      header,
+      "| :---: | :---: | :---: | :---: | :---: | :---: |",
+      ...rows,
+      `| **المجموع** | $${fmtNum(totalF)}$ | $${fmtNum(sumXF)}$ | — | — | $${fmtNum(sumSqDevF)}$ |`,
+    ].join("\n"),
+    formulaLine: buildFormulaLine(sumSqDevF, totalF, isArabic),
+  };
 }
 
 function extractValuesFromStemAndLeaf(combinedSource: string): number[] | null {
@@ -187,7 +216,11 @@ function extractUngroupedNumericValues(promptText: string, rawDrawingTagArabic?:
   return bestList;
 }
 
-function tryBuildUngroupedTableMarkdown(promptText: string, rawDrawingTagArabic?: string): string | null {
+function tryBuildUngroupedTableMarkdown(
+  promptText: string,
+  rawDrawingTagArabic: string | undefined,
+  isArabic: boolean
+): SynthesizedStdDevPayload | null {
   const values = extractUngroupedNumericValues(promptText, rawDrawingTagArabic);
   if (!values || values.length < 3) return null;
 
@@ -201,12 +234,18 @@ function tryBuildUngroupedTableMarkdown(promptText: string, rawDrawingTagArabic?
     return `| $${fmtNum(x)}$ | $${fmtNum(dev)}$ | $${fmtNum(devSq)}$ |`;
   });
 
-  return [
-    "| $x$ | $x - \\bar{x}$ | $(x - \\bar{x})^2$ |",
-    "| :---: | :---: | :---: |",
-    ...rows,
-    `| **المجموع** | — | $${fmtNum(sumSqDev)}$ |`,
-  ].join("\n");
+  const header = isArabic
+    ? "| س | س − س̄ | (س − س̄)² |"
+    : "| $x$ | $x - \\bar{x}$ | $(x - \\bar{x})^2$ |";
+  return {
+    tableMd: [
+      header,
+      "| :---: | :---: | :---: |",
+      ...rows,
+      `| **المجموع** | — | $${fmtNum(sumSqDev)}$ |`,
+    ].join("\n"),
+    formulaLine: buildFormulaLine(sumSqDev, values.length, isArabic),
+  };
 }
 
 export function enrichStandardDeviationSolutionWithTable(
@@ -219,30 +258,29 @@ export function enrichStandardDeviationSolutionWithTable(
   if (hasExistingMarkdownTable(steps, modelAns)) return null;
   if (isInverseOrConceptualStdDevQuestion(params.promptText)) return null;
 
-  const combinedSource = [params.rawDrawingTagArabic ?? "", params.promptText].filter(Boolean).join("\n");
-  const tableMd =
-    tryBuildGroupedTableMarkdown(combinedSource) ??
-    tryBuildFrequencyTableMarkdown(params.promptText) ??
-    tryBuildUngroupedTableMarkdown(params.promptText, params.rawDrawingTagArabic);
+  const combinedMeta = `${params.promptText}\n${steps.join("\n")}\n${modelAns}`;
+  const isArabic =
+    params.notationLanguage === "arabic" ||
+    (!params.notationLanguage && /(?:س̄|\(\s*س\s*\)|\(\s*ك\s*\))/.test(combinedMeta));
 
-  if (!tableMd) return null;
+  const combinedSource = [params.rawDrawingTagArabic ?? "", params.promptText].filter(Boolean).join("\n");
+  const payload =
+    tryBuildGroupedTableMarkdown(combinedSource, isArabic) ??
+    tryBuildFrequencyTableMarkdown(params.promptText, isArabic) ??
+    tryBuildUngroupedTableMarkdown(params.promptText, params.rawDrawingTagArabic, isArabic);
+
+  if (!payload) return null;
+
+  const hasSqrtCalc = /(?:\\sqrt|√)\s*[\{(]?[\d.]/.test([...steps, modelAns].join(" "));
+  const tailFormula = hasSqrtCalc ? [] : [payload.formulaLine];
 
   if (steps.length > 0) {
     const meanIdx = steps.findIndex((s) => /الوسط\s*الحسابي|\\bar\{x\}|س̄/i.test(s));
     const insertAt = meanIdx >= 0 ? meanIdx + 1 : 0;
-    const enrichedSteps = [
-      ...steps.slice(0, insertAt),
-      tableMd,
-      ...steps.slice(insertAt),
-    ];
-    return {
-      enrichedSteps,
-      enrichedModelAnswer: modelAns,
-    };
+    const enrichedSteps = [...steps.slice(0, insertAt), payload.tableMd, ...steps.slice(insertAt), ...tailFormula];
+    return { enrichedSteps, enrichedModelAnswer: modelAns };
   }
 
-  return {
-    enrichedSteps: [tableMd, modelAns],
-    enrichedModelAnswer: `${tableMd}\n${modelAns}`,
-  };
+  const enrichedSteps = [payload.tableMd, modelAns, ...tailFormula];
+  return { enrichedSteps, enrichedModelAnswer: enrichedSteps.join("\n") };
 }

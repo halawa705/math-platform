@@ -23,6 +23,7 @@ export interface LockedTrainingQuestionFeedback {
   readonly finalAnswerArabic: string;
   readonly modelSolutionStepsArabic: readonly string[];
   readonly solutionGraphSpec?: CartesianGraphSpec;
+  readonly solutionRawSvgMarkup?: string;
 }
 
 export interface ExamAttemptServerMeta {

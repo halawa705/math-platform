@@ -16,6 +16,8 @@ export const MODULE_ID_SOLUTION_CARTESIAN_GRAPH_BOX =
 
 export interface SolutionCartesianGraphBoxProps {
   readonly solutionGraphSpec?: CartesianGraphSpec;
+  readonly solutionRawSvgMarkup?: string;
+  readonly solutionSvgCaptionAr?: string;
   readonly primaryHex?: string;
   readonly accentHex?: string;
   readonly borderHex?: string;
@@ -28,6 +30,8 @@ export interface SolutionCartesianGraphBoxProps {
 
 export function SolutionCartesianGraphBox({
   solutionGraphSpec,
+  solutionRawSvgMarkup,
+  solutionSvgCaptionAr,
   primaryHex = "#0F172A",
   accentHex = "#0284C7",
   borderHex = "#CBD5E1",
@@ -37,17 +41,23 @@ export function SolutionCartesianGraphBox({
   widthPx = 205,
   heightPx = 155,
 }: SolutionCartesianGraphBoxProps) {
-  if (!solutionGraphSpec) return null;
+  if (!solutionGraphSpec && !solutionRawSvgMarkup) return null;
 
-  const svgMarkup = projectCartesianGraphToSVGMarkup(solutionGraphSpec, {
-    widthPx,
-    heightPx,
-    strokeColorHex: monochromePrintSafe ? "#0F172A" : primaryHex,
-    accentColorHex: monochromePrintSafe ? "#1E293B" : accentHex,
-    backgroundColorHex: "#FFFFFF",
-    numeralMode,
-    notationLanguage,
-  });
+  const svgMarkup = solutionGraphSpec
+    ? projectCartesianGraphToSVGMarkup(solutionGraphSpec, {
+        widthPx,
+        heightPx,
+        strokeColorHex: monochromePrintSafe ? "#0F172A" : primaryHex,
+        accentColorHex: monochromePrintSafe ? "#1E293B" : accentHex,
+        backgroundColorHex: "#FFFFFF",
+        numeralMode,
+        notationLanguage,
+      })
+    : (solutionRawSvgMarkup ?? "");
+
+  const caption =
+    solutionSvgCaptionAr ??
+    (solutionGraphSpec ? "التمثيل البياني للدالة" : "التمثيل الإحصائي النموذجي");
 
   return (
     <div
@@ -63,7 +73,7 @@ export function SolutionCartesianGraphBox({
         dangerouslySetInnerHTML={{ __html: svgMarkup }}
       />
       <span className="mt-0.5 text-[9.5px] font-black text-slate-600 select-none">
-        التمثيل البياني للدالة
+        {caption}
       </span>
     </div>
   );

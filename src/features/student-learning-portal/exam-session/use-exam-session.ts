@@ -25,6 +25,7 @@ export interface ExamQuestionReviewInfo {
   readonly finalAnswerArabic: string;
   readonly modelSolutionStepsArabic: readonly string[];
   readonly solutionGraphSpec?: CartesianGraphSpec;
+  readonly solutionRawSvgMarkup?: string;
 }
 
 export function useExamSession(params: {
