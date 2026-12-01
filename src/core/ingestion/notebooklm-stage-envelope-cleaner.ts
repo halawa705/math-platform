@@ -10,7 +10,7 @@ export const MODULE_ID_NOTEBOOKLM_STAGE_ENVELOPE_CLEANER =
   "notebooklm_stage_envelope_cleaner" as const;
 
 const HEADER_TITLE_LINE_RE =
-  /^\s*#{1,6}\s*(?:مراجعة|اختبار|امتحان|نموذج|مذكرة|ورقة\s*عمل|المرحلة|بنك\s*أسئلة|أسئلة\s+(?:الاختيار|مقالية))[^\n]*$/i;
+  /^\s*#{1,6}\s*(?:مراجعة|اختبار|امتحان|نموذج|مذكرة|ورقة\s*عمل|المرحلة|بنك\s*أسئلة|أسئلة\s+(?:الاختيار|مقالية)|جدول\s+|ملخص\s+|قوانين\s+|تذكير\s+)[^\n]*$/i;
 
 const METADATA_LINE_RE =
   /^\s*(?:[-•*]\s*)?(?:\*{0,2})(?:الفرع|الصف|المادة|النطاق(?:\s*الحصري)?|العدد(?:\s*الإلزامي)?|الزمن|الدرجة(?:\s*الكلية)?|الفصل\s*الدراسي)(?:\*{0,2})\s*:[^\n]*$/i;
@@ -63,16 +63,33 @@ export function stripNotebookLMStageEnvelope(raw: string): string {
   let text = raw.replace(/\r\n?/g, "\n").trim();
   text = text.replace(/^[\s"“«]+|[\s"”»]+$/g, "").trim();
 
-  // إزالة ترويسة المرحلة والبيانات الوصفية وعبارات الانتقال من بداية الرد
+  // إزالة ترويسة المرحلة والبيانات الوصفية وعبارات الانتقال والجداول المرجعية التمهيدية من بداية الرد
   const lines = text.split("\n");
   let startIdx = 0;
   let sawEnvelopeHeader = false;
+  let inLeadingRefTableSection = false;
   while (startIdx < lines.length) {
     const trimmed = lines[startIdx].trim();
     if (!trimmed) {
       startIdx++;
       continue;
     }
+    if (/^\s*#{1,6}\s*(?:جدول|ملخص|قوانين|تذكير)\s+/i.test(trimmed)) {
+      sawEnvelopeHeader = true;
+      inLeadingRefTableSection = true;
+      startIdx++;
+      continue;
+    }
+    if (inLeadingRefTableSection && /^\|.*\|$/.test(trimmed)) {
+      startIdx++;
+      continue;
+    }
+    if (inLeadingRefTableSection && HORIZONTAL_RULE_LINE_RE.test(trimmed)) {
+      inLeadingRefTableSection = false;
+      startIdx++;
+      continue;
+    }
+    inLeadingRefTableSection = false;
     if (
       HEADER_TITLE_LINE_RE.test(trimmed) ||
       METADATA_LINE_RE.test(trimmed) ||

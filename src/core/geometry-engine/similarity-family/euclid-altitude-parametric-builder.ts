@@ -99,19 +99,27 @@ export function buildEuclidAltitudeParametricFigure(
 
   // 2. بناء الأضلاع مع الأطوال المعطاة
 
+  const segLen = (u: string, v: string) => {
+    const info = getLen(u, v);
+    if (!info) return undefined;
+    return /(?:سم|م|كم|مم|ديسم|وحدة)/.test(info.text)
+      ? { value: info.text }
+      : { value: info.text, unit: "سم" };
+  };
+
   const segments: CanonicalSegmentNode[] = [
     // ضلعي القائمة: AB و AC
     {
       id: `${opts.figureId}_s_${a}_${b}`,
       fromVertexId: vA.id,
       toVertexId: vB.id,
-      lengthLabel: getLen(a, b) ? { value: getLen(a, b)!.text } : undefined,
+      lengthLabel: segLen(a, b),
     },
     {
       id: `${opts.figureId}_s_${a}_${c}`,
       fromVertexId: vA.id,
       toVertexId: vC.id,
-      lengthLabel: getLen(a, c) ? { value: getLen(a, c)!.text } : undefined,
+      lengthLabel: segLen(a, c),
     },
 
     // أجزاء الوتر: BD و DC
@@ -119,13 +127,13 @@ export function buildEuclidAltitudeParametricFigure(
       id: `${opts.figureId}_s_${b}_${d}`,
       fromVertexId: vB.id,
       toVertexId: vD.id,
-      lengthLabel: getLen(b, d) ? { value: getLen(b, d)!.text } : undefined,
+      lengthLabel: segLen(b, d),
     },
     {
       id: `${opts.figureId}_s_${d}_${c}`,
       fromVertexId: vD.id,
       toVertexId: vC.id,
-      lengthLabel: getLen(d, c) ? { value: getLen(d, c)!.text } : undefined,
+      lengthLabel: segLen(d, c),
     },
 
     // عمود الارتفاع AD الساقط على الوتر
@@ -133,9 +141,18 @@ export function buildEuclidAltitudeParametricFigure(
       id: `${opts.figureId}_s_${a}_${d}`,
       fromVertexId: vA.id,
       toVertexId: vD.id,
-      lengthLabel: getLen(a, d) ? { value: getLen(a, d)!.text } : undefined,
+      lengthLabel: segLen(a, d),
     },
   ];
+  const fullHypLabel = segLen(b, c);
+  if (fullHypLabel) {
+    segments.push({
+      id: `${opts.figureId}_s_${b}_${c}_total`,
+      fromVertexId: vB.id,
+      toVertexId: vC.id,
+      lengthLabel: fullHypLabel,
+    });
+  }
 
   // 3. بناء الزوايا القائمة (عند رأس القائمة وعند مسقط العمود)
   const angles: CanonicalAngleNode[] = [

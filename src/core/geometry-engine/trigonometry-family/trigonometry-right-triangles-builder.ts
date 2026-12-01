@@ -85,7 +85,7 @@ export function buildTrigParametricRightTriangleFigure(
 
   const triMatch =
     clean.match(/(?:المثلث|مثلث|Δ)\s*([A-Za-z]{3})\s*(?:ال)?قائم(?:\s*الزاوية)?\s*(?:في|عند)\s*([A-Za-z])/i) ??
-    clean.match(/\b([A-Za-z]{3})\s*مثلث\s*قائم(?:\s*الزاوية)?\s*(?:في|عند)\s*([A-Za-z])/i);
+    clean.match(/\b([A-Za-z]{3})\s*مثلث(?:اً|ا)?(?:\s*متساوي\s*الساقين\s*و|\s*)قائم(?:\s*الزاوية)?\s*(?:في|عند)\s*([A-Za-z])/i);
 
   let triLetters = ["A", "B", "C"];
   let rightVertex = "B";
@@ -126,13 +126,20 @@ export function buildTrigParametricRightTriangleFigure(
     h = lenHyp * 0.6; w = lenHyp * 0.8;
   }
 
+  const isIsoRight = /متساوي\s*الساقين/i.test(clean);
+  if (isIsoRight) {
+    const legEq = lenLegTop ?? lenLegBase ?? (lenHyp ? lenHyp / Math.SQRT2 : 5);
+    h = legEq;
+    w = legEq;
+  }
+
   const nodeRight: CanonicalVertexNode = { id: `${opts.figureId}_v_${rightVertex}`, label: vLabel(rightVertex, notation), position: { x: 0, y: 0 } };
   const nodeTop: CanonicalVertexNode = { id: `${opts.figureId}_v_${vTop}`, label: vLabel(vTop, notation), position: { x: 0, y: h } };
   const nodeBase: CanonicalVertexNode = { id: `${opts.figureId}_v_${vBase}`, label: vLabel(vBase, notation), position: { x: w, y: 0 } };
 
   const segments: CanonicalSegmentNode[] = [
-    { id: `${opts.figureId}_s_${vTop}${rightVertex}`, fromVertexId: nodeTop.id, toVertexId: nodeRight.id, ...(lenLegTop ? { lengthLabel: { value: lenLegTop, unit: "سم" } } : {}) },
-    { id: `${opts.figureId}_s_${rightVertex}${vBase}`, fromVertexId: nodeRight.id, toVertexId: nodeBase.id, ...(lenLegBase ? { lengthLabel: { value: lenLegBase, unit: "سم" } } : {}) },
+    { id: `${opts.figureId}_s_${vTop}${rightVertex}`, fromVertexId: nodeTop.id, toVertexId: nodeRight.id, ...(isIsoRight ? { tickMarks: 1 } : {}), ...(lenLegTop ? { lengthLabel: { value: lenLegTop, unit: "سم" } } : {}) },
+    { id: `${opts.figureId}_s_${rightVertex}${vBase}`, fromVertexId: nodeRight.id, toVertexId: nodeBase.id, ...(isIsoRight ? { tickMarks: 1 } : {}), ...(lenLegBase ? { lengthLabel: { value: lenLegBase, unit: "سم" } } : {}) },
     { id: `${opts.figureId}_s_${vTop}${vBase}`, fromVertexId: nodeTop.id, toVertexId: nodeBase.id, ...(lenHyp ? { lengthLabel: { value: lenHyp, unit: "سم" } } : {}) },
   ];
 
@@ -208,14 +215,17 @@ export function buildTrigIsoscelesAltitudeTriangleFigure(
 ): CanonicalGeometryFigureIR | undefined {
   const notation = opts.notationLanguage || "english";
   const clean = convertGeometryLatexToPlainText(toWesternNumeralsSSOT(opts.description));
-  if (!/متساوي\s*الساقين/i.test(clean)) return undefined;
+  if (!/متساوي\s*(?:الساقين|الأضلاع)/i.test(clean)) return undefined;
 
   const isXYZ = /\bXYZ\b/i.test(clean);
   const [apex, leftBase, rightBase, foot] = isXYZ ? ["X", "Y", "Z", "W"] : ["A", "B", "C", "D"];
 
   const lengths = extractSegmentLengthsMap(opts.description);
-  const legLen = lengths.get(segKey(apex, leftBase)) ?? lengths.get(segKey(apex, rightBase)) ?? 10;
-  const baseLen = lengths.get(segKey(leftBase, rightBase)) ?? 12;
+  const isEquilateral = /متساوي\s*الأضلاع/i.test(clean);
+  const eqSideM = isEquilateral ? clean.match(/طول\s*ضلعه\s*(\d+(?:\.\d+)?)/i) : null;
+  const eqSide = eqSideM ? Number(eqSideM[1]) : undefined;
+  const legLen = lengths.get(segKey(apex, leftBase)) ?? lengths.get(segKey(apex, rightBase)) ?? eqSide ?? 10;
+  const baseLen = lengths.get(segKey(leftBase, rightBase)) ?? eqSide ?? 12;
 
   const halfBase = baseLen / 2;
   const h = legLen > halfBase ? Math.sqrt(legLen * legLen - halfBase * halfBase) : halfBase * 1.2;
@@ -229,13 +239,15 @@ export function buildTrigIsoscelesAltitudeTriangleFigure(
     figureId: opts.figureId,
     familyId: "triangle_family",
     branchId: "triangle_right_pythagoras",
-    titleArabic: `المثلث ${apex}${leftBase}${rightBase} المتساوي الساقين والعمود ${apex}${foot} ⊥ ${leftBase}${rightBase}`,
+    titleArabic: isEquilateral
+      ? `المثلث ${apex}${leftBase}${rightBase} المتساوي الأضلاع والعمود ${apex}${foot} ⊥ ${leftBase}${rightBase}`
+      : `المثلث ${apex}${leftBase}${rightBase} المتساوي الساقين والعمود ${apex}${foot} ⊥ ${leftBase}${rightBase}`,
     notationLanguage: notation,
     vertices: [vApex, vLeft, vFoot, vRight],
     segments: [
       { id: `${opts.figureId}_s_${apex}${leftBase}`, fromVertexId: vApex.id, toVertexId: vLeft.id, tickMarks: 1, lengthLabel: { value: legLen, unit: "سم" } },
       { id: `${opts.figureId}_s_${apex}${rightBase}`, fromVertexId: vApex.id, toVertexId: vRight.id, tickMarks: 1, lengthLabel: { value: legLen, unit: "سم" } },
-      { id: `${opts.figureId}_s_${leftBase}${rightBase}`, fromVertexId: vLeft.id, toVertexId: vRight.id, lengthLabel: { value: baseLen, unit: "سم" } },
+      { id: `${opts.figureId}_s_${leftBase}${rightBase}`, fromVertexId: vLeft.id, toVertexId: vRight.id, ...(isEquilateral ? { tickMarks: 1 } : {}), lengthLabel: { value: baseLen, unit: "سم" } },
       { id: `${opts.figureId}_s_${apex}${foot}`, fromVertexId: vApex.id, toVertexId: vFoot.id, strokeStyle: "dashed" },
     ],
     angles: [

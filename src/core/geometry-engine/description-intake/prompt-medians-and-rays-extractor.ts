@@ -117,15 +117,19 @@ export function extractPromptMediansAndRaysFacts(
     combined.match(/نقطة\s*(?:تلاقي|تقاطع)\s*(?:متوسطات(?:\s*المثلث)?|متوسطات[هـا]{1,2}|(?:ال)?متوسطات)\s*\(?([A-Z])\)?/);
   if (centroidDecl?.[1]) declaredCentroid = centroidDecl[1].toUpperCase();
 
+  const hasMedianOrMidpointCtx = /متوسط|منتصف|نقطة\s*(?:تلاقي|تقاطع)|2\s*:\s*1|1\s*:\s*2/.test(combined);
   for (const pm of combined.matchAll(
     /(?:(?:تقاطع|تقاطعت)\s*)?(?:المتوسطان|متوسطان|القطعتان|رسمت?\s*(?:القطعتان\s*)?)\s*\b([A-Z]{2})\s*(?:و|،|,)\s*([A-Z]{2})(?:[^؛.\n]{0,40}?(?:تقاطعا|فتقاطعا|فتقاطعتا|يتقاطعان|لتقاطعا|متعامدان|متعامدين|في|عند)\s*(?:في|عند)?\s*(?:النقطة\s*)?([A-Z])\b)?/g
   )) {
     if (!pm[3] && !/متوسط/.test(pm[0])) continue;
-    registerMedian(pm[1]);
-    registerMedian(pm[2]);
+    const isRealMedianPair = /متوسط/.test(pm[0]) || hasMedianOrMidpointCtx;
+    if (isRealMedianPair) {
+      registerMedian(pm[1]);
+      registerMedian(pm[2]);
+    }
     const meet = (pm[3] || declaredCentroid)?.toUpperCase();
     if (meet) {
-      declaredCentroid = meet;
+      if (isRealMedianPair) declaredCentroid = meet;
       pushUniqueFact(facts, `${pm[1].toUpperCase()} ∩ ${pm[2].toUpperCase()} = {${meet}}`);
     }
     if (/متعامد/.test(pm[0])) {

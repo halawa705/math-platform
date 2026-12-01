@@ -67,7 +67,10 @@ function splitStage3Blocks(cleaned: string): {
     strongBlocks.length >= 2 ||
     (strongBlocks.length === 1 && STRONG_HEADER_FIRST_LINE_TEST.test(strongBlocks[0]))
   ) {
-    return { blocks: strongBlocks, usedStrongHeaders: true };
+    return {
+      blocks: strongBlocks.filter((b) => STRONG_HEADER_FIRST_LINE_TEST.test(b)),
+      usedStrongHeaders: true,
+    };
   }
 
   let blocks = cleaned

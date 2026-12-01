@@ -69,15 +69,9 @@ export function buildCoordinatePlanePolygonFigure(
   if (points.length === 0) return undefined;
 
   const allNonNegative = points.every((p) => p.x >= 0 && p.y >= 0);
-  const explicitFirstQuad = /الربع\s*الأول/.test(desc);
   const explicitFourQuad = /الأرباع|ربع\s*(?:ثان|ثالث|رابع)|سالب/i.test(desc);
-  const hasArabicPointNames = points.every((p) => /[أ-ي]/.test(p.name));
   const quadrantMode: "first_quadrant" | "four_quadrant" =
-    !allNonNegative || explicitFourQuad
-      ? "four_quadrant"
-      : explicitFirstQuad || hasArabicPointNames
-        ? "first_quadrant"
-        : "four_quadrant";
+    !allNonNegative || explicitFourQuad ? "four_quadrant" : "first_quadrant";
 
   const maxX = Math.max(...points.map((p) => p.x), quadrantMode === "first_quadrant" ? 5 : 4);
   const maxY = Math.max(...points.map((p) => p.y), quadrantMode === "first_quadrant" ? 5 : 4);
@@ -117,8 +111,8 @@ export function buildCoordinatePlanePolygonFigure(
   const feet: CanonicalVertexNode[] = [];
   const segments: CanonicalSegmentNode[] = [];
 
-  // مساقط منقطة على المحورين عند عدد نقاط <= 4 لتوضيح قراءة الإحداثيين
-  if (points.length <= 4) {
+  // مساقط منقطة على المحورين فقط لنقطتين فأقل لمنع الازدحام في المثلثات والمضلعات
+  if (points.length <= 2) {
     plottedVertices.forEach((pv, i) => {
       const p = points[i];
       if (Math.abs(p.y) > 1e-6) {

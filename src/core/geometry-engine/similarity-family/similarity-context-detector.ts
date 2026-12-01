@@ -6,6 +6,9 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 100 سطر).
  */
 
+import { convertGeometryLatexToPlainText } from "../description-intake/geometry-latex-to-plain-normalizer";
+import { detectExtendedPrep3SimilarityTopology } from "./prep3-extended-topology-detector";
+
 export const MODULE_ID_SIMILARITY_CONTEXT_DETECTOR =
   "similarity_context_detector" as const;
 
@@ -24,12 +27,18 @@ const INTERSECTING_SEGMENTS_SIMILARITY_REGEX =
 /**
  * يفحص ما إذا كان الوصف الهندسي يمثل مسألة تشابه أو تطابق أو تطبيقاتها (إقليدس، طاليس، فراشة)
  */
-export function isSimilarityGeometryContext(description: string): boolean {
-  if (!description || !description.trim()) return false;
+export function isSimilarityGeometryContext(rawDescription: string): boolean {
+  if (!rawDescription || !rawDescription.trim()) return false;
+  const description = convertGeometryLatexToPlainText(rawDescription);
 
   // 1. استبعاد مسائل الهندسة التحليلية والمستوى الإحداثي
   if (ANALYTIC_COORDINATE_REGEX.test(description)) {
     return false;
+  }
+
+  // 1.5 الهيئات الممتدة للصف الثالث الإعدادي (التمدد، تشابه المضلعات الرباعية، قاطعا الدائرة)
+  if (detectExtendedPrep3SimilarityTopology(description) !== null) {
+    return true;
   }
 
   // 2. فحص الكلمات والرموز الصريحة للتشابه وإقليدس
@@ -70,13 +79,13 @@ export function isSimilarityGeometryContext(description: string): boolean {
     return true;
   }
 
-  // 6. توازي على أضلاع المثلث (طاليس والقطع المتناسبة - لا يُفعّل لمسائل زوايا أولى إعدادي ذات الدرجات أو مسائل منتصفات الأضلاع 2ع)
+  // 6. توازي على أضلاع المثلث (طاليس والقطع المتناسبة) أو تقاطع أضلاعه بنقطتين
   const parallelPairCount = new Set(
     [...description.matchAll(/([A-Z]{2})\s*\/\/\s*([A-Z]{2})/g)].map((m) => [m[1], m[2]].sort().join("|"))
   ).size;
   if (
-    description.includes("∈") &&
-    description.includes("//") &&
+    (description.includes("∈") || /يقطع\s+[A-Z]{2}\s+في\s+[A-Z]/i.test(description)) &&
+    (description.includes("//") || /يوازي/i.test(description)) &&
     (description.includes("مثلث") || description.includes("Δ")) &&
     !description.includes("متوسط") &&
     !description.includes("منتصف") &&

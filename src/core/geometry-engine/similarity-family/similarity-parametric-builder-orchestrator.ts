@@ -18,6 +18,9 @@ import { buildHourglassIntersectionFigure } from "./hourglass-intersection-param
 import { buildSharedAngleSecantFigure } from "./shared-angle-and-bisector-builder";
 import { buildEuclidAltitudeParametricFigure } from "./euclid-altitude-parametric-builder";
 import { buildAppliedShadowHeightFigure } from "./applied-shadow-height-builder";
+import { buildTriangleDilationParametricFigure } from "./triangle-dilation-parametric-builder";
+import { buildSimilarPolygonsParametricFigure } from "./similar-polygons-parametric-builder";
+import { buildCircleSecantsSimilarityFigure } from "./circle-secants-similarity-builder";
 import { resolveNestedThalesAntiparallelRoles } from "./nested-triangle-roles-resolver";
 import {
   convertGeometryLatexToPlainText,
@@ -91,7 +94,10 @@ export function buildParametricSimilarityFigure(
   const facts = clauses.map(parseGeoFactString).filter((f): f is GeoFact => f !== null);
   const { lengths, angles } = extractGivenMaps(clean, facts);
 
-  const simInfo = extractOrderedSimilarityTriangles(clean);
+  const stripGoal = (s: string) =>
+    s.replace(/(?:المطلوب|أثبت\s*أن|اثبت\s*ان|إثبات\s*أن|برهن\s*أن|أوجد|اوجد|احسب)\s*[:：]?[\s\S]*$/i, "");
+  const premisesClean = stripGoal(clean);
+  const simInfo = extractOrderedSimilarityTriangles(premisesClean) ?? extractOrderedSimilarityTriangles(clean);
   const toTri3 = (arr?: readonly string[], fallback: readonly [string, string, string] = ["A", "B", "C"]): readonly [string, string, string] => [
     arr?.[0] || fallback[0],
     arr?.[1] || fallback[1],
@@ -101,6 +107,15 @@ export function buildParametricSimilarityFigure(
   const tri2 = toTri3(topologyRes.secondaryTri || simInfo?.tri2, ["D", "E", "F"]);
 
   switch (topologyRes.topology) {
+    case "triangle_dilation_homothety":
+      return buildTriangleDilationParametricFigure({ figureId, description, notationLanguage });
+
+    case "similar_quadrilaterals_pair":
+      return buildSimilarPolygonsParametricFigure({ figureId, description, notationLanguage });
+
+    case "circle_secants_similarity":
+      return buildCircleSecantsSimilarityFigure({ figureId, description, notationLanguage });
+
     case "disjoint_two_triangles": {
       const ratioLabelMatch = `${rawPlain} ؛ ${clean}`.match(
         /نسبة\s*(?:ال)?تشابه(?:\s*بينهما)?\s*(?:تساوي|=|هي)?\s*\(?\s*(\d+)\s*\)?\s*\/\s*\(?\s*(\d+)\s*\)?/i
@@ -130,6 +145,7 @@ export function buildParametricSimilarityFigure(
         base2: roles.base2,
         cut1: roles.cut1,
         cut2: roles.cut2,
+        problemText: `${rawPlain} ؛ ${clean}`,
         givenLengths: lengths,
         givenAngles: angles,
       });
@@ -147,6 +163,7 @@ export function buildParametricSimilarityFigure(
         base2: roles.base2,
         cut1: roles.cut1,
         cut2: roles.cut2,
+        problemText: `${rawPlain} ؛ ${clean}`,
         givenLengths: lengths,
         givenAngles: angles,
       });
@@ -174,13 +191,14 @@ export function buildParametricSimilarityFigure(
         if (t2.length === 2) botEnds = [t2[0], t2[1]];
       }
 
+      const rawPremises = stripGoal(rawPlain);
       return buildHourglassIntersectionFigure({
         figureId,
         notationLanguage,
         intersectionVertex: mid,
         tri1Endpoints: topEnds,
         tri2Endpoints: botEnds,
-        hasParallel: facts.some((f) => f.k === "parallel") || /\/\/|يوازي/.test(clean),
+        hasParallel: /\/\/|يوازي/.test(rawPremises),
         givenLengths: lengths,
         givenAngles: angles,
       });

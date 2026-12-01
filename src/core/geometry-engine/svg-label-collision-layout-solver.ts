@@ -104,7 +104,17 @@ export function solveVertexLabelPlacement(params: {
   occupiedBoxes: ScreenBox[]; segments: readonly ScreenSegmentObstacle[]; bounds: { width: number; height: number };
 }): { lx: number; ly: number; box: ScreenBox } {
   const { sx, sy, label, centerSx, centerSy, isRayTip, occupiedBoxes, segments, bounds } = params;
-  const baseAngle = Math.atan2(sy - centerSy, sx - centerSx);
+  const incidentSegs = segments.filter(
+    (s) => Math.hypot(s.x1 - sx, s.y1 - sy) < 2.5 || Math.hypot(s.x2 - sx, s.y2 - sy) < 2.5
+  );
+  const hasUpwardRayFromBottomVertex =
+    incidentSegs.length >= 2 &&
+    incidentSegs.some((s) => {
+      const otherY = Math.hypot(s.x1 - sx, s.y1 - sy) < 2.5 ? s.y2 : s.y1;
+      return otherY < sy - 10;
+    }) &&
+    sy > centerSy + 4;
+  const baseAngle = hasUpwardRayFromBottomVertex ? Math.PI / 2 : Math.atan2(sy - centerSy, sx - centerSx);
   const textW = Math.max(11, label.length * 6.4);
   const textH = 11.5;
   const radii = isRayTip ? [11.5, 15] : [10, 13.5, 16.5];
@@ -117,7 +127,8 @@ export function solveVertexLabelPlacement(params: {
       const cx = sx + Math.cos(a) * r;
       const cy = sy + Math.sin(a) * r;
       const box = createCenteredBox(cx, cy, textW, textH);
-      const cost = scoreCandidateBox(box, occupiedBoxes, segments, bounds) + (r - radii[0]) * 4 + ai * 1.5;
+      const interiorFlipPenalty = hasUpwardRayFromBottomVertex && cy < sy - 2 ? 180 : 0;
+      const cost = scoreCandidateBox(box, occupiedBoxes, segments, bounds) + (r - radii[0]) * 4 + ai * 1.5 + interiorFlipPenalty;
       if (cost < best.cost) {
         best = { lx: cx, ly: cy + 3.2, cost, box };
         if (cost === 0) { occupiedBoxes.push(box); return { lx: best.lx, ly: best.ly, box }; }

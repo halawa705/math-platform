@@ -59,6 +59,61 @@ export function buildAppliedShadowHeightFigure(
   const distMatch = problemText.match(/(?:المسافة|يبعد|على\s*بعد)[^0-9\n]{0,35}([0-9]+(?:\.[0-9]+)?)\s*م?/i);
   if (distMatch) distBaseVal = distMatch[1];
 
+  // 0. فحص وجود جسمين منفصلين لكل منهما ظل مستقل (برج اتصالات ظله 24 م وعمود ارتفاعه 3 م وظله 4 م)
+  const isTwoSeparateShadows =
+    !distMatch &&
+    !givenLengths.size &&
+    /(?:برج|عمود|شجرة|مبنى)[^0-9\n]*ظل[اً]?\s*[^0-9\n]*(\d+(?:\.\d+)?)\s*(?:متراً|متر|م\b)[^0-9\n]*(?:عمود|رجل|شخص|شجرة)[^0-9\n]*(\d+(?:\.\d+)?)\s*(?:أمتار|متراً|متر|م\b)[^0-9\n]*(?:يساوي|=)\s*(\d+(?:\.\d+)?)\s*(?:أمتار|متراً|متر|م\b)/i.test(
+      problemText
+    );
+  const twoShadowM = problemText.match(
+    /ظل[اً]?\s*[^0-9\n]{0,28}(\d+(?:\.\d+)?)\s*(?:متراً|متر|م\b)[\s\S]*?(?:عمود|شجرة|رجل)[\s\S]*?ارتفاع[هـا]?\s*(\d+(?:\.\d+)?)\s*(?:أمتار|متراً|متر|م\b)[\s\S]*?(?:يساوي|=)\s*(\d+(?:\.\d+)?)\s*(?:أمتار|متراً|متر|م\b)/i
+  );
+  if (isTwoSeparateShadows && twoShadowM) {
+    const s1 = Number(twoShadowM[1]);
+    const h2 = Number(twoShadowM[2]);
+    const s2 = Number(twoShadowM[3]);
+    const w1 = 14;
+    const drawH1 = 10.5;
+    const w2 = 6.8;
+    const drawH2 = 5.1;
+    const x2 = 17.5;
+    const verts: CanonicalVertexNode[] = [
+      { id: `${figureId}_v_A`, label: toDisplayLabel("A", notationLanguage), position: { x: 0, y: drawH1 } },
+      { id: `${figureId}_v_B`, label: toDisplayLabel("B", notationLanguage), position: { x: 0, y: 0 } },
+      { id: `${figureId}_v_C`, label: toDisplayLabel("C", notationLanguage), position: { x: w1, y: 0 } },
+      { id: `${figureId}_v_D`, label: toDisplayLabel("D", notationLanguage), position: { x: x2, y: drawH2 } },
+      { id: `${figureId}_v_E`, label: toDisplayLabel("E", notationLanguage), position: { x: x2, y: 0 } },
+      { id: `${figureId}_v_F`, label: toDisplayLabel("F", notationLanguage), position: { x: x2 + w2, y: 0 } },
+    ];
+    return {
+      figureId,
+      familyId: "triangle_family",
+      branchId: "triangle_thales_parallel_line",
+      titleArabic: "تشابه مثلثي الظل والارتفاع لجسمين — غير مرسوم بمقياس رسم",
+      notationLanguage,
+      vertices: verts,
+      segments: [
+        { id: `${figureId}_s_AB`, fromVertexId: verts[0].id, toVertexId: verts[1].id, lengthLabel: { value: "؟", labelKind: "unknown" } },
+        { id: `${figureId}_s_BC`, fromVertexId: verts[1].id, toVertexId: verts[2].id, lengthLabel: { value: s1, unit: "م" } },
+        { id: `${figureId}_s_AC`, fromVertexId: verts[0].id, toVertexId: verts[2].id, strokeStyle: "dashed" },
+        { id: `${figureId}_s_DE`, fromVertexId: verts[3].id, toVertexId: verts[4].id, lengthLabel: { value: h2, unit: "م" } },
+        { id: `${figureId}_s_EF`, fromVertexId: verts[4].id, toVertexId: verts[5].id, lengthLabel: { value: s2, unit: "م" } },
+        { id: `${figureId}_s_DF`, fromVertexId: verts[3].id, toVertexId: verts[5].id, strokeStyle: "dashed" },
+      ],
+      angles: [
+        { id: `${figureId}_ang_B`, vertexId: verts[1].id, arm1VertexId: verts[0].id, arm2VertexId: verts[2].id, isRightAngle: true, degrees: 90 },
+        { id: `${figureId}_ang_E`, vertexId: verts[4].id, arm1VertexId: verts[3].id, arm2VertexId: verts[5].id, isRightAngle: true, degrees: 90 },
+        { id: `${figureId}_ang_C`, vertexId: verts[2].id, arm1VertexId: verts[1].id, arm2VertexId: verts[0].id, arcCount: 1 },
+        { id: `${figureId}_ang_F`, vertexId: verts[5].id, arm1VertexId: verts[4].id, arm2VertexId: verts[3].id, arcCount: 1 },
+      ],
+      polygons: [
+        [verts[0].id, verts[1].id, verts[2].id],
+        [verts[3].id, verts[4].id, verts[5].id],
+      ],
+    };
+  }
+
   // التحقق من المعطيات من givenLengths إذا توفرت
   for (const [k, v] of givenLengths.entries()) {
     const rawNum = v.numeric !== undefined ? String(v.numeric) : v.text.replace(/\s*م$/, "").trim();

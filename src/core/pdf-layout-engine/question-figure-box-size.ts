@@ -11,6 +11,8 @@ export interface FigureBoxSizePx {
   readonly svgHeightPx: number;
 }
 
+import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
+
 const BASE_AREA_PX2 = 146 * 102; // مساحة الرسم الحالية (146×102) عند figureScale = 1
 const EDITORIAL_BASE_AREA_PX2 = 206 * 134; // مساحة أشكال الكتب المدرسية الكبيرة الشفافة عند figureScale = 1
 const BOX_PADDING_PX = 6;
@@ -21,6 +23,7 @@ export function computeFigureBoxSizePx(params: {
   readonly figureScale: number;
   readonly columnsCount: 1 | 2;
   readonly editorialTextbook?: boolean;
+  readonly isCoordinateGrid?: boolean;
 }): FigureBoxSizePx {
   const aspect = Math.min(2.6, Math.max(0.6, Number.isFinite(params.aspect) ? params.aspect : 1.4));
   const scale = Math.min(1.6, Math.max(0.6, params.figureScale));
@@ -30,6 +33,10 @@ export function computeFigureBoxSizePx(params: {
   const area = (isEd ? EDITORIAL_BASE_AREA_PX2 : BASE_AREA_PX2) * scale * scale;
   let w = Math.sqrt(area * aspect);
   let h = w / aspect;
+  if (params.isCoordinateGrid) {
+    const minGridW = params.columnsCount === 2 ? 175 : 195;
+    if (w < minGridW) { w = minGridW; h = w / aspect; }
+  }
   if (w > maxW) { w = maxW; h = w / aspect; }
   if (h > maxH) { h = maxH; w = h * aspect; }
   if (w < 84) { w = 84; h = w / aspect; }
@@ -37,6 +44,18 @@ export function computeFigureBoxSizePx(params: {
   const svgHeightPx = Math.round(h);
   const pad = isEd ? 0 : BOX_PADDING_PX;
   return { boxWidthPx: svgWidthPx + pad, boxHeightPx: svgHeightPx + pad, svgWidthPx, svgHeightPx };
+}
+
+/** نسبة أبعاد شكل هندسي أو شبكة إحداثية بشكل مقروء يمنع انضغاط الرسوم الإحداثية. */
+export function computeGeometryFigureAspect(figure: CanonicalGeometryFigureIR): number {
+  if (figure.coordinateGrid?.enabled) {
+    const xr = figure.coordinateGrid.xRange;
+    const yr = figure.coordinateGrid.yRange;
+    const spanX = xr ? Math.max(xr[1] - xr[0], 1) : 6;
+    const spanY = yr ? Math.max(yr[1] - yr[0], 1) : 6;
+    return Math.min(1.45, Math.max(1.15, spanX / spanY));
+  }
+  return computeFigureAspectFromVertices(figure.vertices);
 }
 
 /** نسبة أبعاد شكل من إحداثيات رؤوسه (عرض ÷ ارتفاع). */

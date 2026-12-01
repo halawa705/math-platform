@@ -38,7 +38,7 @@ export const MODULE_ID_PROBLEM_GEOMETRY_CONTEXT_EXTRACTOR =
 function stripGoalClausesForAssertions(text: string): string {
   return text
     .replace(/\b(?:to\s+(?:find|prove|calculate|show|determine|get|obtain)|for|giving)\b[^;\n]*(?=\b(?:where|if|given\s+that)\b|$)/gi, " ")
-    .replace(/(?:أوجد|اوجد|احسب|فاحسب|لإيجاد|لايجاد|لحساب|(?:أثبت|اثبت|إثبات|اثبات|برهن|بيّن|بين)(?:\s*(?:بالبرهان|هندسياً|هندسيا|رياضياً|رياضيا))?\s*أن|(?:أثبت|اثبت|برهن)\s+ان|المطلوب|فإن|فان)(?:\s*[:：]?\s*|\s+)[\s\S]*?(?=\s(?:حيث|إذا\s*كان|اذا\s*كان|علماً\s*بأن|علما\s*بأن|وفيه)\s|[؛;]|$)/gi, " ");
+    .replace(/(?:أوجد|اوجد|احسب|فاحسب|إيجاد|ايجاد|حساب|لإيجاد|لايجاد|لحساب|(?:أثبت|اثبت|إثبات|اثبات|برهن|بيّن|بين)(?:\s*(?:بالبرهان|هندسياً|هندسيا|رياضياً|رياضيا))?\s*أن|(?:أثبت|اثبت|برهن)\s+ان|المطلوب|فإن|فان)(?:\s*[:：]?\s*|\s+)[\s\S]*?(?=\s(?:حيث|إذا\s*كان|اذا\s*كان|علماً\s*بأن|علما\s*بأن|وفيه)\s|[؛;]|$)/gi, " ");
 }
 
 /**
@@ -61,8 +61,12 @@ export function extractGeometryFactsFromPrompt(promptText: string): string[] {
     "$1 = $2"
   );
 
-  // 1. علاقة التشابه أو التطابق
-  const sim = extractOrderedSimilarityTriangles(clean);
+  // 1. علاقة التشابه أو التطابق (من المعطيات أولاً حتى لا يُقرأ المطلوب برهانه كمعطى متداخل)
+  const sim =
+    extractOrderedSimilarityTriangles(assertionsClean) ??
+    (!/(?:أثبت|اثبت|إثبات|اثبات|برهن)[^؛;\n]*(?:~|∼|يشابه)/i.test(clean)
+      ? extractOrderedSimilarityTriangles(clean)
+      : null);
   if (sim) {
     const symbol = sim.isCongruence ? "≅" : "~";
     let simStr = `مثلث ${sim.tri1.join("")} ${symbol} مثلث ${sim.tri2.join("")}`;
@@ -79,9 +83,9 @@ export function extractGeometryFactsFromPrompt(promptText: string): string[] {
     facts.push(`${chm[1]} = ${chm[3]} سم`, `${chm[2]} = ${chm[3]} سم`);
   }
 
-  // 3. أطوال الأضلاع الفردية الصريحة: AB = 6 سم أو س ص = 8 (مع منع ابتلاع «س» من وحدة «سم» كمتغير عربي!)
+  // 3. أطوال الأضلاع الفردية الصريحة: AB = 6 سم (مع استبعاد النسب مثل AD : DB = 3 : 2)
   const lengthMatches = assertionsClean.matchAll(
-    /(?<![A-Za-zء-ي])([A-Za-z]{2}|[أ-ي]ـ?\s*[أ-ي]ـ?)\s*=\s*(\([^()]{1,28}\)|(?:[0-9]+(?:\.[0-9]+)?)?\s*√\s*[0-9]+|[0-9]+(?:\.[0-9]+)?|(?:[0-9.xyz²^+\-\s]|(?<!\S)[سصع](?![أ-ي]))*(?:[0-9xyz]|[سصع](?![أ-ي]))(?:[0-9.xyz²^+\-\s]|(?<!\S)[سصع](?![أ-ي]))*?)\s*(سم|م|كم|مم|ديسم|وحدة)?(?!\s*(?:[A-Z]{2,4}|[أ-ي]ـ?\s*[أ-ي]ـ?|\([0-9A-Za-zxyzسصع]))(?=[\s،,;؛|.)]|$)/gi
+    /(?<![A-Za-zء-ي:])(?<!:\s*)([A-Za-z]{2}|[أ-ي]ـ?\s*[أ-ي]ـ?)\s*=\s*(\([^()]{1,28}\)|(?:[0-9]+(?:\.[0-9]+)?)?\s*√\s*[0-9]+|[0-9]+(?:\.[0-9]+)?|(?:[0-9.xyz²^+\-\s]|(?<!\S)[سصع](?![أ-ي]))*(?:[0-9xyz]|[سصع](?![أ-ي]))(?:[0-9.xyz²^+\-\s]|(?<!\S)[سصع](?![أ-ي]))*?)\s*(سم|م|كم|مم|ديسم|وحدة)?(?!\s*(?:[A-Z]{2,4}|[أ-ي]ـ?\s*[أ-ي]ـ?|\([0-9A-Za-zxyzسصع]|:))(?=[\s،,;؛|.)]|$)/gi
   );
   for (const lm of lengthMatches) {
     const segRaw = lm[1].replace(/\s+/g, "");

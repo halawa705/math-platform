@@ -32,6 +32,7 @@ export interface NestedThalesAntiparallelOptions {
   readonly cut1: string;
   readonly cut2: string;
   readonly splitRatio?: number;
+  readonly problemText?: string;
   readonly givenLengths?: ReadonlyMap<string, { readonly text: string; readonly numeric?: number }>;
   readonly givenAngles?: ReadonlyMap<string, { readonly deg?: number; readonly text?: string; readonly isRight?: boolean }>;
 }
@@ -47,7 +48,7 @@ export function buildNestedThalesAntiparallelFigure(
     return opts.givenLengths?.get(p) || opts.givenLengths?.get(`${u}${v}`) || opts.givenLengths?.get(`${v}${u}`);
   };
 
-  // 1. حساب موقع القاطع على الضلعين من النسب الحقيقية المعطاة
+  // 1. حساب موقع القاطع على الضلعين من النسب الحقيقية المعطاة (بما في ذلك AD : DB = 3 : 2)
   let r1 = opts.splitRatio && opts.splitRatio > 0 && opts.splitRatio < 1 ? opts.splitRatio : 0.5;
   const lenACut1 = getLen(apex, cut1)?.numeric;
   const lenCut1B1 = getLen(cut1, base1)?.numeric;
@@ -57,11 +58,18 @@ export function buildNestedThalesAntiparallelFigure(
   const lenAB2 = getLen(apex, base2)?.numeric;
   const lenCut = getLen(cut1, cut2)?.numeric;
   const lenBase = getLen(base1, base2)?.numeric;
+  const ratioMatch = (opts.problemText || "").match(
+    new RegExp(`${apex}${cut1}\\s*:\\s*${cut1}${base1}\\s*=\\s*(\\d+(?:\\.\\d+)?)\\s*:\\s*(\\d+(?:\\.\\d+)?)`, "i")
+  );
 
   if (!opts.isAntiparallel) {
     if (lenACut1 && lenCut1B1) r1 = lenACut1 / (lenACut1 + lenCut1B1);
     else if (lenACut1 && lenAB1 && lenAB1 > lenACut1) r1 = lenACut1 / lenAB1;
-    else if (lenACut2 && lenCut2B2) r1 = lenACut2 / (lenACut2 + lenCut2B2);
+    else if (ratioMatch) {
+      const p = Number(ratioMatch[1]);
+      const q = Number(ratioMatch[2]);
+      if (p > 0 && q > 0) r1 = p / (p + q);
+    } else if (lenACut2 && lenCut2B2) r1 = lenACut2 / (lenACut2 + lenCut2B2);
     else if (lenACut2 && lenAB2 && lenAB2 > lenACut2) r1 = lenACut2 / lenAB2;
     else if (lenCut && lenBase && lenBase > lenCut) r1 = lenCut / lenBase;
     r1 = Math.max(0.22, Math.min(0.78, r1));
@@ -70,17 +78,25 @@ export function buildNestedThalesAntiparallelFigure(
   let r2 = r1;
   if (opts.isAntiparallel) {
     r1 = lenACut1 && lenCut1B1 ? Math.max(0.22, Math.min(0.78, lenACut1 / (lenACut1 + lenCut1B1))) : 0.45;
-    r2 = lenACut2 && lenCut2B2 ? Math.max(0.22, Math.min(0.78, lenACut2 / (lenACut2 + lenCut2B2))) : 0.65;
+    if (lenACut2 && lenCut2B2) {
+      r2 = Math.max(0.22, Math.min(0.78, lenACut2 / (lenACut2 + lenCut2B2)));
+    } else if (lenACut1 && lenCut1B1 && lenACut2) {
+      const side1 = lenACut1 + lenCut1B1;
+      const inferredSide2 = (lenACut1 * side1) / lenACut2;
+      r2 = Math.max(0.22, Math.min(0.78, lenACut2 / Math.max(inferredSide2, lenACut2 + 0.5)));
+    } else {
+      r2 = 0.65;
+    }
   }
 
   let pA = { x: 4.5, y: 7.0 };
   let pB1 = { x: 1.0, y: 1.0 };
   let pB2 = { x: 8.0, y: 1.0 };
 
-  if (!opts.isAntiparallel) {
+  {
     let c = (lenACut1 && lenCut1B1 ? lenACut1 + lenCut1B1 : lenAB1) || (lenACut1 && r1 ? lenACut1 / r1 : undefined);
     let b = (lenACut2 && lenCut2B2 ? lenACut2 + lenCut2B2 : lenAB2) || (lenACut2 && r2 ? lenACut2 / r2 : undefined);
-    let a = lenBase || (lenCut && r1 ? lenCut / r1 : undefined);
+    let a = lenBase || (!opts.isAntiparallel && lenCut && r1 ? lenCut / r1 : undefined);
 
     if (c || b || a) {
       if (!c && b) c = b;
@@ -149,23 +165,22 @@ export function buildNestedThalesAntiparallelFigure(
 
   const vertices: CanonicalVertexNode[] = [vApex, vB1, vB2, vCut1, vCut2];
 
+  const fmtLen = (info?: { readonly text: string }) =>
+    info ? (/(?:سم|م|كم|مم|ديسم|وحدة)/.test(info.text) ? { value: info.text } : { value: info.text, unit: "سم" }) : undefined;
+
   const segments: CanonicalSegmentNode[] = [
     // أجزاء الضلع الأيسر: Apex-Cut1 و Cut1-Base1
     {
       id: `${opts.figureId}_s_${apex}_${cut1}`,
       fromVertexId: vApex.id,
       toVertexId: vCut1.id,
-      lengthLabel: getLen(apex, cut1)
-        ? { value: getLen(apex, cut1)!.text }
-        : !getLen(cut1, base1) && getLen(apex, base1)
-        ? { value: getLen(apex, base1)!.text }
-        : undefined,
+      lengthLabel: fmtLen(getLen(apex, cut1)) ?? (!getLen(cut1, base1) ? fmtLen(getLen(apex, base1)) : undefined),
     },
     {
       id: `${opts.figureId}_s_${cut1}_${base1}`,
       fromVertexId: vCut1.id,
       toVertexId: vB1.id,
-      lengthLabel: getLen(cut1, base1) ? { value: getLen(cut1, base1)!.text } : undefined,
+      lengthLabel: fmtLen(getLen(cut1, base1)),
     },
 
     // أجزاء الضلع الأيمن: Apex-Cut2 و Cut2-Base2
@@ -173,17 +188,13 @@ export function buildNestedThalesAntiparallelFigure(
       id: `${opts.figureId}_s_${apex}_${cut2}`,
       fromVertexId: vApex.id,
       toVertexId: vCut2.id,
-      lengthLabel: getLen(apex, cut2)
-        ? { value: getLen(apex, cut2)!.text }
-        : !getLen(cut2, base2) && getLen(apex, base2)
-        ? { value: getLen(apex, base2)!.text }
-        : undefined,
+      lengthLabel: fmtLen(getLen(apex, cut2)) ?? (!getLen(cut2, base2) ? fmtLen(getLen(apex, base2)) : undefined),
     },
     {
       id: `${opts.figureId}_s_${cut2}_${base2}`,
       fromVertexId: vCut2.id,
       toVertexId: vB2.id,
-      lengthLabel: getLen(cut2, base2) ? { value: getLen(cut2, base2)!.text } : undefined,
+      lengthLabel: fmtLen(getLen(cut2, base2)),
     },
 
     // القاطع الداخلي Cut1-Cut2
@@ -191,7 +202,7 @@ export function buildNestedThalesAntiparallelFigure(
       id: `${opts.figureId}_s_${cut1}_${cut2}`,
       fromVertexId: vCut1.id,
       toVertexId: vCut2.id,
-      lengthLabel: getLen(cut1, cut2) ? { value: getLen(cut1, cut2)!.text } : undefined,
+      lengthLabel: fmtLen(getLen(cut1, cut2)),
       parallelArrows: !opts.isAntiparallel ? 1 : undefined,
     },
 
@@ -200,15 +211,18 @@ export function buildNestedThalesAntiparallelFigure(
       id: `${opts.figureId}_s_${base1}_${base2}`,
       fromVertexId: vB1.id,
       toVertexId: vB2.id,
-      lengthLabel: getLen(base1, base2) ? { value: getLen(base1, base2)!.text } : undefined,
+      lengthLabel: fmtLen(getLen(base1, base2)),
       parallelArrows: !opts.isAntiparallel ? 1 : undefined,
     },
   ];
 
-  // 4. بناء الزوايا وعلامات التطابق العكسي
+  // 4. بناء الزوايا وعلامات التطابق العكسي (تُخفى فقط إذا أُعطيت أطوال الأضلاع الأربعة في سؤال إثبات بدون ذكر زوايا)
   const angles: CanonicalAngleNode[] = [];
+  const isPureFourSidesProof =
+    Boolean(getLen(apex, cut1) && getLen(cut1, base1) && getLen(apex, cut2) && getLen(cut2, base2)) &&
+    !/[∠]|(?:ق|m)\s*\(\s*∠/.test(opts.problemText || "");
 
-  if (opts.isAntiparallel) {
+  if (opts.isAntiparallel && !isPureFourSidesProof) {
     // في القاطع العكسي: الزاوية AED تطابق الزاوية B
     angles.push({
       id: `${opts.figureId}_ang_match_E`,
@@ -244,6 +258,24 @@ export function buildNestedThalesAntiparallelFigure(
     }
   }
 
+  const areaMatch = (opts.problemText || "").match(
+    new RegExp(`مساحة\\s*(?:(?:ال)?مثلث|Δ)?\\s*${apex}${cut1}${cut2}\\s*=\\s*(\\d+(?:\\.\\d+)?)\\s*(سم²|سم\\^2|م²)?`, "i")
+  );
+  const interiorBadges = areaMatch
+    ? [
+        {
+          id: `${opts.figureId}_badge_sub_area`,
+          text: `${areaMatch[1]} ${(areaMatch[2] || "سم²").replace("^2", "²")}`,
+          position: {
+            x: Number(((vApex.position.x + vCut1.position.x + vCut2.position.x) / 3).toFixed(2)),
+            y: Number(((vApex.position.y + vCut1.position.y + vCut2.position.y) / 3).toFixed(2)),
+          },
+          badgeType: "area" as const,
+          labelKind: "given" as const,
+        },
+      ]
+    : undefined;
+
   return {
     figureId: opts.figureId,
     familyId: "triangle_family",
@@ -255,6 +287,7 @@ export function buildNestedThalesAntiparallelFigure(
     vertices,
     segments,
     angles,
+    ...(interiorBadges ? { interiorBadges } : {}),
     polygons: [
       [vApex.id, vCut1.id, vCut2.id],
       [vCut1.id, vB1.id, vB2.id, vCut2.id],

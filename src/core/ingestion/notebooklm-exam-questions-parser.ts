@@ -91,16 +91,19 @@ export function parseNotebookLMExamQuestionsToIR(params: {
   } else if (/(?:^|\n)\s*(?:\[\d+\]|#\d+)(?:\s*[:.-]?\s+|\s*(?=\[))/m.test(cleanedText)) {
     rawBlocks = cleanedText
       .split(/(?:^|\n)\s*(?=(?:\[\d+\]|#\d+)(?:\s*[:.-]?\s+|\s*(?=\[)))/m)
+      .filter((b) => /^\s*(?:\[\d+\]|#\d+)/.test(b))
       .map((b) => b.replace(/^\s*(?:\[\d+\]|#\d+)\s*[:.-]?\s*/, "").trim())
       .filter((b) => b.length > 6 && !isNonQuestionMetaBlock(b));
   } else if (hasTrueSequentialParenthesesNumbering(cleanedText)) {
     rawBlocks = cleanedText
       .split(/(?:^|\n)\s*(?=\(\d+\)\s+)/m)
+      .filter((b) => /^\s*\(\d+\)\s+/.test(b))
       .map((b) => b.replace(/^\s*\(\d+\)\s*/, "").trim())
       .filter((b) => b.length > 6 && !isNonQuestionMetaBlock(b));
   } else if (hasTrueSequentialDotNumbering(cleanedText)) {
     rawBlocks = cleanedText
       .split(/(?:^|\n)\s*(?=(?:(?:السؤال|سؤال)\s+(?:\[\d+\]|\(\d+\)|\d+|الأول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر|[1-9]\d*)\s*[:.-]?|\d+[.)-]\s+))/m)
+      .filter((b) => /^\s*(?:(?:السؤال|سؤال)\s+|\d+[.)-]\s+)/i.test(b))
       .map((b) => b.replace(/^\s*(?:(?:السؤال|سؤال)\s+(?:\[\d+\]|\(\d+\)|\d+|الأول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر|[1-9]\d*)\s*[:.-]?|\d+[.)-]\s+)/, "").trim())
       .filter((b) => b.length > 8 && !isNonQuestionMetaBlock(b));
   }

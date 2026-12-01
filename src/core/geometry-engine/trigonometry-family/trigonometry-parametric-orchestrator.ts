@@ -86,7 +86,7 @@ export function matchTrigonometryParametricFigure(
   if (
     /(?:مستطيل\s*ABCD|ABCD\s*مستطيل)/i.test(clean) &&
     (/AB\s*=\s*\d+/i.test(clean) || /BC\s*=\s*\d+/i.test(clean)) &&
-    (hasTrigToken || /AC\s*=\s*\d+/i.test(clean) || /ACB/i.test(clean))
+    (hasTrigToken || /AC\s*=\s*\d+/i.test(clean) || /(?:ACB|BAC)/i.test(clean))
   ) {
     return buildTrigRectangleDiagonalFigure(opts);
   }
@@ -135,12 +135,13 @@ export function matchTrigonometryParametricFigure(
     return buildTrigNestedRightTrianglesFigure(opts);
   }
 
-  // 10. المثلث المتساوي الساقين والعمود الساقط من الرأس على القاعدة (AD ⊥ BC أو XW ⊥ YZ)
+  // 10. المثلث المتساوي الساقين أو المتساوي الأضلاع والعمود الساقط من الرأس على القاعدة
   if (
-    /متساوي\s*الساقين/i.test(clean) &&
-    (/AD\s*⊥\s*BC|XW\s*⊥\s*YZ|العمود\s*النازل\s*من\s*A\s*على\s*BC/i.test(clean)) &&
-    (hasTrigToken || /(?:AB\s*=\s*AC|XY\s*=\s*XZ)\s*=\s*(?:5|10|13|15|17|20|25)\b/i.test(clean)) &&
-    !/AB\s*=\s*AC\s*=\s*15.*BC\s*=\s*18/i.test(clean)
+    (/متساوي\s*الساقين/i.test(clean) &&
+      (/AD\s*⊥\s*BC|XW\s*⊥\s*YZ|العمود\s*النازل\s*من\s*A\s*على\s*BC/i.test(clean)) &&
+      (hasTrigToken || /(?:AB\s*=\s*AC|XY\s*=\s*XZ)\s*=\s*(?:5|10|13|15|17|20|25)\b/i.test(clean)) &&
+      !/AB\s*=\s*AC\s*=\s*15.*BC\s*=\s*18/i.test(clean)) ||
+    (/متساوي\s*الأضلاع/i.test(clean) && /AD\s*⊥\s*BC/i.test(clean))
   ) {
     return buildTrigIsoscelesAltitudeTriangleFigure(opts);
   }
@@ -148,8 +149,8 @@ export function matchTrigonometryParametricFigure(
   // 11. المثلث القائم الزاوية القياسي في مسائل النسب المثلثية
   if (
     hasTrigToken &&
-    (/(?:المثلث|مثلث|Δ)\s*[A-Za-zأ-ي\s]{3,6}\s*(?:ال)?قائم|\b[A-Za-z]{3}\s*مثلث\s*قائم/i.test(clean)) &&
-    !/إقليدس|تشابه|~|متوسط|دائرة|مماس|محور\s*y|محور\s*x|معادلة/i.test(clean)
+    (/(?:المثلث|مثلث|Δ)\s*[A-Za-zأ-ي\s]{3,6}\s*(?:ال)?قائم|\b[A-Za-z]{3}\s*مثلث(?:اً|ا)?(?:\s*متساوي\s*الساقين\s*و|\s*)قائم/i.test(clean)) &&
+    !/إقليدس|تشابه|~|متوسط|دائرة|مماس|محور\s*y|محور\s*x|معادلة|لأي\s*زاوية\s*حادة/i.test(clean)
   ) {
     return buildTrigParametricRightTriangleFigure(opts);
   }

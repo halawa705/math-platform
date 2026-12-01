@@ -241,36 +241,52 @@ export function matchGeometryWithDiagnostics(
   if (!consistency.passed) {
     return { warnings: consistency.violations, source: "none", decision: "red" };
   }
-  const composed = composeFigureFromGeometryDescription(cleanDesc, figureId, notation, dualCtx.linearKindMap);
-  if (composed.figure) {
-    const withAsked = applyAskedQuestionMarkToFigure(composed.figure, rawVerify);
-    const verified = finalizeVerifiedFigure(withAsked, []);
+
+  const tryPriorityBuilder = (fig: CanonicalGeometryFigureIR | undefined): CanonicalGeometryFigureIR | undefined => {
+    if (!fig) return undefined;
+    const verified = finalizeVerifiedFigure(applyAskedQuestionMarkToFigure(fig, rawVerify), []);
     const isLocked = Boolean(
       (verified.figure.branchId && TOPOLOGY_LOCKED_BRANCH_IDS.has(verified.figure.branchId)) ||
       verified.figure.titleArabic?.includes("غير مرسوم بمقياس رسم")
     );
-    const tri = evaluateFigureTriStateDecision(verified.figure, rawVerify, verified.warnings, isLocked);
-    if (tri.decision === "green") return { figure: verified.figure, warnings: [], source: "compositor", decision: "green" };
+    return evaluateFigureTriStateDecision(verified.figure, rawVerify, verified.warnings, isLocked).decision === "green"
+      ? verified.figure
+      : undefined;
+  };
+
+  const shouldPreferSim =
+    (isSimilarityGeometryContext(cleanDesc) || isSimilarityGeometryContext(rawVerify)) &&
+    (!/متوسط|منتصف|خماسي|سداسي|سباعي|ثماني|مضلع\s*منتظم|مثلثاً\s*كبيراً|متوازي\s*أضلاع|شبه\s*منحرف|معين|طائرة\s*ورقية/i.test(rawVerify) ||
+      /~\s*(?:المضلع|المستطيل|Δ|المثلث)|صورة.*بالتمدد|معامل\s*(?:ال)?تمدد/i.test(rawVerify));
+  if (shouldPreferSim) {
+    const simFig = tryPriorityBuilder(buildParametricSimilarityFigure(rawVerify, figureId, notation));
+    if (simFig) return { figure: simFig, warnings: [], source: "compositor", decision: "green" };
+  }
+  const trigFig = tryPriorityBuilder(matchTrigonometryParametricFigure(rawVerify, figureId, notation));
+  if (trigFig) return { figure: trigFig, warnings: [], source: "compositor", decision: "green" };
+  if (/(?:رؤوس\s*(?:ال)?(?:مثلث|مضلع|شكل)|مستوى\s*إحداثي|شبكة\s*تربيعية)/i.test(rawVerify)) {
+    const coordFig = tryPriorityBuilder(buildCoordinatePlanePolygonFigure({ figureId, notationLanguage: notation, description: rawVerify }));
+    if (coordFig) return { figure: coordFig, warnings: [], source: "compositor", decision: "green" };
+  }
+
+  const composed = composeFigureFromGeometryDescription(cleanDesc, figureId, notation, dualCtx.linearKindMap);
+  if (composed.figure) {
+    const verifiedComp = finalizeVerifiedFigure(applyAskedQuestionMarkToFigure(composed.figure, rawVerify), []);
+    const isLocked = Boolean((verifiedComp.figure.branchId && TOPOLOGY_LOCKED_BRANCH_IDS.has(verifiedComp.figure.branchId)) || verifiedComp.figure.titleArabic?.includes("غير مرسوم بمقياس رسم"));
+    const tri = evaluateFigureTriStateDecision(verifiedComp.figure, rawVerify, verifiedComp.warnings, isLocked);
+    if (tri.decision === "green") return { figure: verifiedComp.figure, warnings: [], source: "compositor", decision: "green" };
   }
   const legacy = matchOptionalGeometryFigureFromArabicDescription(cleanDesc, figureId, notation);
   if (legacy) {
-    const withAsked = applyAskedQuestionMarkToFigure(legacy, rawVerify);
-    const verifiedLegacy = finalizeVerifiedFigure(withAsked, []);
-    const isLocked = Boolean(
-      (verifiedLegacy.figure.branchId && TOPOLOGY_LOCKED_BRANCH_IDS.has(verifiedLegacy.figure.branchId)) ||
-      verifiedLegacy.figure.titleArabic?.includes("غير مرسوم بمقياس رسم")
-    );
+    const verifiedLegacy = finalizeVerifiedFigure(applyAskedQuestionMarkToFigure(legacy, rawVerify), []);
+    const isLocked = Boolean((verifiedLegacy.figure.branchId && TOPOLOGY_LOCKED_BRANCH_IDS.has(verifiedLegacy.figure.branchId)) || verifiedLegacy.figure.titleArabic?.includes("غير مرسوم بمقياس رسم"));
     const triLegacy = evaluateFigureTriStateDecision(verifiedLegacy.figure, rawVerify, verifiedLegacy.warnings, isLocked);
     if (triLegacy.decision === "green") return { figure: verifiedLegacy.figure, warnings: [], source: "catalog", decision: "green" };
     return { warnings: triLegacy.reasons, source: "none", decision: triLegacy.decision };
   }
   if (composed.figure) {
-    const withAsked = applyAskedQuestionMarkToFigure(composed.figure, rawVerify);
-    const verified = finalizeVerifiedFigure(withAsked, composed.warnings);
-    const isLocked = Boolean(
-      (verified.figure.branchId && TOPOLOGY_LOCKED_BRANCH_IDS.has(verified.figure.branchId)) ||
-      verified.figure.titleArabic?.includes("غير مرسوم بمقياس رسم")
-    );
+    const verified = finalizeVerifiedFigure(applyAskedQuestionMarkToFigure(composed.figure, rawVerify), composed.warnings);
+    const isLocked = Boolean((verified.figure.branchId && TOPOLOGY_LOCKED_BRANCH_IDS.has(verified.figure.branchId)) || verified.figure.titleArabic?.includes("غير مرسوم بمقياس رسم"));
     const tri = evaluateFigureTriStateDecision(verified.figure, rawVerify, verified.warnings, isLocked);
     return { warnings: tri.reasons.length > 0 ? tri.reasons : ["تعذر التحقق الكامل من مطابقة الشكل للمعطيات."], source: "none", decision: tri.decision };
   }

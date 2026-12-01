@@ -24,7 +24,7 @@ import { extractAskedClauseFromTagContent } from "../../ssot/figure-tag-grammar-
 export const MODULE_ID_GEOMETRY_ASKED_QUESTION_MARK_RESOLVER =
   "geometry_asked_question_mark_resolver" as const;
 
-const PROOF_PATTERNS = /(?:أثبت|اثبت|برهن|بين\s*أن|هل\b|اذكر\s*شروط|علل)/i;
+const PROOF_PATTERNS = /(?:أثبت|اثبت|إثبات\s*أن|اثبات\s*ان|برهن|بين\s*أن|هل\b|اذكر\s*شروط|علل)/i;
 
 /**
  * يستخرج توصيف المطلوب الهندسي (`GeometryAskedTargetSpec`) من نص المسألة الكامل أو الوصف.
@@ -54,7 +54,7 @@ export function extractGeometryAskedSpecFromPrompt(rawText: string): GeometryAsk
   );
   const clause = tagAskedClause || (askedClauseMatch ? askedClauseMatch[0].trim() : "");
 
-  if (PROOF_PATTERNS.test(clean) || PROOF_PATTERNS.test(clause)) {
+  if (clause ? PROOF_PATTERNS.test(clause) : PROOF_PATTERNS.test(clean)) {
     return {
       kind: "proof",
       rawAskedClause: clause || clean,
@@ -63,8 +63,14 @@ export function extractGeometryAskedSpecFromPrompt(rawText: string): GeometryAsk
 
   if (!clause) return undefined;
 
-  // 1. فحص المساحة المطلوبة (دون الالتباس بمقارنة مساحتين مثل: مساحة المثلث ... = مساحة ...)
-  if (/مساحة/i.test(clause) && !/مساحة[^\n=]*=\s*مساحة/i.test(clause)) {
+  // 1. فحص المساحة المطلوبة (فقط عندما تكون هي المطلوب الأساسي وليس بعد طول/قياس في مسائل النسب المثلثية والمضلعات)
+  const areaIdx = clause.search(/مساحة/i);
+  const lenOrAngIdx = clause.search(/(?:طول|قياس\s*(?:ال)?زاوية|∠)/i);
+  if (
+    areaIdx >= 0 &&
+    !/مساحة[^\n=]*=\s*مساحة/i.test(clause) &&
+    (lenOrAngIdx < 0 || areaIdx < lenOrAngIdx)
+  ) {
     const polyM = clause.match(/مساحة\s*(?:ال)?(?:مثلث|مستطيل|مربع|معين|شبه\s*منحرف|متوازي\s*أضلاع|رباعي|شكل)?\s*([A-Za-z]{3,4}|(?:[أ-ي]ـ?\s*){3,4})?/i);
     const parsed = polyM?.[1] ? parseLabelList(polyM[1]) : null;
     return {

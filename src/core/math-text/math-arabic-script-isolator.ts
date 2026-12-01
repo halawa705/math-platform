@@ -164,11 +164,16 @@ function splitLeadingRelation(latex: string): string {
 }
 
 function unwrapArabicAlternativeParens(inner: string): string {
-  return inner.replace(
-    /(?:\\left)?\(\s*(?:\\text\{\s*(أو|و|أي|حيث)\s*\}|(أو|و|أي|حيث))\s+([^()]+?)(?:\\right)?\)/g,
-    (_m, w1: string | undefined, w2: string | undefined, rest: string) =>
-      ` (${(w1 ?? w2 ?? "").trim()} $${rest.trim()}$) `
-  );
+  return inner
+    .replace(
+      /\\text\{\s*\(\s*(أو|و|أي|حيث)\s*\}\s*([\s\S]+?)\s*\\text\{\s*\)\s*\}/g,
+      (_m, w: string, rest: string) => ` (${w.trim()} $${rest.trim()}$) `
+    )
+    .replace(
+      /(?:\\left)?\(\s*(?:\\text\{\s*(أو|و|أي|حيث)\s*\}|(أو|و|أي|حيث))\s+([^()]+?)(?:\\right)?\)/g,
+      (_m, w1: string | undefined, w2: string | undefined, rest: string) =>
+        ` (${(w1 ?? w2 ?? "").trim()} $${rest.trim()}$) `
+    );
 }
 
 /** يعيد نصاً قانونياً: إما `$latex$` واحدة، أو تسلسل ذرات (نص ورياضيات) إن وُجد عربي نثري. */

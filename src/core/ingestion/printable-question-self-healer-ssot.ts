@@ -26,12 +26,12 @@ export function recoverAskedPromptFromFigureTag(rawTextWithTag: string): string 
 
   const header = match[1] || "";
   const inner = (match[2] || "").replace(/\]\s*$/, "").trim();
-  const isVisualModel = /نموذج|مساحة\s*المستطيل|مستطيل\s*مساحة/i.test(`${header} ${inner}`);
+  const isVisualModel = /نموذج\s*(?:مساحة|بصري|تجزئة|شريطي)|^\s*نموذج\b/i.test(`${header} ${inner}`);
   const prefix = isVisualModel ? "من النموذج المقابل" : "في الشكل المقابل";
 
   if (!isVisualModel) {
     const desc = inner
-      .replace(/;\s*/g, "، ")
+      .replace(/[;؛]\s*/g, "، ")
       .replace(/\bالمطلوب\s*:\s*/i, "والمطلوب: ")
       .trim();
     return desc ? `${prefix}: ${desc}` : `${prefix}، أجب عما يلي:`;

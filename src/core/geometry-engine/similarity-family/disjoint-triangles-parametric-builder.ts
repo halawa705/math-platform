@@ -91,7 +91,7 @@ export function buildDisjointSimilarTrianglesFigure(
   const baseWidth2 = baseWidth1 * scale;
   const apexX2 = apexX1 * scale;
   const apexY2 = apexY1 * scale;
-  const xOffset2 = xOffset1 + baseWidth1 + 2.5; // مسافة فاصلة مريحة بين المثلثين
+  const xOffset2 = xOffset1 + baseWidth1 + 3.2; // مسافة فاصلة مريحة بين المثلثين
 
   const vA2: CanonicalVertexNode = {
     id: `${opts.figureId}_v_${a2}`,
@@ -130,7 +130,11 @@ export function buildDisjointSimilarTrianglesFigure(
       id: `${opts.figureId}_s_${uKey}_${vKey}`,
       fromVertexId: u.id,
       toVertexId: v.id,
-      lengthLabel: lenInfo ? { value: lenInfo.text } : undefined,
+      lengthLabel: lenInfo
+        ? /(?:سم|م|كم|مم|ديسم|وحدة)/.test(lenInfo.text)
+          ? { value: lenInfo.text }
+          : { value: lenInfo.text, unit: "سم" }
+        : undefined,
     };
   };
 

@@ -78,12 +78,14 @@ export default function SafeKaTeXBiDiMathRenderer({
         /\(\s*$/.test(node.value) &&
         nodes[idx + 1]?.kind === "math" &&
         nodes[idx + 2]?.kind === "text" &&
-        /^\s*\)/.test((nodes[idx + 2] as { kind: "text"; value: string }).value)
+        /^\s*(?:-[A-Za-z][A-Za-z0-9\s-]*)?\)/.test((nodes[idx + 2] as { kind: "text"; value: string }).value)
       ) {
         const prefix = node.value.replace(/\(\s*$/, "");
         const mathNode = nodes[idx + 1] as { kind: "math"; latex: string };
         const suffixNode = nodes[idx + 2] as { kind: "text"; value: string };
-        const suffixRest = suffixNode.value.replace(/^\s*\)/, "");
+        const suffixInnerMatch = suffixNode.value.match(/^\s*(-[A-Za-z][A-Za-z0-9\s-]*)?\)/);
+        const parenEnglishTail = suffixInnerMatch?.[1] ?? "";
+        const suffixRest = suffixNode.value.replace(/^\s*(?:-[A-Za-z][A-Za-z0-9\s-]*)?\)/, "");
         if (prefix) {
           const localizedPre = localizeGeometricEntitiesInPlainText(prefix, notationLanguage);
           rendered.push(
@@ -94,7 +96,7 @@ export default function SafeKaTeXBiDiMathRenderer({
         }
         rendered.push(
           <bdi key={`${idx}-grp`} dir="ltr" style={{ unicodeBidi: "isolate" }} className="inline-flex items-center whitespace-nowrap mx-[0.12em]">
-            ({renderFormula(mathNode.latex)})
+            ({renderFormula(mathNode.latex)}{parenEnglishTail})
           </bdi>
         );
         if (suffixRest) {

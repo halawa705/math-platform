@@ -9,7 +9,7 @@
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
 import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
-import { computeFigureAspectFromVertices, computeFigureBoxSizePx } from "./question-figure-box-size";
+import { computeFigureBoxSizePx, computeGeometryFigureAspect } from "./question-figure-box-size";
 import { renderQuestionFigureSvg } from "./question-figure-svg-renderer";
 
 export interface EmbeddedGeometrySVGDockerProps {
@@ -47,12 +47,13 @@ export function EmbeddedGeometrySVGDocker({
 }: EmbeddedGeometrySVGDockerProps) {
   if (!geometryFigure && !graphSpec && !rawSvgMarkup) return null;
 
-  const aspect = geometryFigure ? computeFigureAspectFromVertices(geometryFigure.vertices) : 1.4;
+  const aspect = geometryFigure ? computeGeometryFigureAspect(geometryFigure) : 1.4;
   const box = computeFigureBoxSizePx({
     aspect,
     figureScale,
     columnsCount,
     editorialTextbook: editorialFrameless,
+    isCoordinateGrid: Boolean(geometryFigure?.coordinateGrid?.enabled || graphSpec),
   });
   const svgMarkup = renderQuestionFigureSvg(
     { geometryFigure, graphSpec, rawSvgMarkup },

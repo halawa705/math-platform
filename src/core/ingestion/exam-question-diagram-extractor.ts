@@ -245,7 +245,11 @@ export function cleanExamStudentPromptArabic(
       )
     : basePrompt.replace(
         /`?[ \t]*\[\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n`]+)\][ \t]*`?/gi,
-        "($1)"
+        (_m, inner: string) =>
+          inner
+            .replace(/[;؛]\s*/g, "، ")
+            .replace(/\bالمطلوب\s*:\s*/i, "المطلوب: ")
+            .trim()
       );
   let stripped = withFallbackTag
     .replace(/`/g, "")

@@ -53,52 +53,82 @@ export function buildHourglassIntersectionFigure(
   const lenBMid = getLen(b, mid)?.numeric;
   const lenDMid = getLen(d, mid)?.numeric;
 
-  let botScale = 1.0;
-  if (lenAB && lenCD && lenAB > 0) botScale = lenCD / lenAB;
-  else if (lenAMid && lenCMid && lenAMid > 0) botScale = lenCMid / lenAMid;
-  else if (lenBMid && lenDMid && lenBMid > 0) botScale = lenDMid / lenBMid;
-  botScale = Math.max(0.25, Math.min(3.2, botScale));
-
-  const baseTopH = lenAMid && lenBMid ? Math.min(lenAMid, lenBMid) * 0.72 : 2.6;
-  const topHalfWA = lenAMid && lenAMid > baseTopH ? Number(Math.sqrt(lenAMid * lenAMid - baseTopH * baseTopH).toFixed(2)) : 2.6;
-  const topHalfWB = lenBMid && lenBMid > baseTopH ? Number(Math.sqrt(lenBMid * lenBMid - baseTopH * baseTopH).toFixed(2)) : 2.6;
-  const topH = Number(baseTopH.toFixed(2));
-  const botHalfWC = Number((topHalfWA * botScale).toFixed(2));
-  const botHalfWD = Number((topHalfWB * botScale).toFixed(2));
-  const botH = Number((topH * botScale).toFixed(2));
-
-  // 1. حساب إحداثيات الرؤوس: النقطة الوسطى في المركز، والطرفان في الأعلى والأسفل
-  const vMid: CanonicalVertexNode = {
+  let vMid: CanonicalVertexNode = {
     id: `${opts.figureId}_v_${mid}`,
     label: localizeGeometricVertexLabelSSOT(mid, notation),
     position: { x: 5.0, y: 4.5 },
   };
+  let vA: CanonicalVertexNode;
+  let vB: CanonicalVertexNode;
+  let vC: CanonicalVertexNode;
+  let vD: CanonicalVertexNode;
 
-  // الطرف العلوي (مثلث 1)
-  const vA: CanonicalVertexNode = {
-    id: `${opts.figureId}_v_${a}`,
-    label: localizeGeometricVertexLabelSSOT(a, notation),
-    position: { x: Number((5.0 - topHalfWA).toFixed(2)), y: Number((4.5 + topH).toFixed(2)) },
-  };
-  const vB: CanonicalVertexNode = {
-    id: `${opts.figureId}_v_${b}`,
-    label: localizeGeometricVertexLabelSSOT(b, notation),
-    position: { x: Number((5.0 + topHalfWB).toFixed(2)), y: Number((4.5 + topH).toFixed(2)) },
-  };
+  // عندما لا يوجد توازٍ معطى وتُعطى أطوال الأشعة الأربعة (مثل EA=4, EB=6, EC=3, ED=8) نرسم بمقياس دقيق 100% على مستقيمين متقاطعين
+  if (!opts.hasParallel && lenAMid && lenBMid && lenCMid && lenDMid) {
+    const u1x = Math.cos((152 * Math.PI) / 180);
+    const u1y = Math.sin((152 * Math.PI) / 180);
+    const u2x = Math.cos((28 * Math.PI) / 180);
+    const u2y = Math.sin((28 * Math.PI) / 180);
+    vA = {
+      id: `${opts.figureId}_v_${a}`,
+      label: localizeGeometricVertexLabelSSOT(a, notation),
+      position: { x: Number((5.0 + lenAMid * u1x).toFixed(3)), y: Number((4.5 + lenAMid * u1y).toFixed(3)) },
+    };
+    vC = {
+      id: `${opts.figureId}_v_${c}`,
+      label: localizeGeometricVertexLabelSSOT(c, notation),
+      position: { x: Number((5.0 - lenCMid * u1x).toFixed(3)), y: Number((4.5 - lenCMid * u1y).toFixed(3)) },
+    };
+    vB = {
+      id: `${opts.figureId}_v_${b}`,
+      label: localizeGeometricVertexLabelSSOT(b, notation),
+      position: { x: Number((5.0 + lenBMid * u2x).toFixed(3)), y: Number((4.5 + lenBMid * u2y).toFixed(3)) },
+    };
+    vD = {
+      id: `${opts.figureId}_v_${d}`,
+      label: localizeGeometricVertexLabelSSOT(d, notation),
+      position: { x: Number((5.0 - lenDMid * u2x).toFixed(3)), y: Number((4.5 - lenDMid * u2y).toFixed(3)) },
+    };
+  } else {
+    let botScale = 1.0;
+    if (lenAB && lenCD && lenAB > 0) botScale = lenCD / lenAB;
+    else if (lenAMid && lenCMid && lenAMid > 0) botScale = lenCMid / lenAMid;
+    else if (lenBMid && lenDMid && lenBMid > 0) botScale = lenDMid / lenBMid;
+    botScale = Math.max(0.25, Math.min(3.2, botScale));
 
-  // الطرف السفلي (مثلث 2 - معكوس الرؤوس بالتقاطع المستقيم: الخط A-Mid-C والخط B-Mid-D)
-  const vC: CanonicalVertexNode = {
-    id: `${opts.figureId}_v_${c}`,
-    label: localizeGeometricVertexLabelSSOT(c, notation),
-    position: { x: Number((5.0 + botHalfWC).toFixed(2)), y: Number((4.5 - botH).toFixed(2)) },
-  };
-  const vD: CanonicalVertexNode = {
-    id: `${opts.figureId}_v_${d}`,
-    label: localizeGeometricVertexLabelSSOT(d, notation),
-    position: { x: Number((5.0 - botHalfWD).toFixed(2)), y: Number((4.5 - botH).toFixed(2)) },
-  };
+    const baseTopH = lenAMid && lenBMid ? Math.min(lenAMid, lenBMid) * 0.72 : 2.6;
+    const topHalfWA = lenAMid && lenAMid > baseTopH ? Number(Math.sqrt(lenAMid * lenAMid - baseTopH * baseTopH).toFixed(2)) : 2.6;
+    const topHalfWB = lenBMid && lenBMid > baseTopH ? Number(Math.sqrt(lenBMid * lenBMid - baseTopH * baseTopH).toFixed(2)) : 2.6;
+    const topH = Number(baseTopH.toFixed(2));
+    const botHalfWC = Number((topHalfWA * botScale).toFixed(2));
+    const botHalfWD = Number((topHalfWB * botScale).toFixed(2));
+    const botH = Number((topH * botScale).toFixed(2));
+
+    vA = {
+      id: `${opts.figureId}_v_${a}`,
+      label: localizeGeometricVertexLabelSSOT(a, notation),
+      position: { x: Number((5.0 - topHalfWA).toFixed(2)), y: Number((4.5 + topH).toFixed(2)) },
+    };
+    vB = {
+      id: `${opts.figureId}_v_${b}`,
+      label: localizeGeometricVertexLabelSSOT(b, notation),
+      position: { x: Number((5.0 + topHalfWB).toFixed(2)), y: Number((4.5 + topH).toFixed(2)) },
+    };
+    vC = {
+      id: `${opts.figureId}_v_${c}`,
+      label: localizeGeometricVertexLabelSSOT(c, notation),
+      position: { x: Number((5.0 + botHalfWC).toFixed(2)), y: Number((4.5 - botH).toFixed(2)) },
+    };
+    vD = {
+      id: `${opts.figureId}_v_${d}`,
+      label: localizeGeometricVertexLabelSSOT(d, notation),
+      position: { x: Number((5.0 - botHalfWD).toFixed(2)), y: Number((4.5 - botH).toFixed(2)) },
+    };
+  }
 
   const vertices: CanonicalVertexNode[] = [vMid, vA, vB, vC, vD];
+  const fmtLen = (info?: { readonly text: string }) =>
+    info ? (/(?:سم|م|كم|مم|ديسم|وحدة)/.test(info.text) ? { value: info.text } : { value: info.text, unit: "سم" }) : undefined;
 
   const segments: CanonicalSegmentNode[] = [
     // المثلث العلوي
@@ -106,27 +136,19 @@ export function buildHourglassIntersectionFigure(
       id: `${opts.figureId}_s_${a}_${mid}`,
       fromVertexId: vA.id,
       toVertexId: vMid.id,
-      lengthLabel: getLen(a, mid)
-        ? { value: getLen(a, mid)!.text }
-        : !getLen(c, mid) && getLen(a, c)
-        ? { value: getLen(a, c)!.text }
-        : undefined,
+      lengthLabel: fmtLen(getLen(a, mid)) ?? (!getLen(c, mid) ? fmtLen(getLen(a, c)) : undefined),
     },
     {
       id: `${opts.figureId}_s_${b}_${mid}`,
       fromVertexId: vB.id,
       toVertexId: vMid.id,
-      lengthLabel: getLen(b, mid)
-        ? { value: getLen(b, mid)!.text }
-        : !getLen(d, mid) && getLen(b, d)
-        ? { value: getLen(b, d)!.text }
-        : undefined,
+      lengthLabel: fmtLen(getLen(b, mid)) ?? (!getLen(d, mid) ? fmtLen(getLen(b, d)) : undefined),
     },
     {
       id: `${opts.figureId}_s_${a}_${b}`,
       fromVertexId: vA.id,
       toVertexId: vB.id,
-      lengthLabel: getLen(a, b) ? { value: getLen(a, b)!.text } : undefined,
+      lengthLabel: fmtLen(getLen(a, b)),
       parallelArrows: opts.hasParallel ? 1 : undefined,
     },
 
@@ -135,27 +157,19 @@ export function buildHourglassIntersectionFigure(
       id: `${opts.figureId}_s_${c}_${mid}`,
       fromVertexId: vC.id,
       toVertexId: vMid.id,
-      lengthLabel: getLen(c, mid)
-        ? { value: getLen(c, mid)!.text }
-        : getLen(a, mid) && getLen(a, c)
-        ? { value: getLen(a, c)!.text }
-        : undefined,
+      lengthLabel: fmtLen(getLen(c, mid)) ?? (getLen(a, mid) ? fmtLen(getLen(a, c)) : undefined),
     },
     {
       id: `${opts.figureId}_s_${d}_${mid}`,
       fromVertexId: vD.id,
       toVertexId: vMid.id,
-      lengthLabel: getLen(d, mid)
-        ? { value: getLen(d, mid)!.text }
-        : getLen(b, mid) && getLen(b, d)
-        ? { value: getLen(b, d)!.text }
-        : undefined,
+      lengthLabel: fmtLen(getLen(d, mid)) ?? (getLen(b, mid) ? fmtLen(getLen(b, d)) : undefined),
     },
     {
       id: `${opts.figureId}_s_${c}_${d}`,
       fromVertexId: vC.id,
       toVertexId: vD.id,
-      lengthLabel: getLen(c, d) ? { value: getLen(c, d)!.text } : undefined,
+      lengthLabel: fmtLen(getLen(c, d)),
       parallelArrows: opts.hasParallel ? 1 : undefined,
     },
   ];

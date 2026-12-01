@@ -13,7 +13,7 @@ export function convertGeometryLatexToPlainText(raw: string): string {
   const healed = healFourRaysHallucination(String(raw ?? ""));
   let t = healed.replace(/[\u064B-\u0652\u0670]/g, "");
   t = t
-    .replace(/\\(?:left|right|displaystyle)\b/g, "")
+    .replace(/\\(?:left|right|displaystyle)\b|\\\(|\\\)/g, " ")
     .replace(/\\[,;:! ]/g, " ")
     .replace(/\\\{/g, "{").replace(/\\\}/g, "}")
     .replace(/\\%/g, "%");
