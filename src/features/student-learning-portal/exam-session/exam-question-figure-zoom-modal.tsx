@@ -13,6 +13,7 @@ export interface ExamQuestionFigureZoomModalProps {
   readonly questionNumber: number;
   readonly modalSvg: string | null;
   readonly fallbackImageUrl?: string;
+  readonly closeLabelAr?: string;
   readonly onClose: () => void;
 }
 
@@ -20,6 +21,7 @@ export default function ExamQuestionFigureZoomModal({
   questionNumber,
   modalSvg,
   fallbackImageUrl,
+  closeLabelAr = "✓ العودة لحل السؤال",
   onClose,
 }: ExamQuestionFigureZoomModalProps) {
   return (
@@ -68,7 +70,7 @@ export default function ExamQuestionFigureZoomModal({
           onClick={onClose}
           className="w-full min-h-[44px] rounded-2xl bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-black cursor-pointer shadow-sm"
         >
-          ✓ العودة لحل السؤال
+          {closeLabelAr}
         </button>
       </div>
     </div>

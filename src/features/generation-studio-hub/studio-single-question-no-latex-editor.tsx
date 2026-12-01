@@ -16,6 +16,7 @@ import {
   latexTextToHumanReadableMath,
   TEACHER_MATH_QUICK_SYMBOLS,
 } from "@/core/math-text/human-readable-math-latex-bridge";
+import StudioQuestionFigureControlsPanel from "./studio-question-figure-controls-panel";
 import StudioStatsChartQuickEditor from "./studio-stats-chart-quick-editor";
 
 export const MODULE_ID_STUDIO_SINGLE_QUESTION_NO_LATEX_EDITOR =
@@ -64,7 +65,10 @@ export default function StudioSingleQuestionNoLatexEditor({
   const [answerHuman, setAnswerHuman] = useState<string>(() => latexTextToHumanReadableMath(question.modelAnswerAr || ""));
   const [editedQuestionSvg, setEditedQuestionSvg] = useState<string | undefined>(question.geometryFigure?.rawSvgMarkup ?? question.rawSvgMarkup);
   const [editedSolutionSvg, setEditedSolutionSvg] = useState<string | undefined>(question.solutionRawSvgMarkup);
+  const [editedGeometryFigure, setEditedGeometryFigure] = useState(question.geometryFigure);
+  const [isFigureHidden, setIsFigureHidden] = useState<boolean>(false);
   const [activeTarget, setActiveTarget] = useState<EditableTarget>({ kind: "prompt" });
+  const hadOriginalFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
 
   const hasMcq = Boolean(question.kind === "mcq" || question.mcqChoicesAr);
   const previewPromptLatex = humanReadableMathToLatex(promptHuman);
@@ -100,6 +104,8 @@ export default function StudioSingleQuestionNoLatexEditor({
     setAnswerHuman(latexTextToHumanReadableMath(orig.modelAnswerAr || ""));
     setEditedQuestionSvg(orig.geometryFigure?.rawSvgMarkup ?? orig.rawSvgMarkup);
     setEditedSolutionSvg(orig.solutionRawSvgMarkup);
+    setEditedGeometryFigure(orig.geometryFigure);
+    setIsFigureHidden(false);
   };
 
   const handleSave = () => {
@@ -110,6 +116,7 @@ export default function StudioSingleQuestionNoLatexEditor({
     const nextSteps = stepsHuman.map((s) => humanReadableMathToLatex(s)).filter((s) => s.trim().length > 0);
     const nextAnswer = humanReadableMathToLatex(answerHuman) || (nextChoices ? nextChoices[correctIdx] : nextSteps[nextSteps.length - 1] ?? "");
 
+    const baseGeo = isFigureHidden ? undefined : editedGeometryFigure;
     onSave({
       ...question,
       promptAr: nextPrompt || question.promptAr,
@@ -117,11 +124,9 @@ export default function StudioSingleQuestionNoLatexEditor({
       correctMcqIndex: hasMcq ? correctIdx : question.correctMcqIndex,
       solutionStepsAr: nextSteps.length > 0 ? nextSteps : question.solutionStepsAr,
       modelAnswerAr: nextAnswer || question.modelAnswerAr,
-      geometryFigure:
-        editedQuestionSvg && question.geometryFigure
-          ? { ...question.geometryFigure, rawSvgMarkup: editedQuestionSvg }
-          : question.geometryFigure,
-      rawSvgMarkup: editedQuestionSvg && !question.geometryFigure ? editedQuestionSvg : question.rawSvgMarkup,
+      geometryFigure: baseGeo && editedQuestionSvg ? { ...baseGeo, rawSvgMarkup: editedQuestionSvg } : baseGeo,
+      graphSpec: isFigureHidden ? undefined : question.graphSpec,
+      rawSvgMarkup: isFigureHidden ? undefined : editedQuestionSvg && !baseGeo ? editedQuestionSvg : question.rawSvgMarkup,
       solutionRawSvgMarkup: editedSolutionSvg ?? question.solutionRawSvgMarkup,
     });
   };
@@ -132,11 +137,7 @@ export default function StudioSingleQuestionNoLatexEditor({
         <span className="text-xs font-black text-indigo-950 dark:text-teal-300">
           ✏️ تعديل السؤال س{displayNumber} بدون كتابة رموز معقدة
         </span>
-        <button
-          type="button"
-          onClick={restoreOriginal}
-          className="min-h-[36px] px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black text-slate-700 dark:text-slate-200 cursor-pointer"
-        >
+        <button type="button" onClick={restoreOriginal} className="min-h-[36px] px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black text-slate-700 dark:text-slate-200 cursor-pointer">
           ↺ استعادة الأصل
         </button>
       </div>
@@ -148,32 +149,18 @@ export default function StudioSingleQuestionNoLatexEditor({
         </div>
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
           {TEACHER_MATH_QUICK_SYMBOLS.map((sym) => (
-            <button
-              key={sym.label}
-              type="button"
-              title={sym.hintAr}
-              onClick={() => insertSymbol(sym.insert)}
-              className="min-h-[38px] min-w-[38px] px-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 border border-slate-200 dark:border-slate-700 text-xs font-black text-indigo-950 dark:text-teal-300 shrink-0 cursor-pointer"
-            >
+            <button key={sym.label} type="button" title={sym.hintAr} onClick={() => insertSymbol(sym.insert)} className="min-h-[38px] min-w-[38px] px-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 border border-slate-200 dark:border-slate-700 text-xs font-black text-indigo-950 dark:text-teal-300 shrink-0 cursor-pointer">
               {sym.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* نص السؤال */}
       <label className="block space-y-1">
         <span className="text-[11px] font-black text-slate-700 dark:text-slate-300">نص السؤال:</span>
-        <textarea
-          rows={3}
-          value={promptHuman}
-          onFocus={() => setActiveTarget({ kind: "prompt" })}
-          onChange={(e) => setPromptHuman(e.target.value)}
-          className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold leading-relaxed"
-        />
+        <textarea rows={3} value={promptHuman} onFocus={() => setActiveTarget({ kind: "prompt" })} onChange={(e) => setPromptHuman(e.target.value)} className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold leading-relaxed" />
       </label>
 
-      {/* الاختيارات إن كان سؤال اختر */}
       {hasMcq && (
         <div className="space-y-1.5">
           <span className="text-[11px] font-black text-slate-700 dark:text-slate-300 block">
@@ -184,15 +171,7 @@ export default function StudioSingleQuestionNoLatexEditor({
               const isCorrect = correctIdx === cIdx;
               return (
                 <div key={cIdx} className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setCorrectIdx(cIdx)}
-                    className={`min-h-[42px] min-w-[42px] rounded-xl text-xs font-black cursor-pointer shrink-0 ${
-                      isCorrect
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
-                    }`}
-                  >
+                  <button type="button" onClick={() => setCorrectIdx(cIdx)} className={`min-h-[42px] min-w-[42px] rounded-xl text-xs font-black cursor-pointer shrink-0 ${isCorrect ? "bg-emerald-600 text-white shadow-sm" : "bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"}`}>
                     {CHOICE_LETTERS_AR[cIdx]} {isCorrect ? "✓" : ""}
                   </button>
                   <input
@@ -252,12 +231,25 @@ export default function StudioSingleQuestionNoLatexEditor({
         <input type="text" value={answerHuman} onFocus={() => setActiveTarget({ kind: "answer" })} onChange={(e) => setAnswerHuman(e.target.value)} className="w-full min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
       </label>
 
-      <StudioStatsChartQuickEditor
-        questionSvg={editedQuestionSvg}
-        solutionSvg={editedSolutionSvg}
+      <StudioQuestionFigureControlsPanel
+        geometryFigure={editedGeometryFigure}
+        hasAnyFigure={hadOriginalFigure}
+        isFigureHidden={isFigureHidden}
+        hasRawSvgOverride={Boolean(editedQuestionSvg && !editedGeometryFigure)}
         numeralMode={numeralMode}
-        onChangeSvg={(nextSvg, tgt) => (tgt === "solution" ? setEditedSolutionSvg(nextSvg) : setEditedQuestionSvg(nextSvg))}
+        notationLanguage={notationLanguage}
+        onToggleHideFigure={() => setIsFigureHidden((prev) => !prev)}
+        onChangeGeometryFigure={setEditedGeometryFigure}
       />
+
+      {!isFigureHidden && (
+        <StudioStatsChartQuickEditor
+          questionSvg={editedQuestionSvg}
+          solutionSvg={editedSolutionSvg}
+          numeralMode={numeralMode}
+          onChangeSvg={(nextSvg, tgt) => (tgt === "solution" ? setEditedSolutionSvg(nextSvg) : setEditedQuestionSvg(nextSvg))}
+        />
+      )}
 
       {/* معاينة فورية لشكل السؤال كما سيظهر في الورقة */}
       <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-emerald-300 dark:border-emerald-800 space-y-1">

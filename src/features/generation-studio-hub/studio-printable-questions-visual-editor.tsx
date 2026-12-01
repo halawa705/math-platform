@@ -14,6 +14,8 @@ import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numer
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
 import { EmbeddedGeometrySVGDocker } from "@/core/pdf-layout-engine/embedded-geometry-svg-docker";
 import { SolutionCartesianGraphBox } from "@/core/pdf-layout-engine/solution-cartesian-graph-box";
+import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
+import ExamQuestionFigureZoomModal from "@/features/student-learning-portal/exam-session/exam-question-figure-zoom-modal";
 import StudioSingleQuestionNoLatexEditor from "./studio-single-question-no-latex-editor";
 
 export const MODULE_ID_STUDIO_PRINTABLE_QUESTIONS_VISUAL_EDITOR =
@@ -46,6 +48,15 @@ export default function StudioPrintableQuestionsVisualEditor({
   const [searchText, setSearchText] = useState<string>("");
   const [kindFilter, setKindFilter] = useState<"all" | "mcq" | "essay">("all");
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+  const [zoomModal, setZoomModal] = useState<{ readonly questionNumber: number; readonly svg: string } | null>(null);
+
+  const openZoomModal = (question: PrintableMathQuestionItem, displayNum: number) => {
+    const svg = renderQuestionFigureSvg(question, {
+      widthPx: 340, heightPx: 230, numeralMode, notationLanguage,
+      backgroundColorHex: "#FFFFFF", strokeColorHex: "#0F172A", accentColorHex: "#C81E1E",
+    });
+    if (svg) setZoomModal({ questionNumber: displayNum, svg });
+  };
 
   const hasForms = Boolean(forms && forms.length > 0);
   const safeFormIdx = hasForms ? Math.min(selectedFormIdx, forms!.length - 1) : 0;
@@ -123,18 +134,10 @@ export default function StudioPrintableQuestionsVisualEditor({
             👁️ معاينة وتعديل الأسئلة ({activeList.length} سؤال)
           </div>
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onBackToBuilder}
-              className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer"
-            >
+            <button type="button" onClick={onBackToBuilder} className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">
               ⚙️ الإعداد
             </button>
-            <button
-              type="button"
-              onClick={onGoToPreview}
-              className="min-h-[44px] px-4 rounded-xl bg-gradient-to-l from-indigo-900 to-emerald-700 text-white text-xs font-black cursor-pointer shadow-sm"
-            >
+            <button type="button" onClick={onGoToPreview} className="min-h-[44px] px-4 rounded-xl bg-gradient-to-l from-indigo-900 to-emerald-700 text-white text-xs font-black cursor-pointer shadow-sm">
               🖨️ طباعة / تصدير PDF
             </button>
           </div>
@@ -146,15 +149,8 @@ export default function StudioPrintableQuestionsVisualEditor({
               <button
                 key={f.formId}
                 type="button"
-                onClick={() => {
-                  setSelectedFormIdx(idx);
-                  setEditingQuestionId(null);
-                }}
-                className={`min-h-[38px] px-3 rounded-xl text-xs font-black shrink-0 cursor-pointer ${
-                  idx === safeFormIdx
-                    ? "bg-indigo-900 text-white"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                }`}
+                onClick={() => { setSelectedFormIdx(idx); setEditingQuestionId(null); }}
+                className={`min-h-[38px] px-3 rounded-xl text-xs font-black shrink-0 cursor-pointer ${idx === safeFormIdx ? "bg-indigo-900 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"}`}
               >
                 {f.formTitleAr} ({f.questions.length})
               </button>
@@ -171,22 +167,12 @@ export default function StudioPrintableQuestionsVisualEditor({
             className="flex-1 min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"
           />
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
-            {(
-              [
-                ["all", "الكل"],
-                ["mcq", "اختر"],
-                ["essay", "مقالي"],
-              ] as const
-            ).map(([val, lbl]) => (
+            {([["all", "الكل"], ["mcq", "اختر"], ["essay", "مقالي"]] as const).map(([val, lbl]) => (
               <button
                 key={val}
                 type="button"
                 onClick={() => setKindFilter(val)}
-                className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${
-                  kindFilter === val
-                    ? "bg-teal-600 text-white"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                }`}
+                className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${kindFilter === val ? "bg-teal-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}
               >
                 {lbl}
               </button>
@@ -242,10 +228,13 @@ export default function StudioPrintableQuestionsVisualEditor({
                     <SafeKaTeXBiDiMathRenderer text={q.promptAr} numeralMode={numeralMode} notationLanguage={notationLanguage} />
                   </div>
                   {(q.geometryFigure || q.graphSpec || q.rawSvgMarkup) && (
-                    <div className="flex justify-center py-1">
-                      <div className="rounded-2xl bg-white p-2 border border-slate-200 dark:border-slate-700 shadow-xs inline-flex items-center justify-center">
+                    <div className="flex flex-col items-center gap-1 py-1">
+                      <button type="button" onClick={() => openZoomModal(q, displayNum)} title="انقر لتكبير الشكل" className="rounded-2xl bg-white p-2 border border-slate-200 dark:border-slate-700 shadow-xs inline-flex items-center justify-center cursor-pointer hover:border-indigo-400 transition">
                         <EmbeddedGeometrySVGDocker geometryFigure={q.geometryFigure} graphSpec={q.graphSpec} rawSvgMarkup={q.rawSvgMarkup} borderHex="#CBD5E1" softSurfaceHex="#F8FAFC" primaryHex="#0F172A" accentHex="#C81E1E" numeralMode={numeralMode} notationLanguage={notationLanguage} columnsCount={1} />
-                      </div>
+                      </button>
+                      <button type="button" onClick={() => openZoomModal(q, displayNum)} className="text-[11px] font-black text-indigo-700 dark:text-teal-300 cursor-pointer hover:underline">
+                        🔍 تكبير الشكل
+                      </button>
                     </div>
                   )}
                   {q.mcqChoicesAr && (
@@ -291,6 +280,9 @@ export default function StudioPrintableQuestionsVisualEditor({
           🖨️ انتهيت من التعديل ← طباعة / تصدير PDF
         </button>
       </div>
+      {zoomModal && (
+        <ExamQuestionFigureZoomModal questionNumber={zoomModal.questionNumber} modalSvg={zoomModal.svg} closeLabelAr="✓ إغلاق التكبير" onClose={() => setZoomModal(null)} />
+      )}
     </div>
   );
 }

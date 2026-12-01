@@ -9,6 +9,7 @@ import { SolutionCartesianGraphBox } from "../pdf-layout-engine/solution-cartesi
 import { StructuredStepByStepSolutionBox } from "../pdf-layout-engine/structured-step-by-step-solution-box";
 import { StudentAnswerSpaceDocker } from "../pdf-layout-engine/student-answer-space-docker";
 import StudioPrintableQuestionsVisualEditor from "../../features/generation-studio-hub/studio-printable-questions-visual-editor";
+import StudioQuestionFigureControlsPanel from "../../features/generation-studio-hub/studio-question-figure-controls-panel";
 import StudioStatsChartQuickEditor from "../../features/generation-studio-hub/studio-stats-chart-quick-editor";
 import { enrichStandardDeviationSolutionWithTable } from "./standard-deviation-solution-table-synthesizer";
 
@@ -223,6 +224,35 @@ describe("Grade 6 & Prep 3 Statistics Solution-Only Construction & Std-Dev Formu
       })
     );
     expect(figEditorHtml).toContain("bg-white");
+    expect(figEditorHtml).toContain("تكبير الشكل");
     expect(figEditorHtml).not.toContain("background-color:transparent");
+
+    const figControlsHtml = renderToStaticMarkup(
+      React.createElement(StudioQuestionFigureControlsPanel, {
+        geometryFigure: {
+          figureId: "tri_1",
+          familyId: "triangle_family",
+          branchId: "triangle_base_general",
+          titleArabic: "مثلث",
+          notationLanguage: "english",
+          vertices: [
+            { id: "v1", label: "A", position: { x: 10, y: 10 } },
+            { id: "v2", label: "B", position: { x: 90, y: 10 } },
+            { id: "v3", label: "C", position: { x: 50, y: 80 } },
+          ],
+          segments: [],
+          angles: [],
+        },
+        hasAnyFigure: true,
+        isFigureHidden: false,
+        numeralMode: "western",
+        notationLanguage: "english",
+        onToggleHideFigure: () => {},
+        onChangeGeometryFigure: () => {},
+      })
+    );
+    expect(figControlsHtml).toContain("إخفاء الرسم");
+    expect(figControlsHtml).toContain("تعديل أسماء النقاط");
+    expect(figControlsHtml).toContain("bg-white");
   });
 });
