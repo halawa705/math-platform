@@ -22,7 +22,9 @@ export interface ReviewStagesQualityReport {
   readonly matchedEssaySolutionsCount: number;
   readonly missingSolutionEssayNumbers: readonly number[];
   readonly synthesizedMcqCount: number;
+  readonly autoSynthesizedSolutionGraphCount: number;
   readonly warningsAr: readonly string[];
+  readonly infoNoticesAr: readonly string[];
   readonly status: "ok" | "warning";
 }
 
@@ -53,7 +55,9 @@ export function auditFinalReviewStagesQuality(params: {
       matchedEssaySolutionsCount: 0,
       missingSolutionEssayNumbers: [],
       synthesizedMcqCount: 0,
+      autoSynthesizedSolutionGraphCount: 0,
       warningsAr: [],
+      infoNoticesAr: [],
       status: "ok",
     };
   }
@@ -87,7 +91,14 @@ export function auditFinalReviewStagesQuality(params: {
     (q) => (q.synthesizedMcqIndices?.length ?? 0) > 0
   ).length;
 
+  const autoGraphEssayNumbers: number[] = [];
+  essays.forEach((essay, idx) => {
+    if (essay.solutionGraphSpec) autoGraphEssayNumbers.push(idx + 1);
+  });
+  const autoSynthesizedSolutionGraphCount = autoGraphEssayNumbers.length;
+
   const warningsAr: string[] = [];
+  const infoNoticesAr: string[] = [];
   if (s1Filled && params.expectedMcqCount > 0 && mcqs.length !== params.expectedMcqCount) {
     warningsAr.push(
       `عدد أسئلة اختر المستخرجة (${mcqs.length}) يختلف عن المطلوب (${params.expectedMcqCount}).`
@@ -113,6 +124,13 @@ export function auditFinalReviewStagesQuality(params: {
       `يوجد (${synthesizedMcqCount}) سؤال اختر بخيارات ناقصة تم استكمالها تلقائياً — يُفضّل مراجعتها.`
     );
   }
+  if (autoSynthesizedSolutionGraphCount > 0) {
+    const displayedGraphs = autoGraphEssayNumbers.slice(0, 8).map((n) => `#${n}`).join("، ");
+    const suffix = autoGraphEssayNumbers.length > 8 ? "..." : "";
+    infoNoticesAr.push(
+      `تم توليد جدول القيم والتمثيل البياني تلقائياً في الحل النموذجي لـ (${autoSynthesizedSolutionGraphCount}) مسألة تمثيل بياني (مقالي: ${displayedGraphs}${suffix}).`
+    );
+  }
 
   return {
     hasAnyReply,
@@ -124,7 +142,9 @@ export function auditFinalReviewStagesQuality(params: {
     matchedEssaySolutionsCount,
     missingSolutionEssayNumbers,
     synthesizedMcqCount,
+    autoSynthesizedSolutionGraphCount,
     warningsAr,
+    infoNoticesAr,
     status: warningsAr.length === 0 ? "ok" : "warning",
   };
 }

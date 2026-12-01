@@ -47,12 +47,25 @@ export default function StudioReviewStagesQualityBanner({
             حلول المقالي: {report.matchedEssaySolutionsCount}/{report.extractedEssayCount}
           </span>
         )}
+        {report.autoSynthesizedSolutionGraphCount > 0 && (
+          <span className="px-2 py-0.5 rounded-full bg-sky-100/90 dark:bg-sky-900/60 text-sky-900 dark:text-sky-200">
+            📊 تمثيل بياني للحل: {report.autoSynthesizedSolutionGraphCount}
+          </span>
+        )}
       </div>
 
       {report.warningsAr.length > 0 && (
         <ul className="space-y-1 text-[11px] leading-relaxed list-disc pr-4">
           {report.warningsAr.map((w, idx) => (
             <li key={idx}>{w}</li>
+          ))}
+        </ul>
+      )}
+
+      {report.infoNoticesAr.length > 0 && (
+        <ul className="space-y-1 text-[11px] leading-relaxed list-disc pr-4 text-sky-900 dark:text-sky-200">
+          {report.infoNoticesAr.map((msg, idx) => (
+            <li key={idx}>{msg}</li>
           ))}
         </ul>
       )}

@@ -17,6 +17,11 @@ import {
   parseLinearFunctionOrInequality,
 } from "./linear-function-parser";
 import { parseQuadraticFunction } from "./quadratic-function-parser";
+import {
+  isSystemGraphingQuestionPrompt,
+  parseImplicitLinearEquation,
+  synthesizeSystemGraphingSolution,
+} from "./system-graphing-solution-synthesizer";
 
 export const MODULE_ID_FUNCTION_GRAPHING_SOLUTION_SYNTHESIZER =
   "function_graphing_solution_synthesizer" as const;
@@ -30,7 +35,7 @@ const STATS_CHART_EXCLUSION_RE =
 export function isFunctionGraphingQuestionPrompt(promptText: string): boolean {
   if (!promptText) return false;
   if (STATS_CHART_EXCLUSION_RE.test(promptText)) return false;
-  return FUNCTION_GRAPHING_CUE_RE.test(promptText);
+  return FUNCTION_GRAPHING_CUE_RE.test(promptText) || isSystemGraphingQuestionPrompt(promptText);
 }
 
 export function stripLeakedTableFromGraphingPrompt(promptText: string): string {
@@ -69,9 +74,16 @@ function extractFunctionSpecFromPrompt(promptText: string): ParsedPromptFunction
     .replace(/\s+/g, " ");
 
   const eqMatch = cleaned.match(
-    /(?:([دقر])\s*\(\s*([سصن])\s*\)|([fghp])\s*\(\s*([xt])\s*\)|(ص)|(y))\s*=\s*([^،؛؟\n]+?)(?=\s*(?:\.(?=\s|$)|،|؛|؟|مستعين|في\s*الفترة|لقيم|حيث|و\s*من|من\s*الرسم|ثم\s+أوجد|ثم\s+استنتج|فأوجد|$))/i
+    /(?:([دقر])\s*\(\s*([سصن])\s*\)|([fghp])\s*\(\s*([xt])\s*\)|(?<![0-9a-zA-Z\u0621-\u064A])(?:(ص)|(y)))\s*=\s*([^،؛؟\n]+?)(?=\s*(?:\.(?=\s|$)|،|؛|؟|مستعين|في\s*الفترة|لقيم|حيث|و\s*من|من\s*الرسم|ثم\s+أوجد|ثم\s+استنتج|فأوجد|$))/i
   );
-  if (!eqMatch) return null;
+  if (!eqMatch) {
+    const imp = parseImplicitLinearEquation(cleaned);
+    if (imp && (imp.kind === "linear" || imp.kind === "horizontal_line")) {
+      const isArabicNotation = !/\bx\b|\by\b/i.test(cleaned);
+      return { fnSpec: imp, indepVar: isArabicNotation ? "س" : "x", depLabel: isArabicNotation ? "ص" : "y", isArabicNotation };
+    }
+    return null;
+  }
 
   const isArabicNotation = Boolean(eqMatch[1] || eqMatch[5]);
   const indepVar = eqMatch[2] || eqMatch[4] || (eqMatch[5] ? "س" : "x");
@@ -99,25 +111,13 @@ function extractFunctionSpecFromPrompt(promptText: string): ParsedPromptFunction
 
 function extractClosedIntervalBounds(promptText: string): readonly [number, number] | null {
   const norm = normalizeFractionAndMinusTokens(promptText).replace(/\\\(|\\\)|\$/g, " ");
-  const bracketMatch = norm.match(/\[\s*([+-]?\d+(?:\.\d+)?)\s*[,،]\s*([+-]?\d+(?:\.\d+)?)\s*\]/);
-  if (bracketMatch) {
-    const a = Number(bracketMatch[1]);
-    const b = Number(bracketMatch[2]);
-    if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(b - a) >= 2) {
-      return [Math.min(a, b), Math.max(a, b)];
-    }
-  }
-  const ineqMatch = norm.match(
-    /([+-]?\d+(?:\.\d+)?)\s*(?:<=|\\leq|\\le|≤)\s*[a-zA-Z\u0621-\u064A]\s*(?:<=|\\leq|\\le|≤)\s*([+-]?\d+(?:\.\d+)?)/
-  );
-  if (ineqMatch) {
-    const a = Number(ineqMatch[1]);
-    const b = Number(ineqMatch[2]);
-    if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(b - a) >= 2) {
-      return [Math.min(a, b), Math.max(a, b)];
-    }
-  }
-  return null;
+  const m =
+    norm.match(/\[\s*([+-]?\d+(?:\.\d+)?)\s*[,،]\s*([+-]?\d+(?:\.\d+)?)\s*\]/) ??
+    norm.match(/([+-]?\d+(?:\.\d+)?)\s*(?:<=|\\leq|\\le|≤)\s*[a-zA-Z\u0621-\u064A]\s*(?:<=|\\leq|\\le|≤)\s*([+-]?\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  return Number.isFinite(a) && Number.isFinite(b) && Math.abs(b - a) >= 2 ? [Math.min(a, b), Math.max(a, b)] : null;
 }
 
 function parseCellNumericValue(cell: string): number | null {
@@ -204,13 +204,15 @@ export function enrichGraphingQuestionWithTableAndSolutionGraph(params: {
 
   const cleanPromptText = stripLeakedTableFromGraphingPrompt(params.promptText);
   const existingSteps = (params.solutionSteps ?? []).map((s) => s.trim()).filter(Boolean);
+  if (isSystemGraphingQuestionPrompt(cleanPromptText)) {
+    const sysRes = synthesizeSystemGraphingSolution({
+      promptText: cleanPromptText, existingSteps, modelAnswerText: params.modelAnswerText,
+    });
+    if (sysRes) return sysRes;
+  }
   const parsedFn = extractFunctionSpecFromPrompt(cleanPromptText);
   if (!parsedFn) {
-    return {
-      cleanPromptText,
-      enrichedSteps: existingSteps,
-      enrichedModelAnswer: params.modelAnswerText || existingSteps.join(" ⇐ "),
-    };
+    return { cleanPromptText, enrichedSteps: existingSteps, enrichedModelAnswer: params.modelAnswerText || existingSteps.join(" ⇐ ") };
   }
 
   const { fnSpec, indepVar, depLabel } = parsedFn;
