@@ -205,5 +205,24 @@ describe("Grade 6 & Prep 3 Statistics Solution-Only Construction & Std-Dev Formu
       })
     );
     expect(dotQuickHtml).toContain("تعديل أرقام مخطط النقاط");
+
+    // تأكد من ظهور الأشكال داخل محرر الأسئلة على خلفية بيضاء صريحة (لا تتلاشى في الوضع الداكن)
+    const figEditorHtml = renderToStaticMarkup(
+      React.createElement(StudioPrintableQuestionsVisualEditor, {
+        questions: [
+          {
+            ...printableItems[0],
+            rawSvgMarkup: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" stroke="#0F172A" fill="none" /></svg>',
+          },
+        ],
+        notationLanguage: "english",
+        onUpdateQuestions: () => {},
+        onUpdateForms: () => {},
+        onGoToPreview: () => {},
+        onBackToBuilder: () => {},
+      })
+    );
+    expect(figEditorHtml).toContain("bg-white");
+    expect(figEditorHtml).not.toContain("background-color:transparent");
   });
 });

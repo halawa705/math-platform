@@ -243,7 +243,9 @@ export default function StudioPrintableQuestionsVisualEditor({
                   </div>
                   {(q.geometryFigure || q.graphSpec || q.rawSvgMarkup) && (
                     <div className="flex justify-center py-1">
-                      <EmbeddedGeometrySVGDocker geometryFigure={q.geometryFigure} graphSpec={q.graphSpec} rawSvgMarkup={q.rawSvgMarkup} borderHex="#CBD5E1" softSurfaceHex="#F8FAFC" primaryHex="#0284C7" accentHex="#C81E1E" numeralMode={numeralMode} notationLanguage={notationLanguage} columnsCount={1} editorialFrameless />
+                      <div className="rounded-2xl bg-white p-2 border border-slate-200 dark:border-slate-700 shadow-xs inline-flex items-center justify-center">
+                        <EmbeddedGeometrySVGDocker geometryFigure={q.geometryFigure} graphSpec={q.graphSpec} rawSvgMarkup={q.rawSvgMarkup} borderHex="#CBD5E1" softSurfaceHex="#F8FAFC" primaryHex="#0F172A" accentHex="#C81E1E" numeralMode={numeralMode} notationLanguage={notationLanguage} columnsCount={1} />
+                      </div>
                     </div>
                   )}
                   {q.mcqChoicesAr && (

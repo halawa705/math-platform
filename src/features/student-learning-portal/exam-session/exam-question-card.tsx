@@ -216,6 +216,9 @@ export default function ExamQuestionCard({
         </div>
       ) : (
         <div className="space-y-2.5">
+          {question.blankStudentAxisSvgMarkup && (
+            <div className="mx-auto max-w-[300px] p-2 rounded-2xl bg-white border border-slate-200 flex justify-center" dangerouslySetInnerHTML={{ __html: question.blankStudentAxisSvgMarkup }} />
+          )}
           {isEssayPhoto && (
             <StudentProofPhotoCaptureBox
               imageDataUrl={answer?.proofImageDataUrl}

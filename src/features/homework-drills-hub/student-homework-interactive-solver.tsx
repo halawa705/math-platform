@@ -70,6 +70,9 @@ export default function StudentHomeworkInteractiveSolver({
           heightPx: 155,
           numeralMode: q.numeralMode ?? "western",
           notationLanguage: q.notationLanguage ?? "arabic",
+          backgroundColorHex: "#FFFFFF",
+          strokeColorHex: "#0F172A",
+          accentColorHex: "#0D9488",
         });
 
         return (
@@ -157,10 +160,11 @@ export default function StudentHomeworkInteractiveSolver({
                     ))}
                   </div>
                 )}
-                {q.solutionGraphSpec && (
+                {(q.solutionGraphSpec || q.solutionRawSvgMarkup) && (
                   <div className="pt-1 flex justify-center">
                     <SolutionCartesianGraphBox
                       solutionGraphSpec={q.solutionGraphSpec}
+                      solutionRawSvgMarkup={q.solutionRawSvgMarkup}
                       numeralMode={q.numeralMode}
                       notationLanguage={q.notationLanguage}
                       widthPx={235}
