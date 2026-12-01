@@ -55,6 +55,14 @@ export interface GraphPointSpec {
   readonly y: number;
   readonly label?: string;
   readonly style?: "solid" | "hollow";
+  readonly hideCoordinates?: boolean;
+}
+
+export interface GraphPolygonSpec {
+  readonly vertices: ReadonlyArray<{ readonly x: number; readonly y: number; readonly label?: string }>;
+  readonly fillColor?: string;
+  readonly fillOpacity?: number;
+  readonly strokeColor?: string;
 }
 
 export interface CartesianGraphSpec {
@@ -64,6 +72,8 @@ export interface CartesianGraphSpec {
   readonly yMax: number;
   readonly functions: readonly GraphFunctionSpec[];
   readonly points: readonly GraphPointSpec[];
+  readonly polygons?: readonly GraphPolygonSpec[];
+  readonly hideGridTicks?: boolean;
   readonly titleArabic?: string;
   readonly xAxisLabel?: string;
   readonly yAxisLabel?: string;

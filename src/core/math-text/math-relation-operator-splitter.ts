@@ -11,7 +11,8 @@ import { isEscapedAt } from "./math-balanced-brace-scanner";
 
 export const RELATION_LATEX_TO_UNICODE: ReadonlyArray<readonly [string, string]> = [
   ["\\Leftrightarrow", "⇔"], ["\\Rightarrow", "⇒"], ["\\implies", "⇒"], ["\\approx", "≈"],
-  ["\\iff", "⇔"], ["\\neq", "≠"], ["\\leq", "≤"], ["\\geq", "≥"], ["\\le", "≤"],
+  ["\\iff", "⇔"], ["\\not\\in", "∉"], ["\\notin", "∉"], ["\\subseteq", "⊆"], ["\\subset", "⊂"],
+  ["\\in", "∈"], ["\\neq", "≠"], ["\\leq", "≤"], ["\\geq", "≥"], ["\\le", "≤"],
   ["\\ge", "≥"], ["\\ne", "≠"], ["=", "="], ["<", "<"], [">", ">"],
 ];
 

@@ -43,11 +43,17 @@ export function parseQuadraticFunction(
     c = a * h * h + k;
     matched = true;
   }
-  // 2. الصورة العامة القياسية: ص = aس² + bس + c
+  // 2. الصورة العامة القياسية: ص = aس² + bس + c أو ص = c ± aس²
   else if ((m = s.match(/^ص=([+-]?\d*(?:\.\d+)?)?س²(?:([+-]\d*(?:\.\d+)?)س)?([+-]\d+(?:\.\d+)?)?$/u))) {
     a = parseSignedCoeff(m[1], 1);
     b = m[2] !== undefined ? parseSignedCoeff(m[2], 1) : 0;
     c = m[3] !== undefined ? Number(m[3]) : 0;
+    matched = true;
+  }
+  else if ((m = s.match(/^ص=([+-]?\d+(?:\.\d+)?)([+-]\d*(?:\.\d+)?)س²$/u))) {
+    c = Number(m[1]);
+    a = parseSignedCoeff(m[2], 1);
+    b = 0;
     matched = true;
   }
 

@@ -38,6 +38,10 @@ function fitFormulaIntoContainer(box: HTMLElement): void {
     box.style.fontSize = `${scale}em`;
     if (box.scrollWidth <= availableWidth + 1) return;
   }
+  if (box.closest('[data-no-math-wrap="true"]')) {
+    return;
+  }
+
   if (box.closest("td, th")) {
     box.style.fontSize = "0.55em";
     return;

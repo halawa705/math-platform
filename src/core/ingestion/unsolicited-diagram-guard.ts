@@ -155,7 +155,7 @@ export function isDiagramJustifiedForQuestion(params: {
     }
   }
 
-  if (EXPLICIT_VISUAL_CUES_REGEX.test(cleanPrompt) || params.hasExplicitTag) {
+  if (EXPLICIT_VISUAL_CUES_REGEX.test(cleanPrompt) || params.hasExplicitTag || hasShapePictureCue) {
     if (
       (branchId === "numbers" || branchId === "algebra" || branchId === "calculus") &&
       PURE_ALGEBRAIC_NO_DIAGRAM_CUES_REGEX.test(cleanPrompt) &&

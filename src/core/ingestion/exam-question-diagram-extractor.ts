@@ -13,6 +13,7 @@ import { isStudentAskedToConstructAreaModel } from "../geometry-engine/arithmeti
 import { detectAndBuildPartialQuotientsDivisionSvg } from "../geometry-engine/arithmetic-area-model/partial-quotients-division-svg-builder";
 import { combineProblemAndTagGeometryContext } from "../geometry-engine/description-intake/problem-geometry-context-extractor";
 import { parseCartesianGraphDescription } from "../geometry-engine/graph-compositor/graph-fact-parser";
+import { synthesizeQuadraticCurveFromPrompt } from "../geometry-engine/graph-compositor/quadratic-curve-prompt-synthesizer";
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
@@ -145,9 +146,9 @@ export function extractExamQuestionDiagrams(params: {
     (/دالة|منحنى|تمثيل\s*بياني|مستوى\s*إحداثي|شبكة\s*تربيعية|محور(?:ي)?\s*الإحداثيات/i.test(explicitTagText)
       ? explicitTagText
       : undefined);
-  const graphSpec = rawGraphInput
-    ? parseCartesianGraphDescription(rawGraphInput) ?? undefined
-    : undefined;
+  const graphSpec =
+    (rawGraphInput ? parseCartesianGraphDescription(rawGraphInput) ?? undefined : undefined) ??
+    synthesizeQuadraticCurveFromPrompt(basePrompt, explicitTagText);
 
   const shouldTryGeo =
     !graphSpec &&
@@ -167,8 +168,8 @@ export function extractExamQuestionDiagrams(params: {
 
   const diagramAllowed = isDiagramJustifiedForQuestion({
     promptArabic: basePrompt,
-    rawDiagramTagText: combinedGeo || explicitTagText,
-    hasExplicitTag,
+    rawDiagramTagText: combinedGeo || explicitTagText || (graphSpec ? basePrompt : ""),
+    hasExplicitTag: hasExplicitTag || Boolean(graphSpec),
     branchId,
     gradeId,
     stage,

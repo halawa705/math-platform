@@ -114,13 +114,25 @@ function scanTopLevelPieces(rawInner: string): ScanPiece[] {
       const content = group.content.trim();
       const nextAfterGroup = inner.slice(group.endIndex + 1).trimStart()[0];
       const hasScriptAttachment = nextAfterGroup === "^" || nextAfterGroup === "_";
-      if (depth === 0 && !hasScriptAttachment && ARABIC_LETTER.test(content)) handlePhrase(content);
-      else buffer += inner.slice(i, group.endIndex + 1);
+      if (depth === 0 && !hasScriptAttachment && ARABIC_LETTER.test(content)) {
+        handlePhrase(content);
+      } else if (depth === 0 && parenDepth === 0 && /^[،؛:()\s]+$/.test(content)) {
+        flush();
+        pieces.push({ kind: "prose", text: content });
+      } else {
+        buffer += inner.slice(i, group.endIndex + 1);
+      }
       i = group.endIndex + 1;
       continue;
     }
     if ((ch === "{" || ch === "}") && !isEscapedAt(inner, i)) depth = Math.max(0, depth + (ch === "{" ? 1 : -1));
     if ((ch === "(" || ch === ")") && !isEscapedAt(inner, i)) parenDepth = Math.max(0, parenDepth + (ch === "(" ? 1 : -1));
+    if (depth === 0 && parenDepth === 0 && (ch === "،" || ch === "؛")) {
+      flush();
+      pieces.push({ kind: "prose", text: ch });
+      i++;
+      continue;
+    }
     if (ARABIC_LETTER.test(ch)) {
       const { phrase, end } = readArabicPhrase(inner, i);
       const nextAfterPhrase = inner.slice(end).trimStart()[0];

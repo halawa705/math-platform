@@ -58,10 +58,11 @@ export function extractInlineThreeSubItems(
   for (const re of patterns) {
     const m = rawPrompt.match(re);
     if (!m) continue;
+    const cleanSubItem = (val: string): string => val.replace(/[\s،,.؛:;]+$/g, "").trim();
     const stem = m[1].trim();
-    const s1 = m[2].trim();
-    const s2 = m[3].trim();
-    const s3 = m[4].trim();
+    const s1 = cleanSubItem(m[2]);
+    const s2 = cleanSubItem(m[3]);
+    const s3 = cleanSubItem(m[4]);
     if (!stem || !s1 || !s2 || !s3) continue;
     if (
       estimateVisualChoiceLength(s1) <= 46 &&

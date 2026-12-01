@@ -75,15 +75,15 @@ export default function SafeKaTeXBiDiMathRenderer({
       }
       if (
         node.kind === "text" &&
-        node.value.endsWith("(") &&
+        /\(\s*$/.test(node.value) &&
         nodes[idx + 1]?.kind === "math" &&
         nodes[idx + 2]?.kind === "text" &&
-        (nodes[idx + 2] as { kind: "text"; value: string }).value.startsWith(")")
+        /^\s*\)/.test((nodes[idx + 2] as { kind: "text"; value: string }).value)
       ) {
-        const prefix = node.value.slice(0, -1);
+        const prefix = node.value.replace(/\(\s*$/, "");
         const mathNode = nodes[idx + 1] as { kind: "math"; latex: string };
         const suffixNode = nodes[idx + 2] as { kind: "text"; value: string };
-        const suffixRest = suffixNode.value.slice(1);
+        const suffixRest = suffixNode.value.replace(/^\s*\)/, "");
         if (prefix) {
           const localizedPre = localizeGeometricEntitiesInPlainText(prefix, notationLanguage);
           rendered.push(

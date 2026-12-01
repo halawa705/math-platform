@@ -210,25 +210,23 @@ export function ModernEditorialPairedSolutionStrip({
                             ? { color: isPhotocopy ? "#000000" : palette.primaryHex }
                             : undefined
                         }
-                        className={`${isFinalAnswerStep ? "font-black" : "font-semibold"} ${showStepBullet ? "flex items-start gap-1.5" : ""}`}
+                        className={`${isFinalAnswerStep ? "font-black" : "font-semibold"} leading-[1.42]`}
                       >
                         {showStepBullet && (
                           <span
                             aria-hidden="true"
                             style={{ color: isPhotocopy ? "#475569" : palette.secondaryHex }}
-                            className="text-[0.72em] leading-[1.9] shrink-0 select-none"
+                            className="inline-block ml-1.5 text-[0.72em] align-baseline select-none"
                           >
                             ▪
                           </span>
                         )}
-                        <div className={showStepBullet ? "min-w-0 flex-1" : undefined}>
-                          <SafeKaTeXBiDiMathRenderer
-                            text={cleanStep}
-                            numeralMode={settings.numeralMode}
-                            notationLanguage={settings.notationLanguage}
-                            className="!leading-[1.42]"
-                          />
-                        </div>
+                        <SafeKaTeXBiDiMathRenderer
+                          text={cleanStep}
+                          numeralMode={settings.numeralMode}
+                          notationLanguage={settings.notationLanguage}
+                          className="!leading-[1.42] inline"
+                        />
                       </div>
                     );
                   })}

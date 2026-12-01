@@ -82,10 +82,17 @@ export function buildStandardDocumentTitleSSOT(params: {
   }
 
   const isMultiUnitScope =
-    /الوحدات|مراجعة|شاملة/.test(resolvedLessonTitle) ||
+    /الوحدات|شاملة/.test(resolvedLessonTitle) ||
     Array.from(resolvedLessonTitle.matchAll(/الوحدة\s+/g)).length >= 2;
 
-  if (units.length > 0 && !isMultiUnitScope) {
+  const explicitUnitMatch = resolvedLessonTitle.match(
+    /الوحدة\s+(?:الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|[0-9٠-٩]+)(?:\s*\([^()]+\))?/i
+  )?.[0]?.trim();
+  const isSelfContainedUnitScope = Boolean(
+    explicitUnitMatch || /مراجعة|كاملة|شاملة/.test(resolvedLessonTitle)
+  );
+
+  if (units.length > 0 && !isMultiUnitScope && !isSelfContainedUnitScope) {
     const matchedUnit =
       units.find((u) => u.titleArabic === resolvedUnitTitle) ||
       units.find((u) => resolvedUnitTitle && (u.titleArabic.includes(resolvedUnitTitle) || resolvedUnitTitle.includes(u.titleArabic))) ||
@@ -107,6 +114,8 @@ export function buildStandardDocumentTitleSSOT(params: {
         resolvedLessonTitle = matchedLesson.titleArabic;
       }
     }
+  } else if (isSelfContainedUnitScope && !resolvedUnitTitle && explicitUnitMatch) {
+    resolvedUnitTitle = explicitUnitMatch;
   }
 
   const unitFromReply = replyRaw.match(
@@ -176,12 +185,17 @@ export function buildStandardDocumentTitleSSOT(params: {
   }
 
   if (!cleanLesson || cleanLesson === "الأول" || cleanLesson.length < 2) {
-    cleanLesson = units.length > 0 && units[0].lessons[0] ? units[0].lessons[0].titleArabic : "تطبيقات وتمارين شاملة";
+    cleanLesson =
+      resolvedUnitTitle
+        ? resolvedUnitTitle
+        : units.length > 0 && units[0].lessons[0]
+          ? units[0].lessons[0].titleArabic
+          : "تطبيقات وتمارين شاملة";
   }
 
   const finalUnit = resolvedUnitTitle
     ? resolvedUnitTitle
-    : isMultiUnitScope
+    : isMultiUnitScope || isSelfContainedUnitScope
       ? ""
       : units.length > 0
         ? units[0].titleArabic

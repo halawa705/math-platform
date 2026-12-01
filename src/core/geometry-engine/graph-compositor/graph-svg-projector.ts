@@ -117,7 +117,7 @@ export function projectCartesianGraphToSVGMarkup(
   for (let x = startX; x <= Math.floor(xMax); x += stepX) {
     const px = sx(x);
     gridLines.push(`<line x1="${px.toFixed(1)}" y1="${pad}" x2="${px.toFixed(1)}" y2="${height - pad}" stroke="#E2E8F0" stroke-width="0.6" />`);
-    if (x !== 0) {
+    if (x !== 0 && !spec.hideGridTicks) {
       tickLabels.push(`<text x="${px.toFixed(1)}" y="${(originY + 9).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="700" fill="#64748B">${formatNumeralsByModeSSOT(x, numeralMode)}</text>`);
     }
   }
@@ -125,7 +125,7 @@ export function projectCartesianGraphToSVGMarkup(
   for (let y = startY; y <= Math.floor(yMax); y += stepY) {
     const py = sy(y);
     gridLines.push(`<line x1="${pad}" y1="${py.toFixed(1)}" x2="${width - pad}" y2="${py.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.6" />`);
-    if (y !== 0) {
+    if (y !== 0 && !spec.hideGridTicks) {
       tickLabels.push(`<text x="${(originX - 4).toFixed(1)}" y="${(py + 2).toFixed(1)}" text-anchor="end" font-size="6.5" font-weight="700" fill="#64748B">${formatNumeralsByModeSSOT(y, numeralMode)}</text>`);
     }
   }
@@ -204,6 +204,17 @@ export function projectCartesianGraphToSVGMarkup(
     })
     .join("");
 
+  const polygonsSvg = (spec.polygons ?? [])
+    .map((poly) => {
+      if (poly.vertices.length < 3) return "";
+      const ptsAttr = poly.vertices.map((v) => `${sx(v.x).toFixed(1)},${sy(v.y).toFixed(1)}`).join(" ");
+      const fill = poly.fillColor || accentColor;
+      const fillOpacity = poly.fillOpacity ?? 0.14;
+      const stroke = poly.strokeColor || strokeColor;
+      return `<polygon points="${ptsAttr}" fill="${fill}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="1.35" stroke-linejoin="round" />`;
+    })
+    .join("");
+
   // 4. النقاط
   const allPoints = [...spec.points];
   for (const fn of spec.functions) {
@@ -215,18 +226,21 @@ export function projectCartesianGraphToSVGMarkup(
       const px = sx(pt.x);
       const py = sy(pt.y);
       const locPtLabel = pt.label ? localizeGeometricVertexLabelSSOT(pt.label, notation) : "";
-      const lbl = locPtLabel
-        ? `${locPtLabel}(${formatNumeralsByModeSSOT(pt.x, numeralMode)},${formatNumeralsByModeSSOT(pt.y, numeralMode)})`
-        : `(${formatNumeralsByModeSSOT(pt.x, numeralMode)},${formatNumeralsByModeSSOT(pt.y, numeralMode)})`;
+      const coords = `(${formatNumeralsByModeSSOT(pt.x, numeralMode)},${formatNumeralsByModeSSOT(pt.y, numeralMode)})`;
+      const lbl = pt.hideCoordinates
+        ? locPtLabel
+        : locPtLabel
+          ? `${locPtLabel}${coords}`
+          : coords;
 
       const fill = pt.style === "hollow" ? "#FFFFFF" : accentColor;
       const strokeW = pt.style === "hollow" ? "1.4" : "0.9";
       const stroke = pt.style === "hollow" ? accentColor : "#FFFFFF";
 
       return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />
-      <text x="${(px + 4).toFixed(1)}" y="${(py - 4).toFixed(1)}" font-size="7" font-weight="800" fill="${strokeColor}">${lbl}</text>`;
+      ${lbl ? `<text x="${(px + 4).toFixed(1)}" y="${(py - 4).toFixed(1)}" font-size="7" font-weight="800" fill="${strokeColor}">${lbl}</text>` : ""}`;
     })
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" class="w-full h-auto select-none">${bgRectSvg}${shadingSvg}${gridLines.join("")}${axesSvg}${axesSymSvg}${tickLabels.join("")}${curvesSvg}${pointsSvg}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" class="w-full h-auto select-none">${bgRectSvg}${shadingSvg}${gridLines.join("")}${axesSvg}${axesSymSvg}${tickLabels.join("")}${polygonsSvg}${curvesSvg}${pointsSvg}</svg>`;
 }

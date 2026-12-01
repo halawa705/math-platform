@@ -76,10 +76,14 @@ export function OfficialMcqAnswerKeySummaryTable({
               <span style={{ backgroundColor: palette.primaryHex }} className="text-white font-black px-1.5 py-0.2 rounded text-[0.82em] shrink-0 shadow-2xs whitespace-nowrap">
                 س{formatNumeralsByModeSSOT(displayNum, numeralMode)}
               </span>
-              <span style={{ color: palette.primaryHex }} className="font-bold inline-flex flex-wrap items-center justify-end gap-1 min-w-0 text-[0.84em] leading-tight text-right">
-                <bdi dir="ltr" className="font-black text-slate-800">({letter})</bdi>
+              <span
+                data-no-math-wrap="true"
+                style={{ color: palette.primaryHex }}
+                className="font-bold inline-flex flex-nowrap items-center justify-end gap-1 min-w-0 whitespace-nowrap text-[0.80em] leading-tight text-right"
+              >
+                <bdi dir="ltr" className="font-black text-slate-800 shrink-0">({letter})</bdi>
                 {showChoiceValue && (
-                  <SafeKaTeXBiDiMathRenderer text={choiceVal} numeralMode={numeralMode} notationLanguage={notationLanguage} />
+                  <SafeKaTeXBiDiMathRenderer text={choiceVal} numeralMode={numeralMode} notationLanguage={notationLanguage} className="whitespace-nowrap inline-block" />
                 )}
               </span>
             </div>
