@@ -18,6 +18,8 @@ export interface FlowSolutionSlice {
   readonly total: number;
   /** يحدد ما إذا كانت البطاقة تمثل ذيل الحل في الصفحة التالية (حتى عندما يبدأ الذيل من الخطوة 0 بعد فصل نص السؤال وحده في الرأس). */
   readonly isTail?: boolean;
+  /** يحدد ما إذا كانت خطوات الحل مستكملة في الصفحة التالية (لتمييز الرأس عن النهاية). */
+  readonly isContinuedOnNextPage?: boolean;
 }
 
 export type FlowItem =

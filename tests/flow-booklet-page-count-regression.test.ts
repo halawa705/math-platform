@@ -93,10 +93,10 @@ describe("Flow Booklet Page Count & Honest Raw Fill Regression (Track A)", () =>
     const variants = map.get("ex-1");
     expect(variants).toBeDefined();
     expect(variants!.map((v) => v.k)).toEqual([0, 1, 2, 3]);
-    expect(variants![0].head.solutionSlice).toEqual({ from: 0, to: 0, total: 4, isTail: false });
-    expect(variants![0].tail.solutionSlice).toEqual({ from: 0, to: 4, total: 4, isTail: true });
-    expect(variants![1].head.solutionSlice).toEqual({ from: 0, to: 1, total: 4, isTail: false });
-    expect(variants![1].tail.solutionSlice).toEqual({ from: 1, to: 4, total: 4, isTail: true });
+    expect(variants![0].head.solutionSlice).toEqual({ from: 0, to: 0, total: 4, isTail: false, isContinuedOnNextPage: true });
+    expect(variants![0].tail.solutionSlice).toEqual({ from: 0, to: 4, total: 4, isTail: true, isContinuedOnNextPage: false });
+    expect(variants![1].head.solutionSlice).toEqual({ from: 0, to: 1, total: 4, isTail: false, isContinuedOnNextPage: true });
+    expect(variants![1].tail.solutionSlice).toEqual({ from: 1, to: 4, total: 4, isTail: true, isContinuedOnNextPage: false });
   });
 
   it("unified page breaker cuts a worked-example solution across the page boundary when prior page rawFill < 72%", () => {

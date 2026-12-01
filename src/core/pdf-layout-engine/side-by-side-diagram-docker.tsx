@@ -34,6 +34,7 @@ export const MODULE_ID_SIDE_BY_SIDE_DIAGRAM_DOCKER = "side_by_side_diagram_docke
 
 export interface SideBySideDiagramDockerProps {
   readonly question: PrintableMathQuestionItem;
+  readonly displayQuestionNumber?: number;
   readonly settings: PDFPrintSettingsStateSSOT;
   /** عند تقسيم حل المثال بين صفحتين: الشريحة المعروضة من الخطوات (from = 0 رأس البطاقة، from > 0 ذيلها). */
   readonly solutionSlice?: FlowSolutionSlice;
@@ -45,6 +46,7 @@ export interface SideBySideDiagramDockerProps {
 
 export default function SideBySideDiagramDocker({
   question,
+  displayQuestionNumber,
   settings,
   solutionSlice,
   forceHideSolution = false,
@@ -52,7 +54,8 @@ export default function SideBySideDiagramDocker({
 }: SideBySideDiagramDockerProps) {
   const isContinuation = Boolean(solutionSlice && (solutionSlice.from > 0 || solutionSlice.isTail));
   const palette = resolvePrintThemePalette(settings.colorThemeId);
-  const formattedQNum = formatNumeralsByModeSSOT(question.questionNumber, settings.numeralMode);
+  const effectiveQuestionNumber = displayQuestionNumber ?? question.questionNumber;
+  const formattedQNum = formatNumeralsByModeSSOT(effectiveQuestionNumber, settings.numeralMode);
   const formattedIdeaIndex =
     question.ideaIndex !== undefined ? formatNumeralsByModeSSOT(question.ideaIndex, settings.numeralMode) : undefined;
   const isBookletDrill = question.id.includes("-drill-");
@@ -74,7 +77,7 @@ export default function SideBySideDiagramDocker({
 
   const isAnswerKeyOnlyMode = settings.answerVisibilityMode === "answer_key_only";
   const isEffectiveAnswerCard = isAnswerCardMode || isAnswerKeyOnlyMode;
-  const isOddQuestion = question.questionNumber % 2 === 1;
+  const isOddQuestion = effectiveQuestionNumber % 2 === 1;
   const { cardSurfaceBgHex, cardBorderColorHex, badgeBgColorHex, badgeGradientCss, exampleRoleLabel } =
     resolveQuestionCardColorScheme({
       isBookletSolvedExample,
@@ -219,6 +222,7 @@ export default function SideBySideDiagramDocker({
         {isSolvedMode && (
           <StructuredStepByStepSolutionBox
             item={question}
+            displayQuestionNumber={effectiveQuestionNumber}
             palette={palette}
             themeId={settings.colorThemeId}
             numeralMode={settings.numeralMode}

@@ -20,9 +20,11 @@ describe("AutoFit Bidirectional Lines & Adaptive Sync Engine", () => {
     expect(examLadder[2].answerLines).toBe(2);
     expect(examLadder[examLadder.length - 1].answerLines).toBe(1);
 
-    // Booklet ladder tests 3 and 2 lines
+    // Booklet ladder has 6 rungs transitioning across 3, 2, and 1 lines
+    expect(bookletLadder.length).toBe(6);
     expect(bookletLadder[0].answerLines).toBe(3);
-    expect(bookletLadder[bookletLadder.length - 1].answerLines).toBe(2);
+    expect(bookletLadder[2].answerLines).toBe(2);
+    expect(bookletLadder[bookletLadder.length - 1].answerLines).toBe(1);
   });
 
   it("strictly enforces 0 answer lines for MCQ questions regardless of settings", () => {

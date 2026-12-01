@@ -102,6 +102,7 @@ export function FlowItemRenderer({
           ) : (
             <SideBySideDiagramDocker
               question={item.question}
+              displayQuestionNumber={item.sectionLocalNumber ?? item.question.questionNumber}
               settings={settings}
               solutionSlice={item.solutionSlice}
               forceHideSolution={item.forceHideSolution}

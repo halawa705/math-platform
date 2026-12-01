@@ -9,7 +9,7 @@ import { getLadderForMode } from "@/core/pdf-layout-engine/autofit-ladders";
 describe("AutoFit sweep speed optimizations and exact decision parity", () => {
   it("stops booklet_fill sweep after only 2 probes when tightest rung saves zero pages", () => {
     const rungCount = getLadderForMode("booklet_fill").length;
-    expect(rungCount).toBe(5);
+    expect(rungCount).toBe(6);
 
     let s = autoFitSweepReducer(INITIAL_AUTOFIT_SWEEP_STATE, { type: "START" });
     expect(s.probeRungIndex).toBe(0);
@@ -23,11 +23,11 @@ describe("AutoFit sweep speed optimizations and exact decision parity", () => {
       rungCount,
     });
     expect(s.phase).toBe("sweeping");
-    expect(s.probeRungIndex).toBe(4);
+    expect(s.probeRungIndex).toBe(5);
 
     s = autoFitSweepReducer(s, {
       type: "MEASURED",
-      rungIndex: 4,
+      rungIndex: 5,
       pages: 23,
       lastPageFill: 0.54,
       overflow: false,
@@ -39,8 +39,8 @@ describe("AutoFit sweep speed optimizations and exact decision parity", () => {
     expect(s.decision?.pages).toBe(23);
   });
 
-  it("matches exhaustive linear decideBestAutoFitRung across all monotonic 5-rung booklet outcomes", () => {
-    const scenarios: readonly (readonly [number, number, number, number, number])[] = [
+  it("matches exhaustive linear decideBestAutoFitRung across monotonic 5-rung and 6-rung booklet outcomes", () => {
+    const scenarios: readonly (readonly number[])[] = [
       [25, 25, 25, 25, 25],
       [25, 24, 24, 24, 24],
       [25, 25, 24, 24, 24],
@@ -48,6 +48,11 @@ describe("AutoFit sweep speed optimizations and exact decision parity", () => {
       [25, 25, 25, 25, 24],
       [25, 24, 23, 22, 22],
       [25, 24, 23, 23, 22],
+      [25, 25, 25, 25, 25, 25],
+      [25, 24, 24, 24, 24, 24],
+      [25, 25, 24, 24, 24, 24],
+      [25, 25, 25, 25, 24, 24],
+      [25, 24, 23, 23, 22, 22],
     ];
 
     for (const pagesByRung of scenarios) {
@@ -73,7 +78,7 @@ describe("AutoFit sweep speed optimizations and exact decision parity", () => {
       }
       expect(s.decision?.rungIndex).toBe(expected.rungIndex);
       expect(s.decision?.pages).toBe(expected.pages);
-      expect(s.probes.length).toBeLessThanOrEqual(4);
+      expect(s.probes.length).toBeLessThanOrEqual(pagesByRung.length <= 5 ? 4 : 5);
     }
   });
 

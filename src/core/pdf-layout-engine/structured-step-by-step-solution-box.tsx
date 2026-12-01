@@ -46,6 +46,7 @@ function isCompactStep(stepText: string, isLast: boolean): boolean {
 
 export function StructuredStepByStepSolutionBox({
   item,
+  displayQuestionNumber,
   palette,
   themeId,
   numeralMode,
@@ -55,6 +56,7 @@ export function StructuredStepByStepSolutionBox({
   columnsCount = 2,
 }: {
   readonly item: PrintableMathQuestionItem;
+  readonly displayQuestionNumber?: number;
   readonly palette: PrintThemePaletteTokens;
   readonly themeId?: PrintColorThemeId;
   readonly numeralMode: NumeralDisplayMode;
@@ -75,17 +77,20 @@ export function StructuredStepByStepSolutionBox({
   const stepOffset = slice ? slice.from : 0;
   const steps = slice ? allSteps.slice(slice.from, slice.to) : allSteps;
   const isContinuation = Boolean(slice && (slice.from > 0 || slice.isTail));
-  const continuesNextPage = slice !== undefined && slice.to < allSteps.length;
+  const isContinuedOnNextPage =
+    Boolean(slice?.isContinuedOnNextPage) || (slice !== undefined && slice.to < allSteps.length);
+  const effectiveQuestionNumber = displayQuestionNumber ?? item.questionNumber;
+  const formattedQNum = formatNumeralsByModeSSOT(effectiveQuestionNumber, numeralMode);
 
   const effectiveEm = Number((0.86 * compactScale).toFixed(2));
-  if (steps.length === 0 && continuesNextPage) {
+  if (steps.length === 0 && isContinuedOnNextPage) {
     return (
       <div style={{ fontSize: `${effectiveEm}em` }} className="mt-1 pt-0.5 border-t border-slate-200/90 text-[0.8em] font-black text-slate-500 text-left">
         يتبع الحل في الصفحة التالية ◂
       </div>
     );
   }
-  const isOddQuestion = item.questionNumber % 2 === 1;
+  const isOddQuestion = effectiveQuestionNumber % 2 === 1;
   const isPhotocopy = themeId === "photocopy_black";
   const answerTokens = resolveAnswerThemeTokens(themeId, isOddQuestion);
   const useTwoColLayout = columnsCount === 1 && steps.length >= 2;
@@ -109,8 +114,8 @@ export function StructuredStepByStepSolutionBox({
             <PdfPenIcon />
             <span>
               {isContinuation
-                ? `${isExampleItem ? "تابع حل المثال" : "تابع حل سؤال"} ${formatNumeralsByModeSSOT(item.questionNumber, numeralMode)}`
-                : `${isExampleItem ? "حل المثال" : "إجابة سؤال"} ${formatNumeralsByModeSSOT(item.questionNumber, numeralMode)}`}
+                ? `${isExampleItem ? "تابع حل المثال" : "تابع الحـــــــــل"} (س ${formattedQNum})`
+                : `${isExampleItem ? "حل المثال" : "إجابة سؤال"} ${formattedQNum}`}
             </span>
           </span>
           {!isContinuation && (
@@ -138,11 +143,14 @@ export function StructuredStepByStepSolutionBox({
         {steps.map((rawStepText, idx) => {
           const isExplicitFinal = /^الناتج\s*النهائي\s*:/i.test(rawStepText);
           const absIdx = idx + stepOffset;
-          const isLast = (absIdx === allSteps.length - 1 && allSteps.length > 1) || isExplicitFinal;
+          const isLast =
+            !isContinuedOnNextPage &&
+            ((absIdx === allSteps.length - 1 && allSteps.length > 1) || isExplicitFinal);
           const cleanStepText = rawStepText
             .replace(/^الناتج\s*النهائي\s*:\s*/i, "")
             .replace(/^(?:خطوات\s*الحل(?:\s*والشرح(?:\s*بالتفصيل)?)?|الحل|البرهان)\s*[:：]\s*/i, "")
             .replace(/^\d+[\.\-–]\s*/, "")
+            .replace(/^(?:[-•*–—]\s+)+/, "")
             .trim();
 
           const canBeHalf = useTwoColLayout && isCompactStep(cleanStepText, isLast);
@@ -194,7 +202,7 @@ export function StructuredStepByStepSolutionBox({
         })}
       </div>
 
-      {continuesNextPage && (
+      {isContinuedOnNextPage && (
         <div className="text-[0.8em] font-black text-slate-500 text-left">يتبع الحل في الصفحة التالية ◂</div>
       )}
     </div>

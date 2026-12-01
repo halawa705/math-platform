@@ -50,8 +50,18 @@ export function buildSolutionSplitVariants(
     for (let k = MIN_HEAD_STEPS; k < total; k++) {
       variants.push({
         k,
-        head: { ...item, id: `${item.id}~head${k}`, span: "full", solutionSlice: { from: 0, to: k, total, isTail: false } },
-        tail: { ...item, id: `${item.id}~tail${k}`, span: "full", solutionSlice: { from: k, to: total, total, isTail: true } },
+        head: {
+          ...item,
+          id: `${item.id}~head${k}`,
+          span: "full",
+          solutionSlice: { from: 0, to: k, total, isTail: false, isContinuedOnNextPage: true },
+        },
+        tail: {
+          ...item,
+          id: `${item.id}~tail${k}`,
+          span: "full",
+          solutionSlice: { from: k, to: total, total, isTail: true, isContinuedOnNextPage: false },
+        },
       });
     }
     if (variants.length > 0) result.set(item.id, variants);

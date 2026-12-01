@@ -4,6 +4,7 @@ import { findResidualLeaks } from "../math-text/math-leak-final-gate";
 import { mergeFinalReviewThreeStagesToPrintableItems } from "./notebooklm-final-review-parser";
 import { buildModernEditorialFlowItems } from "../pdf-layout-engine/modern-editorial-flow-builder";
 import { buildEditorialGroupSplitVariants } from "../pdf-layout-engine/editorial-group-solution-splitter";
+import { buildSolutionSplitVariants } from "../pdf-layout-engine/flow-solution-split-variants-builder";
 import { splitProseByEditorialQuestionKeywords } from "../pdf-layout-engine/editorial-question-red-keywords-ssot";
 import { buildStandardDocumentTitleSSOT } from "../ssot/curriculum-document-title-builder";
 
@@ -201,5 +202,33 @@ describe("Prep-3 Unit-1 Exponents Review Real-Output Regression", () => {
     });
     expect(title).toBe("3ع - الوحدة 1 (الأعداد والعمليات عليها) كاملة");
     expect(title).not.toMatch(/^1\s*-/);
+  });
+
+  it("propagates isContinuedOnNextPage on Classic Sovereign split variants (true on head, false on tail)", () => {
+    const variantsMap = buildSolutionSplitVariants([
+      {
+        id: "sov-q-1",
+        kind: "question",
+        span: "full",
+        isWorkedExample: true,
+        question: {
+          id: "q-1",
+          questionNumber: 1,
+          kind: "essay_algebra",
+          branchBadgeAr: "الجبر",
+          marks: 2,
+          isWorkedExample: true,
+          promptAr: "اختصر لأبسط صورة",
+          modelAnswerAr: "1",
+          solutionStepsAr: ["خطوة ١", "خطوة ٢", "الناتج النهائي: 1"],
+        },
+      },
+    ]);
+    const variants = variantsMap.get("sov-q-1") ?? [];
+    expect(variants.length).toBe(3);
+    for (const v of variants) {
+      expect(v.head.kind === "question" && v.head.solutionSlice?.isContinuedOnNextPage).toBe(true);
+      expect(v.tail.kind === "question" && v.tail.solutionSlice?.isContinuedOnNextPage).toBe(false);
+    }
   });
 });
