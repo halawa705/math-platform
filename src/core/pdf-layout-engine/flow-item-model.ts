@@ -96,6 +96,7 @@ export type FlowItem =
         readonly question: PrintableMathQuestionItem;
         readonly displayNumber: number;
         readonly isSolved: boolean;
+        readonly isContinuedOnNextPage?: boolean;
       }[];
     };
 

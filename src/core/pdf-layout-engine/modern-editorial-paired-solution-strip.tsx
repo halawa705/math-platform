@@ -9,6 +9,7 @@
 import React from "react";
 import type { PrintableMathQuestionItem, PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
 import type { PDFPrintSettingsStateSSOT } from "../ssot/pdf-print-settings-ssot";
+import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
 
 export const MODULE_ID_MODERN_EDITORIAL_PAIRED_SOLUTION_STRIP =
@@ -18,6 +19,7 @@ export interface EditorialSolutionSlot {
   readonly question: PrintableMathQuestionItem;
   readonly displayNumber: number;
   readonly isSolved: boolean;
+  readonly isContinuedOnNextPage?: boolean;
 }
 
 function resolveSlotAnswerLines(
@@ -94,6 +96,16 @@ export function ModernEditorialPairedSolutionStrip({
       ? "border-b border-solid border-slate-400"
       : "border-b border-dotted border-slate-400";
 
+  const tailActiveSlots = slots.filter(
+    (s) => (s.question.solutionStepsAr?.length ?? 0) > 0 || Boolean(s.question.modelAnswerAr?.trim())
+  );
+  const tailQuestionNumbers = (tailActiveSlots.length > 0 ? tailActiveSlots : slots).map((s) =>
+    formatNumeralsByModeSSOT(s.displayNumber, settings.numeralMode)
+  );
+  const stripLabel = isContinuationTail
+    ? `تابع الحـــــــــل (س ${tailQuestionNumbers.join("، ")})`
+    : "الحـــــــــل";
+
   return (
     <>
       <div
@@ -125,7 +137,7 @@ export function ModernEditorialPairedSolutionStrip({
               <path d="M2 2l7.586 7.586" />
               <circle cx="11" cy="11" r="1.5" fill="currentColor" />
             </svg>
-            <span>{isContinuationTail ? "تابع الحـــــــــل" : "الحـــــــــل"}</span>
+            <span>{stripLabel}</span>
           </div>
           <svg
             data-inline-icon="true"
@@ -182,24 +194,41 @@ export function ModernEditorialPairedSolutionStrip({
               {slot.isSolved ? (
                 <div className="space-y-0.5 text-[0.86em] font-bold text-slate-900 leading-[1.45]">
                   {steps.map((st, sIdx) => {
-                    const isLast = sIdx === steps.length - 1;
-                    const cleanStep = st.replace(/(\$)\s*\.\s*$/, "$1");
+                    const isFinalAnswerStep = !slot.isContinuedOnNextPage && sIdx === steps.length - 1;
+                    const cleanStep = st
+                      .replace(/(\$)\s*\.\s*$/, "$1")
+                      .replace(/^(?:[-•*–—]\s+)+/, "")
+                      .trim();
+                    const showStepBullet =
+                      !isFinalAnswerStep &&
+                      !/^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)/.test(cleanStep);
                     return (
                       <div
                         key={sIdx}
                         style={
-                          isLast
+                          isFinalAnswerStep
                             ? { color: isPhotocopy ? "#000000" : palette.primaryHex }
                             : undefined
                         }
-                        className={isLast ? "font-black" : "font-semibold"}
+                        className={`${isFinalAnswerStep ? "font-black" : "font-semibold"} ${showStepBullet ? "flex items-start gap-1.5" : ""}`}
                       >
-                        <SafeKaTeXBiDiMathRenderer
-                          text={cleanStep}
-                          numeralMode={settings.numeralMode}
-                          notationLanguage={settings.notationLanguage}
-                          className="!leading-[1.42]"
-                        />
+                        {showStepBullet && (
+                          <span
+                            aria-hidden="true"
+                            style={{ color: isPhotocopy ? "#475569" : palette.secondaryHex }}
+                            className="text-[0.72em] leading-[1.9] shrink-0 select-none"
+                          >
+                            ▪
+                          </span>
+                        )}
+                        <div className={showStepBullet ? "min-w-0 flex-1" : undefined}>
+                          <SafeKaTeXBiDiMathRenderer
+                            text={cleanStep}
+                            numeralMode={settings.numeralMode}
+                            notationLanguage={settings.notationLanguage}
+                            className="!leading-[1.42]"
+                          />
+                        </div>
                       </div>
                     );
                   })}

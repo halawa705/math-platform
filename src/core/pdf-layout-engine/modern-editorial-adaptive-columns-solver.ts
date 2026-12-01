@@ -75,7 +75,7 @@ export function extractInlineThreeSubItems(
 }
 
 const HOISTABLE_PREFIX_RE =
-  /^\s*((?:حلل|أوجد|اوجد|احسب|أحسب|اختصر|بسط|بسّط|اجمع|اطرح|مثل|مثّل|قارن|رتب)[^:\n]{2,72}:)\s+([\s\S]+)$/;
+  /^\s*((?:حلل|أوجد|اوجد|احسب|أحسب|اختصر|بسط|بسّط|اجمع|اطرح|مثل|مثّل|قارن|رتب|رتّب|أثبت|اثبت|برهن|ضع(?=\s)|اكتب|أكتب|(?:حل|حُل)(?=\s))[^:\n]{2,72}:)\s+([\s\S]+)$/;
 
 function normalizeHoistKey(prefix: string): string {
   const cleaned = prefix.replace(/\s+/g, " ").trim();
@@ -227,14 +227,16 @@ export function packEditorialQuestionsAdaptive(params: {
       continue;
     }
 
-    if (t1 === 3 && cursor + 2 < questions.length) {
-      const q2 = questions[cursor + 1];
-      const q3 = questions[cursor + 2];
-      if (
-        classifyEditorialSlotTier(q2, isSolved, idPrefix) === 3 &&
-        classifyEditorialSlotTier(q3, isSolved, idPrefix) === 3
+    if (t1 === 3) {
+      let tier3Run = 1;
+      while (
+        cursor + tier3Run < questions.length &&
+        classifyEditorialSlotTier(questions[cursor + tier3Run], isSolved, idPrefix) === 3
       ) {
-        pushGroup([q1, q2, q3]);
+        tier3Run++;
+      }
+      if (tier3Run === 3 || tier3Run >= 5) {
+        pushGroup([q1, questions[cursor + 1], questions[cursor + 2]]);
         cursor += 3;
         continue;
       }

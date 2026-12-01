@@ -78,7 +78,7 @@ function normalizeStandaloneProseParentheticals(inner: string): string {
   return inner
     .replace(/(?:\\text\{\s*ق\s*\}|(?<![\u0621-\u064A])ق)\s*\(/g, "m(")
     .replace(
-      /(?<![A-Za-z0-9\\∠mق])\s*\(\s*(?:\\text\{\s*)?([\u0621-\u0652\s]{4,})(?:\s*\})?\s*\)/g,
+      /(?<![A-Za-z0-9\\∠mق])\s*\(\s*(?:\\text\{\s*)?([\u0621-\u0652\s]{4,})(?:\s*\})?\s*\)(?!\s*[\^_])/g,
       (m, p: string) => (isProsePhrase(p) ? ` \\text{(${p.trim()})} ` : m)
     );
 }
@@ -112,7 +112,9 @@ function scanTopLevelPieces(rawInner: string): ScanPiece[] {
       const group = extractBalancedBraces(inner, i + textOpen[0].length - 1);
       if (!group) { buffer += inner.slice(i); break; }
       const content = group.content.trim();
-      if (depth === 0 && ARABIC_LETTER.test(content)) handlePhrase(content);
+      const nextAfterGroup = inner.slice(group.endIndex + 1).trimStart()[0];
+      const hasScriptAttachment = nextAfterGroup === "^" || nextAfterGroup === "_";
+      if (depth === 0 && !hasScriptAttachment && ARABIC_LETTER.test(content)) handlePhrase(content);
       else buffer += inner.slice(i, group.endIndex + 1);
       i = group.endIndex + 1;
       continue;
@@ -121,7 +123,12 @@ function scanTopLevelPieces(rawInner: string): ScanPiece[] {
     if ((ch === "(" || ch === ")") && !isEscapedAt(inner, i)) parenDepth = Math.max(0, parenDepth + (ch === "(" ? 1 : -1));
     if (ARABIC_LETTER.test(ch)) {
       const { phrase, end } = readArabicPhrase(inner, i);
-      handlePhrase(phrase);
+      const nextAfterPhrase = inner.slice(end).trimStart()[0];
+      if (depth === 0 && parenDepth === 0 && (nextAfterPhrase === "^" || nextAfterPhrase === "_")) {
+        buffer += `\\text{${phrase}}`;
+      } else {
+        handlePhrase(phrase);
+      }
       i = end;
       continue;
     }

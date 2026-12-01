@@ -25,6 +25,6 @@ export const FLOW_LAYOUT_COST_WEIGHTS = {
   solutionCutCost: 5.5,
   /** تكلفة إضافية إن بقيت خطوة واحدة فقط في الذيل (أرملة). */
   singleStepTailCost: 3.5,
-  /** تفضيل لطيف لبقاء خطوة واحدة على الأقل مع رأس المثال بدلاً من قصّه عند الخطوة صفر. */
-  zeroStepHeadCost: 2.5,
+  /** تفضيل قوي لبقاء خطوة واحدة على الأقل مع رأس المثال بدلاً من قصّه عند الخطوة صفر. */
+  zeroStepHeadCost: 14,
 } as const;

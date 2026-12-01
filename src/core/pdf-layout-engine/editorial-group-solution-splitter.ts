@@ -33,10 +33,16 @@ export function buildEditorialGroupSplitVariants(
   const maxSteps = Math.max(...slotStepsList.map((steps) => steps.length));
   if (maxSteps < 2) return [];
 
+  const hasVisualDiagram = item.slots.some((s) =>
+    Boolean(s.question.geometryFigure || s.question.graphSpec || s.question.rawSvgMarkup)
+  );
+  const startK = hasVisualDiagram ? 0 : 1;
+
   const variants: SolutionSplitVariant[] = [];
-  for (let k = 0; k < maxSteps; k++) {
+  for (let k = startK; k < maxSteps; k++) {
     const headSlots = item.slots.map((slot, idx) => ({
       ...slot,
+      isContinuedOnNextPage: slotStepsList[idx].length > k,
       question: {
         ...slot.question,
         solutionStepsAr: k === 0 ? [] : slotStepsList[idx].slice(0, k),
@@ -45,6 +51,7 @@ export function buildEditorialGroupSplitVariants(
     }));
     const tailSlots = item.slots.map((slot, idx) => ({
       ...slot,
+      isContinuedOnNextPage: false,
       question: {
         ...slot.question,
         solutionStepsAr: slotStepsList[idx].slice(k),

@@ -23,29 +23,47 @@ const UNIT = `(${ARABIC_UNIT_ALTERNATION_SRC})${NOT_FOLLOWED_BY_ARABIC_LETTER_SR
 const SWAP_UNIT = `${NOT_PRECEDED_BY_ARABIC_LETTER_SRC}(${ARABIC_SWAPPABLE_UNIT_ALTERNATION_SRC})${NOT_FOLLOWED_BY_ARABIC_LETTER_SRC}`;
 const PLAIN_NUMBER = "(\\d+(?:\\.\\d+)?|[٠-٩]+(?:\\.[٠-٩]+)?)";
 const ENGLISH_UNIT_AFTER_DIGIT =
-  /([0-9٠-٩])\s*(cm\s*(?:\^\s*\{?[23]\}?|[²³])?|mm|km|kg|gm|ml|m\s*(?:\^\s*\{?[23]\}?|[²³])|m\s*\/\s*s\s*(?:\^\s*\{?2\}?|²)?)(?![A-Za-z])/gi;
+  /([0-9٠-٩])\s*(cm\s*(?:\^\s*\{?[23]\}?|[²³])?|mm|km|kg|gm|ml|m\s*(?:\^\s*\{?[23]\}?|[²³])|m\s*\/\s*s\s*(?:\^\s*\{?2\}?|²)?)(?![A-Za-z])/g;
 const ENGLISH_UNIT_LOWER_AFTER_PLACEHOLDER =
   /(\\dots|\\ldots|\.\.\.)\s*(cm\s*(?:\^\s*\{?[23]\}?|[²³])?|mm|km|kg|gm|ml|m\s*(?:\^\s*\{?[23]\}?|[²³])|m\s*\/\s*s\s*(?:\^\s*\{?2\}?|²)?)(?![A-Za-z])/g;
 const ENGLISH_TEXT_WRAPPED_UNIT =
   /(\$|\\dots|\\ldots|\.\.\.|[0-9٠-٩])\s*\\(?:text|mathrm)\{\s*(cm[²³23]?|mm|km|kg|gm|g|ml|l|L|m[²³23]?)\s*\}/g;
 const ENGLISH_STANDALONE_METER =
-  /([0-9٠-٩]|\\dots|\\ldots|\.\.\.)[ \t]+([mM])(?=(?:[\s=،,.:;!?)\]$]|$))(?!\s*\()/g;
+  /([0-9٠-٩]|\\dots|\\ldots|\.\.\.)[ \t]+(m)(?=(?:[\s=،,.:;!?)\]$]|$))(?!\s*\()/g;
+const LEADING_ENGLISH_UNIT_AFTER_MATH_DOLLAR =
+  /^\s*(cm\s*(?:\^\s*\{?[23]\}?|[²³])?|mm|km|kg|gm|ml|m\s*(?:\^\s*\{?[23]\}?|[²³])|m\s*\/\s*s\s*(?:\^\s*\{?2\}?|²)?|m(?=(?:[\s=،,.:;!?)\]$]|$))(?!\s*\())(?![A-Za-z])/g;
 const ENDS_LIKE_A_NUMBER = /(?:[0-9٠-٩}\)]|\\dots|\\ldots|\.\.\.)\s*$/;
 
-/** `cm^2` ← `سم²` وغيرها، قبل أي معالجة أخرى. */
+/** `cm^2` ← `سم²` وغيرها خارج المقاطع الرياضية فقط (لحماية المتغير الجبري `m` داخل `$...$`). */
 export function convertEnglishUnitsToArabic(line: string): string {
-  const replaceUnit = (lead: string, unit: string) => {
+  const toArabicUnit = (unit: string) => {
     const key = unit.replace(/\s/g, "").replace(/[\^{}]/g, "").toLowerCase();
-    return `${lead} ${ENGLISH_UNIT_KEY_TO_ARABIC[key] ?? unit}`;
+    return ENGLISH_UNIT_KEY_TO_ARABIC[key] ?? unit;
   };
-  return line
-    .replace(ENGLISH_TEXT_WRAPPED_UNIT, (_m, lead: string, unit: string) => {
-      const key = unit.replace(/\s/g, "").replace(/[\^{}]/g, "").toLowerCase();
-      return `${lead} \\text{${ENGLISH_UNIT_KEY_TO_ARABIC[key] ?? unit}}`;
+  const replaceUnit = (_m: string, lead: string, unit: string) => `${lead} ${toArabicUnit(unit)}`;
+  const replaceTextWrapped = (_m: string, lead: string, unit: string) =>
+    `${lead} \\text{${toArabicUnit(unit)}}`;
+
+  const segs = splitDollarSegments(line);
+  return segs
+    .map((seg, i) => {
+      if (i % 2 === 1) {
+        return seg.replace(ENGLISH_TEXT_WRAPPED_UNIT, replaceTextWrapped);
+      }
+      let prose = seg;
+      if (i > 0 && ENDS_LIKE_A_NUMBER.test(segs[i - 1].slice(1, -1))) {
+        prose = prose.replace(
+          LEADING_ENGLISH_UNIT_AFTER_MATH_DOLLAR,
+          (_m, unit: string) => ` ${toArabicUnit(unit)}`
+        );
+      }
+      return prose
+        .replace(ENGLISH_TEXT_WRAPPED_UNIT, replaceTextWrapped)
+        .replace(ENGLISH_UNIT_AFTER_DIGIT, replaceUnit)
+        .replace(ENGLISH_UNIT_LOWER_AFTER_PLACEHOLDER, replaceUnit)
+        .replace(ENGLISH_STANDALONE_METER, (_m, lead: string) => `${lead} م`);
     })
-    .replace(ENGLISH_UNIT_AFTER_DIGIT, (_m, lead: string, unit: string) => replaceUnit(lead, unit))
-    .replace(ENGLISH_UNIT_LOWER_AFTER_PLACEHOLDER, (_m, lead: string, unit: string) => replaceUnit(lead, unit))
-    .replace(ENGLISH_STANDALONE_METER, (_m, lead: string) => `${lead} م`);
+    .join("");
 }
 
 export function bindMeasurementUnits(line: string): string {

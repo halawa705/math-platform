@@ -22,7 +22,12 @@ import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detecto
 
 export const MODULE_ID_MODERN_EDITORIAL_FLOW_BUILDER = "modern_editorial_flow_builder" as const;
 
-const ARABIC_ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"] as const;
+const ARABIC_ORDINALS = [
+  "الأول", "الثاني", "الثالث", "الرابع", "الخامس",
+  "السادس", "السابع", "الثامن", "التاسع", "العاشر",
+  "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر", "الخامس عشر",
+  "السادس عشر", "السابع عشر", "الثامن عشر", "التاسع عشر", "العشرون",
+] as const;
 
 const isMcqItem = (q: PrintableMathQuestionItem): boolean =>
   q.kind === "mcq" || (Array.isArray(q.mcqChoicesAr) && q.mcqChoicesAr.length >= 2);

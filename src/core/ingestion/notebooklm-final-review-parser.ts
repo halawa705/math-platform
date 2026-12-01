@@ -128,6 +128,7 @@ function extractStage3EssaySolutionsByNumber(
       digitMatch?.[4] || digitMatch?.[5] || digitMatch?.[6] ||
       digitMatch?.[7] || digitMatch?.[8] || digitMatch?.[9] ||
       digitMatch?.[10] || digitMatch?.[11];
+    const stripStepBullet = (s: string) => s.trim().replace(/^(?:[-•*–—]\s+)+/, "").trim();
     const steps: string[] = [];
 
     for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
@@ -145,13 +146,13 @@ function extractStage3EssaySolutionsByNumber(
         const afterColon = line.replace(/^خطوات[_\s]الحل\s*:\s*/i, "").trim();
         if (afterColon) {
           steps.push(
-            ...splitRawSolutionStepsMathSafe(afterColon).map((s) => s.trim()).filter(Boolean)
+            ...splitRawSolutionStepsMathSafe(afterColon).map(stripStepBullet).filter(Boolean)
           );
         }
       } else if (/^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)/i.test(line)) {
         steps.push(line);
       } else {
-        const parts = splitRawSolutionStepsMathSafe(line).map((s) => s.trim()).filter(Boolean);
+        const parts = splitRawSolutionStepsMathSafe(line).map(stripStepBullet).filter(Boolean);
         steps.push(...parts);
       }
     }

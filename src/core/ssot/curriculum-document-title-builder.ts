@@ -49,6 +49,7 @@ export function buildStandardDocumentTitleSSOT(params: {
   readonly promptText?: string;
   readonly rawReplyText?: string;
   readonly totalIdeasCount?: number;
+  readonly omitLessonOrder?: boolean;
 }): string {
   const gradeCode = resolveGradeShortCode(params.gradeId);
   const units = loadActiveCurriculumUnitsSSOT(params.gradeId);
@@ -186,7 +187,12 @@ export function buildStandardDocumentTitleSSOT(params: {
         ? units[0].titleArabic
         : "الوحدة";
 
-  return finalUnit
-    ? `${resolvedLessonOrder} - ${gradeCode} - ${finalUnit} - ${cleanLesson}`
-    : `${resolvedLessonOrder} - ${gradeCode} - ${cleanLesson}`;
+  const effectiveUnit = finalUnit && cleanLesson.includes(finalUnit) ? "" : finalUnit;
+  const parts = [
+    params.omitLessonOrder ? "" : String(resolvedLessonOrder),
+    gradeCode,
+    effectiveUnit,
+    cleanLesson,
+  ].filter(Boolean);
+  return parts.join(" - ");
 }

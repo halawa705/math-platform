@@ -39,8 +39,8 @@ function canonicalizeSingleSegment(line: string): string {
       return `@@DIAGRAM_TAG_${diagramTags.length - 1}@@`;
     }
   );
-  let l = convertEnglishUnitsToArabic(protectedLine);
-  l = balanceDollarsInLine(l);
+  let l = balanceDollarsInLine(protectedLine);
+  l = convertEnglishUnitsToArabic(l);
   l = convertEgyptianIntervals(l);
   l = mapMathSegments(l, (inner) => wrapMath(repairMathLatex(inner)));
   l = mapMathSegments(l, isolateArabicInMath);

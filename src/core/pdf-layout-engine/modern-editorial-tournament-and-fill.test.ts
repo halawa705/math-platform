@@ -75,8 +75,8 @@ describe("Modern Editorial Tournament, Granularity, Splitting & Elastic Trim", (
     expect(separated[1].worksheetLawsTables).toHaveLength(1);
   });
 
-  it("generates k=0 head split (hideSolutionStrip=true) and k>=1 splits for solved editorial groups", () => {
-    const group: Extract<FlowItem, { readonly kind: "editorial_question_group" }> = {
+  it("omits k=0 orphan splits for text-only groups, keeps k=0 for diagram groups, and marks isContinuedOnNextPage on head slots", () => {
+    const textGroup: Extract<FlowItem, { readonly kind: "editorial_question_group" }> = {
       id: "grp-worked-1",
       kind: "editorial_question_group",
       span: "full",
@@ -94,14 +94,38 @@ describe("Modern Editorial Tournament, Granularity, Splitting & Elastic Trim", (
       ],
     };
 
-    const variants = buildEditorialGroupSplitVariants(group);
-    expect(variants.length).toBe(2);
-    expect(variants[0].k).toBe(0);
-    expect(variants[0].head.kind).toBe("editorial_question_group");
-    if (variants[0].head.kind === "editorial_question_group") {
-      expect(variants[0].head.hideSolutionStrip).toBe(true);
+    const textVariants = buildEditorialGroupSplitVariants(textGroup);
+    expect(textVariants.length).toBe(1);
+    expect(textVariants[0].k).toBe(1);
+    if (textVariants[0].head.kind === "editorial_question_group") {
+      expect(textVariants[0].head.hideSolutionStrip).toBeUndefined();
+      expect(textVariants[0].head.slots[0].isContinuedOnNextPage).toBe(true);
     }
-    expect(variants[1].k).toBe(1);
+
+    const diagramGroup: Extract<FlowItem, { readonly kind: "editorial_question_group" }> = {
+      id: "grp-worked-geo",
+      kind: "editorial_question_group",
+      span: "full",
+      slots: [
+        {
+          question: {
+            ...makeQuestion("ex-geo-1", 3, ["المعطيات: المثلث قائم", "الناتج: ١٠ سم"]),
+            rawSvgMarkup: "<svg></svg>",
+          },
+          displayNumber: 3,
+          isSolved: true,
+        },
+      ],
+    };
+
+    const geoVariants = buildEditorialGroupSplitVariants(diagramGroup);
+    expect(geoVariants.length).toBe(2);
+    expect(geoVariants[0].k).toBe(0);
+    if (geoVariants[0].head.kind === "editorial_question_group") {
+      expect(geoVariants[0].head.hideSolutionStrip).toBe(true);
+      expect(geoVariants[0].head.slots[0].isContinuedOnNextPage).toBe(true);
+    }
+    expect(geoVariants[1].k).toBe(1);
   });
 
   it("allows substantial capsule at page bottom when fill >= 80% and absorbs overflow via 1-line trim", () => {

@@ -145,6 +145,7 @@ export default function StudioFinalReviewGeneratorTab({
       lessonTitleInput: activeScope,
       promptText: prompt,
       rawReplyText: replies[1] || replies[2],
+      omitLessonOrder: true,
     });
     const reviewPrefix = scope === "final_exam_night_capsule" ? "المراجعة النهائية" : "مراجعة شهر";
     const finalReviewTitle = standardTitle.includes("مراجعة")
