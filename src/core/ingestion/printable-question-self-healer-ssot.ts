@@ -8,6 +8,7 @@
 
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { stripNotebookLMStageEnvelope } from "./notebooklm-stage-envelope-cleaner";
+import { enrichGraphingQuestionWithTableAndSolutionGraph } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
 
 export const MODULE_ID_PRINTABLE_QUESTION_SELF_HEALER_SSOT =
   "printable_question_self_healer_ssot" as const;
@@ -105,9 +106,30 @@ export function healPrintableMathQuestionItem(
         .filter((s) => s.length > 0)
     : undefined;
 
+  const resolvedPrompt = promptAr || item.promptAr;
+  const graphingEnriched = enrichGraphingQuestionWithTableAndSolutionGraph({
+    promptText: resolvedPrompt,
+    solutionSteps: cleanSteps,
+    modelAnswerText: cleanModelAnswer,
+  });
+
+  if (graphingEnriched) {
+    return {
+      ...item,
+      promptAr: graphingEnriched.cleanPromptText || resolvedPrompt,
+      modelAnswerAr: graphingEnriched.enrichedModelAnswer || cleanModelAnswer,
+      solutionStepsAr:
+        graphingEnriched.enrichedSteps.length > 0 ? graphingEnriched.enrichedSteps : undefined,
+      graphSpec: undefined,
+      geometryFigure: undefined,
+      rawSvgMarkup: undefined,
+      solutionGraphSpec: graphingEnriched.solutionGraphSpec ?? item.solutionGraphSpec,
+    };
+  }
+
   return {
     ...item,
-    promptAr: promptAr || item.promptAr,
+    promptAr: resolvedPrompt,
     modelAnswerAr: cleanModelAnswer,
     solutionStepsAr: cleanSteps && cleanSteps.length > 0 ? cleanSteps : undefined,
   };

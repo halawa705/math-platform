@@ -12,6 +12,7 @@ import { synthesizeEmptyMcqChoices } from "./mcq-empty-choice-synthesizer";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
 import { extractExamQuestionDiagrams, cleanExamStudentPromptArabic } from "./exam-question-diagram-extractor";
 import { recoverAskedPromptFromFigureTag } from "./printable-question-self-healer-ssot";
+import { enrichGraphingQuestionWithTableAndSolutionGraph } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
 import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
 import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
 import { classifyMathQuestionDifficulty, stripDifficultyMarkerFromPrompt } from "./math-question-difficulty-classifier";
@@ -201,20 +202,38 @@ export function parseNotebookLMExamQuestionsToIR(params: {
         : rawKind.includes("comp") || rawKind.includes("أكمل") ? "completion"
         : params.disableMcqAutoDetection ? "proof_reasoning" : "direct_answer";
 
+    const resolvedPromptText =
+      cleanPrompt || recoverAskedPromptFromFigureTag(promptWithoutChoices) || promptWithoutChoices;
+    const graphingEnriched = enrichGraphingQuestionWithTableAndSolutionGraph({
+      promptText: resolvedPromptText,
+      solutionSteps: modelSolutionStepsArabic,
+      modelAnswerText: finalCanonicalAnswerArabic,
+    });
+    const finalPromptArabic = graphingEnriched ? graphingEnriched.cleanPromptText : resolvedPromptText;
+    const finalSolutionSteps = graphingEnriched ? graphingEnriched.enrichedSteps : modelSolutionStepsArabic;
+    const finalAnswerArabic = graphingEnriched
+      ? graphingEnriched.enrichedModelAnswer
+      : finalCanonicalAnswerArabic;
+
     return {
       questionId: `q_${params.lessonId}_${orderNumber}`, displayOrderNumber: orderNumber,
       branchId: params.branchId, unitId: params.unitId, lessonId: params.lessonId, lessonTitleArabic: effectiveLessonTitle,
       rawDrawingTagArabic: extractedDiagrams.rawDrawingTagArabic, patternKind,
-      cognitiveDepth: classifyMathQuestionDifficulty({ rawBlock: block, promptArabic: cleanPrompt || basePrompt, patternKind }),
+      cognitiveDepth: classifyMathQuestionDifficulty({ rawBlock: block, promptArabic: finalPromptArabic || basePrompt, patternKind }),
       allocatedMarks: Number.isFinite(rawMarks) && rawMarks > 0 ? rawMarks : 2,
       estimatedSolveMinutes: patternKind === "proof_reasoning" ? 5 : 2,
-      promptArabic: cleanPrompt || recoverAskedPromptFromFigureTag(promptWithoutChoices) || promptWithoutChoices,
+      promptArabic: finalPromptArabic,
       givenDataArabic: rawGiven ? rawGiven.split("|").map((s) => s.trim()).filter(Boolean) : undefined,
       requiredToProveOrFindArabic: rawRequired || undefined,
-      mcqChoicesArabic, correctMcqChoiceIndex, synthesizedMcqIndices, modelSolutionStepsArabic, finalCanonicalAnswerArabic,
+      mcqChoicesArabic, correctMcqChoiceIndex, synthesizedMcqIndices,
+      modelSolutionStepsArabic: finalSolutionSteps,
+      finalCanonicalAnswerArabic: finalAnswerArabic,
       acceptedAnswersArabic: rawAccepted ? rawAccepted.split("|").map((s) => s.trim()).filter(Boolean) : undefined,
       figureDiagnosticsAr: extractedDiagrams.figureDiagnosticsAr,
-      attachedGeometryFigure: extractedDiagrams.attachedGeometryFigure, graphSpec: extractedDiagrams.graphSpec, rawSvgMarkup: extractedDiagrams.rawSvgMarkup,
+      attachedGeometryFigure: extractedDiagrams.attachedGeometryFigure,
+      graphSpec: graphingEnriched ? undefined : extractedDiagrams.graphSpec,
+      solutionGraphSpec: graphingEnriched?.solutionGraphSpec,
+      rawSvgMarkup: extractedDiagrams.rawSvgMarkup,
       notationLanguage: params.notationLanguage, numeralMode: params.numeralMode,
       authenticCitation: resolvedGov && !resolvedGov.includes("غير مذكور") ? { governorateNameArabic: resolvedGov } : undefined,
       answerLinesCount: 0, hasDottedDivider: true,

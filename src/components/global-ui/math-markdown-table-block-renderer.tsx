@@ -151,16 +151,20 @@ export function MathMarkdownTableBlockRenderer({
   if (rows.length === 0) return null;
   const headerRow = rows[0];
   const bodyRows = rows.slice(1);
+  const isCompactValueTable = headerRow.length >= 6;
 
   return (
-    <div className="my-2 w-full overflow-x-auto" dir="rtl">
+    <div className="my-1.5 w-full overflow-x-auto" dir="rtl">
       <table className="w-full border-collapse rounded-lg overflow-hidden border-2 border-slate-400 bg-white text-slate-900 text-[0.9em]">
         <thead>
           <tr className="bg-slate-100 border-b-2 border-slate-400">
             {headerRow.map((cell, cIdx) => (
               <th
                 key={cIdx}
-                className="border border-slate-300 px-2.5 py-1.5 text-center font-black text-slate-900"
+                data-no-math-wrap={isCompactValueTable && cell.length <= 20 ? "true" : undefined}
+                className={`border border-slate-300 text-center font-black text-slate-900 ${
+                  isCompactValueTable ? "px-1.5 py-0.5 text-[0.85em] whitespace-nowrap" : "px-2.5 py-1.5"
+                }`}
               >
                 {renderCell(cell)}
               </th>
@@ -177,9 +181,10 @@ export function MathMarkdownTableBlockRenderer({
                 {row.map((cell, cIdx) => (
                   <td
                     key={cIdx}
-                    className={`border border-slate-300 px-2.5 py-1.5 text-center ${
-                      cIdx === 0 ? "font-black bg-slate-50/60" : "font-bold"
-                    } text-slate-900`}
+                    data-no-math-wrap={isCompactValueTable && cell.length <= 20 ? "true" : undefined}
+                    className={`border border-slate-300 text-center ${
+                      isCompactValueTable ? "px-1.5 py-0.5 text-[0.85em] whitespace-nowrap" : "px-2.5 py-1.5"
+                    } ${cIdx === 0 ? "font-black bg-slate-50/60" : "font-bold"} text-slate-900`}
                   >
                     {renderCell(cell || "......")}
                   </td>

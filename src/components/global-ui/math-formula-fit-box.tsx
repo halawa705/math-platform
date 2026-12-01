@@ -26,7 +26,8 @@ function fitFormulaIntoContainer(box: HTMLElement): void {
   if (hadScale) box.style.fontSize = "";
 
   const containerEl =
-    (box.closest("div, p, li, td, th") as HTMLElement | null) || box.parentElement;
+    (box.closest("button, [data-math-fit-container='true'], div, p, li, td, th") as HTMLElement | null) ||
+    box.parentElement;
   const availableWidth =
     containerEl && containerEl.clientWidth > 10 ? containerEl.clientWidth - 4 : box.clientWidth;
   if (availableWidth <= 0) return;
@@ -64,7 +65,8 @@ export default function MathFormulaFitBox({ html, isBlock = false }: MathFormula
     refit();
 
     const targetEl = !isStaging
-      ? (box.closest("div, p, li, td, th") as HTMLElement | null) || box.parentElement
+      ? (box.closest("button, [data-math-fit-container='true'], div, p, li, td, th") as HTMLElement | null) ||
+        box.parentElement
       : null;
     const observer =
       targetEl && typeof ResizeObserver !== "undefined" ? new ResizeObserver(refit) : null;

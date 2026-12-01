@@ -21,6 +21,7 @@ import type { FlowSolutionSlice } from "./flow-item-model";
 import type { PrintColorThemeId } from "../ssot/pdf-print-settings-ssot";
 import { resolveAnswerThemeTokens } from "./question-card-palette-resolver";
 import { PdfPenIcon } from "./pdf-inline-vector-badge-icons";
+import { SolutionCartesianGraphBox } from "./solution-cartesian-graph-box";
 
 export const MODULE_ID_STRUCTURED_STEP_BY_STEP_SOLUTION_BOX =
   "structured_step_by_step_solution_box" as const;
@@ -138,8 +139,17 @@ export function StructuredStepByStepSolutionBox({
         )}
       </div>
 
-      {/* شبكة خطوات الحل المؤطرة والمنظمة بذكاء */}
-      <div className={useTwoColLayout ? "grid grid-cols-2 gap-1 items-stretch" : "space-y-1"}>
+      {/* شبكة خطوات الحل المؤطرة والمنظمة بذكاء + التمثيل البياني للحل إن وُجد */}
+      <div
+        className={
+          item.solutionGraphSpec && !isContinuedOnNextPage && columnsCount === 1
+            ? "flex flex-row items-start justify-between gap-3 w-full"
+            : item.solutionGraphSpec && !isContinuedOnNextPage
+              ? "space-y-1.5 w-full"
+              : "w-full"
+        }
+      >
+        <div className={`flex-1 min-w-0 ${useTwoColLayout && !item.solutionGraphSpec ? "grid grid-cols-2 gap-1 items-stretch" : "space-y-1"}`}>
         {steps.map((rawStepText, idx) => {
           const isExplicitFinal = /^الناتج\s*النهائي\s*:/i.test(rawStepText);
           const absIdx = idx + stepOffset;
@@ -153,7 +163,7 @@ export function StructuredStepByStepSolutionBox({
             .replace(/^(?:[-•*–—]\s+)+/, "")
             .trim();
 
-          const canBeHalf = useTwoColLayout && isCompactStep(cleanStepText, isLast);
+          const canBeHalf = useTwoColLayout && !item.solutionGraphSpec && isCompactStep(cleanStepText, isLast);
 
           return (
             <div
@@ -200,6 +210,21 @@ export function StructuredStepByStepSolutionBox({
             </div>
           );
         })}
+        </div>
+
+        {item.solutionGraphSpec && !isContinuedOnNextPage && (
+          <SolutionCartesianGraphBox
+            solutionGraphSpec={item.solutionGraphSpec}
+            primaryHex={palette.primaryHex}
+            accentHex={palette.secondaryHex}
+            borderHex={palette.borderHex}
+            numeralMode={numeralMode}
+            notationLanguage={notationLanguage}
+            monochromePrintSafe={isPhotocopy}
+            widthPx={columnsCount === 1 ? 205 : 185}
+            heightPx={columnsCount === 1 ? 155 : 140}
+          />
+        )}
       </div>
 
       {isContinuedOnNextPage && (

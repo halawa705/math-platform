@@ -9,6 +9,7 @@
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
 import type { LockedTrainingQuestionFeedback } from "@/core/auth/exam-attempt-state-server-store";
 import type { OnlineQuestionResult } from "@/core/exam-grading/online-exam-grader";
+import { SolutionCartesianGraphBox } from "@/core/pdf-layout-engine/solution-cartesian-graph-box";
 import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
 import type { ExamQuestionReviewInfo } from "./use-exam-session";
 
@@ -52,6 +53,7 @@ export default function ExamQuestionTrainingFeedbackBox({
         ? {
             finalAnswerArabic: trainingFeedback.finalAnswerArabic,
             modelSolutionStepsArabic: trainingFeedback.modelSolutionStepsArabic,
+            solutionGraphSpec: trainingFeedback.solutionGraphSpec,
           }
         : null;
 
@@ -78,8 +80,8 @@ export default function ExamQuestionTrainingFeedbackBox({
       )}
 
       {activeReview && (
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
-          <div className="font-black text-teal-800 dark:text-teal-300">
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+          <div data-no-math-wrap="true" className="font-black text-teal-800 dark:text-teal-300">
             💡 الإجابة النموذجية:{" "}
             <SafeKaTeXBiDiMathRenderer
               text={activeReview.finalAnswerArabic}
@@ -100,6 +102,17 @@ export default function ExamQuestionTrainingFeedbackBox({
                     />
                   </div>
                 ))}
+            </div>
+          )}
+          {activeReview.solutionGraphSpec && (
+            <div className="pt-1 flex justify-center">
+              <SolutionCartesianGraphBox
+                solutionGraphSpec={activeReview.solutionGraphSpec}
+                numeralMode={numeralMode}
+                notationLanguage={notationLanguage}
+                widthPx={245}
+                heightPx={185}
+              />
             </div>
           )}
         </div>

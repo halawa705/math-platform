@@ -42,9 +42,12 @@ export function resolveAdaptiveMCQColumnsCount(
   const maxVisualLen = Math.max(
     ...choices.map((c) => estimateVisualChoiceCharacterLength(c))
   );
+  const hasCompoundMath = choices.some((c) => /[×÷+=<>]|\\times|\\div|\\mathbb|\\setminus|\\\{|\s-\s/.test(c));
+  const fourColCompactLimit = hasCompoundMath ? 9 : 12;
+  const fourColFullLimit = hasCompoundMath ? 12 : 18;
 
   if (compactHeader) {
-    if (maxVisualLen <= 12) return 4;
+    if (maxVisualLen <= fourColCompactLimit) return 4;
     if (maxVisualLen <= 52) return 2;
     return 1;
   }
@@ -60,7 +63,7 @@ export function resolveAdaptiveMCQColumnsCount(
   }
 
   // في العرض الكامل (صفحة بعمود واحد ~190 مم)
-  if (maxVisualLen <= 18) {
+  if (maxVisualLen <= fourColFullLimit) {
     return 4;
   }
   if (maxVisualLen <= 52) {

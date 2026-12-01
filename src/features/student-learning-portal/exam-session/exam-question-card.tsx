@@ -202,8 +202,8 @@ export default function ExamQuestionCard({
                 }}
                 className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border text-xs sm:text-sm font-black transition-all flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${btnStyle}`}
               >
-                <span className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-lg bg-black/10 flex items-center justify-center text-[11px]">
+                <span data-no-math-wrap="true" className="flex items-center gap-2 min-w-0">
+                  <span className="w-6 h-6 rounded-lg bg-black/10 flex items-center justify-center text-[11px] shrink-0">
                     {ARABIC_CHOICE_LETTERS[cIdx] ?? cIdx + 1}
                   </span>
                   <SafeKaTeXBiDiMathRenderer text={choice} numeralMode={numeralMode} notationLanguage={notationLanguage} />

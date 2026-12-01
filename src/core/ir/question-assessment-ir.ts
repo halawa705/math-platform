@@ -110,6 +110,7 @@ export interface QuestionAssessmentIR {
   readonly attachedGeometryFigure?: CanonicalGeometryFigureIR;
   readonly attachedStatisticsDataset?: CanonicalStatisticsDatasetIR;
   readonly graphSpec?: CartesianGraphSpec;
+  readonly solutionGraphSpec?: CartesianGraphSpec;
   readonly rawSvgMarkup?: string;
   /** رابط أو بيانات صورة توضيحية احتياطية عندما يتعذر توليد رسم متجهي خاص. */
   readonly imageUrl?: string;

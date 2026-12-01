@@ -108,6 +108,7 @@ export async function POST(req: Request) {
       correctMcqChoiceIndex: keyItem.correctMcqChoiceIndex,
       finalAnswerArabic: keyItem.finalAnswerArabic,
       modelSolutionStepsArabic: keyItem.modelSolutionStepsArabic,
+      solutionGraphSpec: keyItem.solutionGraphSpec,
     };
 
     await saveExamAttemptMetaServer({

@@ -8,16 +8,24 @@
  */
 
 import type { GraphFunctionSpec, GraphPointSpec } from "@/core/ssot/cartesian-graph-spec-ssot";
-import { parseSignedCoeff } from "./linear-function-parser";
+import {
+  normalizeFractionAndMinusTokens,
+  parseSignedCoeff,
+  parseSignedNumber,
+} from "./linear-function-parser";
 
 export const MODULE_ID_QUADRATIC_FUNCTION_PARSER = "quadratic_function_parser" as const;
 
+const QUAD_NUM = "(?:\\d+(?:\\.\\d+)?(?:\\/\\d+(?:\\.\\d+)?)?|\\.\\d+)";
+const QUAD_SIGNED_NUM = `[+-]?${QUAD_NUM}`;
+const QUAD_COEFF = `(?:[+-]?${QUAD_NUM}|[+-])?`;
+
 function normalizeQuadraticSyntax(raw: string): string {
-  return raw
+  return normalizeFractionAndMinusTokens(raw)
     .replace(/\s+/g, "")
-    .replace(/د\(س\)|f\(x\)|y/gi, "ص")
-    .replace(/x/gi, "س")
-    .replace(/\^2|²/g, "²");
+    .replace(/د\(س\)|ر\(س\)|ق\(س\)|[fghp]\([xt]\)|y/gi, "ص")
+    .replace(/[xtن]/gi, "س")
+    .replace(/\^\{?2\}?|²/g, "²");
 }
 
 export function parseQuadraticFunction(
@@ -33,25 +41,36 @@ export function parseQuadraticFunction(
   let matched = false;
 
   // 1. صيغة الرأس: ص = a(س [+-] h)² [+-] k
-  if ((m = s.match(/^ص=([+-]?\d*(?:\.\d+)?)?\(س([+-]\d+(?:\.\d+)?)?\)(?:²|\^2)([+-]\d+(?:\.\d+)?)?$/u))) {
+  if ((m = s.match(new RegExp(`^ص=(${QUAD_COEFF})\\(س([+-]${QUAD_NUM})?\\)([²])([+-]${QUAD_NUM})?$`, "u")))) {
     a = parseSignedCoeff(m[1], 1);
-    const negH = m[2] ? Number(m[2]) : 0;
+    const negH = m[2] ? parseSignedNumber(m[2], 0) : 0;
     const h = -negH;
-    const k = m[3] ? Number(m[3]) : 0;
-    // تحويل الرأس إلى الصورة القياسية: a(س - h)² + k = a(س² - 2hx + h²) + k = aس² - 2ahس + (ah² + k)
+    const k = m[4] ? parseSignedNumber(m[4], 0) : 0;
+    // تحويل الرأس إلى الصورة القياسية: a(س - h)² + k = aس² - 2ahس + (ah² + k)
     b = -2 * a * h;
     c = a * h * h + k;
     matched = true;
   }
-  // 2. الصورة العامة القياسية: ص = aس² + bس + c أو ص = c ± aس²
-  else if ((m = s.match(/^ص=([+-]?\d*(?:\.\d+)?)?س²(?:([+-]\d*(?:\.\d+)?)س)?([+-]\d+(?:\.\d+)?)?$/u))) {
-    a = parseSignedCoeff(m[1], 1);
-    b = m[2] !== undefined ? parseSignedCoeff(m[2], 1) : 0;
-    c = m[3] !== undefined ? Number(m[3]) : 0;
+  // 2. صيغة الرأس المعكوسة: ص = k ± a(س [+-] h)²
+  else if ((m = s.match(new RegExp(`^ص=(${QUAD_SIGNED_NUM})([+-](?:${QUAD_NUM})?)\\(س([+-]${QUAD_NUM})?\\)²$`, "u")))) {
+    const k = parseSignedNumber(m[1], 0);
+    a = parseSignedCoeff(m[2], 1);
+    const negH = m[3] ? parseSignedNumber(m[3], 0) : 0;
+    const h = -negH;
+    b = -2 * a * h;
+    c = a * h * h + k;
     matched = true;
   }
-  else if ((m = s.match(/^ص=([+-]?\d+(?:\.\d+)?)([+-]\d*(?:\.\d+)?)س²$/u))) {
-    c = Number(m[1]);
+  // 3. الصورة العامة القياسية: ص = aس² + bس + c
+  else if ((m = s.match(new RegExp(`^ص=(${QUAD_COEFF})س²(?:([+-](?:${QUAD_NUM})?)س)?([+-]${QUAD_NUM})?$`, "u")))) {
+    a = parseSignedCoeff(m[1], 1);
+    b = m[2] !== undefined ? parseSignedCoeff(m[2], 1) : 0;
+    c = m[3] !== undefined ? parseSignedNumber(m[3], 0) : 0;
+    matched = true;
+  }
+  // 4. الصورة العامة المعكوسة: ص = c ± aس²
+  else if ((m = s.match(new RegExp(`^ص=(${QUAD_SIGNED_NUM})([+-](?:${QUAD_NUM})?)س²$`, "u")))) {
+    c = parseSignedNumber(m[1], 0);
     a = parseSignedCoeff(m[2], 1);
     b = 0;
     matched = true;

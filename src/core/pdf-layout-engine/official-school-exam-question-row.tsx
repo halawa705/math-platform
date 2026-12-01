@@ -14,6 +14,7 @@ import type { PDFPrintSettingsStateSSOT } from "../ssot/pdf-print-settings-ssot"
 import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
 import { EmbeddedGeometrySVGDocker } from "./embedded-geometry-svg-docker";
+import { SolutionCartesianGraphBox } from "./solution-cartesian-graph-box";
 import { cleanStudentFacingMathPromptSSOT } from "../ingestion/notebooklm-citation-latex-sanitizer";
 
 export const MODULE_ID_OFFICIAL_SCHOOL_EXAM_QUESTION_ROW =
@@ -97,7 +98,7 @@ export function OfficialSchoolExamQuestionRow({
         : question.modelAnswerAr?.trim()
           ? [question.modelAnswerAr]
           : [];
-    if (!isSolvedMode || steps.length === 0) return null;
+    if (!isSolvedMode || (steps.length === 0 && !question.solutionGraphSpec)) return null;
     const isPhotocopy = settings.colorThemeId === "photocopy_black";
     return (
       <div
@@ -111,15 +112,38 @@ export function OfficialSchoolExamQuestionRow({
         <div style={{ color: palette.primaryHex }} className="font-black">
           الحل النموذجي:
         </div>
-        {steps.map((stepText, sIdx) => (
-          <div key={sIdx} className="min-w-0">
-            <SafeKaTeXBiDiMathRenderer
-              text={stepText}
+        <div
+          className={
+            question.solutionGraphSpec
+              ? "flex flex-row items-start justify-between gap-3 w-full"
+              : "space-y-1 w-full"
+          }
+        >
+          <div className="flex-1 min-w-0 space-y-1">
+            {steps.map((stepText, sIdx) => (
+              <div key={sIdx} className="min-w-0">
+                <SafeKaTeXBiDiMathRenderer
+                  text={stepText}
+                  numeralMode={numeralMode}
+                  notationLanguage={notationLanguage}
+                />
+              </div>
+            ))}
+          </div>
+          {question.solutionGraphSpec && (
+            <SolutionCartesianGraphBox
+              solutionGraphSpec={question.solutionGraphSpec}
+              primaryHex={palette.primaryHex}
+              accentHex={palette.secondaryHex}
+              borderHex={palette.borderHex}
               numeralMode={numeralMode}
               notationLanguage={notationLanguage}
+              monochromePrintSafe={isPhotocopy}
+              widthPx={195}
+              heightPx={150}
             />
-          </div>
-        ))}
+          )}
+        </div>
       </div>
     );
   };

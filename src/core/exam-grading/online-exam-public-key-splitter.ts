@@ -42,6 +42,7 @@ export interface OnlineAnswerKeyItem {
   readonly acceptedAnswers: readonly string[];
   readonly modelSolutionStepsArabic: readonly string[];
   readonly finalAnswerArabic: string;
+  readonly solutionGraphSpec?: CartesianGraphSpec;
   readonly lessonTitleArabic?: string;
   readonly branchId?: MathBranchId;
 }
@@ -75,7 +76,7 @@ export function splitExamIntoPublicAndKey(
       givenDataArabic: q.givenDataArabic,
       requiredToProveOrFindArabic: q.requiredToProveOrFindArabic,
       attachedGeometryFigure: q.attachedGeometryFigure,
-      graphSpec: q.graphSpec,
+      graphSpec: q.solutionGraphSpec ? undefined : q.graphSpec,
       rawSvgMarkup: q.rawSvgMarkup,
       imageUrl: q.imageUrl,
       notationLanguage: q.notationLanguage,
@@ -88,6 +89,7 @@ export function splitExamIntoPublicAndKey(
       allocatedMarks: q.allocatedMarks,
       modelSolutionStepsArabic: q.modelSolutionStepsArabic,
       finalAnswerArabic: q.finalCanonicalAnswerArabic,
+      solutionGraphSpec: q.solutionGraphSpec,
       lessonTitleArabic: q.lessonTitleArabic,
       branchId: q.branchId,
     };
@@ -118,7 +120,10 @@ export function splitExamIntoPublicAndKey(
       answerKey.push({ ...keyBase, answerMode: "short_answer", acceptedAnswers: accepted });
     } else if (
       (q.allowPhotoUpload === true || options.includeEssayPhotoQuestions) &&
-      (q.patternKind === "proof_reasoning" || q.patternKind === "multi_part_problem" || q.patternKind === "find_error")
+      (q.patternKind === "proof_reasoning" ||
+        q.patternKind === "multi_part_problem" ||
+        q.patternKind === "find_error" ||
+        Boolean(q.solutionGraphSpec))
     ) {
       publicQuestions.push({ ...base, answerMode: "essay_photo" });
       answerKey.push({ ...keyBase, answerMode: "essay_photo", acceptedAnswers: [] });

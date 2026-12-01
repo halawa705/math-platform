@@ -93,6 +93,7 @@ export function AdaptiveMCQChoicesCard({
               {getChoiceLetterByNotationSSOT(cIdx, notationLanguage)}
             </span>
             <div
+              data-no-math-wrap={mcqGridClass === "grid-cols-1" ? undefined : "true"}
               style={{
                 color: isSynthesized
                   ? "#15803D"

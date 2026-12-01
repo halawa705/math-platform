@@ -14,6 +14,8 @@ import { detectAndBuildPartialQuotientsDivisionSvg } from "../geometry-engine/ar
 import { combineProblemAndTagGeometryContext } from "../geometry-engine/description-intake/problem-geometry-context-extractor";
 import { parseCartesianGraphDescription } from "../geometry-engine/graph-compositor/graph-fact-parser";
 import { synthesizeQuadraticCurveFromPrompt } from "../geometry-engine/graph-compositor/quadratic-curve-prompt-synthesizer";
+import { synthesizeLinearIntersectionFromPrompt } from "../geometry-engine/graph-compositor/linear-intersection-prompt-synthesizer";
+import { isFunctionGraphingQuestionPrompt } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
@@ -89,6 +91,11 @@ export function extractExamQuestionDiagrams(params: {
 
   const fullDrawingContext = `${basePrompt} ${explicitTagText}`.trim();
 
+  // أسئلة «مثل بيانياً / ارسم منحنى» لا يُرفق بها رسم في متن السؤال إطلاقاً منعاً للتسريب (يُعرض الجدول والرسم حصرياً في الحل)
+  if (isFunctionGraphingQuestionPrompt(basePrompt)) {
+    return {};
+  }
+
   // ١. نموذج التجزئة للقسمة (خوارزمية التجزئة)
   if (hasExplicitTag || /المقابل|المقابلة/i.test(basePrompt)) {
     const partialQuotientsSvg = detectAndBuildPartialQuotientsDivisionSvg(
@@ -148,7 +155,8 @@ export function extractExamQuestionDiagrams(params: {
       : undefined);
   const graphSpec =
     (rawGraphInput ? parseCartesianGraphDescription(rawGraphInput) ?? undefined : undefined) ??
-    synthesizeQuadraticCurveFromPrompt(basePrompt, explicitTagText);
+    synthesizeQuadraticCurveFromPrompt(basePrompt, explicitTagText) ??
+    synthesizeLinearIntersectionFromPrompt(basePrompt, explicitTagText);
 
   const shouldTryGeo =
     !graphSpec &&

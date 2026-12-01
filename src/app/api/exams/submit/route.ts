@@ -69,6 +69,7 @@ export async function POST(req: Request) {
         correctMcqChoiceIndex: k.correctMcqChoiceIndex,
         finalAnswerArabic: k.finalAnswerArabic,
         modelSolutionStepsArabic: k.modelSolutionStepsArabic,
+        solutionGraphSpec: k.solutionGraphSpec,
       }));
       return NextResponse.json({
         success: true,
@@ -203,6 +204,7 @@ export async function POST(req: Request) {
             correctMcqChoiceIndex: k.correctMcqChoiceIndex,
             finalAnswerArabic: k.finalAnswerArabic,
             modelSolutionStepsArabic: k.modelSolutionStepsArabic,
+            solutionGraphSpec: k.solutionGraphSpec,
           }))
         : null;
 

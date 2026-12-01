@@ -9,15 +9,11 @@ import type {
   GraphPointSpec,
   GraphPolygonSpec,
 } from "../../ssot/cartesian-graph-spec-ssot";
+import { parseSignedCoeff, normalizeFractionAndMinusTokens } from "./linear-function-parser";
 import { parseQuadraticFunction } from "./quadratic-function-parser";
 
 export const MODULE_ID_QUADRATIC_CURVE_PROMPT_SYNTHESIZER =
   "quadratic_curve_prompt_synthesizer" as const;
-
-const ARABIC_INDIC_MAP: Readonly<Record<string, string>> = {
-  "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
-  "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
-};
 
 const VISUAL_REF_RE =
   /الشكل\s*(?:المقابل|المجاور|المرسوم|الموضح|التالي)|مستعيناً?\s*بالشكل|من\s*الشكل/i;
@@ -25,24 +21,19 @@ const VISUAL_REF_RE =
 const QUADRATIC_CUE_RE =
   /(?:منحنى\s*(?:الدالة|دالة)?|الدالة\s*التربيعية|د\s*\(\s*س\s*\)|[fg]\s*\(\s*x\s*\)|س\s*\^?\s*2|س²|x\s*\^?\s*2|x²)/i;
 
-function normalizePromptNumbers(raw: string): string {
-  return raw.replace(/[٠-٩]/g, (d) => ARABIC_INDIC_MAP[d] ?? d);
-}
-
 function cleanLatexEquationToRhs(rawPrompt: string): string | null {
-  const normalized = normalizePromptNumbers(rawPrompt)
+  const normalized = normalizeFractionAndMinusTokens(rawPrompt)
     .replace(/\\\(|\\\)|\$/g, " ")
     .replace(/\s+/g, " ");
 
   const eqMatch = normalized.match(
-    /(?:د\s*\(\s*س\s*\)|ر\s*\(\s*س\s*\)|[fgh]\s*\(\s*x\s*\)|ص|y)\s*=\s*([^،؛؟\n]+?)(?=\s*(?:،|؛|؟|حيث|و|فما|أوجد|اوجد|احسب|إذا|تمثل|يمثل|وكان|$))/i
+    /(?:د\s*\(\s*س\s*\)|ر\s*\(\s*س\s*\)|[fghp]\s*\(\s*[xtس]\s*\)|ص|y)\s*=\s*([^،,؛؟\n]+?)(?=\s*(?:،|,|؛|؟|حيث|وكانت|وكان|فإذا|فما|أوجد|اوجد|احسب|إذا|تمثل|يمثل|$))/i
   );
   if (!eqMatch?.[1]) return null;
 
   return eqMatch[1]
     .replace(/\^\{?\s*2\s*\}?/g, "²")
-    .replace(/\b[xس]\b/gi, "س")
-    .replace(/([0-9a-zA-Z\u0621-\u064A\)])\s*س²/g, "$1س²")
+    .replace(/(?<![a-zA-Z])[xt](?![a-zA-Z])|(?<![\u0621-\u064A])س(?![\u0621-\u064A])/gi, "س")
     .replace(/\s+/g, "")
     .trim();
 }
@@ -69,6 +60,27 @@ function resolveQuadraticCoeffsFromRhs(
     const ptMatch = promptText.match(/\(\s*(-?\d+)\s*[,،]\s*0\s*\)/);
     const r = ptMatch ? Math.max(2, Math.abs(Number(ptMatch[1]))) : 2;
     return { a: 1, b: 0, c: -(r * r), hasSymbolicParam: true };
+  }
+
+  // حالة وجود حد خطي معلوم وثابت مجهول: x² - 6x + m مع طول قطعة أ ب على محور السينات
+  const stdSymConst = rhs.match(/^([+-]?\d*)س²([+-]\d+)س[+-]([a-z\u0621-\u064A])$/i);
+  if (stdSymConst) {
+    const a = parseSignedCoeff(stdSymConst[1], 1);
+    const b = Number(stdSymConst[2]);
+    const vx = -b / (2 * a);
+    const chordMatch = normalizeFractionAndMinusTokens(promptText).match(/(?:أ\s*ب|AB)\s*=\s*(\d+(?:\.\d+)?)/i);
+    const halfChord = chordMatch ? Math.max(1, Number(chordMatch[1]) / 2) : 2;
+    const c = a * (vx * vx - halfChord * halfChord);
+    return { a, b, c, hasSymbolicParam: true };
+  }
+
+  // صيغة رأس رمزية: (س - ك)² + م
+  if (/^\(?[+-]?(?:[a-z\u0621-\u064A])?\(?س[+-](?:[a-z\u0621-\u064A]|\d+)\)?²/i.test(rhs)) {
+    const opensDown = /لأسفل|لاسفل|عظمى/.test(promptText);
+    const a = opensDown ? -1 : 1;
+    const h = 1;
+    const k = opensDown ? 4 : -1;
+    return { a, b: -2 * a * h, c: a * h * h + k, hasSymbolicParam: true };
   }
 
   const paramSq = rhs.match(/^([a-z\u0621-\u064A])س²(?:([+-]\d+(?:\.\d+)?))?$/i);
@@ -109,7 +121,10 @@ export function synthesizeQuadraticCurveFromPrompt(
   const polygons: GraphPolygonSpec[] = [];
 
   const wantsTriangle = /مثلث|المثلث/.test(combined);
-  const xSegmentIsAB = /أ\s*ب\s*=|AB\s*=|يقطع\s*محور\s*السينات\s*في\s*أ\s*،\s*ب/i.test(combined);
+  const xSegmentIsAB =
+    /أ\s*ب\s*=|AB\s*=|يقطع\s*محور\s*السينات\s*في\s*أ\s*،\s*ب|(?:أ\s*و\s*ب|A\s*و\s*B)\s*هما\s*نقطتا\s*تقاطع.*(?:السينات|x)/i.test(
+      combined
+    );
 
   let xLeft = vx - 2;
   let xRight = vx + 2;
@@ -140,6 +155,12 @@ export function synthesizeQuadraticCurveFromPrompt(
       fillOpacity: 0.14,
       strokeColor: "#0369a1",
     });
+  } else if (disc > 0 && xSegmentIsAB) {
+    points.push(
+      { x: vx, y: vy, hideCoordinates: true },
+      { x: xLeft, y: 0, label: "A", hideCoordinates: true },
+      { x: xRight, y: 0, label: "B", hideCoordinates: true }
+    );
   } else {
     points.push({ x: vx, y: vy, label: "A", hideCoordinates: true });
     if (disc > 0) {

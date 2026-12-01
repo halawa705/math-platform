@@ -65,11 +65,15 @@ export function CompactTextbookMcqRow({
   const choices = question.mcqChoicesAr ?? [];
   const hasFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
   const maxChoiceVisualLen = choices.length > 0 ? Math.max(...choices.map(estimateVisualChoiceLength)) : 0;
-
-  const useFourColumns = !hasFigure ? maxChoiceVisualLen <= 22 : maxChoiceVisualLen <= 14;
-  const gridColsClass = useFourColumns
-    ? "grid-cols-4 gap-x-2 gap-y-1"
-    : "grid-cols-2 gap-x-3 gap-y-1";
+  const hasCompoundMath = choices.some((c) => /[×÷+=<>]|\\times|\\div|\\mathbb|\\setminus|\\\{|\s-\s/.test(c));
+  const fourColLimit = hasFigure ? (hasCompoundMath ? 10 : 14) : hasCompoundMath ? 14 : 22;
+  const twoColLimit = hasFigure ? 34 : 48;
+  const gridColsClass =
+    maxChoiceVisualLen <= fourColLimit
+      ? "grid-cols-4 gap-x-2 gap-y-1"
+      : maxChoiceVisualLen <= twoColLimit
+        ? "grid-cols-2 gap-x-3 gap-y-1"
+        : "grid-cols-1 gap-y-1";
 
   const renderChoicesStrip = () => {
     if (choices.length === 0) return null;
@@ -137,6 +141,7 @@ export function CompactTextbookMcqRow({
                 {letter}
               </span>
               <div
+                data-no-math-wrap={gridColsClass.startsWith("grid-cols-1") ? undefined : "true"}
                 style={{
                   color: isSynthesized
                     ? "#15803D"

@@ -12,7 +12,8 @@ import { useState, useEffect } from "react";
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
 import StudentVirtualMathKeypad from "@/features/electronic-exams-hub/student-virtual-math-keypad";
 import ExamCoordinateAnswerDrawer from "@/features/student-learning-portal/exam-session/exam-coordinate-answer-drawer";
-import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
+import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
+import { SolutionCartesianGraphBox } from "@/core/pdf-layout-engine/solution-cartesian-graph-box";
 import {
   loadActiveOnlineHomeworkAssignment,
   gradeStudentHomeworkAnswer,
@@ -64,6 +65,12 @@ export default function StudentHomeworkInteractiveSolver({
         const gradeReport = isSubmitted
           ? gradeStudentHomeworkAnswer({ question: q, selectedChoiceIdx: pickedChoice, writtenStepsText: writtenText })
           : null;
+        const promptSvg = renderQuestionFigureSvg(q, {
+          widthPx: 230,
+          heightPx: 155,
+          numeralMode: q.numeralMode ?? "western",
+          notationLanguage: q.notationLanguage ?? "arabic",
+        });
 
         return (
           <div key={q.questionId} className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
@@ -74,16 +81,14 @@ export default function StudentHomeworkInteractiveSolver({
               <span className="text-slate-400">{q.allocatedMarks} درجات</span>
             </div>
 
-            <div className={q.attachedGeometryFigure ? "grid grid-cols-1 sm:grid-cols-12 gap-3 items-center" : "block"}>
-              <div className={q.attachedGeometryFigure ? "sm:col-span-7 text-sm font-bold leading-relaxed" : "text-sm font-bold leading-relaxed"}>
-                <SafeKaTeXBiDiMathRenderer text={q.promptArabic} />
+            <div className={promptSvg ? "grid grid-cols-1 sm:grid-cols-12 gap-3 items-center" : "block"}>
+              <div className={promptSvg ? "sm:col-span-7 text-sm font-bold leading-relaxed" : "text-sm font-bold leading-relaxed"}>
+                <SafeKaTeXBiDiMathRenderer text={q.promptArabic} numeralMode={q.numeralMode} notationLanguage={q.notationLanguage} />
               </div>
-              {q.attachedGeometryFigure && (
+              {promptSvg && (
                 <div
                   className="sm:col-span-5 p-2 rounded-xl bg-white border border-slate-200 flex justify-center"
-                  dangerouslySetInnerHTML={{
-                    __html: projectGeometryFigureToSVGMarkup(q.attachedGeometryFigure, { widthPx: 230, heightPx: 155, numeralMode: "eastern" }),
-                  }}
+                  dangerouslySetInnerHTML={{ __html: promptSvg }}
                 />
               )}
             </div>
@@ -96,12 +101,13 @@ export default function StudentHomeworkInteractiveSolver({
                     <button
                       key={cIdx}
                       type="button"
+                      data-no-math-wrap="true"
                       onClick={() => setMcqSelections((prev) => ({ ...prev, [q.questionId]: cIdx }))}
                       className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-black transition cursor-pointer ${
                         isSelected ? "border-teal-600 bg-teal-600 text-white shadow" : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
                       }`}
                     >
-                      <SafeKaTeXBiDiMathRenderer text={choice} />
+                      <SafeKaTeXBiDiMathRenderer text={choice} numeralMode={q.numeralMode} notationLanguage={q.notationLanguage} />
                     </button>
                   );
                 })}
@@ -135,13 +141,33 @@ export default function StudentHomeworkInteractiveSolver({
 
             {gradeReport && (
               <div
-                className={`p-3 rounded-xl border text-xs font-bold ${
+                className={`p-3 rounded-xl border text-xs font-bold space-y-2 ${
                   gradeReport.isCorrect
                     ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 text-emerald-900 dark:text-emerald-200"
                     : "bg-amber-50 dark:bg-amber-950/40 border-amber-300 text-amber-900 dark:text-amber-200"
                 }`}
               >
-                {gradeReport.feedbackArabic}
+                <div>{gradeReport.feedbackArabic}</div>
+                {q.modelSolutionStepsArabic.length > 0 && (
+                  <div className="space-y-1 text-slate-700 dark:text-slate-200">
+                    {q.modelSolutionStepsArabic.filter((s) => s.trim().length > 0).map((st, sIdx) => (
+                      <div key={sIdx} className="min-w-0">
+                        <SafeKaTeXBiDiMathRenderer text={st} numeralMode={q.numeralMode} notationLanguage={q.notationLanguage} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {q.solutionGraphSpec && (
+                  <div className="pt-1 flex justify-center">
+                    <SolutionCartesianGraphBox
+                      solutionGraphSpec={q.solutionGraphSpec}
+                      numeralMode={q.numeralMode}
+                      notationLanguage={q.notationLanguage}
+                      widthPx={235}
+                      heightPx={175}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
