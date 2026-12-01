@@ -32,6 +32,20 @@ export interface StatisticalDotPlotSpec {
   readonly points: readonly { readonly value: number; readonly count: number; readonly isOutlier?: boolean }[];
 }
 
+export interface StatisticalBoxPlotSeriesItem {
+  readonly labelArabic: string;
+  readonly minVal: number;
+  readonly q1Val: number;
+  readonly medianVal: number;
+  readonly q3Val: number;
+  readonly maxVal: number;
+  readonly minLabel?: string;
+  readonly q1Label?: string;
+  readonly medianLabel?: string;
+  readonly q3Label?: string;
+  readonly maxLabel?: string;
+}
+
 export interface StatisticalBoxPlotSpec {
   readonly titleArabic?: string;
   readonly minVal: number;
@@ -44,6 +58,8 @@ export interface StatisticalBoxPlotSpec {
   readonly medianLabel?: string;
   readonly q3Label?: string;
   readonly maxLabel?: string;
+  readonly primarySeriesLabelArabic?: string;
+  readonly secondarySeries?: StatisticalBoxPlotSeriesItem;
   readonly axisMin: number;
   readonly axisMax: number;
   readonly axisStep: number;

@@ -13,6 +13,7 @@ import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
 import { extractExamQuestionDiagrams, cleanExamStudentPromptArabic } from "./exam-question-diagram-extractor";
 import { recoverAskedPromptFromFigureTag } from "./printable-question-self-healer-ssot";
 import { enrichGraphingQuestionWithTableAndSolutionGraph } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
+import { enrichStandardDeviationSolutionWithTable } from "../statistics-engine/standard-deviation-solution-table-synthesizer";
 import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
 import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
 import { classifyMathQuestionDifficulty, stripDifficultyMarkerFromPrompt } from "./math-question-difficulty-classifier";
@@ -49,7 +50,7 @@ export function resolveCorrectChoiceIndex(
 ): 0 | 1 | 2 | 3 | undefined {
   if (!choices || !rawCorrect) return undefined;
   const trimmed = rawCorrect.trim();
-  const letterMatch = trimmed.match(/(?:^|\s)\(?([أابجدABCD1-4]|جـ)\)?(?:\s|$|[).:-])/i);
+  const letterMatch = trimmed.match(/(?:^|\s)\(?([أابجدABCD1-4]|جـ)\)?(?:\s|$|[):-]|\\.(?!\\d))/i);
   const letterMap: Record<string, 0 | 1 | 2 | 3> = {
     أ: 0, ا: 0, A: 0, "1": 0, "١": 0, ب: 1, B: 1, "2": 1, "٢": 1,
     ج: 2, "جـ": 2, C: 2, "3": 2, "٣": 2, د: 3, D: 3, "4": 3, "٤": 3,
@@ -160,6 +161,7 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       ?.replace(/^(?:النمط|النوع|الدرس|الفكرة|الدرجة)\s*:.*$/gm, "")
       .replace(/\|\s*معرف\s*السؤال\s*:\s*[^\n|]+/gi, "")
       .replace(/^\[(?:اختر|أكمل|مقالي)\]\s*/i, "")
+      .replace(/^\s*(?:\[\d+\]|#\d+)\s*[:.-]?\s*/, "")
       .trim();
 
     const basePrompt = healFourRaysHallucination(explicitPrompt || fallbackPrompt || block);
@@ -213,10 +215,18 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       modelAnswerText: finalCanonicalAnswerArabic,
     });
     const finalPromptArabic = graphingEnriched ? graphingEnriched.cleanPromptText : resolvedPromptText;
-    const finalSolutionSteps = graphingEnriched ? graphingEnriched.enrichedSteps : modelSolutionStepsArabic;
-    const finalAnswerArabic = graphingEnriched
+    const baseStepsAfterGraph = graphingEnriched ? graphingEnriched.enrichedSteps : modelSolutionStepsArabic;
+    const baseAnsAfterGraph = graphingEnriched
       ? graphingEnriched.enrichedModelAnswer
       : finalCanonicalAnswerArabic;
+    const stdDevEnriched = enrichStandardDeviationSolutionWithTable({
+      promptText: finalPromptArabic,
+      rawDrawingTagArabic: extractedDiagrams.rawDrawingTagArabic,
+      solutionSteps: baseStepsAfterGraph,
+      modelAnswerText: baseAnsAfterGraph,
+    });
+    const finalSolutionSteps = stdDevEnriched ? stdDevEnriched.enrichedSteps : baseStepsAfterGraph;
+    const finalAnswerArabic = stdDevEnriched ? stdDevEnriched.enrichedModelAnswer : baseAnsAfterGraph;
 
     return {
       questionId: `q_${params.lessonId}_${orderNumber}`, displayOrderNumber: orderNumber,

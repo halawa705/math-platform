@@ -81,11 +81,11 @@ export function buildGrade6HistogramSvgMarkup(
       );
     }
 
-    // تسمية الفترة أسفل العمود
+    // تسمية الفترة أسفل العمود مع عزل اتجاه LTR حتى لا ينعكس "50-" إلى "-50"
     const midX = x + barWidth / 2;
     const cleanLabel = interval.intervalLabel.replace(/\s+/g, "");
     xLabelsSvg.push(
-      `<text data-given-values="${interval.frequency}" x="${midX.toFixed(1)}" y="${(baselineY + 14).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${cleanLabel}</text>`
+      `<text data-given-values="${interval.frequency}" x="${midX.toFixed(1)}" y="${(baselineY + 14).toFixed(1)}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="8" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${cleanLabel}</text>`
     );
   });
 

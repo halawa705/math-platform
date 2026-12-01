@@ -71,16 +71,45 @@ export function parseStemAndLeafSpecFromText(raw: string): StatisticalStemAndLea
   };
 }
 
+function formatKeyForLeftStemLayout(
+  keyArabic: string,
+  rows: readonly StatisticalStemLeafRow[],
+  numMode: NumeralDisplayMode
+): string {
+  const m = keyArabic.match(/^(\d+(?:\.\d+)?)\s*\|\s*(\d+(?:\.\d+)?)(.*)$/);
+  let normalizedKey = keyArabic;
+  if (m) {
+    const left = m[1];
+    const right = m[2];
+    const rest = m[3] ?? "";
+    const leftIsStem = rows.some((r) => r.stem === left && r.leaves.includes(right));
+    const rightIsStem = rows.some((r) => r.stem === right && r.leaves.includes(left));
+    const stemPart = !leftIsStem && rightIsStem ? right : left;
+    const leafPart = !leftIsStem && rightIsStem ? left : right;
+    normalizedKey = `${stemPart} | ${leafPart}${rest}`;
+  }
+  const formatted = formatNumeralsByModeSSOT(normalizedKey, numMode);
+  const pairM = formatted.match(/^([^\s|]+\s*\|\s*[^\s]+)(.*)$/);
+  if (pairM) {
+    return `<tspan direction="ltr" unicode-bidi="isolate">${pairM[1]}</tspan>${pairM[2]}`;
+  }
+  return formatted;
+}
+
 export function buildStemAndLeafPlotSvgMarkup(
   spec: StatisticalStemAndLeafSpec,
   options: StemAndLeafSvgOptions = {}
 ): string {
-  const width = options.widthPx ?? 310;
+  const maxLeaves = Math.max(...spec.rows.map((r) => r.leaves.length), 1);
+  const padX = 16;
+  const stemColW = 68;
+  const leafStepPx = 18;
+  const minWidthForLeaves = padX * 2 + stemColW + 18 + maxLeaves * leafStepPx + 10;
+  const width = Math.max(options.widthPx ?? 310, minWidthForLeaves);
   const stroke = options.strokeColorHex ?? "#0F172A";
   const accent = options.accentColorHex ?? "#0D9488";
   const numMode = options.numeralMode ?? "western";
 
-  const padX = 16;
   const titleH = 26;
   const headerH = 24;
   const rowH = 22;
@@ -90,9 +119,10 @@ export function buildStemAndLeafPlotSvgMarkup(
   const tableH = headerH + rowsCount * rowH;
   const height = titleH + tableH + keyH + 10;
 
-  const dividerX = width - padX - 78;
-  const stemCenterX = width - padX - 39;
-  const leavesRightX = dividerX - 14;
+  // الساق على اليسار والأوراق على اليمين (وفق المنهج المصري للإعدادي)
+  const dividerX = padX + stemColW;
+  const stemCenterX = padX + stemColW / 2;
+  const leavesLeftX = dividerX + 16;
   const tableTop = titleH;
 
   const rowNodes: string[] = [];
@@ -107,14 +137,17 @@ export function buildStemAndLeafPlotSvgMarkup(
     rowNodes.push(
       `<text data-given-values="${row.stem}" x="${stemCenterX.toFixed(1)}" y="${midY.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${formatNumeralsByModeSSOT(row.stem, numMode)}</text>`
     );
-    const leavesText = row.leaves.map((lv) => formatNumeralsByModeSSOT(lv, numMode)).join("   ");
-    rowNodes.push(
-      `<text data-given-values="${row.leaves.join(",")}" x="${leavesRightX.toFixed(1)}" y="${midY.toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${leavesText}</text>`
-    );
+    const leafNodes = row.leaves
+      .map((lv, leafIdx) => {
+        const lx = leavesLeftX + leafIdx * leafStepPx;
+        return `<text x="${lx.toFixed(1)}" y="${midY.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${formatNumeralsByModeSSOT(lv, numMode)}</text>`;
+      })
+      .join("\n  ");
+    rowNodes.push(`<g data-given-values="${row.leaves.join(",")}">${leafNodes}</g>`);
   });
 
   const keySvg = spec.keyArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="${(tableTop + tableH + 17).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="${accent}">المفتاح: ${formatNumeralsByModeSSOT(spec.keyArabic, numMode)}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="${(tableTop + tableH + 17).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="${accent}">المفتاح: ${formatKeyForLeftStemLayout(spec.keyArabic, spec.rows, numMode)}</text>`
     : "";
 
   return `
@@ -125,7 +158,7 @@ export function buildStemAndLeafPlotSvgMarkup(
   <line x1="${padX}" y1="${tableTop + headerH}" x2="${width - padX}" y2="${tableTop + headerH}" stroke="${stroke}" stroke-width="1.3" />
   <line x1="${dividerX}" y1="${tableTop}" x2="${dividerX}" y2="${tableTop + tableH}" stroke="${stroke}" stroke-width="1.5" />
   <text x="${stemCenterX.toFixed(1)}" y="${tableTop + 16}" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui, sans-serif" fill="${accent}">الساق</text>
-  <text x="${((padX + dividerX) / 2).toFixed(1)}" y="${tableTop + 16}" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui, sans-serif" fill="${accent}">الأوراق</text>
+  <text x="${((dividerX + (width - padX)) / 2).toFixed(1)}" y="${tableTop + 16}" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui, sans-serif" fill="${accent}">الأوراق</text>
   ${rowNodes.join("\n  ")}
   ${keySvg}
 </svg>`.trim();

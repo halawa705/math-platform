@@ -9,6 +9,7 @@
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { stripNotebookLMStageEnvelope } from "./notebooklm-stage-envelope-cleaner";
 import { enrichGraphingQuestionWithTableAndSolutionGraph } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
+import { enrichStandardDeviationSolutionWithTable } from "../statistics-engine/standard-deviation-solution-table-synthesizer";
 
 export const MODULE_ID_PRINTABLE_QUESTION_SELF_HEALER_SSOT =
   "printable_question_self_healer_ssot" as const;
@@ -124,6 +125,23 @@ export function healPrintableMathQuestionItem(
       geometryFigure: undefined,
       rawSvgMarkup: undefined,
       solutionGraphSpec: graphingEnriched.solutionGraphSpec ?? item.solutionGraphSpec,
+    };
+  }
+
+  const stdDevEnriched = enrichStandardDeviationSolutionWithTable({
+    promptText: resolvedPrompt,
+    rawDrawingTagArabic: rawSourceWithTag,
+    solutionSteps: cleanSteps,
+    modelAnswerText: cleanModelAnswer,
+  });
+
+  if (stdDevEnriched) {
+    return {
+      ...item,
+      promptAr: resolvedPrompt,
+      modelAnswerAr: stdDevEnriched.enrichedModelAnswer || cleanModelAnswer,
+      solutionStepsAr:
+        stdDevEnriched.enrichedSteps.length > 0 ? stdDevEnriched.enrichedSteps : undefined,
     };
   }
 

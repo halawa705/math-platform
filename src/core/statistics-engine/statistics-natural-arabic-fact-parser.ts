@@ -55,6 +55,25 @@ export function parseDotPlotSpecFromText(raw: string): StatisticalDotPlotSpec | 
     }
   }
 
+  if (points.length === 0) {
+    const rawDotsM = t.match(/(?:النقاط|نقاط)(?:\s+على\s+الخط)?\s*[:=]\s*([\d.\s،,؛;]+)/);
+    const bareValsM =
+      !rawDotsM && /نقاط/i.test(t) && !/التكرار/i.test(t)
+        ? t.match(/القيم\s*[:=]\s*([\d.\s،,؛;]+)/)
+        : null;
+    const listSrc = rawDotsM?.[1] ?? bareValsM?.[1];
+    if (listSrc) {
+      const nums = (listSrc.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+      if (nums.length >= 2) {
+        const freqMap = new Map<number, number>();
+        for (const n of nums) freqMap.set(n, (freqMap.get(n) ?? 0) + 1);
+        for (const [value, count] of [...freqMap.entries()].sort((a, b) => a[0] - b[0])) {
+          points.push({ value, count });
+        }
+      }
+    }
+  }
+
   if (points.length === 0 && /نقاط/i.test(t)) {
     const rangeM = t.match(/من\s*(\d+(?:\.\d+)?)\s*إلى\s*(\d+(?:\.\d+)?)/i);
     if (rangeM && Number(rangeM[2]) > Number(rangeM[1])) {
@@ -68,9 +87,19 @@ export function parseDotPlotSpecFromText(raw: string): StatisticalDotPlotSpec | 
   const tickNums = ticksM
     ? [...new Set((ticksM[1].match(/\d+(?:\.\d+)?/g) ?? []).map(Number))].sort((a, b) => a - b)
     : [];
+  const explicitMinM = t.match(/(?:^|[؛;،,\s])(?:الحد\s*)?(?:الأدنى|أدنى)\s*[:=]\s*(-?\d+(?:\.\d+)?)/);
+  const explicitMaxM = t.match(/(?:^|[؛;،,\s])(?:الحد\s*)?(?:الأقصى|أقصى)\s*[:=]\s*(-?\d+(?:\.\d+)?)/);
   const values = points.map((p) => p.value);
-  const minVal = tickNums.length >= 2 ? Math.min(...values, tickNums[0]) : Math.min(...values);
-  const maxVal = tickNums.length >= 2 ? Math.max(...values, tickNums[tickNums.length - 1]) : Math.max(...values);
+  const minVal = tickNums.length >= 2
+    ? Math.min(...values, tickNums[0])
+    : explicitMinM
+    ? Math.min(...values, Number(explicitMinM[1]))
+    : Math.min(...values);
+  const maxVal = tickNums.length >= 2
+    ? Math.max(...values, tickNums[tickNums.length - 1])
+    : explicitMaxM
+    ? Math.max(...values, Number(explicitMaxM[1]))
+    : Math.max(...values);
   const sorted = [...new Set(values)].sort((a, b) => a - b);
   const tickDiffs: number[] = [];
   for (let i = 1; i < tickNums.length; i++) {
@@ -80,9 +109,13 @@ export function parseDotPlotSpecFromText(raw: string): StatisticalDotPlotSpec | 
   const diffs: number[] = [];
   for (let i = 1; i < sorted.length; i++) diffs.push(sorted[i] - sorted[i - 1]);
   const minDiff = diffs.length > 0 ? Math.min(...diffs) : 1;
-  const step = tickDiffs.length > 0
+  let step = tickDiffs.length > 0
     ? Math.min(...tickDiffs)
     : minDiff >= 10 ? 10 : minDiff >= 5 ? 5 : minDiff >= 2 && maxVal - minVal >= 16 ? 2 : 1;
+  if (tickDiffs.length === 0 && (maxVal - minVal) / Math.max(step, 0.5) > 14) {
+    const rough = (maxVal - minVal) / 10;
+    step = rough >= 10 ? Math.ceil(rough / 5) * 5 : rough >= 4 ? 5 : 2;
+  }
 
   if (sorted.length >= 3) {
     const firstGap = sorted[1] - sorted[0];
@@ -138,7 +171,7 @@ export function parseBarChartSpecFromText(raw: string): StatisticalBarChartSpec 
 }
 
 export function parseDoubleBarChartSpecFromText(raw: string): StatisticalDoubleBarChartSpec | null {
-  if (!/أعمدة\s*مزدوجة|مزدوج/i.test(raw)) return null;
+  if (/صندوق/i.test(raw) || !/أعمدة\s*مزدوجة|مزدوج/i.test(raw)) return null;
   const t = norm(raw);
   const bars: StatisticalDoubleBarItem[] = [];
   let s1Label = "المجموعة 1";

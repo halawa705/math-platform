@@ -70,9 +70,9 @@ export function OfficialMcqAnswerKeySummaryTable({
           const rawChoiceVal = q.mcqChoicesAr?.[idx] || q.modelAnswerAr || "";
           const choiceVal = rawChoiceVal.replace(/[،,.;]+$/g, "").trim();
           const visLen = estimateVisualChoiceLength(choiceVal);
-          const maxLen = gridCols === 5 ? 28 : 34;
+          const maxLen = gridCols === 5 ? 20 : 28;
           const showChoiceValue = choiceVal.length > 0 && visLen <= maxLen;
-          const isMediumChoice = visLen > 15;
+          const isMediumChoice = visLen > 12;
           return (
             <div key={q.id} className="px-1.5 py-0.5 border-l border-b border-slate-200 flex items-center justify-between gap-1 min-w-0 overflow-hidden">
               <span style={{ backgroundColor: palette.primaryHex }} className="text-white font-black px-1.5 py-0.2 rounded text-[0.82em] shrink-0 shadow-2xs whitespace-nowrap">
@@ -82,12 +82,14 @@ export function OfficialMcqAnswerKeySummaryTable({
                 data-no-math-wrap="true"
                 style={{ color: palette.primaryHex }}
                 className={`font-bold inline-flex flex-nowrap items-center justify-end gap-1 min-w-0 whitespace-nowrap ${
-                  isMediumChoice ? "text-[0.70em]" : "text-[0.80em]"
+                  isMediumChoice ? "text-[0.65em]" : "text-[0.80em]"
                 } leading-tight text-right overflow-hidden`}
               >
                 <bdi dir="ltr" className="font-black text-slate-800 shrink-0">({letter})</bdi>
                 {showChoiceValue && (
-                  <SafeKaTeXBiDiMathRenderer text={choiceVal} numeralMode={numeralMode} notationLanguage={notationLanguage} className="whitespace-nowrap inline-flex items-center shrink-0" />
+                  <span className="min-w-0 truncate inline-flex items-center">
+                    <SafeKaTeXBiDiMathRenderer text={choiceVal} numeralMode={numeralMode} notationLanguage={notationLanguage} className="whitespace-nowrap inline-flex items-center" />
+                  </span>
                 )}
               </span>
             </div>

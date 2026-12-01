@@ -31,57 +31,105 @@ function computeBoxAxis(minVal: number, maxVal: number): { axisMin: number; axis
   };
 }
 
+interface BoxFiveNumberSummary {
+  readonly minVal: number;
+  readonly q1Val: number;
+  readonly medianVal: number;
+  readonly q3Val: number;
+  readonly maxVal: number;
+  readonly minLabel?: string;
+  readonly q1Label?: string;
+  readonly medianLabel?: string;
+  readonly q3Label?: string;
+  readonly maxLabel?: string;
+}
+
 function grabBoxSlot(text: string, pattern: string): ParsedBoxSlot | null {
   const m =
-    text.match(new RegExp(`(?:^|[؛;\\n\\s])(?:${pattern})\\s*[:=]\\s*([^\\s؛;\\]\\n]+)`, "i")) ??
+    text.match(new RegExp(`(?:^|[؛;,،\\n\\s:])(?:${pattern})\\s*[:=]\\s*([^\\s؛;,،\\]\\n]+)`, "i")) ??
     text.match(new RegExp(`(?:${pattern})\\s*[:=]?\\s*(-?\\d+(?:\\.\\d+)?)`, "i"));
   if (!m || !m[1]) return null;
-  const raw = m[1].trim();
+  const raw = m[1].trim().replace(/[،,.;:]+$/, "");
   if (!raw) return null;
   const num = /^-?\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : null;
   return { num, raw };
 }
 
+function extractFiveNumberSummary(segmentText: string): BoxFiveNumberSummary | null {
+  const minSlot = grabBoxSlot(segmentText, "(?:(?:الحد|القيمة)[_\\s]*)?(?:الأدنى|أدنى|الدنيا|دنيا)");
+  const q1Slot = grabBoxSlot(segmentText, "(?:الربع|الربيع|ربيع)[_\\s]*(?:الأول|أول|السفلي|سفلي|الأدنى|أدنى)");
+  const medSlot = grabBoxSlot(segmentText, "(?:ال)?وسيط");
+  const q3Slot = grabBoxSlot(segmentText, "(?:الربع|الربيع|ربيع)[_\\s]*(?:الثالث|ثالث|العلوي|علوي|الأعلى|أعلى)");
+  const maxSlot = grabBoxSlot(segmentText, "(?:(?:الحد|القيمة)[_\\s]*)?(?:الأقصى|أقصى|القصوى|قصوى)");
+
+  if (!minSlot || !q1Slot || !medSlot || !q3Slot || !maxSlot) return null;
+  if (minSlot.num === null || maxSlot.num === null || minSlot.num >= maxSlot.num) return null;
+
+  const minVal = minSlot.num;
+  const maxVal = maxSlot.num;
+  let medianVal = medSlot.num ?? (minVal + maxVal) / 2;
+  let q1Val = q1Slot.num ?? (minVal + medianVal) / 2;
+  let q3Val = q3Slot.num ?? (medianVal + maxVal) / 2;
+
+  if (medSlot.num === null && q1Slot.num !== null && q3Slot.num !== null) {
+    medianVal = (q1Slot.num + q3Slot.num) / 2;
+  }
+  if (q1Slot.num === null) q1Val = minVal + (medianVal - minVal) * 0.5;
+  if (q3Slot.num === null) q3Val = medianVal + (maxVal - medianVal) * 0.5;
+
+  if (!(minVal <= q1Val && q1Val <= medianVal && medianVal <= q3Val && q3Val <= maxVal)) {
+    return null;
+  }
+
+  return {
+    minVal,
+    q1Val,
+    medianVal,
+    q3Val,
+    maxVal,
+    minLabel: minSlot.num === null ? minSlot.raw : undefined,
+    q1Label: q1Slot.num === null ? q1Slot.raw : undefined,
+    medianLabel: medSlot.num === null ? medSlot.raw : undefined,
+    q3Label: q3Slot.num === null ? q3Slot.raw : undefined,
+    maxLabel: maxSlot.num === null ? maxSlot.raw : undefined,
+  };
+}
+
 export function parseBoxPlotSpecInternal(normalizedText: string): StatisticalBoxPlotSpec | null {
-  const minSlot = grabBoxSlot(normalizedText, "(?:الحد\\s*)?الأدنى|أدنى");
-  const q1Slot = grabBoxSlot(normalizedText, "(?:الربع|الربيع|ربيع)[_\\s]*(?:الأول|أول|السفلي|الأدنى)");
-  const medSlot = grabBoxSlot(normalizedText, "(?:ال)?وسيط");
-  const q3Slot = grabBoxSlot(normalizedText, "(?:الربع|الربيع|ربيع)[_\\s]*(?:الثالث|ثالث|العلوي|الأعلى)");
-  const maxSlot = grabBoxSlot(normalizedText, "(?:الحد\\s*)?الأقصى|أقصى");
-
-  if (minSlot && q1Slot && medSlot && q3Slot && maxSlot) {
-    if (minSlot.num !== null && maxSlot.num !== null && minSlot.num < maxSlot.num) {
-      let minVal = minSlot.num;
-      let maxVal = maxSlot.num;
-      let medianVal = medSlot.num ?? (minVal + maxVal) / 2;
-      let q1Val = q1Slot.num ?? (minVal + medianVal) / 2;
-      let q3Val = q3Slot.num ?? (medianVal + maxVal) / 2;
-
-      if (medSlot.num === null && q1Slot.num !== null && q3Slot.num !== null) {
-        medianVal = (q1Slot.num + q3Slot.num) / 2;
-      }
-      if (q1Slot.num === null) q1Val = minVal + (medianVal - minVal) * 0.5;
-      if (q3Slot.num === null) q3Val = medianVal + (maxVal - medianVal) * 0.5;
-
-      if (minVal <= q1Val && q1Val <= medianVal && medianVal <= q3Val && q3Val <= maxVal) {
-        const axis = computeBoxAxis(minVal, maxVal);
-        return {
-          titleArabic: "مخطط الصندوق والطرفين",
-          minVal,
-          q1Val,
-          medianVal,
-          q3Val,
-          maxVal,
-          minLabel: minSlot.num === null ? minSlot.raw : undefined,
-          q1Label: q1Slot.num === null ? q1Slot.raw : undefined,
-          medianLabel: medSlot.num === null ? medSlot.raw : undefined,
-          q3Label: q3Slot.num === null ? q3Slot.raw : undefined,
-          maxLabel: maxSlot.num === null ? maxSlot.raw : undefined,
-          ...axis,
-          xLabelArabic: "القيم العددية والربيعيات",
-        };
-      }
+  const grp1M = normalizedText.match(
+    /((?:المجموعة\s*(?:1|الأولى|أ|A)|الصف\s*الأول))\s*[:：]\s*([\s\S]+?)(?=\s*[؛;\n,،]?\s*(?:المجموعة\s*(?:2|الثانية|ب|B)|الصف\s*الثاني)\s*[:：])/i
+  );
+  const grp2M = normalizedText.match(
+    /((?:المجموعة\s*(?:2|الثانية|ب|B)|الصف\s*الثاني))\s*[:：]\s*([^؛;\n\]]+)/i
+  );
+  if (grp1M && grp2M) {
+    const g1 = extractFiveNumberSummary(grp1M[2]);
+    const g2 = extractFiveNumberSummary(grp2M[2]);
+    if (g1 && g2) {
+      const axis = computeBoxAxis(Math.min(g1.minVal, g2.minVal), Math.max(g1.maxVal, g2.maxVal));
+      return {
+        titleArabic: "مخطط الصندوق المقارن",
+        ...g1,
+        primarySeriesLabelArabic: grp1M[1].trim(),
+        secondarySeries: {
+          labelArabic: grp2M[1].trim(),
+          ...g2,
+        },
+        ...axis,
+        xLabelArabic: "القيم العددية والربيعيات",
+      };
     }
+  }
+
+  const single = extractFiveNumberSummary(normalizedText);
+  if (single) {
+    const axis = computeBoxAxis(single.minVal, single.maxVal);
+    return {
+      titleArabic: "مخطط الصندوق والطرفين",
+      ...single,
+      ...axis,
+      xLabelArabic: "القيم العددية والربيعيات",
+    };
   }
 
   const rawDataMatch = normalizedText.match(/(?:البيانات(?:\s*التالية)?|للقيم)\s*[:：؛;=]?\s*([\d.,،؛;\s]+)/);
