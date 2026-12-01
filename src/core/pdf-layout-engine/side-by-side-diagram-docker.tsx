@@ -261,6 +261,7 @@ export default function SideBySideDiagramDocker({
           answerSpaceStyle={settings.answerSpaceStyle}
           isMcq={Boolean(question.mcqChoicesAr && question.mcqChoicesAr.length > 0)}
           lineCount={adaptiveLines}
+          blankStudentAxisSvgMarkup={question.blankStudentAxisSvgMarkup}
           solutionStripBgHex={palette.solutionStripBgHex}
           solutionStripGradientCss={palette.solutionStripGradientCss}
           solutionStripBorderHex={palette.solutionStripBorderHex}

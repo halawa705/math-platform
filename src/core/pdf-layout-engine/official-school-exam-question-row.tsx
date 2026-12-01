@@ -78,9 +78,13 @@ export function OfficialSchoolExamQuestionRow({
         : "border-b border-dotted border-slate-400 print:border-slate-500";
 
   const renderLinesSlice = (count: number) => {
-    if (isSolvedMode || count <= 0 || settings.answerSpaceStyle === "hidden") return null;
+    if (isSolvedMode || settings.answerSpaceStyle === "hidden") return null;
+    if (count <= 0 && !question.blankStudentAxisSvgMarkup) return null;
     return (
       <div className={`${spacingClass} w-full`} aria-label="سطور مساحة الحل">
+        {question.blankStudentAxisSvgMarkup && (
+          <div className="mx-auto max-w-[260px] rounded border border-slate-200 bg-white p-1" dangerouslySetInnerHTML={{ __html: question.blankStudentAxisSvgMarkup }} />
+        )}
         {Array.from({ length: count }).map((_, lineIdx) => (
           <div
             key={lineIdx}

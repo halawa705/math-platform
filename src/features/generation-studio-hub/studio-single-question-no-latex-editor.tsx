@@ -16,6 +16,7 @@ import {
   latexTextToHumanReadableMath,
   TEACHER_MATH_QUICK_SYMBOLS,
 } from "@/core/math-text/human-readable-math-latex-bridge";
+import StudioStatsChartQuickEditor from "./studio-stats-chart-quick-editor";
 
 export const MODULE_ID_STUDIO_SINGLE_QUESTION_NO_LATEX_EDITOR =
   "studio_single_question_no_latex_editor" as const;
@@ -60,9 +61,9 @@ export default function StudioSingleQuestionNoLatexEditor({
   const [stepsHuman, setStepsHuman] = useState<string[]>(() =>
     (question.solutionStepsAr ?? []).map((s) => latexTextToHumanReadableMath(s))
   );
-  const [answerHuman, setAnswerHuman] = useState<string>(() =>
-    latexTextToHumanReadableMath(question.modelAnswerAr || "")
-  );
+  const [answerHuman, setAnswerHuman] = useState<string>(() => latexTextToHumanReadableMath(question.modelAnswerAr || ""));
+  const [editedQuestionSvg, setEditedQuestionSvg] = useState<string | undefined>(question.geometryFigure?.rawSvgMarkup ?? question.rawSvgMarkup);
+  const [editedSolutionSvg, setEditedSolutionSvg] = useState<string | undefined>(question.solutionRawSvgMarkup);
   const [activeTarget, setActiveTarget] = useState<EditableTarget>({ kind: "prompt" });
 
   const hasMcq = Boolean(question.kind === "mcq" || question.mcqChoicesAr);
@@ -97,21 +98,16 @@ export default function StudioSingleQuestionNoLatexEditor({
     setCorrectIdx(orig.correctMcqIndex ?? 0);
     setStepsHuman((orig.solutionStepsAr ?? []).map((s) => latexTextToHumanReadableMath(s)));
     setAnswerHuman(latexTextToHumanReadableMath(orig.modelAnswerAr || ""));
+    setEditedQuestionSvg(orig.geometryFigure?.rawSvgMarkup ?? orig.rawSvgMarkup);
+    setEditedSolutionSvg(orig.solutionRawSvgMarkup);
   };
 
   const handleSave = () => {
     const nextPrompt = humanReadableMathToLatex(promptHuman);
     const nextChoices: readonly [string, string, string, string] | undefined = hasMcq
-      ? [
-          humanReadableMathToLatex(choicesHuman[0]),
-          humanReadableMathToLatex(choicesHuman[1]),
-          humanReadableMathToLatex(choicesHuman[2]),
-          humanReadableMathToLatex(choicesHuman[3]),
-        ]
+      ? [humanReadableMathToLatex(choicesHuman[0]), humanReadableMathToLatex(choicesHuman[1]), humanReadableMathToLatex(choicesHuman[2]), humanReadableMathToLatex(choicesHuman[3])]
       : undefined;
-    const nextSteps = stepsHuman
-      .map((s) => humanReadableMathToLatex(s))
-      .filter((s) => s.trim().length > 0);
+    const nextSteps = stepsHuman.map((s) => humanReadableMathToLatex(s)).filter((s) => s.trim().length > 0);
     const nextAnswer = humanReadableMathToLatex(answerHuman) || (nextChoices ? nextChoices[correctIdx] : nextSteps[nextSteps.length - 1] ?? "");
 
     onSave({
@@ -121,6 +117,12 @@ export default function StudioSingleQuestionNoLatexEditor({
       correctMcqIndex: hasMcq ? correctIdx : question.correctMcqIndex,
       solutionStepsAr: nextSteps.length > 0 ? nextSteps : question.solutionStepsAr,
       modelAnswerAr: nextAnswer || question.modelAnswerAr,
+      geometryFigure:
+        editedQuestionSvg && question.geometryFigure
+          ? { ...question.geometryFigure, rawSvgMarkup: editedQuestionSvg }
+          : question.geometryFigure,
+      rawSvgMarkup: editedQuestionSvg && !question.geometryFigure ? editedQuestionSvg : question.rawSvgMarkup,
+      solutionRawSvgMarkup: editedSolutionSvg ?? question.solutionRawSvgMarkup,
     });
   };
 
@@ -247,14 +249,15 @@ export default function StudioSingleQuestionNoLatexEditor({
 
       <label className="block space-y-1">
         <span className="text-[11px] font-black text-slate-700 dark:text-slate-300">الإجابة النهائية المختصرة:</span>
-        <input
-          type="text"
-          value={answerHuman}
-          onFocus={() => setActiveTarget({ kind: "answer" })}
-          onChange={(e) => setAnswerHuman(e.target.value)}
-          className="w-full min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold"
-        />
+        <input type="text" value={answerHuman} onFocus={() => setActiveTarget({ kind: "answer" })} onChange={(e) => setAnswerHuman(e.target.value)} className="w-full min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
       </label>
+
+      <StudioStatsChartQuickEditor
+        questionSvg={editedQuestionSvg}
+        solutionSvg={editedSolutionSvg}
+        numeralMode={numeralMode}
+        onChangeSvg={(nextSvg, tgt) => (tgt === "solution" ? setEditedSolutionSvg(nextSvg) : setEditedQuestionSvg(nextSvg))}
+      />
 
       {/* معاينة فورية لشكل السؤال كما سيظهر في الورقة */}
       <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-emerald-300 dark:border-emerald-800 space-y-1">

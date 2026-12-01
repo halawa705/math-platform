@@ -112,6 +112,7 @@ export interface QuestionAssessmentIR {
   readonly graphSpec?: CartesianGraphSpec;
   readonly solutionGraphSpec?: CartesianGraphSpec;
   readonly solutionRawSvgMarkup?: string;
+  readonly blankStudentAxisSvgMarkup?: string;
   readonly rawSvgMarkup?: string;
   /** رابط أو بيانات صورة توضيحية احتياطية عندما يتعذر توليد رسم متجهي خاص. */
   readonly imageUrl?: string;

@@ -264,7 +264,10 @@ export function ModernEditorialPairedSolutionStrip({
                   )}
                 </div>
               ) : (
-                <div className="space-y-0.5 w-full">
+                <div className="space-y-1 w-full">
+                  {slot.question.blankStudentAxisSvgMarkup && (
+                    <div className="mx-auto max-w-[260px] rounded border border-slate-200 bg-white p-1" dangerouslySetInnerHTML={{ __html: slot.question.blankStudentAxisSvgMarkup }} />
+                  )}
                   {Array.from({ length: maxLinesCount }).map((_, lIdx) => (
                     <div key={lIdx} className={`w-full h-[18px] ${lineBorderClass}`} />
                   ))}

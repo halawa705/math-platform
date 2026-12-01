@@ -135,10 +135,10 @@ export default function TeacherGenerationStudioView() {
     handleScopeSelection(allU, allL);
   };
 
-  const applyTitle = (t: string) => { setSheetTitle(t); setPane("preview"); saveStudioGlobalContextSSOT({ sheetTitle: t }); };
+  const applyTitle = (t: string) => { setSheetTitle(t); saveStudioGlobalContextSSOT({ sheetTitle: t }); };
   const syncQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); };
-  const applyQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); setPane("preview"); };
-  const applyForms = (forms: readonly PrintableExamFormGroup[]) => { setSheetForms(forms); setPane("preview"); };
+  const applyQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); setPane("inspect"); };
+  const applyForms = (forms: readonly PrintableExamFormGroup[]) => { setSheetForms(forms); setPane("inspect"); };
   const totalEditableQuestions = sheetForms ? sheetForms.reduce((s, f) => s + f.questions.length, 0) : (sheetQuestions?.length ?? 0);
 
   const contextSummary = `${grade.nameArabic} • ${targetedScopeText || `${unitTitle || "الوحدة"} • ${lessonTitle}`}`;
@@ -158,7 +158,7 @@ export default function TeacherGenerationStudioView() {
               onClick={() => setPane(pane === "inspect" ? "preview" : "inspect")}
               className="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer shadow-xs"
             >
-              {pane === "inspect" ? "📄 العودة لمعاينة A4" : `✏️ معاينة وتعديل الأسئلة (${totalEditableQuestions})`}
+              {pane === "inspect" ? "🖨️ طباعة / تصدير PDF" : `✏️ معاينة وتعديل الأسئلة (${totalEditableQuestions})`}
             </button>
           )}
         </header>

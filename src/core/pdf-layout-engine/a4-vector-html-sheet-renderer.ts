@@ -37,6 +37,7 @@ export interface PrintableMathQuestionItem {
   readonly graphSpec?: CartesianGraphSpec;
   readonly solutionGraphSpec?: CartesianGraphSpec;
   readonly solutionRawSvgMarkup?: string;
+  readonly blankStudentAxisSvgMarkup?: string;
   readonly rawSvgMarkup?: string;
   readonly figureDiagnosticsAr?: readonly string[];
   readonly answerLinesCount?: number;
@@ -260,6 +261,7 @@ export function convertQuestionAssessmentIRToPrintableItem(
     graphSpec: q.graphSpec,
     solutionGraphSpec: q.solutionGraphSpec,
     solutionRawSvgMarkup: q.solutionRawSvgMarkup,
+    blankStudentAxisSvgMarkup: q.blankStudentAxisSvgMarkup,
     rawSvgMarkup: q.rawSvgMarkup,
     figureDiagnosticsAr: q.figureDiagnosticsAr,
     answerLinesCount: q.answerLinesCount,

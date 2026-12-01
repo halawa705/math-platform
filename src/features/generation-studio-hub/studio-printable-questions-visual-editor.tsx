@@ -13,6 +13,7 @@ import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-
 import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
 import { EmbeddedGeometrySVGDocker } from "@/core/pdf-layout-engine/embedded-geometry-svg-docker";
+import { SolutionCartesianGraphBox } from "@/core/pdf-layout-engine/solution-cartesian-graph-box";
 import StudioSingleQuestionNoLatexEditor from "./studio-single-question-no-latex-editor";
 
 export const MODULE_ID_STUDIO_PRINTABLE_QUESTIONS_VISUAL_EDITOR =
@@ -132,9 +133,9 @@ export default function StudioPrintableQuestionsVisualEditor({
             <button
               type="button"
               onClick={onGoToPreview}
-              className="min-h-[40px] px-3 rounded-xl bg-gradient-to-l from-indigo-900 to-violet-700 text-white text-xs font-black cursor-pointer shadow-xs"
+              className="min-h-[44px] px-4 rounded-xl bg-gradient-to-l from-indigo-900 to-emerald-700 text-white text-xs font-black cursor-pointer shadow-sm"
             >
-              📄 معاينة الورقة A4
+              🖨️ طباعة / تصدير PDF
             </button>
           </div>
         </div>
@@ -259,10 +260,17 @@ export default function StudioPrintableQuestionsVisualEditor({
                       })}
                     </div>
                   )}
-                  {(q.solutionStepsAr?.length || q.modelAnswerAr) && (
-                    <div className="px-3 py-2 rounded-xl bg-teal-50/70 dark:bg-slate-800/70 border border-teal-200/70 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 space-y-1">
+                  {(q.solutionStepsAr?.length || q.modelAnswerAr || q.solutionRawSvgMarkup) && (
+                    <div className="px-3 py-2 rounded-xl bg-teal-50/70 dark:bg-slate-800/70 border border-teal-200/70 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 space-y-1.5">
                       <span className="text-[11px] font-black text-teal-800 dark:text-teal-300 block">الإجابة / خطوات الحل:</span>
-                      <SafeKaTeXBiDiMathRenderer text={q.modelAnswerAr || q.solutionStepsAr?.join(" ⇐ ") || ""} numeralMode={numeralMode} notationLanguage={notationLanguage} />
+                      {(q.modelAnswerAr || q.solutionStepsAr?.length) && (
+                        <SafeKaTeXBiDiMathRenderer text={q.modelAnswerAr || q.solutionStepsAr?.join(" ⇐ ") || ""} numeralMode={numeralMode} notationLanguage={notationLanguage} />
+                      )}
+                      {q.solutionRawSvgMarkup && (
+                        <div className="pt-1 flex justify-center">
+                          <SolutionCartesianGraphBox solutionRawSvgMarkup={q.solutionRawSvgMarkup} numeralMode={numeralMode} notationLanguage={notationLanguage} widthPx={235} />
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -270,6 +278,16 @@ export default function StudioPrintableQuestionsVisualEditor({
             </div>
           );
         })}
+      </div>
+
+      {/* شريط ختامي واضح بعد انتهاء المعلم من التعديل والحذف للانتقال الفوري للطباعة */}
+      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={onBackToBuilder} className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">
+          ⚙️ العودة إلى الإعداد
+        </button>
+        <button type="button" onClick={onGoToPreview} className="flex-1 sm:flex-none min-h-[46px] px-6 rounded-xl bg-gradient-to-l from-indigo-900 to-emerald-700 text-white text-xs sm:text-sm font-black cursor-pointer shadow-md">
+          🖨️ انتهيت من التعديل ← طباعة / تصدير PDF
+        </button>
       </div>
     </div>
   );

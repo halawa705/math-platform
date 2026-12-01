@@ -18,6 +18,7 @@ export interface StudentAnswerSpaceDockerProps {
   readonly answerSpaceStyle: AnswerSpaceStyleMode;
   readonly isMcq?: boolean;
   readonly lineCount?: number;
+  readonly blankStudentAxisSvgMarkup?: string;
   readonly solutionStripBgHex?: string;
   readonly solutionStripGradientCss?: string;
   readonly solutionStripBorderHex?: string;
@@ -31,12 +32,13 @@ export function StudentAnswerSpaceDocker({
   answerSpaceStyle,
   isMcq = false,
   lineCount = 2,
+  blankStudentAxisSvgMarkup,
   solutionStripBgHex,
   solutionStripGradientCss,
   solutionStripBorderHex,
   solutionStripTextHex,
 }: StudentAnswerSpaceDockerProps) {
-  if (answerSpaceStyle === "hidden" || isMcq || !lineCount || lineCount <= 0) return null;
+  if (answerSpaceStyle === "hidden" || isMcq || ((!lineCount || lineCount <= 0) && !blankStudentAxisSvgMarkup)) return null;
 
   const hasRichStrip = Boolean(solutionStripGradientCss || solutionStripBgHex);
   const labelColor = solutionStripTextHex ?? (isBookletDrill ? "#4338CA" : isBookletHomework ? "#9D174D" : primaryHex);
@@ -86,6 +88,9 @@ export function StudentAnswerSpaceDocker({
         </div>
       )}
       <div className={`${hasRichStrip ? "px-2 pt-0.5" : ""} flex flex-col ${gapClass}`}>
+        {blankStudentAxisSvgMarkup && (
+          <div className="mx-auto max-w-[260px] rounded border border-slate-200 bg-white p-1" dangerouslySetInnerHTML={{ __html: blankStudentAxisSvgMarkup }} />
+        )}
         {Array.from({ length: lineCount }, (_, i) => i + 1).map((lineIdx) => (
           <div key={lineIdx} className={`${itemHeightClass} w-full flex items-end gap-2`} style={lineIdx === 1 ? { minHeight: "1.1em" } : undefined}>
             {!hasRichStrip && lineIdx === 1 && (

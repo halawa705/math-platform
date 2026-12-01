@@ -27,6 +27,7 @@ export interface OnlinePublicQuestion {
   readonly attachedGeometryFigure?: CanonicalGeometryFigureIR;
   readonly graphSpec?: CartesianGraphSpec;
   readonly rawSvgMarkup?: string;
+  readonly blankStudentAxisSvgMarkup?: string;
   readonly imageUrl?: string;
   readonly notationLanguage?: MathNotationLanguage;
   readonly numeralMode?: NumeralDisplayMode;
@@ -79,6 +80,7 @@ export function splitExamIntoPublicAndKey(
       attachedGeometryFigure: q.attachedGeometryFigure,
       graphSpec: q.solutionGraphSpec ? undefined : q.graphSpec,
       rawSvgMarkup: q.rawSvgMarkup,
+      blankStudentAxisSvgMarkup: q.blankStudentAxisSvgMarkup,
       imageUrl: q.imageUrl,
       notationLanguage: q.notationLanguage,
       numeralMode: q.numeralMode,

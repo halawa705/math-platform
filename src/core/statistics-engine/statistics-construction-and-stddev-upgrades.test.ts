@@ -7,6 +7,9 @@ import { healPrintableMathQuestionItem } from "../ingestion/printable-question-s
 import { convertQuestionAssessmentIRToPrintableItem, resolvePrintThemePalette } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { SolutionCartesianGraphBox } from "../pdf-layout-engine/solution-cartesian-graph-box";
 import { StructuredStepByStepSolutionBox } from "../pdf-layout-engine/structured-step-by-step-solution-box";
+import { StudentAnswerSpaceDocker } from "../pdf-layout-engine/student-answer-space-docker";
+import StudioPrintableQuestionsVisualEditor from "../../features/generation-studio-hub/studio-printable-questions-visual-editor";
+import StudioStatsChartQuickEditor from "../../features/generation-studio-hub/studio-stats-chart-quick-editor";
 import { enrichStandardDeviationSolutionWithTable } from "./standard-deviation-solution-table-synthesizer";
 
 describe("Grade 6 & Prep 3 Statistics Solution-Only Construction & Std-Dev Formula Upgrades", () => {
@@ -129,5 +132,78 @@ describe("Grade 6 & Prep 3 Statistics Solution-Only Construction & Std-Dev Formu
     expect(arResult).not.toBeNull();
     expect(arResult!.enrichedSteps.some((s) => s.includes("| س | ك | س × ك |"))).toBe(true);
     expect(arResult!.enrichedSteps.some((s) => s.includes("ع = √(4 ÷ 10)") && s.includes("0.63"))).toBe(true);
+  });
+
+  it("5. Generates empty graduated number line for students without leaking box/dots and renders edit/delete + PDF export UI", () => {
+    const qs = parseNotebookLMExamQuestionsToIR({
+      rawText: [
+        "=== [سؤال: 1] ===",
+        "النوع: مقالي",
+        "النص: مثل القيم الآتية بمخطط الصندوق: 12، 15، 18، 20، 22، 25، 30.",
+        "خطوات_الحل: الوسيط = 20، الربيع الأدنى = 15، الربيع الأعلى = 25.",
+        "=== [سؤال: 2] ===",
+        "النوع: مقالي",
+        "النص: مثل البيانات الآتية بمخطط النقاط: 10, 20, 20, 30.",
+        "خطوات_الحل: المدى = 20",
+      ].join("\n"),
+      branchId: "statistics_probability",
+      unitId: "u6",
+      lessonId: "blank-axis-check",
+      lessonTitleArabic: "مخطط الصندوق والنقاط",
+      gradeId: "prim6",
+      stage: "primary",
+    });
+
+    expect(qs).toHaveLength(2);
+    expect(qs[0].blankStudentAxisSvgMarkup).toContain('data-blank-student-axis="true"');
+    expect(qs[0].blankStudentAxisSvgMarkup).not.toContain("<rect");
+    expect(qs[1].blankStudentAxisSvgMarkup).toContain('data-blank-student-axis="true"');
+    expect(qs[1].blankStudentAxisSvgMarkup).not.toContain("<circle");
+
+    const studentSpaceHtml = renderToStaticMarkup(
+      React.createElement(StudentAnswerSpaceDocker, {
+        isBookletDrill: true,
+        isBookletHomework: false,
+        primaryHex: "#0284C7",
+        answerSpaceStyle: "dotted",
+        lineCount: 2,
+        blankStudentAxisSvgMarkup: qs[0].blankStudentAxisSvgMarkup,
+      })
+    );
+    expect(studentSpaceHtml).toContain('data-blank-student-axis="true"');
+
+    const printableItems = qs.map((q) => convertQuestionAssessmentIRToPrintableItem(q, "الإحصاء"));
+    const editorHtml = renderToStaticMarkup(
+      React.createElement(StudioPrintableQuestionsVisualEditor, {
+        questions: printableItems,
+        notationLanguage: "english",
+        onUpdateQuestions: () => {},
+        onUpdateForms: () => {},
+        onGoToPreview: () => {},
+        onBackToBuilder: () => {},
+      })
+    );
+    expect(editorHtml).toContain("طباعة / تصدير PDF");
+    expect(editorHtml).toContain("تعديل");
+    expect(editorHtml).toContain("حذف");
+
+    const boxQuickHtml = renderToStaticMarkup(
+      React.createElement(StudioStatsChartQuickEditor, {
+        solutionSvg: printableItems[0].solutionRawSvgMarkup,
+        numeralMode: "western",
+        onChangeSvg: () => {},
+      })
+    );
+    expect(boxQuickHtml).toContain("تعديل أرقام مخطط الصندوق");
+    expect(boxQuickHtml).toContain("الوسيط");
+
+    const dotQuickHtml = renderToStaticMarkup(
+      React.createElement(StudioStatsChartQuickEditor, {
+        solutionSvg: printableItems[1].solutionRawSvgMarkup,
+        numeralMode: "western",
+        onChangeSvg: () => {},
+      })
+    );
+    expect(dotQuickHtml).toContain("تعديل أرقام مخطط النقاط");
   });
 });

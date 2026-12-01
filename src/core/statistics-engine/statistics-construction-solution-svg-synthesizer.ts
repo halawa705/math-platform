@@ -6,7 +6,11 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 240 سطراً).
  */
 
-import { toWesternNumeralsSSOT, type NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
+import {
+  formatNumeralsByModeSSOT,
+  toWesternNumeralsSSOT,
+  type NumeralDisplayMode,
+} from "../ssot/numeral-and-unit-ssot";
 import { buildGrade6BoxPlotSvgMarkup } from "./primary-grade6-box-plot-svg-builder";
 import { buildGrade6DotPlotSvgMarkup } from "./primary-grade6-dot-plot-svg-builder";
 import { buildGrade6HistogramSvgMarkup } from "./primary-grade6-histogram-svg-builder";
@@ -197,3 +201,96 @@ export function synthesizeStatisticalConstructionSolutionSvg(params: {
 
   return null;
 }
+
+export function synthesizeBlankStudentNumberLineSvg(params: {
+  readonly promptText: string;
+  readonly solutionSteps?: readonly string[];
+  readonly modelAnswerText?: string;
+  readonly numeralMode?: NumeralDisplayMode;
+}): string | null {
+  if (!isStudentAskedToConstructStatsChart(params.promptText)) return null;
+  if (!/صندوق|نقاط/i.test(params.promptText)) return null;
+
+  const numMode = params.numeralMode ?? "western";
+  const cleanPrompt = cleanNumericText(params.promptText);
+  const combined = cleanNumericText(
+    [params.promptText, ...(params.solutionSteps ?? []), params.modelAnswerText ?? ""].join("\n")
+  );
+
+  let minA = 0;
+  let maxA = 10;
+  let step = 1;
+  let resolved = false;
+
+  if (/صندوق/i.test(cleanPrompt)) {
+    const box = parseBoxPlotSpecFromText(cleanPrompt) ?? parseBoxPlotSpecFromText(combined);
+    if (box) {
+      minA = box.axisMin;
+      maxA = box.axisMax;
+      step = box.axisStep;
+      resolved = true;
+    } else {
+      const nums = extractNumberList(cleanPrompt, 5);
+      if (nums) {
+        minA = Math.min(...nums);
+        maxA = Math.max(...nums);
+        const span = Math.max(maxA - minA, 1);
+        step = span > 25 ? 5 : span > 14 ? 2 : 1;
+        minA = Math.floor(minA / step) * step;
+        maxA = Math.ceil(maxA / step) * step;
+        resolved = true;
+      }
+    }
+  } else {
+    const dot = parseDotPlotSpecFromText(cleanPrompt) ?? parseDotPlotSpecFromText(combined);
+    if (dot) {
+      minA = dot.minVal;
+      maxA = dot.maxVal;
+      step = dot.step;
+      resolved = true;
+    } else {
+      const nums = extractNumberList(cleanPrompt, 3);
+      if (nums) {
+        const unique = [...new Set(nums)].sort((a, b) => a - b);
+        minA = unique[0];
+        maxA = unique[unique.length - 1];
+        const diffs: number[] = [];
+        for (let i = 1; i < unique.length; i++) diffs.push(unique[i] - unique[i - 1]);
+        const minDiff = diffs.length > 0 ? Math.min(...diffs) : 1;
+        step = minDiff >= 10 ? 10 : minDiff >= 5 ? 5 : minDiff >= 2 && maxA - minA >= 14 ? 2 : 1;
+        if ((maxA - minA) / step > 14) step = Math.ceil((maxA - minA) / 10);
+        resolved = true;
+      }
+    }
+  }
+
+  if (!resolved || maxA <= minA || step <= 0) return null;
+
+  const width = 340;
+  const height = 102;
+  const padLeft = 32;
+  const padRight = 32;
+  const axisY = 64;
+  const plotWidth = width - padLeft - padRight;
+  const span = Math.max(maxA - minA, 1);
+  const toX = (val: number) => padLeft + ((val - minA) / span) * plotWidth;
+  const lineStartX = padLeft - 14;
+  const lineEndX = width - padRight + 14;
+
+  const ticks: string[] = [];
+  for (let v = minA; v <= maxA + 0.001; v += step) {
+    const x = toX(v);
+    ticks.push(`<line x1="${x.toFixed(1)}" y1="${axisY - 4.5}" x2="${x.toFixed(1)}" y2="${axisY + 4.5}" stroke="#0F172A" stroke-width="1.3" />`);
+    ticks.push(`<text data-furniture="1" x="${x.toFixed(1)}" y="${axisY + 17}" text-anchor="middle" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="#0F172A">${formatNumeralsByModeSSOT(Math.round(v * 10) / 10, numMode)}</text>`);
+  }
+
+  return `
+<svg xmlns="http://www.w3.org/2000/svg" data-blank-student-axis="true" viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="background-color: #ffffff;">
+  <line x1="${lineStartX}" y1="${axisY}" x2="${lineEndX}" y2="${axisY}" stroke="#0F172A" stroke-width="1.6" />
+  <polygon points="${lineStartX},${axisY} ${lineStartX + 8},${axisY - 3.5} ${lineStartX + 8},${axisY + 3.5}" fill="#0F172A" />
+  <polygon points="${lineEndX},${axisY} ${lineEndX - 8},${axisY - 3.5} ${lineEndX - 8},${axisY + 3.5}" fill="#0F172A" />
+  ${ticks.join("\n  ")}
+  <text x="${(width / 2).toFixed(1)}" y="${height - 6}" text-anchor="middle" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="#64748B">ارسم التمثيل المطلوب فوق خط الأعداد</text>
+</svg>`.trim();
+}
+

@@ -12,6 +12,7 @@ import { enrichGraphingQuestionWithTableAndSolutionGraph } from "../geometry-eng
 import { enrichStandardDeviationSolutionWithTable } from "../statistics-engine/standard-deviation-solution-table-synthesizer";
 import {
   isStudentAskedToConstructStatsChart,
+  synthesizeBlankStudentNumberLineSvg,
   synthesizeStatisticalConstructionSolutionSvg,
 } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
 
@@ -142,6 +143,15 @@ export function healPrintableMathQuestionItem(
       }) ??
       undefined
     : item.solutionRawSvgMarkup;
+  const blankStudentAxisSvgMarkup = isStatsConstruction
+    ? item.blankStudentAxisSvgMarkup ??
+      synthesizeBlankStudentNumberLineSvg({
+        promptText: resolvedPrompt,
+        solutionSteps: cleanSteps,
+        modelAnswerText: cleanModelAnswer,
+      }) ??
+      undefined
+    : item.blankStudentAxisSvgMarkup;
 
   const stdDevEnriched = enrichStandardDeviationSolutionWithTable({
     promptText: resolvedPrompt,
@@ -165,6 +175,7 @@ export function healPrintableMathQuestionItem(
       geometryFigure: isStatsConstruction ? undefined : item.geometryFigure,
       rawSvgMarkup: isStatsConstruction ? undefined : item.rawSvgMarkup,
       solutionRawSvgMarkup: synthesizedStatsSolutionSvg,
+      blankStudentAxisSvgMarkup,
     };
   }
 

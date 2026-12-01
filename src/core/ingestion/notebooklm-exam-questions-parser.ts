@@ -16,6 +16,7 @@ import { enrichGraphingQuestionWithTableAndSolutionGraph } from "../geometry-eng
 import { enrichStandardDeviationSolutionWithTable } from "../statistics-engine/standard-deviation-solution-table-synthesizer";
 import {
   isStudentAskedToConstructStatsChart,
+  synthesizeBlankStudentNumberLineSvg,
   synthesizeStatisticalConstructionSolutionSvg,
 } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
 import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
@@ -241,6 +242,14 @@ export function parseNotebookLMExamQuestionsToIR(params: {
           numeralMode: params.numeralMode,
         }) ?? undefined
       : undefined;
+    const blankStudentAxisSvgMarkup = isStatsConstruction
+      ? synthesizeBlankStudentNumberLineSvg({
+          promptText: finalPromptArabic,
+          solutionSteps: finalSolutionSteps,
+          modelAnswerText: finalAnswerArabic,
+          numeralMode: params.numeralMode,
+        }) ?? undefined
+      : undefined;
 
     return {
       questionId: `q_${params.lessonId}_${orderNumber}`, displayOrderNumber: orderNumber,
@@ -261,6 +270,7 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       graphSpec: graphingEnriched ? undefined : extractedDiagrams.graphSpec,
       solutionGraphSpec: graphingEnriched?.solutionGraphSpec,
       solutionRawSvgMarkup,
+      blankStudentAxisSvgMarkup,
       rawSvgMarkup: graphingEnriched || isStatsConstruction ? undefined : extractedDiagrams.rawSvgMarkup,
       notationLanguage: params.notationLanguage, numeralMode: params.numeralMode,
       authenticCitation: resolvedGov && !resolvedGov.includes("غير مذكور") ? { governorateNameArabic: resolvedGov } : undefined,

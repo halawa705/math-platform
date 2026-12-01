@@ -53,8 +53,8 @@ export default function StudioMobilePaneFloatingSwitch({
           activePane === "preview" ? "bg-sky-500 text-white" : "text-white/90 hover:bg-white/10"
         }`}
       >
-        <span>📄</span>
-        <span>معاينة A4</span>
+        <span>🖨️</span>
+        <span>طباعة / PDF</span>
       </button>
     </div>
   );
