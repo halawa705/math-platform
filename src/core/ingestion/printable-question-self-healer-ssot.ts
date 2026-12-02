@@ -9,6 +9,12 @@
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { stripNotebookLMStageEnvelope } from "./notebooklm-stage-envelope-cleaner";
 import { enrichGraphingQuestionWithTableAndSolutionGraph } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
+import {
+  isStudentAskedToPlotCoordinateTask,
+  synthesizeBlankGridFromGraphSpec,
+  synthesizeBlankStudentCoordinateGridSvg,
+  synthesizeCoordinateTaskSolutionSvg,
+} from "../geometry-engine/analytic-function-family/blank-coordinate-grid-and-solution-synthesizer";
 import { enrichStandardDeviationSolutionWithTable } from "../statistics-engine/standard-deviation-solution-table-synthesizer";
 import {
   isStudentAskedToConstructStatsChart,
@@ -120,6 +126,10 @@ export function healPrintableMathQuestionItem(
   });
 
   if (graphingEnriched) {
+    const resolvedSolGraph = graphingEnriched.solutionGraphSpec ?? item.solutionGraphSpec;
+    const blankGraphGrid =
+      item.blankStudentAxisSvgMarkup ??
+      (resolvedSolGraph ? synthesizeBlankGridFromGraphSpec(resolvedSolGraph) : undefined);
     return {
       ...item,
       promptAr: graphingEnriched.cleanPromptText || resolvedPrompt,
@@ -129,7 +139,35 @@ export function healPrintableMathQuestionItem(
       graphSpec: undefined,
       geometryFigure: undefined,
       rawSvgMarkup: undefined,
-      solutionGraphSpec: graphingEnriched.solutionGraphSpec ?? item.solutionGraphSpec,
+      solutionGraphSpec: resolvedSolGraph,
+      blankStudentAxisSvgMarkup: blankGraphGrid,
+    };
+  }
+
+  const isCoordPlottingTask = isStudentAskedToPlotCoordinateTask(resolvedPrompt);
+  if (isCoordPlottingTask) {
+    const blankCoordGrid =
+      item.blankStudentAxisSvgMarkup ??
+      synthesizeBlankStudentCoordinateGridSvg({ promptText: resolvedPrompt }) ??
+      undefined;
+    const solvedCoordSvg =
+      item.solutionRawSvgMarkup ??
+      synthesizeCoordinateTaskSolutionSvg({
+        promptText: resolvedPrompt,
+        solutionSteps: cleanSteps,
+        modelAnswerText: cleanModelAnswer,
+      }) ??
+      undefined;
+    return {
+      ...item,
+      promptAr: resolvedPrompt,
+      modelAnswerAr: cleanModelAnswer,
+      solutionStepsAr: cleanSteps && cleanSteps.length > 0 ? cleanSteps : undefined,
+      geometryFigure: undefined,
+      graphSpec: undefined,
+      rawSvgMarkup: undefined,
+      blankStudentAxisSvgMarkup: blankCoordGrid,
+      solutionRawSvgMarkup: solvedCoordSvg,
     };
   }
 

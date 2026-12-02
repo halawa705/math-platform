@@ -14,7 +14,11 @@ import {
 import { buildGrade6BoxPlotSvgMarkup } from "./primary-grade6-box-plot-svg-builder";
 import { buildGrade6DotPlotSvgMarkup } from "./primary-grade6-dot-plot-svg-builder";
 import { buildGrade6HistogramSvgMarkup } from "./primary-grade6-histogram-svg-builder";
+import { buildGrade6BarChartSvgMarkup } from "./primary-grade6-bar-chart-svg-builder";
+import { buildFrequencyPolygonOrCurveSvgMarkup } from "./frequency-polygon-curve-svg-builder";
+import { parseStatisticsTagDescription } from "./statistics-tag-parser";
 import {
+  parseBarChartSpecFromText,
   parseBoxPlotSpecFromText,
   parseDotPlotSpecFromText,
   parseHistogramSpecFromText,
@@ -28,10 +32,10 @@ export const MODULE_ID_STATISTICS_CONSTRUCTION_SOLUTION_SVG_SYNTHESIZER =
   "statistics_construction_solution_svg_synthesizer" as const;
 
 const CONSTRUCT_STATS_CHART_RE =
-  /(?:^|[\s،.:؛\-])(?:(?:مثل|مثّل|مثّلي)\s*(?:بيانياً|بيانيا|البيانات|القيم|الأعداد|الجدول)?[\s\S]{0,45}?(?:بـ?\s*(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|بالنقاط|الصندوق|مدرج\s*تكراري|الساق\s*والأوراق|ساق\s*وأوراق))|(?:ارسم|ارسمي|أنشئ|انشئ|كوّ?ن)\s*(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|مخططاً\s*للصندوق|مدرج(?:اً)?\s*تكراري(?:اً)?|المدرج\s*التكراري|مخطط\s*الساق\s*والأوراق))/i;
+  /(?:^|[\s،.:؛\-])(?:(?:مثل|مثّل|مثّلي)\s*(?:بيانياً|بيانيا|البيانات|القيم|الأعداد|الجدول)?[\s\S]{0,45}?(?:بـ?\s*(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|بالنقاط|الصندوق|(?:ال)?مدرج\s*(?:ال)?تكراري|(?:ال)?أعمدة\s*(?:ال)?بيانية|بالأعمدة|(?:ال)?مضلع\s*(?:ال)?تكراري|(?:ال)?منحنى\s*(?:ال)?(?:تكراري|متجمع)|الساق\s*والأوراق|ساق\s*وأوراق))|(?:ارسم|ارسمي|أنشئ|انشئ|كوّ?ن)\s*(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|مخططاً\s*للصندوق|مدرج(?:اً)?\s*تكراري(?:اً)?|المدرج\s*التكراري|(?:ال)?أعمدة\s*(?:ال)?بيانية|مضلع(?:اً)?\s*تكراري(?:اً)?|(?:ال)?منحنى\s*(?:ال)?(?:تكراري(?:اً)?|متجمع(?:اً)?)|مخطط\s*الساق\s*والأوراق))/i;
 
 export function isStudentAskedToConstructStatsChart(promptText: string): boolean {
-  if (!promptText) return false;
+  if (!promptText || /في\s+الشكل\s+المقابل|من\s+الشكل\s+المقابل/i.test(promptText)) return false;
   return CONSTRUCT_STATS_CHART_RE.test(promptText);
 }
 
@@ -198,8 +202,36 @@ export function synthesizeStatisticalConstructionSolutionSvg(params: {
     const rawList = extractNumberList(cleanPrompt, 4);
     if (rawList) return buildStemAndLeafSvgFromRawList(rawList, numMode);
   }
+  if (/أعمدة|بالأعمدة/i.test(cleanPrompt)) {
+    const barSpec = parseBarChartSpecFromText(cleanPrompt) ?? parseBarChartSpecFromText(combined);
+    if (barSpec) return buildGrade6BarChartSvgMarkup(barSpec, { numeralMode: numMode });
+  }
+  if (/مضلع\s*تكراري|منحنى\s*(?:تكراري|متجمع)|صاعد|نازل|هابط/i.test(cleanPrompt)) {
+    const parsedStats = parseStatisticsTagDescription(cleanPrompt) ?? parseStatisticsTagDescription(combined);
+    if (parsedStats) return buildFrequencyPolygonOrCurveSvgMarkup(parsedStats, numMode);
+  }
 
   return null;
+}
+
+function buildBlankFirstQuadStatsAxesSvg(numMode: NumeralDisplayMode, caption: string): string {
+  const w = 280;
+  const h = 160;
+  const padL = 30;
+  const padR = 16;
+  const padT = 16;
+  const padB = 26;
+  const lines: string[] = [];
+  for (let i = 1; i <= 5; i += 1) {
+    const y = h - padB - (i / 5) * (h - padT - padB);
+    lines.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.7" />`);
+  }
+  for (let i = 1; i <= 6; i += 1) {
+    const x = padL + (i / 6) * (w - padL - padR);
+    lines.push(`<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${h - padB}" stroke="#E2E8F0" stroke-width="0.7" />`);
+  }
+  const zeroLbl = formatNumeralsByModeSSOT(0, numMode);
+  return `<svg xmlns="http://www.w3.org/2000/svg" data-blank-student-axis="true" viewBox="0 0 ${w} ${h}" width="100%" height="100%" style="background-color:#ffffff;">${lines.join("")}<line x1="${padL}" y1="${padT - 4}" x2="${padL}" y2="${h - padB}" stroke="#0F172A" stroke-width="1.4" /><line x1="${padL}" y1="${h - padB}" x2="${w - padR + 4}" y2="${h - padB}" stroke="#0F172A" stroke-width="1.4" /><text data-furniture="1" x="${padL - 5}" y="${h - padB + 4}" text-anchor="end" font-size="7.5" font-weight="700" fill="#64748B">${zeroLbl}</text><text x="${(w / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="8" font-weight="700" fill="#64748B">${caption}</text></svg>`;
 }
 
 export function synthesizeBlankStudentNumberLineSvg(params: {
@@ -209,9 +241,11 @@ export function synthesizeBlankStudentNumberLineSvg(params: {
   readonly numeralMode?: NumeralDisplayMode;
 }): string | null {
   if (!isStudentAskedToConstructStatsChart(params.promptText)) return null;
-  if (!/صندوق|نقاط/i.test(params.promptText)) return null;
-
   const numMode = params.numeralMode ?? "western";
+  if (/مدرج|أعمدة|بالأعمدة|مضلع\s*تكراري|منحنى\s*(?:تكراري|متجمع)|صاعد|نازل|هابط/i.test(params.promptText)) {
+    return buildBlankFirstQuadStatsAxesSvg(numMode, "ارسم التمثيل البياني الإحصائي على المحاور");
+  }
+  if (!/صندوق|نقاط/i.test(params.promptText)) return null;
   const cleanPrompt = cleanNumericText(params.promptText);
   const combined = cleanNumericText(
     [params.promptText, ...(params.solutionSteps ?? []), params.modelAnswerText ?? ""].join("\n")

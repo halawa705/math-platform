@@ -45,8 +45,11 @@ export function buildGrade6HistogramSvgMarkup(
   const baselineY = height - padBottom;
 
   const maxDataFreq = Math.max(...spec.intervals.map((i) => i.frequency), 1);
-  const yMax = spec.yMax ?? (maxDataFreq <= 6 ? 6 : maxDataFreq <= 10 ? 10 : Math.ceil(maxDataFreq / 2) * 2);
-  const yStep = spec.yStep ?? (yMax <= 6 ? 1 : 2);
+  const rawYMax = spec.yMax ?? (maxDataFreq <= 6 ? 6 : maxDataFreq <= 10 ? 10 : Math.ceil(maxDataFreq * 1.1));
+  const yStep =
+    spec.yStep ??
+    (rawYMax <= 6 ? 1 : rawYMax <= 14 ? 2 : rawYMax <= 35 ? 5 : rawYMax <= 70 ? 10 : rawYMax <= 150 ? 20 : Math.ceil(rawYMax / 6 / 5) * 5);
+  const yMax = spec.yMax ?? Math.ceil(rawYMax / yStep) * yStep;
 
   // خطوط الشبكة الأفقية وتدريجات المحور الرأسي (التكرار)
   const gridAndYTicks: string[] = [];

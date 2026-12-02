@@ -110,7 +110,11 @@ export function findMissingDimensionalGivensOnFigure(
   figure: CanonicalGeometryFigureIR,
   rawPromptOrDescription: string
 ): readonly string[] {
-  if (figure.familyId === "statistics_family" || Boolean(figure.rawSvgMarkup)) {
+  if (
+    figure.familyId === "statistics_family" ||
+    (figure.familyId === "analytic_coordinate_family" && Boolean(figure.coordinateGrid?.enabled)) ||
+    Boolean(figure.rawSvgMarkup)
+  ) {
     return [];
   }
   const expectedGivens = extractExplicitDimensionalGivensFromPrompt(rawPromptOrDescription);

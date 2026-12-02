@@ -215,8 +215,10 @@ export function applyAskedQuestionMarkToFigure(
     return { ...figure, segments, angles, interiorBadges, askedSpec };
   }
 
-  // تطبيق «؟» على طول الضلع المطلوب
-  if (askedSpec.kind === "length" && askedSpec.targetKey && askedSpec.targetKey.length === 2) {
+  const isCoordGrid = Boolean(figure.coordinateGrid?.enabled);
+
+  // تطبيق «؟» على طول الضلع المطلوب (نتجنب وضعه عشوائياً فوق أضلاع الشبكة الإحداثية إن لم يكن مقصوداً)
+  if (!isCoordGrid && askedSpec.kind === "length" && askedSpec.targetKey && askedSpec.targetKey.length === 2) {
     const targetPair = pairKey(askedSpec.targetKey[0], askedSpec.targetKey[1]);
     segments = segments.map((s) => {
       const k1 = vKeyById.get(s.fromVertexId) ?? "";
@@ -275,8 +277,8 @@ export function applyAskedQuestionMarkToFigure(
     });
   }
 
-  // تطبيق «؟» للمساحة المطلوبة داخل مركز ثقل الشكل
-  if (askedSpec.kind === "area" && interiorBadges.length === 0 && figure.vertices.length >= 3) {
+  // تطبيق «؟» للمساحة المطلوبة داخل مركز ثقل الشكل (يُتجنب على الشبكة الإحداثية لمنع الازدحام فوق المحاور)
+  if (!isCoordGrid && askedSpec.kind === "area" && interiorBadges.length === 0 && figure.vertices.length >= 3) {
     const cx = figure.vertices.reduce((acc, v) => acc + v.position.x, 0) / figure.vertices.length;
     const cy = figure.vertices.reduce((acc, v) => acc + v.position.y, 0) / figure.vertices.length;
     interiorBadges = [...interiorBadges, { id: `${figure.figureId}_badge_asked_area`, text: "المساحة = ؟", position: { x: Number(cx.toFixed(2)), y: Number(cy.toFixed(2)) }, badgeType: "area", labelKind: "unknown" }];

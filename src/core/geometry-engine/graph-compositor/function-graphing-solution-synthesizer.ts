@@ -22,6 +22,7 @@ import {
   parseImplicitLinearEquation,
   synthesizeSystemGraphingSolution,
 } from "./system-graphing-solution-synthesizer";
+import { isStudentAskedToPlotCoordinateTask } from "../analytic-function-family/blank-coordinate-grid-and-solution-synthesizer";
 
 export const MODULE_ID_FUNCTION_GRAPHING_SOLUTION_SYNTHESIZER =
   "function_graphing_solution_synthesizer" as const;
@@ -35,6 +36,7 @@ const STATS_CHART_EXCLUSION_RE =
 export function isFunctionGraphingQuestionPrompt(promptText: string): boolean {
   if (!promptText) return false;
   if (STATS_CHART_EXCLUSION_RE.test(promptText)) return false;
+  if (isStudentAskedToPlotCoordinateTask(promptText)) return false;
   return FUNCTION_GRAPHING_CUE_RE.test(promptText) || isSystemGraphingQuestionPrompt(promptText);
 }
 

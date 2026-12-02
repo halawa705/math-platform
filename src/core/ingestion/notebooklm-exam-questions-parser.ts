@@ -19,6 +19,12 @@ import {
   synthesizeBlankStudentNumberLineSvg,
   synthesizeStatisticalConstructionSolutionSvg,
 } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
+import {
+  isStudentAskedToPlotCoordinateTask,
+  synthesizeBlankGridFromGraphSpec,
+  synthesizeBlankStudentCoordinateGridSvg,
+  synthesizeCoordinateTaskSolutionSvg,
+} from "../geometry-engine/analytic-function-family/blank-coordinate-grid-and-solution-synthesizer";
 import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
 import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
 import { classifyMathQuestionDifficulty, stripDifficultyMarkerFromPrompt } from "./math-question-difficulty-classifier";
@@ -234,6 +240,7 @@ export function parseNotebookLMExamQuestionsToIR(params: {
     const finalSolutionSteps = stdDevEnriched ? stdDevEnriched.enrichedSteps : baseStepsAfterGraph;
     const finalAnswerArabic = stdDevEnriched ? stdDevEnriched.enrichedModelAnswer : baseAnsAfterGraph;
     const isStatsConstruction = isStudentAskedToConstructStatsChart(finalPromptArabic);
+    const isCoordPlot = isStudentAskedToPlotCoordinateTask(finalPromptArabic);
     const solutionRawSvgMarkup = isStatsConstruction
       ? synthesizeStatisticalConstructionSolutionSvg({
           promptText: finalPromptArabic,
@@ -241,7 +248,15 @@ export function parseNotebookLMExamQuestionsToIR(params: {
           modelAnswerText: finalAnswerArabic,
           numeralMode: params.numeralMode,
         }) ?? undefined
-      : undefined;
+      : isCoordPlot
+        ? synthesizeCoordinateTaskSolutionSvg({
+            promptText: finalPromptArabic,
+            solutionSteps: finalSolutionSteps,
+            modelAnswerText: finalAnswerArabic,
+            numeralMode: params.numeralMode,
+            notationLanguage: params.notationLanguage,
+          }) ?? undefined
+        : undefined;
     const blankStudentAxisSvgMarkup = isStatsConstruction
       ? synthesizeBlankStudentNumberLineSvg({
           promptText: finalPromptArabic,
@@ -249,7 +264,19 @@ export function parseNotebookLMExamQuestionsToIR(params: {
           modelAnswerText: finalAnswerArabic,
           numeralMode: params.numeralMode,
         }) ?? undefined
-      : undefined;
+      : isCoordPlot
+        ? synthesizeBlankStudentCoordinateGridSvg({
+            promptText: finalPromptArabic,
+            numeralMode: params.numeralMode,
+            notationLanguage: params.notationLanguage,
+          }) ?? undefined
+        : graphingEnriched?.solutionGraphSpec
+          ? synthesizeBlankGridFromGraphSpec(
+              graphingEnriched.solutionGraphSpec,
+              params.numeralMode,
+              params.notationLanguage
+            )
+          : undefined;
 
     return {
       questionId: `q_${params.lessonId}_${orderNumber}`, displayOrderNumber: orderNumber,

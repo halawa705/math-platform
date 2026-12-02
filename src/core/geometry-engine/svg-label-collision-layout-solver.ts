@@ -102,12 +102,14 @@ export function isCompositeCollinearSpan(
 export function solveVertexLabelPlacement(params: {
   sx: number; sy: number; label: string; centerSx: number; centerSy: number; isRayTip: boolean;
   occupiedBoxes: ScreenBox[]; segments: readonly ScreenSegmentObstacle[]; bounds: { width: number; height: number };
+  fontSize?: number; isCoordinatePlane?: boolean;
 }): { lx: number; ly: number; box: ScreenBox } {
-  const { sx, sy, label, centerSx, centerSy, isRayTip, occupiedBoxes, segments, bounds } = params;
+  const { sx, sy, label, centerSx, centerSy, isRayTip, occupiedBoxes, segments, bounds, fontSize = 10, isCoordinatePlane = false } = params;
   const incidentSegs = segments.filter(
     (s) => Math.hypot(s.x1 - sx, s.y1 - sy) < 2.5 || Math.hypot(s.x2 - sx, s.y2 - sy) < 2.5
   );
   const hasUpwardRayFromBottomVertex =
+    !isCoordinatePlane &&
     incidentSegs.length >= 2 &&
     incidentSegs.some((s) => {
       const otherY = Math.hypot(s.x1 - sx, s.y1 - sy) < 2.5 ? s.y2 : s.y1;
@@ -115,10 +117,17 @@ export function solveVertexLabelPlacement(params: {
     }) &&
     sy > centerSy + 4;
   const baseAngle = hasUpwardRayFromBottomVertex ? Math.PI / 2 : Math.atan2(sy - centerSy, sx - centerSx);
-  const textW = Math.max(11, label.length * 6.4);
-  const textH = 11.5;
-  const radii = isRayTip ? [12.5, 16] : [11.5, 14.5, 17.5];
-  const angleOffsets = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, Math.PI / 2, -Math.PI / 2, Math.PI];
+  const charW = isCoordinatePlane ? fontSize * 0.56 : 6.4;
+  const textW = Math.max(11, label.length * charW + (isCoordinatePlane ? 5 : 0));
+  const textH = isCoordinatePlane ? fontSize + 4 : 11.5;
+  const radii = isCoordinatePlane
+    ? [13, 17, 22, 27]
+    : isRayTip
+      ? [12.5, 16]
+      : [11.5, 14.5, 17.5];
+  const angleOffsets = isCoordinatePlane
+    ? [0, 0.38, -0.38, 0.78, -0.78, 1.2, -1.2, 1.65, -1.65, 2.2, -2.2, Math.PI]
+    : [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, Math.PI / 2, -Math.PI / 2, Math.PI];
 
   let best = { lx: sx + Math.cos(baseAngle) * radii[0], ly: sy + Math.sin(baseAngle) * radii[0] + 3.2, cost: Infinity, box: createCenteredBox(sx, sy, textW, textH) };
   for (const r of radii) {
@@ -128,7 +137,7 @@ export function solveVertexLabelPlacement(params: {
       const cy = sy + Math.sin(a) * r;
       const box = createCenteredBox(cx, cy, textW, textH);
       const interiorFlipPenalty = hasUpwardRayFromBottomVertex && cy < sy - 2 ? 180 : 0;
-      const incidentPenalty = incidentSegs.some((s) => pointToSegmentDist(cx, cy, s.x1, s.y1, s.x2, s.y2) < 6.0) ? 110 : 0;
+      const incidentPenalty = incidentSegs.some((s) => pointToSegmentDist(cx, cy, s.x1, s.y1, s.x2, s.y2) < (isCoordinatePlane ? 7.5 : 6.0)) ? 125 : 0;
       const cost = scoreCandidateBox(box, occupiedBoxes, segments, bounds) + (r - radii[0]) * 4 + ai * 1.5 + interiorFlipPenalty + incidentPenalty;
       if (cost < best.cost) {
         best = { lx: cx, ly: cy + 3.2, cost, box };

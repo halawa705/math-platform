@@ -74,6 +74,12 @@ export function synthesizeVerbalGeometryFacts(
 
   const plain = convertGeometryLatexToPlainText(promptText);
   if (
+    /\(\s*-?\d+(?:\.\d+)?\s*[,،]\s*-?\d+(?:\.\d+)?\s*\)/.test(plain) ||
+    /المستوى\s*(?:ال)?إحداثي|محور\s*(?:x|y|السينات|الصادات)|محوري\s*الإحداثيات|إحداثي(?:ا|ي|ات)?/i.test(plain)
+  ) {
+    return [];
+  }
+  if (
     /(?:المثلث|مثلث|Δ)\s*(?:[A-Za-z]{3}|[أ-ي]ـ?(?:\s+[أ-ي]ـ?){2})(?![أ-ي])|\b[A-Za-z]{3}\s+مثلث\s+(?:قائم|متساوي)|(?:مستطيل|مربع|معين|متوازي\s*أضلاع|شبه\s*منحرف)\s*(?:[A-Za-z]{4}|[أ-ي]ـ?(?:\s+[أ-ي]ـ?){3})/i.test(
       plain
     )

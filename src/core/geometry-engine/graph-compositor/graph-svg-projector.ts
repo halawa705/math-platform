@@ -1,9 +1,9 @@
 /**
  * @file graph-svg-projector.ts
- * @description مصيّر الرسوم البيانية للدوال (Cartesian Graph SVG Projector v2):
- * يدعم رسم المنحنيات الخطية، التربيعية، المقياس، متعددة التعريف،
- * وتظليل نصفي المستوى للمتباينات، ومحور التماثل، والنقاط المصمتة والمفرغة.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (< 200 سطر).
+ * @description مصيّر الرسوم البيانية للدوال (Cartesian Graph SVG Projector v3):
+ * يستخدم المحرك البصري الموحد `coordinate-grid-shared-renderer.ts` لمنع تداخل الأرقام وتضاعف النصوص،
+ * ويدعم رسم المنحنيات الخطية، التربيعية، المقياس، متعددة التعريف، الكسرية، المثلثية، وتظليل المتباينات.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (< 260 سطر).
  */
 
 import type {
@@ -17,6 +17,15 @@ import {
   type MathNotationLanguage,
   type NumeralDisplayMode,
 } from "@/core/ssot/numeral-and-unit-ssot";
+import {
+  buildCoordinateAxesAndTicksSvg,
+  buildRoundedLabelPillSvg,
+} from "../analytic-function-family/coordinate-grid-shared-renderer";
+import {
+  boxOverlapArea,
+  createCenteredBox,
+  type ScreenBox,
+} from "../svg-label-collision-layout-solver";
 
 export const MODULE_ID_GRAPH_SVG_PROJECTOR = "graph_svg_projector" as const;
 
@@ -62,7 +71,6 @@ function buildShadingSvg(
     const y2 = shade === "above" ? py : h - pad;
     return `<rect x="${pad}" y="${y1.toFixed(1)}" width="${(w - 2 * pad).toFixed(1)}" height="${Math.max(0, y2 - y1).toFixed(1)}" fill="${fillColor}" />`;
   }
-  // دالة خطية
   const yLeft = evalGraphFn(fn, xMin);
   const yRight = evalGraphFn(fn, xMax);
   const p1 = `${sx(xMin).toFixed(1)},${sy(yLeft).toFixed(1)}`;
@@ -73,21 +81,12 @@ function buildShadingSvg(
   return `<polygon points="${p1} ${p2} ${(w - pad).toFixed(1)},${(h - pad).toFixed(1)} ${pad},${(h - pad).toFixed(1)}" fill="${fillColor}" />`;
 }
 
-function computeNiceTickStep(span: number): number {
-  if (span <= 12) return 1;
-  if (span <= 24) return 2;
-  if (span <= 50) return 5;
-  if (span <= 100) return 10;
-  if (span <= 250) return 25;
-  return Math.ceil(span / 100) * 10;
-}
-
 export function projectCartesianGraphToSVGMarkup(
   spec: CartesianGraphSpec,
   options: GraphSVGProjectorOptions = {}
 ): string {
-  const width = options.widthPx ?? 210;
-  const height = options.heightPx ?? 160;
+  const width = options.widthPx ?? 220;
+  const height = options.heightPx ?? 168;
   const strokeColor = options.strokeColorHex ?? "#1E293B";
   const accentColor = options.accentColorHex ?? "#2563EB";
   const backgroundColor = options.backgroundColorHex ?? "#FFFFFF";
@@ -95,7 +94,7 @@ export function projectCartesianGraphToSVGMarkup(
   const notation = options.notationLanguage ?? "arabic";
 
   const { xMin, xMax, yMin, yMax } = spec;
-  const pad = Math.max(Math.abs(yMin), Math.abs(yMax)) >= 10 ? 22 : 16;
+  const pad = Math.max(Math.abs(yMin), Math.abs(yMax)) >= 10 ? 22 : 17;
   const bgRectSvg =
     backgroundColor && backgroundColor !== "transparent"
       ? `<rect x="0" y="0" width="${width}" height="${height}" rx="8" fill="${backgroundColor}" />`
@@ -103,43 +102,27 @@ export function projectCartesianGraphToSVGMarkup(
 
   const spanX = Math.max(1, xMax - xMin);
   const spanY = Math.max(1, yMax - yMin);
-  const sx = (x: number) => pad + ((x - xMin) / spanX) * (width - pad * 2);
-  const sy = (y: number) => height - pad - ((y - yMin) / spanY) * (height - pad * 2);
+  const sx = (x: number) => Number((pad + ((x - xMin) / spanX) * (width - pad * 2)).toFixed(1));
+  const sy = (y: number) => Number((height - pad - ((y - yMin) / spanY) * (height - pad * 2)).toFixed(1));
+  const isFirstQuadrant = xMin >= 0 && yMin >= 0;
 
-  const stepX = computeNiceTickStep(spanX);
-  const stepY = computeNiceTickStep(spanY);
-  const gridLines: string[] = [];
-  const tickLabels: string[] = [];
-  const originX = Math.min(width - pad, Math.max(pad, sx(0)));
-  const originY = Math.min(height - pad, Math.max(pad, sy(0)));
+  const axesRes = buildCoordinateAxesAndTicksSvg({
+    xMin,
+    xMax,
+    yMin,
+    yMax,
+    isFirstQuadrant,
+    toScreen: (x, y) => ({ sx: sx(x), sy: sy(y) }),
+    showGridLines: true,
+    showAxesArrows: true,
+    showTickNumbers: !spec.hideGridTicks,
+    xAxisLabel: spec.xAxisLabel,
+    yAxisLabel: spec.yAxisLabel,
+    numeralMode,
+    notation,
+  });
 
-  const startX = Math.ceil(xMin / stepX) * stepX;
-  for (let x = startX; x <= Math.floor(xMax); x += stepX) {
-    const px = sx(x);
-    gridLines.push(`<line x1="${px.toFixed(1)}" y1="${pad}" x2="${px.toFixed(1)}" y2="${height - pad}" stroke="#E2E8F0" stroke-width="0.6" />`);
-    if (x !== 0 && !spec.hideGridTicks) {
-      tickLabels.push(`<text x="${px.toFixed(1)}" y="${(originY + 9).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="700" fill="#64748B">${formatNumeralsByModeSSOT(x, numeralMode)}</text>`);
-    }
-  }
-  const startY = Math.ceil(yMin / stepY) * stepY;
-  for (let y = startY; y <= Math.floor(yMax); y += stepY) {
-    const py = sy(y);
-    gridLines.push(`<line x1="${pad}" y1="${py.toFixed(1)}" x2="${width - pad}" y2="${py.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.6" />`);
-    if (y !== 0 && !spec.hideGridTicks) {
-      tickLabels.push(`<text x="${(originX - 4).toFixed(1)}" y="${(py + 2).toFixed(1)}" text-anchor="end" font-size="6.5" font-weight="700" fill="#64748B">${formatNumeralsByModeSSOT(y, numeralMode)}</text>`);
-    }
-  }
-
-  const xAxisLabel = spec.xAxisLabel ?? (notation === "english" ? "X" : "س");
-  const yAxisLabel = spec.yAxisLabel ?? (notation === "english" ? "Y" : "ص");
-  const axesSvg = `
-    <line x1="${pad}" y1="${originY.toFixed(1)}" x2="${width - pad}" y2="${originY.toFixed(1)}" stroke="${strokeColor}" stroke-width="1.2" />
-    <line x1="${originX.toFixed(1)}" y1="${pad}" x2="${originX.toFixed(1)}" y2="${height - pad}" stroke="${strokeColor}" stroke-width="1.2" />
-    <text x="${(width - pad + 4).toFixed(1)}" y="${(originY + 3).toFixed(1)}" font-size="8" font-weight="900" fill="${strokeColor}">${xAxisLabel}</text>
-    <text x="${(originX + 4).toFixed(1)}" y="${(pad - 3).toFixed(1)}" font-size="8" font-weight="900" fill="${strokeColor}">${yAxisLabel}</text>
-  `;
-
-  // 1. تظليل المتباينات أولاً تحت الشبكة
+  // 1. تظليل المتباينات
   const shadingSvg = spec.functions
     .filter((fn) => fn.shadeHalfPlane)
     .map((fn) => buildShadingSvg(fn, fn.shadeHalfPlane!, sx, sy, pad, width, height, xMin, xMax))
@@ -150,7 +133,7 @@ export function projectCartesianGraphToSVGMarkup(
     .filter((fn) => fn.axisOfSymmetry !== undefined)
     .map((fn) => {
       const px = sx(fn.axisOfSymmetry!);
-      return `<line x1="${px.toFixed(1)}" y1="${pad}" x2="${px.toFixed(1)}" y2="${height - pad}" stroke="#94A3B8" stroke-width="1.0" stroke-dasharray="3,3" />`;
+      return `<line x1="${px}" y1="${pad}" x2="${px}" y2="${height - pad}" stroke="#94A3B8" stroke-width="1.0" stroke-dasharray="3,3" />`;
     })
     .join("");
 
@@ -171,11 +154,11 @@ export function projectCartesianGraphToSVGMarkup(
               const x = bMin + (i / samples) * (bMax - bMin);
               const y = evalGraphFn(br, x);
               if (y >= yMin - 0.5 && y <= yMax + 0.5) {
-                pts.push(`${sx(x).toFixed(1)},${sy(y).toFixed(1)}`);
+                pts.push(`${sx(x)},${sy(y)}`);
               }
             }
             return pts.length >= 2
-              ? `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" />`
+              ? `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" />`
               : "";
           })
           .join("");
@@ -183,10 +166,10 @@ export function projectCartesianGraphToSVGMarkup(
 
       if (fn.kind === "vertical_line") {
         const px = sx(fn.a);
-        return `<line x1="${px.toFixed(1)}" y1="${pad}" x2="${px.toFixed(1)}" y2="${height - pad}" stroke="${color}" stroke-width="1.8" ${dash} />`;
+        return `<line x1="${px}" y1="${pad}" x2="${px}" y2="${height - pad}" stroke="${color}" stroke-width="1.9" ${dash} />`;
       }
 
-      const samples = 80;
+      const samples = 84;
       const sampleMin = fn.domain?.min !== undefined ? Math.max(xMin, fn.domain.min) : xMin;
       const sampleMax = fn.domain?.max !== undefined ? Math.min(xMax, fn.domain.max) : xMax;
       const sampleSpan = Math.max(0.01, sampleMax - sampleMin);
@@ -195,11 +178,11 @@ export function projectCartesianGraphToSVGMarkup(
         const x = sampleMin + (i / samples) * sampleSpan;
         const y = evalGraphFn(fn, x);
         if (y >= yMin - 0.5 && y <= yMax + 0.5) {
-          pts.push(`${sx(x).toFixed(1)},${sy(y).toFixed(1)}`);
+          pts.push(`${sx(x)},${sy(y)}`);
         }
       }
       return pts.length >= 2
-        ? `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" ${dash} />`
+        ? `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" ${dash} />`
         : "";
     })
     .join("");
@@ -207,7 +190,7 @@ export function projectCartesianGraphToSVGMarkup(
   const polygonsSvg = (spec.polygons ?? [])
     .map((poly) => {
       if (poly.vertices.length < 3) return "";
-      const ptsAttr = poly.vertices.map((v) => `${sx(v.x).toFixed(1)},${sy(v.y).toFixed(1)}`).join(" ");
+      const ptsAttr = poly.vertices.map((v) => `${sx(v.x)},${sy(v.y)}`).join(" ");
       const fill = poly.fillColor || accentColor;
       const fillOpacity = poly.fillOpacity ?? 0.14;
       const stroke = poly.strokeColor || strokeColor;
@@ -215,32 +198,69 @@ export function projectCartesianGraphToSVGMarkup(
     })
     .join("");
 
-  // 4. النقاط
+  // 4. النقاط مع منع تداخل البطاقات مع المحاور والنقاط الأخرى
   const allPoints = [...spec.points];
   for (const fn of spec.functions) {
     if (fn.vertexPoint) allPoints.push(fn.vertexPoint);
   }
+
+  const placedLabelBoxes: ScreenBox[] = [...axesRes.axisOccupiedBoxes];
+  const candidateOffsets = [
+    { dx: 0, dy: -8 },
+    { dx: 12, dy: -7 },
+    { dx: -12, dy: -7 },
+    { dx: 0, dy: 14 },
+    { dx: 14, dy: 12 },
+    { dx: -14, dy: 12 },
+  ];
 
   const pointsSvg = allPoints
     .map((pt) => {
       const px = sx(pt.x);
       const py = sy(pt.y);
       const locPtLabel = pt.label ? localizeGeometricVertexLabelSSOT(pt.label, notation) : "";
-      const coords = `(${formatNumeralsByModeSSOT(pt.x, numeralMode)},${formatNumeralsByModeSSOT(pt.y, numeralMode)})`;
-      const lbl = pt.hideCoordinates
-        ? locPtLabel
-        : locPtLabel
-          ? `${locPtLabel}${coords}`
-          : coords;
+      const coords = `(${formatNumeralsByModeSSOT(pt.x, numeralMode)}, ${formatNumeralsByModeSSOT(pt.y, numeralMode)})`;
+      const lbl = pt.hideCoordinates ? locPtLabel : locPtLabel ? `${locPtLabel}${coords}` : coords;
 
       const fill = pt.style === "hollow" ? "#FFFFFF" : accentColor;
-      const strokeW = pt.style === "hollow" ? "1.4" : "0.9";
+      const strokeW = pt.style === "hollow" ? "1.4" : "0.95";
       const stroke = pt.style === "hollow" ? accentColor : "#FFFFFF";
 
-      return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />
-      ${lbl ? `<text x="${(px + 4).toFixed(1)}" y="${(py - 4).toFixed(1)}" font-size="7" font-weight="800" fill="${strokeColor}">${lbl}</text>` : ""}`;
+      let labelSvg = "";
+      if (lbl) {
+        const estW = Math.max(12, lbl.length * 4.4 + 5);
+        let best = { lx: px, ly: py - 7, cost: Infinity, box: createCenteredBox(px, py - 10, estW, 11) };
+        for (const off of candidateOffsets) {
+          const cx = px + off.dx;
+          const cy = py + off.dy;
+          const box = createCenteredBox(cx, cy - 2.5, estW, 11);
+          let cost = 0;
+          for (const ob of placedLabelBoxes) {
+            const ov = boxOverlapArea(box, ob, 1);
+            if (ov > 0) cost += 500 + ov * 10;
+          }
+          if (box.minX < 2 || box.maxX > width - 2 || box.minY < 2 || box.maxY > height - 2) cost += 120;
+          if (cost < best.cost) {
+            best = { lx: cx, ly: cy, cost, box };
+            if (cost === 0) break;
+          }
+        }
+        placedLabelBoxes.push(best.box);
+        labelSvg = buildRoundedLabelPillSvg({
+          x: best.lx,
+          y: best.ly,
+          text: lbl,
+          fontSize: 7.2,
+          fill: strokeColor,
+          fontWeight: 800,
+          bgOpacity: 0.9,
+          isLtr: true,
+        });
+      }
+
+      return `<circle cx="${px}" cy="${py}" r="2.7" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />${labelSvg}`;
     })
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" class="w-full h-auto select-none">${bgRectSvg}${shadingSvg}${gridLines.join("")}${axesSvg}${axesSymSvg}${tickLabels.join("")}${polygonsSvg}${curvesSvg}${pointsSvg}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="0 0 ${width} ${height}" style="direction:ltr" class="w-full h-auto select-none">${bgRectSvg}${shadingSvg}${axesRes.svgMarkup}${axesSymSvg}${polygonsSvg}${curvesSvg}${pointsSvg}</svg>`;
 }

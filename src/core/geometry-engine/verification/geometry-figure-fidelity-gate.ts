@@ -85,8 +85,9 @@ export function checkFigureFidelityToPrompt(
     const isNamedPolygon = /(?:سداسي|خماسي|سباعي|ثماني|تساعي|عشاري|مضلع|شبه\s*منحرف|متوازي\s*أضلاع|صليب|نجمة)/i.test(rawPromptOrDescription);
     const isAutoLabeledComposite = /يشتركان\s+في\s+(?:الرأس|الضلع)|ضلعان\s+متوازيان|خارج\s+مضلع/i.test(rawPromptOrDescription);
     for (const v of figure.vertices) {
-      if (!v.label) continue;
+      if (!v.label || v.labelKind === "unknown") continue;
       const baseChar = v.label.match(/[A-Za-z]|[أإابجدهوزحخيكلمنفقرشطتثغسصع]/)?.[0] ?? "";
+      if (!baseChar) continue;
       const vKey = normalizeLabelKey(baseChar);
       if (
         !promptVertices.has(vKey) &&

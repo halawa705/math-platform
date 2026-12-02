@@ -41,10 +41,11 @@ import { buildParallelogramDiagonalsFigure } from "./quadrilateral-family/parall
 import { buildRectangleSquareRhombusFigure } from "./quadrilateral-family/rectangle-square-rhombus-branch";
 import { buildTrapezoidAltitudesFigure } from "./quadrilateral-family/trapezoid-altitudes-branch";
 import { buildHourglassButterflySimilarityFigure } from "./quadrilateral-family/hourglass-butterfly-similarity-branch";
-import { buildQuadraticParabolaCurveFigure } from "./analytic-function-family/linear-quadratic-curve-branch";
 import { buildNumberLineIntervalFigure } from "./analytic-function-family/number-line-intervals-branch";
-import { buildCoordinatePlanePolygonFigure } from "./analytic-function-family/coordinate-plane-polygon-plotter";
-import { tryBuildParametricCoordinateAnalysisFigure } from "./analytic-function-family/coordinate-plane-projections-and-midpoint-builder";
+import {
+  hasExplicitCoordinatePlaneContext,
+  tryBuildAnyCoordinatePlaneFigure,
+} from "./analytic-function-family/universal-coordinate-plane-dispatcher";
 import { matchTrigonometryParametricFigure } from "./trigonometry-family/trigonometry-parametric-orchestrator";
 import { matchParallelTransversalParametricFigure } from "./parallel-transversal-family/parallel-transversal-parametric-orchestrator";
 import { buildRegularPyramid3DFigure } from "./spatial-3d-family/pyramid-spatial-planes-branch";
@@ -66,9 +67,14 @@ export function matchOptionalGeometryFigureFromArabicDescription(
   if (isPurelyTheoreticalNoDiagramProblem(desc)) return undefined;
 
   const cleanDesc = convertGeometryLatexToPlainText(desc);
-  if (/(?:\[\s*رسم\s*(?:إحصائي|احصائي|بياني)|مدرج|صندوق|تمثيل\s*بالنقاط|بالأعمدة|(?:ال)?أعمدة\s*(?:ال)?(?:بيانية|مزدوجة|منفصلة)|قطاع(?:ات)?\s*دائري|جدول\s*(?:توزيع\s*)?تكراري|مضلع\s*تكراري|منحنى\s*تكراري|شجر(?:ة)?\s*(?:ال)?احتمال)/i.test(cleanDesc)) {
+  if (/(?:\[\s*رسم\s*(?:إحصائي|احصائي|بياني)|مدرج|صندوق|تمثيل\s*بالنقاط|بالأعمدة|(?:ال)?أعمدة\s*(?:ال)?(?:بيانية|مزدوجة|منفصلة)|قطاع(?:ات)?\s*دائري|جدول\s*(?:توزيع\s*)?تكراري|مضلع\s*تكراري|منحنى\s*تكراري|متجمع\s*(?:صاعد|نازل|هابط)|بالخطوط\s*المنكسرة|شجر(?:ة)?\s*(?:ال)?احتمال)/i.test(cleanDesc)) {
     const statsFig = matchAndRenderStatisticsFigure(cleanDesc, figureId, "western", notationLanguage);
     if (statsFig) return statsFig;
+  }
+
+  if (hasExplicitCoordinatePlaneContext(desc)) {
+    const coordFig = tryBuildAnyCoordinatePlaneFigure({ figureId, description: desc, notationLanguage });
+    if (coordFig) return coordFig;
   }
 
   const isSimilarity = isSimilarityGeometryContext(cleanDesc);
@@ -86,7 +92,7 @@ export function matchOptionalGeometryFigureFromArabicDescription(
   const parallelTransFig = matchParallelTransversalParametricFigure(desc, figureId, notationLanguage);
   if (parallelTransFig) return parallelTransFig;
 
-  const coordAnalysis = tryBuildParametricCoordinateAnalysisFigure({ figureId, description: desc, notationLanguage });
+  const coordAnalysis = tryBuildAnyCoordinatePlaneFigure({ figureId, description: desc, notationLanguage });
   if (coordAnalysis) return coordAnalysis;
 
   const elementaryVisual = detectAndBuildMathElementaryVisualFigure(desc, figureId, notationLanguage);
@@ -103,12 +109,7 @@ export function matchOptionalGeometryFigureFromArabicDescription(
     return primaryParametric;
   }
 
-  if (/منحنى|دالة\s*تربيعية|شبكة\s*بيانية/i.test(desc)) return buildQuadraticParabolaCurveFigure({ figureId, notationLanguage, description: desc });
   if (/خط\s*(?:ال)?أعداد|فترة/i.test(desc) && !/(?:الوقت\s*المنقضي|الزمن\s*المنقضي|الساعة\s*\d)/i.test(desc)) return buildNumberLineIntervalFigure({ figureId, notationLanguage, description: desc });
-  if (/(?:(?:ال)?مستوى\s*(?:ال)?إحداثي|شبكة\s*تربيعية|محوري\s*الإحداثيات)/i.test(desc) && /(?:ارسم|مث[ّل]?\s*بياني|عي[ّن]?\s*النقاط|مضلع|قطعة)/i.test(desc)) {
-    const coordPoly = buildCoordinatePlanePolygonFigure({ figureId, notationLanguage, description: desc });
-    if (coordPoly) return coordPoly;
-  }
 
   // مراجعة قائمة الحجب: السماح برسم الأشكال الصريحة (مثل حديقة على شكل شبه منحرف ABCD) عند وجود وسم أو حروف رؤوس صريحة
   const hasExplicitLabeledShape = /(?:مثلث|شبه\s*منحرف|متوازي\s*أضلاع|مستطيل|مربع|معين)\s*(?:متساوي[^A-Za-z]{0,20})?[A-Za-z]{3,4}|\[\s*رسم\s*هندسي/i.test(desc);
@@ -264,8 +265,8 @@ export function matchGeometryWithDiagnostics(
   }
   const trigFig = tryPriorityBuilder(matchTrigonometryParametricFigure(rawVerify, figureId, notation));
   if (trigFig) return { figure: trigFig, warnings: [], source: "compositor", decision: "green" };
-  if (/(?:رؤوس\s*(?:ال)?(?:مثلث|مضلع|شكل)|مستوى\s*إحداثي|شبكة\s*تربيعية)/i.test(rawVerify)) {
-    const coordFig = tryPriorityBuilder(buildCoordinatePlanePolygonFigure({ figureId, notationLanguage: notation, description: rawVerify }));
+  if (hasExplicitCoordinatePlaneContext(rawVerify)) {
+    const coordFig = tryPriorityBuilder(tryBuildAnyCoordinatePlaneFigure({ figureId, description: rawVerify, notationLanguage: notation }));
     if (coordFig) return { figure: coordFig, warnings: [], source: "compositor", decision: "green" };
   }
 

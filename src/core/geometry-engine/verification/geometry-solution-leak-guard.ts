@@ -97,7 +97,12 @@ export function verifyNoSolutionLeakOnFigure(
       continue;
     }
     // حالة 2: رقم ورد فقط في ذيل «أوجد ... = 40» ولم يرد في معطيات المسألة
-    if (tailNums.has(num) && !givenNums.has(num)) {
+    // نستثني أزواج الإحداثيات المعطاة في المسألة بعد صيغة الأمر مثل «أوجد مسقط النقط: A(4, -3)، B(-2, 5)»
+    const isCoordGivenPairNum =
+      figure.familyId === "analytic_coordinate_family" &&
+      Boolean(figure.coordinateGrid?.enabled) &&
+      new RegExp(`\\(\\s*-?${num}\\s*[,،]|[,،]\\s*-?${num}\\s*\\)`).test(rawPromptOrDescription);
+    if (tailNums.has(num) && !givenNums.has(num) && !isCoordGivenPairNum) {
       leaked.push(num);
     }
   }

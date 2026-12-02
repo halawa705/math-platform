@@ -38,7 +38,7 @@ const EXPLICIT_VISUAL_CUES_REGEX =
 
 /** أسئلة تطلب من الطالب نفسه رسم الشكل بيده فلا يجب إظهار رسم جاهز لها. */
 const STUDENT_MUST_DRAW_REGEX =
-  /(?:^|[\s،.:؛\-])(?:(?:ارسم|أنشئ|انشئ|ارسمي)\s+(?:ال)?(?:شكل|مثلث|مربع|مستطيل|معين|شبه|دائرة|زاوية|قطعة|محور|منصف)|مثل\s*(?:بيانياً?|البيانات)(?:\s+(?:الآتية|التالية))?\s*(?:بمخطط|بمدرج|بالنقاط|بالأعمدة))/i;
+  /(?:^|[\s،.:؛\-])(?:(?:ارسم|أنشئ|انشئ|ارسمي)\s+(?:ال)?(?:شكل|مثلث|مربع|مستطيل|معين|شبه|دائرة|زاوية|قطعة|محور|منصف|صورة)|مثل\s*(?:بيانياً?|البيانات)(?:\s+(?:الآتية|التالية))?\s*(?:بمخطط|بمدرج|بالنقاط|بالأعمدة|في\s*المستوى\s*الإحداثي)|(?:مث[ّل]|عي[ّن]|وقّ?ع)(?:\s*(?:بيانياً?|في\s*المستوى\s*(?:ال)?إحداثي|على\s*(?:ال)?شبكة\s*(?:ال)?تربيعية))*\s*(?:ال)?(?:نقط|نقاط|رؤوس|مثلث|مستطيل|مربع|معين|متوازي)(?=[\s\S]*(?:المستوى\s*الإحداثي|الشبكة)))/i;
 
 /** أسئلة نظرية أو لفظية مباشرة لقانون المحيط/المساحة أو قابلية الرسم بدون شكل مرسوم في السؤال. */
 const VERBAL_PERIMETER_AREA_LAW_NO_DIAGRAM_REGEX =
@@ -91,7 +91,12 @@ export function shouldTriggerGeometryDiagramForPrompt(params: {
     }
   }
 
-  if (params.hasExplicitTag || hasShapePictureCue || EXPLICIT_VISUAL_CUES_REGEX.test(cleanPrompt)) {
+  const hasCoordPointsPair = (cleanPrompt.match(/\(\s*-?\d+(?:\.\d+)?\s*[,،]\s*-?\d+(?:\.\d+)?\s*\)/g) ?? []).length >= 2;
+  const hasCoordContextCue =
+    hasCoordPointsPair &&
+    /(?:(?:ال)?مستوى\s*(?:ال)?إحداثي|رؤوس|مثلث|متوازي\s*أضلاع|مستطيل|مربع|معين|شكل\s*رباعي|(?:ال)?شكل\b|مسقط|منتصف|بعد|مسافة|انعكاس|انتقال|دوران|تمدد|متجه|دائرة|قطر)/i.test(cleanPrompt);
+
+  if (params.hasExplicitTag || hasShapePictureCue || EXPLICIT_VISUAL_CUES_REGEX.test(cleanPrompt) || hasCoordContextCue) {
     return true;
   }
 
@@ -155,7 +160,12 @@ export function isDiagramJustifiedForQuestion(params: {
     }
   }
 
-  if (EXPLICIT_VISUAL_CUES_REGEX.test(cleanPrompt) || params.hasExplicitTag || hasShapePictureCue) {
+  const hasCoordPointsPair = (cleanPrompt.match(/\(\s*-?\d+(?:\.\d+)?\s*[,،]\s*-?\d+(?:\.\d+)?\s*\)/g) ?? []).length >= 2;
+  const hasCoordContextCue =
+    hasCoordPointsPair &&
+    /(?:(?:ال)?مستوى\s*(?:ال)?إحداثي|رؤوس|مثلث|متوازي\s*أضلاع|مستطيل|مربع|معين|شكل\s*رباعي|(?:ال)?شكل\b|مسقط|منتصف|بعد|مسافة|انعكاس|انتقال|دوران|تمدد|متجه|دائرة|قطر)/i.test(cleanPrompt);
+
+  if (EXPLICIT_VISUAL_CUES_REGEX.test(cleanPrompt) || params.hasExplicitTag || hasShapePictureCue || hasCoordContextCue) {
     if (
       (branchId === "numbers" || branchId === "algebra" || branchId === "calculus") &&
       PURE_ALGEBRAIC_NO_DIAGRAM_CUES_REGEX.test(cleanPrompt) &&

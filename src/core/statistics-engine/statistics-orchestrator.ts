@@ -42,7 +42,7 @@ export function matchAndRenderStatisticsFigure(
   numeralMode: NumeralDisplayMode = "western",
   notationLanguage: MathNotationLanguage = "arabic"
 ): CanonicalGeometryFigureIR | null {
-  if (!/(?:\[\s*رسم\s*(?:إحصائي|احصائي|بياني)|مدرج|صندوق|(?:مخطط|تمثيل)\s*(?:بال|ال)?نقاط|الساق\s*والأوراق|ساق\s*وأوراق|(?:تمثيل|رسم)\s*بياني\s*بالأعمدة|بالأعمدة|(?:ال)?أعمدة\s*(?:ال)?(?:بيانية|مزدوجة|منفصلة)|قطاع(?:ات)?\s*دائري|جدول\s*(?:توزيع\s*)?تكراري|مضلع\s*تكراري|منحنى\s*تكراري|بالخطوط|صاعد|نازل|شجر(?:ة)?\s*(?:ال)?احتمال|فضاء\s*العينة)/i.test(description)) {
+  if (!/(?:\[\s*رسم\s*(?:إحصائي|احصائي|بياني)|مدرج|صندوق|(?:مخطط|تمثيل)\s*(?:بال|ال)?نقاط|الساق\s*والأوراق|ساق\s*وأوراق|(?:تمثيل|رسم)\s*بياني\s*بالأعمدة|بالأعمدة|(?:ال)?أعمدة\s*(?:ال)?(?:بيانية|مزدوجة|منفصلة)|قطاع(?:ات)?\s*دائري|جدول\s*(?:توزيع\s*)?تكراري|مضلع\s*تكراري|منحنى\s*تكراري|بالخطوط|صاعد|نازل|هابط|شجر(?:ة)?\s*(?:ال)?احتمال|فضاء\s*العينة)/i.test(description)) {
     return null;
   }
 
@@ -162,7 +162,11 @@ export function matchAndRenderStatisticsFigure(
   ) {
     svgMarkup = buildFrequencyPolygonOrCurveSvgMarkup(parsed, numeralMode);
     branchId = "stats_frequency_polygon_and_curve";
-  } else if (parsed.chartType === "ascending_ogive" || parsed.chartType === "descending_ogive") {
+  } else if (
+    parsed.chartType === "ascending_ogive" ||
+    parsed.chartType === "descending_ogive" ||
+    parsed.chartType === "dual_ogive"
+  ) {
     svgMarkup = buildFrequencyPolygonOrCurveSvgMarkup(parsed, numeralMode);
     branchId = "stats_ascending_descending_ogive";
   } else if (parsed.chartType === "probability_tree") {

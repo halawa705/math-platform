@@ -29,12 +29,14 @@ export function computeFigureBoxSizePx(params: {
   const scale = Math.min(1.6, Math.max(0.6, params.figureScale));
   const isEd = Boolean(params.editorialTextbook);
   const maxW = isEd ? (params.columnsCount === 2 ? 235 : 265) : params.columnsCount === 2 ? 190 : 260;
-  const maxH = isEd ? (params.columnsCount === 2 ? 152 : 165) : 170;
+  const maxH = params.isCoordinateGrid
+    ? (isEd ? (params.columnsCount === 2 ? 176 : 196) : 192)
+    : (isEd ? (params.columnsCount === 2 ? 152 : 165) : 170);
   const area = (isEd ? EDITORIAL_BASE_AREA_PX2 : BASE_AREA_PX2) * scale * scale;
   let w = Math.sqrt(area * aspect);
   let h = w / aspect;
   if (params.isCoordinateGrid) {
-    const minGridW = params.columnsCount === 2 ? 175 : 195;
+    const minGridW = params.columnsCount === 2 ? 185 : 210;
     if (w < minGridW) { w = minGridW; h = w / aspect; }
   }
   if (w > maxW) { w = maxW; h = w / aspect; }

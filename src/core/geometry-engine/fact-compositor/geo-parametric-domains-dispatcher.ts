@@ -10,9 +10,7 @@ import type { CanonicalGeometryFigureIR, CanonicalSegmentNode, CanonicalVertexNo
 import { localizeGeometricVertexLabelSSOT, toWesternNumeralsSSOT, type MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
 import { matchAndRenderStatisticsFigure } from "@/core/statistics-engine/statistics-orchestrator";
 import { detectAndBuildMathElementaryVisualFigure } from "../elementary-visuals/math-elementary-visuals-dispatcher";
-import { tryBuildParametricCoordinateAnalysisFigure } from "../analytic-function-family/coordinate-plane-projections-and-midpoint-builder";
-import { tryBuildCoordinateFunctionOrLineFigure } from "../analytic-function-family/coordinate-functions-and-lines-plotter";
-import { buildCoordinatePlanePolygonFigure } from "../analytic-function-family/coordinate-plane-polygon-plotter";
+import { tryBuildAnyCoordinatePlaneFigure } from "../analytic-function-family/universal-coordinate-plane-dispatcher";
 import { buildNumberLineIntervalFigure } from "../analytic-function-family/number-line-intervals-branch";
 import { matchRectilinearCompositeFigure } from "../quadrilateral-family/rectilinear-composite-shapes-matcher";
 import { matchNestedRectanglesFrameFigure } from "../quadrilateral-family/nested-rectangles-frame-builder";
@@ -136,19 +134,11 @@ export function tryDispatchPreDeclarationDomainFigure(opts: {
   const statsFig = matchAndRenderStatisticsFigure(description, figureId, "western", notation);
   if (statsFig) return statsFig;
 
-  const coordAnalysis = tryBuildParametricCoordinateAnalysisFigure({ figureId, description, notationLanguage: notation });
-  if (coordAnalysis) return coordAnalysis;
+  const coordFig = tryBuildAnyCoordinatePlaneFigure({ figureId, description, notationLanguage: notation });
+  if (coordFig) return coordFig;
 
   const elementaryVisual = detectAndBuildMathElementaryVisualFigure(description, figureId, notation);
   if (elementaryVisual) return elementaryVisual;
-
-  const funcOrLine = tryBuildCoordinateFunctionOrLineFigure({ figureId, description, notationLanguage: notation });
-  if (funcOrLine) return funcOrLine;
-
-  if (/(?:مستوى\s*(?:ال)?إحداثي|شبكة\s*(?:ال)?إحداثيات|شبكة\s*تربيعية|محوري\s*الإحداثيات|عيّن|مثل\s*بياني)/i.test(description)) {
-    const coordPoly = buildCoordinatePlanePolygonFigure({ figureId, description, notationLanguage: notation });
-    if (coordPoly) return coordPoly;
-  }
 
   if (/خط\s*الأعداد|فترة\s*حقيقية|فترة\s*[مغ]/.test(description) && !/تكرار/.test(description)) {
     return buildNumberLineIntervalFigure({ figureId, description, notationLanguage: notation });
@@ -206,9 +196,7 @@ export function tryDispatchFallbackDomainFigure(opts: {
   const { description, figureId, notation } = opts;
   const prepOrNamed = hasPrepNamedOrProofContext(description);
   return (
-    tryBuildParametricCoordinateAnalysisFigure({ figureId, description, notationLanguage: notation }) ??
-    tryBuildCoordinateFunctionOrLineFigure({ figureId, description, notationLanguage: notation }) ??
-    buildCoordinatePlanePolygonFigure({ figureId, description, notationLanguage: notation }) ??
+    tryBuildAnyCoordinatePlaneFigure({ figureId, description, notationLanguage: notation }) ??
     (!prepOrNamed ? matchPrimaryAltitudeAreaAndStandaloneFigure(description, figureId, notation) : undefined) ??
     (!prepOrNamed ? matchParametricPerimeterAreaFigure(description, { figureId, notationLanguage: notation }) : undefined) ??
     (!prepOrNamed ? tryBuildSimpleArabicCircleFigure(description, figureId, notation) : undefined)

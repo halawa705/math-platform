@@ -16,6 +16,7 @@ import { parseCartesianGraphDescription } from "../geometry-engine/graph-composi
 import { synthesizeQuadraticCurveFromPrompt } from "../geometry-engine/graph-compositor/quadratic-curve-prompt-synthesizer";
 import { synthesizeLinearIntersectionFromPrompt } from "../geometry-engine/graph-compositor/linear-intersection-prompt-synthesizer";
 import { isFunctionGraphingQuestionPrompt } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
+import { isStudentAskedToPlotCoordinateTask } from "../geometry-engine/analytic-function-family/blank-coordinate-grid-and-solution-synthesizer";
 import { isStudentAskedToConstructStatsChart } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
@@ -92,8 +93,12 @@ export function extractExamQuestionDiagrams(params: {
 
   const fullDrawingContext = `${basePrompt} ${explicitTagText}`.trim();
 
-  // أسئلة «مثل بيانياً / ارسم منحنى» أو «مثل البيانات بمخطط النقاط/الصندوق» لا يُرفق بها رسم في متن السؤال منعاً للتسريب (يُعرض الرسم حصرياً في الحل)
-  if (isFunctionGraphingQuestionPrompt(basePrompt) || isStudentAskedToConstructStatsChart(basePrompt)) {
+  // أسئلة «مثل بيانياً / ارسم منحنى» أو «مثل البيانات بمخطط...» أو «مثل النقاط في المستوى الإحداثي» لا يُرفق بها رسم في متن السؤال منعاً للتسريب
+  if (
+    isFunctionGraphingQuestionPrompt(basePrompt) ||
+    isStudentAskedToConstructStatsChart(basePrompt) ||
+    (!hasExplicitTag && isStudentAskedToPlotCoordinateTask(basePrompt))
+  ) {
     return {};
   }
 
@@ -130,7 +135,7 @@ export function extractExamQuestionDiagrams(params: {
   // ٣. الرسوم والجداول الإحصائية الصريحة: توجه مباشرةً للمحرك الإحصائي دون المرور بالمعالج الهندسي الإقليدي
   const isExplicitStatsTag =
     /\[\s*رسم\s*(?:إحصائي|احصائي)/i.test(block) ||
-    /(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|الساق\s*والأوراق|ساق\s*وأوراق|مدرج\s*تكراري|أعمدة\s*(?:بيانية|مزدوجة)|قطاع(?:ات)?\s*دائري|مضلع\s*تكراري|منحنى\s*تكراري|منحنى\s*(?:صاعد|نازل)|شجر(?:ة)?\s*(?:ال)?احتمال|جدول\s*(?:توزيع\s*)?تكراري|نوع\s*=\s*مخطط)/i.test(
+    /(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|الساق\s*والأوراق|ساق\s*وأوراق|مدرج\s*تكراري|أعمدة\s*(?:بيانية|مزدوجة)|قطاع(?:ات)?\s*دائري|مضلع\s*تكراري|منحنى\s*تكراري|منحنى\s*(?:متجمع\s*)?(?:صاعد|نازل|هابط)|شجر(?:ة)?\s*(?:ال)?احتمال|جدول\s*(?:توزيع\s*)?تكراري|نوع\s*=\s*مخطط)/i.test(
       explicitTagText
     );
   if (hasExplicitTag && isExplicitStatsTag) {
