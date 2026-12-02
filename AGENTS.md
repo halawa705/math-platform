@@ -228,6 +228,22 @@ Defining any shared state or reference data in more than one place is **STRICTLY
 * Omitting this proactive assessment upon the completion of any architectural change, feature addition, or bug-fix task constitutes an **incomplete execution** and violates the operational protocol.
 * **Mandatory Response Order:** Present implemented results & verification first $\rightarrow$ Section 9 Proactive Assessment second $\rightarrow$ Phase 3 Pending Legacy Deletion Reminder (whenever applicable) strictly **LAST** at the end of the reply.
 
+---
+
+## 10. Universal Lesson & Topic Hardening Mandate (Beyond Sample Fixing)
+
+> [!CAUTION]
+> **NO SAMPLE-ONLY PATCHING LAW (`التهيئة الشاملة للدرس وليس حل الأمثلة المرفقة فقط`):**
+> Whenever the Platform Owner provides a NotebookLM output and/or an exported PDF file to inspect and fix errors for a specific lesson or mathematical topic, you are **STRICTLY FORBIDDEN** from limiting your fix to only the specific examples or edge cases shown in that file.
+
+1. **Holistic Topic & Curriculum Coverage:**
+   - Treat the submitted NotebookLM output and PDF as a **diagnostic sample** of an entire mathematical lesson/topic, NOT the full boundary of the work.
+   - Use both your deep mathematical/curriculum knowledge and live web/curriculum research (when helpful) to map out **every sub-skill, problem pattern, diagram/chart type, notation style, algebraic/geometric/statistical edge case, and cross-grade variation** belonging to that lesson across all relevant grades (Primary, Preparatory, and Secondary).
+2. **System-Wide & Future-Proof Readiness:**
+   - Harden the underlying engine, parser, renderer, anti-leak guards, and templates globally so the platform handles **any future unseen problem** in that lesson/topic cleanly across all templates and tabs—without breaking any existing templates, tabs, or unrelated mathematical branches.
+3. **Regression & Generalization Verification:**
+   - Cover both the real user-submitted cases AND representative unseen future variations from the broader lesson in automated `Vitest` regression tests before committing and pushing.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know
