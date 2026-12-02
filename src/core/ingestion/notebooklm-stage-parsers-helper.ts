@@ -193,6 +193,7 @@ export function parseSolvedExamplesFromSection(
   steps: string[];
   rawFinal: string;
   geometryRaw?: string;
+  solutionGeometryRaw?: string;
   mcqChoicesAr?: readonly [string, string, string, string];
   synthesizedMcqIndices?: readonly number[];
 }> {
@@ -228,8 +229,18 @@ export function parseSolvedExamplesFromSection(
     );
     if (rawFinal && !steps.some((s) => s.includes(rawFinal))) steps.push(`الناتج النهائي: ${rawFinal}`);
     const synthExample = rawExampleChoices ? synthesizeEmptyMcqChoices({ choices: rawExampleChoices, solutionText: `${rawFinal} ${steps.join(" ")}` }) : undefined;
-    const geoMatch = exBody.match(/\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n]+)\]/i);
-    return { promptAr: finalPrompt || ideaTitle, steps, rawFinal, geometryRaw: geoMatch?.[1], mcqChoicesAr: synthExample?.choices, synthesizedMcqIndices: synthExample && synthExample.synthesizedIndices.length > 0 ? synthExample.synthesizedIndices : undefined };
+    const problemGeoMatch = rawProblem.match(/\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n]+)\]/i);
+    const stepsAreaRaw = stepsMatch?.[1] || fallbackStepsLines || "";
+    const solutionGeoMatch = stepsAreaRaw.match(/\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n]+)\]/i);
+    return {
+      promptAr: finalPrompt || ideaTitle,
+      steps,
+      rawFinal,
+      geometryRaw: problemGeoMatch?.[1],
+      solutionGeometryRaw: solutionGeoMatch?.[1],
+      mcqChoicesAr: synthExample?.choices,
+      synthesizedMcqIndices: synthExample && synthExample.synthesizedIndices.length > 0 ? synthExample.synthesizedIndices : undefined,
+    };
   });
 }
 

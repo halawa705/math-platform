@@ -146,16 +146,17 @@ export function extractExamQuestionDiagrams(params: {
   // ٣. الرسوم والجداول الإحصائية الصريحة: توجه مباشرةً للمحرك الإحصائي دون المرور بالمعالج الهندسي الإقليدي
   const isExplicitStatsTag =
     /\[\s*رسم\s*(?:إحصائي|احصائي)/i.test(block) ||
-    /(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|الساق\s*والأوراق|ساق\s*وأوراق|مدرج\s*تكراري|أعمدة\s*(?:بيانية|مزدوجة)|قطاع(?:ات)?\s*دائري|مضلع\s*تكراري|منحنى\s*تكراري|منحنى\s*(?:متجمع\s*)?(?:صاعد|نازل|هابط)|شجر(?:ة)?\s*(?:ال)?احتمال|جدول\s*(?:توزيع\s*)?تكراري|نوع\s*=\s*مخطط)/i.test(
+    /(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|الساق\s*والأوراق|ساق\s*وأوراق|مدرج\s*تكراري|أعمدة\s*(?:بيانية|مزدوجة)|قطاع(?:ات)?\s*(?:ال)?دائري|مضلع\s*تكراري|منحنى\s*تكراري|منحنى\s*(?:متجمع\s*)?(?:صاعد|نازل|هابط)|شجر(?:ة)?\s*(?:ال)?احتمال|جدول\s*(?:توزيع\s*)?تكراري|نوع\s*=\s*(?:مخطط|أعمدة|مدرج|صندوق|نقاط|ساق|قطاعات))/i.test(
       explicitTagText
     );
   if (hasExplicitTag && isExplicitStatsTag) {
-    const statsFig = matchAndRenderStatisticsFigure(
-      explicitTagText,
-      `stats_${lessonId}_${orderNumber}`,
-      numeralMode,
-      notationLanguage
-    );
+    const preferFullContext =
+      /(?:مخطط\s*(?:ال)?نقاط|التمثيل\s*بالنقاط)/i.test(basePrompt) && /نوع\s*=\s*أعمدة/i.test(explicitTagText);
+    const statsFig =
+      (preferFullContext
+        ? matchAndRenderStatisticsFigure(fullDrawingContext, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage)
+        : matchAndRenderStatisticsFigure(explicitTagText, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage)) ??
+      matchAndRenderStatisticsFigure(fullDrawingContext, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage);
     if (statsFig) {
       return {
         attachedGeometryFigure: statsFig,
@@ -212,21 +213,22 @@ export function extractExamQuestionDiagrams(params: {
     };
   }
 
-  // أسئلة الإحصاء والاحتمالات بدون وسم [رسم هندسي:] صريح لا تُمرر أبداً إلى مصيّر المضلعات الهندسية الإقليدية
-  if (branchId === "statistics_probability" && !/\[\s*رسم\s*هندسي\s*:/i.test(block)) {
-    const implicitStats = matchAndRenderStatisticsFigure(
-      explicitTagText || basePrompt,
-      `stats_${lessonId}_${orderNumber}`,
-      numeralMode,
-      notationLanguage
+  // أسئلة الإحصاء أو المسائل الإحصائية النصية الصريحة في أي فرع: تُمرر للمحرك الإحصائي قبل الهندسي
+  const hasProseStatsCue =
+    /(?:مخطط\s*(?:ال)?(?:أعمدة|نقاط|صندوق)|مدرج\s*تكراري|الساق\s*والأوراق|قطاع(?:ات)?\s*(?:ال)?دائري|التكرار\s*=|تكرارها\s*\d|يرتفع\s*إلى\s*التكرار|فوق\s*القيمة\s*\d)/i.test(
+      fullDrawingContext
     );
+  if ((branchId === "statistics_probability" || hasProseStatsCue) && !/\[\s*رسم\s*هندسي\s*:/i.test(block)) {
+    const implicitStats =
+      matchAndRenderStatisticsFigure(explicitTagText || basePrompt, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage) ??
+      matchAndRenderStatisticsFigure(fullDrawingContext, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage);
     if (implicitStats) {
       return {
         attachedGeometryFigure: implicitStats,
         rawDrawingTagArabic: explicitTagText || undefined,
       };
     }
-    return {};
+    if (branchId === "statistics_probability") return {};
   }
 
   const geoDiag = combinedGeo

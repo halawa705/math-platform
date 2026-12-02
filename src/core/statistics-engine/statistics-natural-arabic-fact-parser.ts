@@ -133,10 +133,12 @@ export function parseDotPlotSpecFromText(raw: string): StatisticalDotPlotSpec | 
 export function parseBarChartSpecFromText(raw: string): StatisticalBarChartSpec | null {
   if (/مزدوج/i.test(raw)) return null;
   const cleanedRaw = norm(raw);
-  const t = cleanedRaw.replace(/^.*?(?:تمثيل\s*بياني\s*بالأعمدة|بالأعمدة(?:\s*المنفصلة)?|أعمدة\s*بيانية)\s*[:：]?\s*/i, "");
+  const t = cleanedRaw
+    .replace(/^.*?(?:تمثيل\s*بياني\s*بالأعمدة|(?:بـ?\s*)?(?:ال)?أعمدة(?:\s*(?:ال)?(?:بيانية|منفصلة))?)\s*[:：]?\s*/i, "")
+    .replace(/\.+$/, "");
   const bars: StatisticalBarItem[] = [];
 
-  for (const clause of t.split(/\s*(?:[؛;،,\n]|(?<!\d)\.(?!\d))+\s*/).map((c) => c.trim()).filter(Boolean)) {
+  for (const clause of t.split(/\s*(?:[؛;،,\n]|(?<!\d)\.(?!\d)|\.(?=\s|$))+\s*/).map((c) => c.replace(/\.+$/, "").trim()).filter(Boolean)) {
     if (/^(?:عنوان|المحور)/.test(clause)) continue;
     const m = clause.match(/^([^\d:：=()]+?)\s*[:：=]?\s*(?:\(\s*(\d+(?:\.\d+)?)\s*\)|(\d+(?:\.\d+)?))$/);
     if (m) {

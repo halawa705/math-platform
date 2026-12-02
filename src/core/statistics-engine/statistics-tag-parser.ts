@@ -54,7 +54,7 @@ function norm(text: string): string {
 
 function detectChartType(text: string): ParsedStatisticsChartType {
   if (/الساق\s*والأوراق|ساق\s*وأوراق/i.test(text)) return "stem_and_leaf";
-  if (/قطاع(?:ات)?\s*دائري/i.test(text)) return "pie_chart";
+  if (/قطاع(?:ات)?\s*(?:ال)?دائري/i.test(text)) return "pie_chart";
   if (/صاعد/i.test(text) && /نازل|هابط/i.test(text)) return "dual_ogive";
   if (/صاعد/i.test(text)) return "ascending_ogive";
   if (/نازل|هابط/i.test(text)) return "descending_ogive";
@@ -71,7 +71,7 @@ function detectChartType(text: string): ParsedStatisticsChartType {
 }
 
 const STATS_EXPLICIT_REGEX =
-  /(?:\[\s*رسم\s*(?:إحصائي|احصائي|بياني)|مدرج|صندوق|(?:مخطط|تمثيل)\s*(?:بال|ال)?نقاط|الساق\s*والأوراق|ساق\s*وأوراق|أعمدة\s*(?:بيانية|مزدوجة)|قطاع(?:ات)?\s*دائري|جدول\s*(?:توزيع\s*)?تكراري|مضلع\s*تكراري|منحنى\s*تكراري|(?:ال)?منحنى\s*(?:(?:ال)?متجمع\s*)?(?:ال)?(?:صاعد|نازل|هابط)|بالخطوط\s*المنكسرة|شجر(?:ة)?\s*(?:ال)?احتمال|فضاء\s*العينة)/i;
+  /(?:\[\s*رسم\s*(?:إحصائي|احصائي|بياني)|مدرج|صندوق|(?:مخطط|تمثيل)\s*(?:بال|ال)?نقاط|الساق\s*والأوراق|ساق\s*وأوراق|أعمدة\s*(?:بيانية|مزدوجة)|قطاع(?:ات)?\s*(?:ال)?دائري|جدول\s*(?:توزيع\s*)?تكراري|مضلع\s*تكراري|منحنى\s*تكراري|(?:ال)?منحنى\s*(?:(?:ال)?متجمع\s*)?(?:ال)?(?:صاعد|نازل|هابط)|بالخطوط\s*المنكسرة|شجر(?:ة)?\s*(?:ال)?احتمال|فضاء\s*العينة)/i;
 
 export function parseStatisticsTagDescription(rawText: string): ParsedStatisticsSpec | null {
   if (!STATS_EXPLICIT_REGEX.test(rawText)) {

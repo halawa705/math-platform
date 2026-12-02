@@ -5,6 +5,7 @@
  */
 
 import type { StatisticalBoxPlotSpec } from "../ssot/statistics-archetype-ssot";
+import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
 
 export const MODULE_ID_STATISTICS_BOXPLOT_SPEC_PARSER =
   "statistics_boxplot_spec_parser" as const;
@@ -12,6 +13,16 @@ export const MODULE_ID_STATISTICS_BOXPLOT_SPEC_PARSER =
 interface ParsedBoxSlot {
   readonly num: number | null;
   readonly raw: string;
+}
+
+function normalizeBoxInput(raw: string): string {
+  return toWesternNumeralsSSOT(raw || "")
+    .replace(/٫/g, ".")
+    .replace(/\\+\(|\\+\)|\\+\[|\\+\]|\$/g, " ")
+    .replace(/Q_?\{([123])\}/gi, "Q$1")
+    .replace(/Q_([123])/gi, "Q$1")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function medianOfSorted(arr: readonly number[]): number {
@@ -55,12 +66,47 @@ function grabBoxSlot(text: string, pattern: string): ParsedBoxSlot | null {
   return { num, raw };
 }
 
+function grabExplicitOrProseNumber(
+  text: string,
+  extraRegex: RegExp
+): ParsedBoxSlot | null {
+  const m = text.match(extraRegex);
+  if (!m || !m[1]) return null;
+  const num = Number(m[1]);
+  return Number.isFinite(num) ? { num, raw: m[1] } : null;
+}
+
 function extractFiveNumberSummary(segmentText: string): BoxFiveNumberSummary | null {
-  const minSlot = grabBoxSlot(segmentText, "(?:(?:الحد|القيمة)[_\\s]*)?(?:الأدنى|أدنى|الدنيا|دنيا)");
-  const q1Slot = grabBoxSlot(segmentText, "(?:الربع|الربيع|ربيع)[_\\s]*(?:الأول|أول|السفلي|سفلي|الأدنى|أدنى)");
-  const medSlot = grabBoxSlot(segmentText, "(?:ال)?وسيط");
-  const q3Slot = grabBoxSlot(segmentText, "(?:الربع|الربيع|ربيع)[_\\s]*(?:الثالث|ثالث|العلوي|علوي|الأعلى|أعلى)");
-  const maxSlot = grabBoxSlot(segmentText, "(?:(?:الحد|القيمة)[_\\s]*)?(?:الأقصى|أقصى|القصوى|قصوى)");
+  const minSlot =
+    grabBoxSlot(segmentText, "(?:(?:الحد|القيمة)[_\\s]*)?(?:الأدنى|أدنى|الدنيا|دنيا)") ??
+    grabExplicitOrProseNumber(
+      segmentText,
+      /(?:أصغر\s*قيمة|الحد\s*الأدنى(?:\s*للبيانات)?)\s*(?:هو|هي|=|:|عند)?\s*(-?\d+(?:\.\d+)?)/i
+    );
+  const q1Slot =
+    grabBoxSlot(segmentText, "(?:الربع|الربيع|ربيع)[_\\s]*(?:الأول|أول|السفلي|سفلي|الأدنى|أدنى)") ??
+    grabExplicitOrProseNumber(
+      segmentText,
+      /(?:بداية\s+(?:المستطيل|الصندوق)|تبدأ\s+قاعدة\s+الصندوق|يبدأ\s+الصندوق|الطرف\s+الأيسر\s+للصندوق|Q1)\s*(?:عند|من|=|:|هو)?\s*(-?\d+(?:\.\d+)?)/i
+    );
+  const medSlot =
+    grabBoxSlot(segmentText, "(?:ال)?وسيط") ??
+    grabExplicitOrProseNumber(
+      segmentText,
+      /(?:Q2|الوسيط(?:\s*للبيانات)?)\s*(?:هو|عند|=|:)?\s*(-?\d+(?:\.\d+)?)/i
+    );
+  const q3Slot =
+    grabBoxSlot(segmentText, "(?:الربع|الربيع|ربيع)[_\\s]*(?:الثالث|ثالث|العلوي|علوي|الأعلى|أعلى)") ??
+    grabExplicitOrProseNumber(
+      segmentText,
+      /(?:نهايته|نهاية\s+(?:المستطيل|الصندوق)|وتنتهي(?:\s+قاعدة\s+الصندوق)?|تنتهي|وينتهي|ينتهي|الطرف\s+الأيمن\s+للصندوق|Q3)\s*(?:عند|إلى|الى|=|:|هو)?\s*(-?\d+(?:\.\d+)?)/i
+    );
+  const maxSlot =
+    grabBoxSlot(segmentText, "(?:(?:الحد|القيمة)[_\\s]*)?(?:الأقصى|أقصى|القصوى|قصوى)") ??
+    grabExplicitOrProseNumber(
+      segmentText,
+      /(?:أكبر\s*قيمة|الحد\s*الأقصى(?:\s*للبيانات)?)\s*(?:هو|هي|=|:|عند)?\s*(-?\d+(?:\.\d+)?)/i
+    );
 
   if (!minSlot || !q1Slot || !medSlot || !q3Slot || !maxSlot) return null;
   if (minSlot.num === null || maxSlot.num === null || minSlot.num >= maxSlot.num) return null;
@@ -95,7 +141,8 @@ function extractFiveNumberSummary(segmentText: string): BoxFiveNumberSummary | n
   };
 }
 
-export function parseBoxPlotSpecInternal(normalizedText: string): StatisticalBoxPlotSpec | null {
+export function parseBoxPlotSpecInternal(rawInput: string): StatisticalBoxPlotSpec | null {
+  const normalizedText = normalizeBoxInput(rawInput);
   const grp1M = normalizedText.match(
     /((?:المجموعة\s*(?:1|الأولى|أ|A)|الصف\s*الأول))\s*[:：]\s*([\s\S]+?)(?=\s*[؛;\n,،]?\s*(?:المجموعة\s*(?:2|الثانية|ب|B)|الصف\s*الثاني)\s*[:：])/i
   );

@@ -196,6 +196,10 @@ export function cleanStudentFacingMathPromptSSOT(rawText: string): string {
     .replace(/\bidea[-_]\d+\b/i, "")
     .replace(/^[*\s\-•—]+/gm, "")
     .replace(/[*\s\-•—]+$/gm, "")
+    .replace(/(?:اكتب|أعد\s*كتابة)\s+التوجيه\s+البرمجي\s+للرسم\s+الإحصائي(?:\s+المعتمد)?/gi, "ارسم المخطط الإحصائي")
+    .replace(/بصيغة\s+الرسم\s+الإحصائي\s+المعتمدة/gi, "بصورة منظمة")
+    .replace(/التوجيه\s+البرمجي\s+للرسم(?:\s+الإحصائي)?/gi, "الرسم الإحصائي")
+    .replace(/([\u0600-\u06FF]):([\u0600-\u06FF])/g, "$1: $2")
     .replace(/(?<=[^\n])\s*(?=(?:أولاً|ثانياً|ثالثاً|رابعاً)\s*:)/g, "\n\n• ")
     .trim();
 

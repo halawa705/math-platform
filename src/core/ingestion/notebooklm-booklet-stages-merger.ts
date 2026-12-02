@@ -19,6 +19,7 @@ import {
   parseStage2ByIdeas,
   parseStage3SolutionsMap,
 } from "./notebooklm-stage-parsers-helper";
+import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
 
 export const MODULE_ID_NOTEBOOKLM_BOOKLET_STAGES_MERGER = "notebooklm_booklet_stages_merger" as const;
 
@@ -103,10 +104,21 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
         const graphSpec = diag.graphSpec;
         const hasExDiagram = Boolean(geoMatch || graphSpec || diag.rawSvgMarkup);
         const cleanedExPrompt = cleanExamStudentPromptArabic(ex.promptAr, hasExDiagram);
+        const readableFallbackGeo = (ex.geometryRaw || "")
+          .replace(/(?:^|[؛;\s])نوع\s*=\s*[^؛;\n]+/gi, "")
+          .replace(/[؛;]\s*/g, "، ")
+          .replace(/^[،,\s]+/, "")
+          .trim();
         const safePromptAr =
-          !hasExDiagram && ex.geometryRaw && !cleanedExPrompt.includes(ex.geometryRaw.slice(0, 12))
-            ? `${cleanedExPrompt} (${ex.geometryRaw.trim()})`
+          !hasExDiagram && readableFallbackGeo && !cleanedExPrompt.includes(readableFallbackGeo.slice(0, 12))
+            ? `${cleanedExPrompt} (${readableFallbackGeo})`
             : cleanedExPrompt;
+        const solutionFig = ex.solutionGeometryRaw
+          ? matchAndRenderStatisticsFigure(
+              `${ex.promptAr} ${ex.solutionGeometryRaw}`,
+              `stats_sol_${ideaIdx + 1}_${exIdx + 1}`
+            )
+          : null;
         resultItems.push(
           healPrintableMathQuestionItem({
             id: `booklet-s1-example-${ideaIdx + 1}-${exIdx + 1}`,
@@ -125,6 +137,7 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
             geometryFigure: geoMatch,
             graphSpec,
             rawSvgMarkup: diag.rawSvgMarkup,
+            solutionRawSvgMarkup: solutionFig?.rawSvgMarkup,
             figureDiagnosticsAr: diag.figureDiagnosticsAr,
             ideaBannerTitleAr: exIdx === 0 ? fullTitle : undefined,
             conceptExplanationAr: exIdx === 0 ? concept : undefined,
