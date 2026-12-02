@@ -16,6 +16,11 @@ import { EmbeddedGeometrySVGDocker } from "@/core/pdf-layout-engine/embedded-geo
 import { SolutionCartesianGraphBox } from "@/core/pdf-layout-engine/solution-cartesian-graph-box";
 import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
 import ExamQuestionFigureZoomModal from "@/features/student-learning-portal/exam-session/exam-question-figure-zoom-modal";
+import {
+  createBlankPrintableQuestionItem,
+  movePrintableQuestionInList,
+  renumberPrintableQuestionsList,
+} from "./studio-printable-questions-list-actions";
 import StudioSingleQuestionNoLatexEditor from "./studio-single-question-no-latex-editor";
 
 export const MODULE_ID_STUDIO_PRINTABLE_QUESTIONS_VISUAL_EDITOR =
@@ -86,14 +91,9 @@ export default function StudioPrintableQuestionsVisualEditor({
   }, [activeList, kindFilter, searchText]);
 
   const commitListUpdate = (nextRaw: readonly PrintableMathQuestionItem[]) => {
-    const renumbered = nextRaw.map((item, idx) => ({
-      ...item,
-      questionNumber: idx + 1,
-    }));
+    const renumbered = renumberPrintableQuestionsList(nextRaw);
     if (hasForms) {
-      onUpdateForms(
-        forms!.map((f, idx) => (idx === safeFormIdx ? { ...f, questions: renumbered } : f))
-      );
+      onUpdateForms(forms!.map((f, idx) => (idx === safeFormIdx ? { ...f, questions: renumbered } : f)));
     } else {
       onUpdateQuestions(renumbered);
     }
@@ -107,6 +107,19 @@ export default function StudioPrintableQuestionsVisualEditor({
   const handleDeleteQuestion = (questionId: string) => {
     commitListUpdate(activeList.filter((item) => item.id !== questionId));
     if (editingQuestionId === questionId) setEditingQuestionId(null);
+  };
+
+  const handleAddQuestion = (kind: "mcq" | "essay_algebra") => {
+    const branchBadge = activeList[0]?.branchBadgeAr || "الرياضيات";
+    const created = createBlankPrintableQuestionItem(kind, activeList.length + 1, branchBadge);
+    commitListUpdate([...activeList, created]);
+    setSearchText("");
+    setKindFilter("all");
+    setEditingQuestionId(created.id);
+  };
+
+  const handleMoveQuestion = (questionId: string, direction: "up" | "down") => {
+    commitListUpdate(movePrintableQuestionInList(activeList, questionId, direction));
   };
 
   if (activeList.length === 0) {
@@ -127,39 +140,20 @@ export default function StudioPrintableQuestionsVisualEditor({
       <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-black text-indigo-950 dark:text-teal-300">
-              👁️ معاينة وتعديل الأسئلة ({activeList.length} سؤال)
-            </span>
-            {hasSavedDraft && (
-              <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
-                💾 محفوظ تلقائياً
-              </span>
-            )}
+            <span className="text-xs font-black text-indigo-950 dark:text-teal-300">👁️ معاينة وتعديل الأسئلة ({activeList.length} سؤال)</span>
+            {hasSavedDraft && <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black text-emerald-700 dark:text-emerald-300">💾 محفوظ تلقائياً</span>}
           </div>
           <div className="flex items-center gap-1.5">
-            {hasSavedDraft && onClearDraft && (
-              <button type="button" onClick={onClearDraft} className="min-h-[40px] px-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[11px] font-black text-rose-700 dark:text-rose-300 cursor-pointer">
-                مسح المسودة
-              </button>
-            )}
-            <button type="button" onClick={onBackToBuilder} className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">
-              ⚙️ الإعداد
-            </button>
-            <button type="button" onClick={onGoToPreview} className="min-h-[44px] px-4 rounded-xl bg-gradient-to-l from-indigo-900 to-emerald-700 text-white text-xs font-black cursor-pointer shadow-sm">
-              🖨️ طباعة / تصدير PDF
-            </button>
+            {hasSavedDraft && onClearDraft && <button type="button" onClick={onClearDraft} className="min-h-[40px] px-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[11px] font-black text-rose-700 dark:text-rose-300 cursor-pointer">مسح المسودة</button>}
+            <button type="button" onClick={onBackToBuilder} className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">⚙️ الإعداد</button>
+            <button type="button" onClick={onGoToPreview} className="min-h-[44px] px-4 rounded-xl bg-gradient-to-l from-indigo-900 to-emerald-700 text-white text-xs font-black cursor-pointer shadow-sm">🖨️ طباعة / تصدير PDF</button>
           </div>
         </div>
 
         {hasForms && forms!.length > 1 && (
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {forms!.map((f, idx) => (
-              <button
-                key={f.formId}
-                type="button"
-                onClick={() => { setSelectedFormIdx(idx); setEditingQuestionId(null); }}
-                className={`min-h-[38px] px-3 rounded-xl text-xs font-black shrink-0 cursor-pointer ${idx === safeFormIdx ? "bg-indigo-900 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"}`}
-              >
+              <button key={f.formId} type="button" onClick={() => { setSelectedFormIdx(idx); setEditingQuestionId(null); }} className={`min-h-[38px] px-3 rounded-xl text-xs font-black shrink-0 cursor-pointer ${idx === safeFormIdx ? "bg-indigo-900 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"}`}>
                 {f.formTitleAr} ({f.questions.length})
               </button>
             ))}
@@ -176,52 +170,49 @@ export default function StudioPrintableQuestionsVisualEditor({
           />
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
             {([["all", "الكل"], ["mcq", "اختر"], ["essay", "مقالي"]] as const).map(([val, lbl]) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => setKindFilter(val)}
-                className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${kindFilter === val ? "bg-teal-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}
-              >
+              <button key={val} type="button" onClick={() => setKindFilter(val)} className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${kindFilter === val ? "bg-teal-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}>
                 {lbl}
               </button>
             ))}
+            <button type="button" onClick={() => handleAddQuestion("mcq")} className="min-h-[42px] px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-black cursor-pointer shrink-0">
+              ➕ سؤال اختر
+            </button>
+            <button type="button" onClick={() => handleAddQuestion("essay_algebra")} className="min-h-[42px] px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-300 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 text-xs font-black cursor-pointer shrink-0">
+              ➕ سؤال مقالي
+            </button>
           </div>
         </div>
       </div>
 
-      {/* قائمة بطاقات الأسئلة بأسلوب الاختبار الإلكتروني */}
       <div className="space-y-2.5">
         {filteredWithDisplayNum.map(({ q, displayNum }) => {
           const isEditing = editingQuestionId === q.id;
           return (
-            <div
-              key={q.id}
-              className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5"
-            >
+            <div key={q.id} className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <span className="px-2.5 py-1 rounded-xl bg-indigo-900 dark:bg-teal-700 text-white text-xs font-black">
-                    س{displayNum}
-                  </span>
+                  <span className="px-2.5 py-1 rounded-xl bg-indigo-900 dark:bg-teal-700 text-white text-xs font-black">س{displayNum}</span>
                   <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-black">
                     {q.kind === "mcq" ? "اختر" : q.isWorkedExample ? "مثال محلول" : "مقالي"}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setEditingQuestionId(isEditing ? null : q.id)}
-                    className="min-h-[40px] px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-teal-300 text-xs font-black cursor-pointer"
-                  >
+                <div className="flex items-center gap-1">
+                  {activeList.length > 1 && (
+                    <>
+                      <button type="button" disabled={displayNum === 1} onClick={() => handleMoveQuestion(q.id, "up")} title="نقل السؤال لأعلى" className="min-h-[40px] min-w-[38px] px-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black cursor-pointer disabled:opacity-35">
+                        ⬆
+                      </button>
+                      <button type="button" disabled={displayNum === activeList.length} onClick={() => handleMoveQuestion(q.id, "down")} title="نقل السؤال لأسفل" className="min-h-[40px] min-w-[38px] px-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black cursor-pointer disabled:opacity-35">
+                        ⬇
+                      </button>
+                    </>
+                  )}
+                  <button type="button" onClick={() => setEditingQuestionId(isEditing ? null : q.id)} className="min-h-[40px] px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-teal-300 text-xs font-black cursor-pointer">
                     {isEditing ? "✕ إغلاق" : "✏️ تعديل"}
                   </button>
                   {activeList.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteQuestion(q.id)}
-                      className="min-h-[40px] px-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs font-black cursor-pointer"
-                    >
+                    <button type="button" onClick={() => handleDeleteQuestion(q.id)} className="min-h-[40px] px-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs font-black cursor-pointer">
                       🗑️ حذف
                     </button>
                   )}

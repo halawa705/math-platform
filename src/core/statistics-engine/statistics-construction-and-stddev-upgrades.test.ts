@@ -14,6 +14,10 @@ import {
   saveStudioEditedSheetDraft,
 } from "../ssot/studio-edited-sheet-draft-storage";
 import StudioPrintableQuestionsVisualEditor from "../../features/generation-studio-hub/studio-printable-questions-visual-editor";
+import {
+  createBlankPrintableQuestionItem,
+  movePrintableQuestionInList,
+} from "../../features/generation-studio-hub/studio-printable-questions-list-actions";
 import StudioQuestionFigureControlsPanel from "../../features/generation-studio-hub/studio-question-figure-controls-panel";
 import StudioStatsChartQuickEditor from "../../features/generation-studio-hub/studio-stats-chart-quick-editor";
 import { enrichStandardDeviationSolutionWithTable } from "./standard-deviation-solution-table-synthesizer";
@@ -290,6 +294,19 @@ describe("Grade 6 & Prep 3 Statistics Solution-Only Construction & Std-Dev Formu
     );
     expect(draftEditorHtml).toContain("محفوظ تلقائياً");
     expect(draftEditorHtml).toContain("مسح المسودة");
+    expect(draftEditorHtml).toContain("➕ سؤال اختر");
+    expect(draftEditorHtml).toContain("➕ سؤال مقالي");
+    expect(draftEditorHtml).toContain("⬆");
+    expect(draftEditorHtml).toContain("⬇");
     clearStudioEditedSheetDraft("review");
+
+    // تأكد من إضافة سؤال جديد وتبديل الترتيب وإعادة الترقيم بدقة
+    const addedMcq = createBlankPrintableQuestionItem("mcq", 3, "الإحصاء");
+    expect(addedMcq.kind).toBe("mcq");
+    expect(addedMcq.mcqChoicesAr).toHaveLength(4);
+    const expanded = [...printableItems, addedMcq];
+    const movedUp = movePrintableQuestionInList(expanded, addedMcq.id, "up");
+    expect(movedUp.map((x) => x.id)).toEqual([printableItems[0].id, addedMcq.id, printableItems[1].id]);
+    expect(movedUp.map((x) => x.questionNumber)).toEqual([1, 2, 3]);
   });
 });
