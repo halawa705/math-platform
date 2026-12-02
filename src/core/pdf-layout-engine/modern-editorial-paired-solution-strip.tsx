@@ -263,11 +263,20 @@ export function ModernEditorialPairedSolutionStrip({
                     />
                   )}
                 </div>
+              ) : slot.question.blankStudentAxisSvgMarkup ? (
+                <div className="flex flex-row items-center justify-between gap-3 w-full py-0.5">
+                  <div className="flex-1 min-w-0 space-y-1">
+                    {Array.from({ length: Math.min(4, maxLinesCount) }).map((_, lIdx) => (
+                      <div key={lIdx} className={`w-full h-[18px] ${lineBorderClass}`} />
+                    ))}
+                  </div>
+                  <div
+                    className="w-[195px] shrink-0 rounded border border-slate-200 bg-white p-0.5 flex items-center justify-center"
+                    dangerouslySetInnerHTML={{ __html: slot.question.blankStudentAxisSvgMarkup }}
+                  />
+                </div>
               ) : (
                 <div className="space-y-1 w-full">
-                  {slot.question.blankStudentAxisSvgMarkup && (
-                    <div className="mx-auto max-w-[260px] rounded border border-slate-200 bg-white p-1" dangerouslySetInnerHTML={{ __html: slot.question.blankStudentAxisSvgMarkup }} />
-                  )}
                   {Array.from({ length: maxLinesCount }).map((_, lIdx) => (
                     <div key={lIdx} className={`w-full h-[18px] ${lineBorderClass}`} />
                   ))}

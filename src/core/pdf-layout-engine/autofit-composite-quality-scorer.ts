@@ -8,6 +8,7 @@
 
 import type { FlowPage } from "./flow-item-model";
 import type { AutoFitRung } from "./autofit-ladders";
+import { auditFlowPages } from "./flow-layout-quality-audit";
 import type { EditorialOrderStrategyId } from "./modern-editorial-boundary-pack-optimizer";
 
 export const MODULE_ID_AUTOFIT_COMPOSITE_QUALITY_SCORER =
@@ -45,7 +46,8 @@ export interface EditorialTournamentCandidate {
 
 export function scorePackedPagesOccupancy(
   pages: readonly FlowPage[],
-  rung: AutoFitRung
+  rung: AutoFitRung,
+  heights?: ReadonlyMap<string, number>
 ): PageOccupancyMetrics {
   if (pages.length === 0) {
     return {
@@ -58,26 +60,31 @@ export function scorePackedPagesOccupancy(
     };
   }
 
-  const ratios = pages.map((p) => (p.budgetHeightPx > 0 ? p.usedHeightPx / p.budgetHeightPx : 0));
+  const useRawAudit = Boolean(heights && heights.size > 0);
+  const ratios = useRawAudit
+    ? auditFlowPages(pages, heights!).map((r) => r.rawFillRatio)
+    : pages.map((p) => (p.budgetHeightPx > 0 ? p.usedHeightPx / p.budgetHeightPx : 0));
   const nonLastRatios = pages.length > 1 ? ratios.slice(0, -1) : ratios;
   const minNonLastFillRatio = Math.min(...nonLastRatios);
   const avgFillRatio = ratios.reduce((s, r) => s + r, 0) / ratios.length;
   const lastPageFillRatio = ratios[ratios.length - 1];
   const overflowCount = pages.filter((p) => p.overflowsBudget).length;
 
-  // عقوبة قاسية جداً على الفيض أو وجود صفحات غير أخيرة فارغة نسبياً (< 90%)
+  // عقوبة قاسية على الفيض وعلى كل صفحة غير أخيرة دون 90% من المحتوى الحقيقي
+  const subNinetyCount = nonLastRatios.filter((r) => Math.round(r * 100) < 90).length;
   const subNinetyDeficitSum = nonLastRatios.reduce((s, r) => s + Math.max(0, 0.9 - r), 0);
-  const subEightyFivePenalty = minNonLastFillRatio < 0.85 ? (0.85 - minNonLastFillRatio) * 320 : 0;
+  const subEightyFivePenalty = minNonLastFillRatio < 0.85 ? (0.85 - minNonLastFillRatio) * 340 : 0;
   const weakLastPenalty =
     pages.length > 1 && lastPageFillRatio < 0.28 ? (0.28 - lastPageFillRatio) * 110 : 0;
-  const fontComfortBonus = (rung.fontPt - 12) * 18;
+  const fontComfortBonus = (rung.fontPt - 12) * 14;
   const pageCountPenalty = pages.length * 3.5;
 
   const compositeScore =
     avgFillRatio * 140 +
     minNonLastFillRatio * 180 +
     fontComfortBonus -
-    subNinetyDeficitSum * 460 -
+    subNinetyCount * 45 -
+    subNinetyDeficitSum * 500 -
     subEightyFivePenalty -
     weakLastPenalty -
     pageCountPenalty -

@@ -14,7 +14,6 @@ import type {
 } from "../../ssot/geometry-archetype-ssot";
 import {
   localizeGeometricVertexLabelSSOT,
-  toWesternNumeralsSSOT,
   type MathNotationLanguage,
 } from "../../ssot/numeral-and-unit-ssot";
 import { splitGivensAndAskedTail } from "../verification/geometry-solution-leak-guard";
@@ -28,6 +27,18 @@ import {
   formatAnalyticPtLabel,
   resolveAnalyticGridRange,
 } from "./coordinate-plane-distance-and-projection-builder";
+import {
+  formatUnknownCoordinateQuestionLabel,
+  isDiscretePointsProjectionLeakPrompt,
+  isQuadrantOrAxisIdentificationLeakPrompt,
+  stripMathDelimitersForCoordParsing,
+} from "./coordinate-quadrant-and-projection-leak-guard";
+import {
+  tryBuildCoordinateCircleCenterOrDiameterFigure,
+  tryBuildSequentialCollinearMidpointsFigure,
+  tryBuildSharedMidpointBisectingSegmentsFigure,
+  tryBuildTriangleMedianCoordinateFigure,
+} from "./coordinate-triangle-median-and-bisecting-builder";
 
 export const MODULE_ID_COORDINATE_PLANE_PROJECTIONS_AND_MIDPOINT_BUILDER =
   "coordinate_plane_projections_and_midpoint_builder" as const;
@@ -78,19 +89,26 @@ function detectDeclaredMidpointIndex(
     const isNamedMid =
       Boolean(p.name) &&
       new RegExp(
-        `${nameEsc}\\s*(?:\\([^)]*\\))?[^.\\n؛;]{0,22}(?:هي\\s*|يتمركز\\s*(?:تماماً\\s*)?في\\s*|مركزها\\s*[^.\\n؛;]{0,18})?منتصف|مركزها\\s*(?:النقطة\\s*)?${nameEsc}`,
+        `${nameEsc}\\s*(?:\\([^)]*\\))?[^.\\n؛;]{0,28}?(?:هي\\s*|يتمركز\\s*(?:تماماً?\\s*)?في\\s*|تقع\\s*في\\s*|مركزها\\s*[^.\\n؛;]{0,18})?منتصف|مركزها\\s*(?:النقطة\\s*)?${nameEsc}`,
         "i"
       ).test(norm);
 
     if (isOriginMid || isNamedMid) {
       const endIdx = i === 0 ? 1 : 0;
-      const askTargetM = norm.match(/(?:أوجد|احسب)[^.\n؛;]{0,30}?(?:النقطة|الطرف|اللاعب|الموقع)\s*([A-Za-zأ-ي])/i);
-      const unknownName =
-        askTargetM && askTargetM[1] !== p.name && askTargetM[1] !== points[endIdx].name
-          ? askTargetM[1]
-          : points[endIdx].name === "B"
-            ? "A"
-            : "B";
+      const candidateLetters: string[] = [];
+      const segPairM = norm.match(/منتصف\s*(?:القطعة\s*(?:المستقيمة\s*)?)?([A-Z]{2})\b/i);
+      if (segPairM?.[1]) candidateLetters.push(...segPairM[1].toUpperCase().split(""));
+      const betweenPairM = norm.match(/بين\s*(?:اللاعبين\s*|النقطتين\s*|الموقعين\s*)?([A-Z])\s*و\s*([A-Z])\b/i);
+      if (betweenPairM) candidateLetters.push(betweenPairM[1].toUpperCase(), betweenPairM[2].toUpperCase());
+      const askTargetM = norm.match(
+        /(?:أوجد|احسب)[^.\n؛;]{0,55}?(?:النقطة|الطرف|اللاعب|الموقع|المحطة|الهدف)\s*([A-Zأ-ي])\b/i
+      );
+      if (askTargetM?.[1]) candidateLetters.push(askTargetM[1].toUpperCase());
+
+      const midUpper = p.name.toUpperCase();
+      const endUpper = points[endIdx].name.toUpperCase();
+      const distinct = candidateLetters.find((ch) => ch !== midUpper && ch !== endUpper);
+      const unknownName = distinct || (endUpper === "B" ? "A" : "B");
       return { midIdx: i, endIdx, unknownName };
     }
   }
@@ -110,8 +128,12 @@ function buildReverseMidpointFigure(
 
   const vEnd: CanonicalVertexNode = { id: `${figureId}_vEnd`, label: formatAnalyticPtLabel(endPt, notation, "A"), position: { x: endPt.x, y: endPt.y } };
   const vMid: CanonicalVertexNode = { id: `${figureId}_vMid`, label: formatAnalyticPtLabel(midPt, notation, notation === "arabic" ? "م" : "M"), position: { x: midPt.x, y: midPt.y } };
-  const unkDisp = /^[\u0621-\u064A]/.test(unknownName) ? localizeGeometricVertexLabelSSOT(unknownName, notation) : unknownName;
-  const vUnk: CanonicalVertexNode = { id: `${figureId}_vUnk`, label: `${unkDisp}(؟, ؟)`, labelKind: "unknown", position: { x: ux, y: uy } };
+  const vUnk: CanonicalVertexNode = {
+    id: `${figureId}_vUnk`,
+    label: formatUnknownCoordinateQuestionLabel(unknownName, notation),
+    labelKind: "unknown",
+    position: { x: ux, y: uy },
+  };
 
   return {
     figureId,
@@ -145,9 +167,13 @@ function buildNumericMidpointOrDivisionFigure(
   const v2: CanonicalVertexNode = { id: `${figureId}_vp2`, label: formatAnalyticPtLabel(p2, notation, "B"), position: { x: p2.x, y: p2.y } };
 
   if (isFourParts) {
+    const namedDivs = fullDesc.match(/(?:النقط|النقاط)\s*([A-Z])\s*[,،و]\s*([A-Z])\s*[,،و]\s*([A-Z])\b/);
+    const divNames: readonly string[] = namedDivs
+      ? [namedDivs[1], namedDivs[2], namedDivs[3]]
+      : ["P₁", "P₂", "P₃"];
     const tPts = [0.25, 0.5, 0.75].map((t, i) => ({
       id: `${figureId}_div_${i}`,
-      label: `؟${i + 1}`,
+      label: formatUnknownCoordinateQuestionLabel(divNames[i], notation),
       labelKind: "unknown" as const,
       position: { x: Number((p1.x + t * (p2.x - p1.x)).toFixed(2)), y: Number((p1.y + t * (p2.y - p1.y)).toFixed(2)) },
     }));
@@ -169,11 +195,19 @@ function buildNumericMidpointOrDivisionFigure(
     };
   }
 
+  const declaredMidM =
+    fullDesc.match(/(?:النقطة|المحطة|الموقع|الحكم)\s*([A-Z])\b[^.\n؛;]{0,30}?منتصف/i) ??
+    fullDesc.match(/إحداثي(?:ا|ي|ات)?\s*(?:موقع\s*)?(?:النقطة\s*|المحطة\s*|الحكم\s*)?([A-Z])\b[^.\n؛;]{0,25}?منتصف/i);
+  const rawMidName =
+    declaredMidM?.[1] && declaredMidM[1] !== p1.name && declaredMidM[1] !== p2.name
+      ? declaredMidM[1]
+      : /^[\u0621-\u064A]/.test(p1.name)
+        ? localizeGeometricVertexLabelSSOT("M", notation)
+        : "M";
   const midGivenInPrompt = new RegExp(`[A-Za-zأ-ي]?\\s*\\(\\s*${mx}\\s*[,،]\\s*${my}\\s*\\)`, "i").test(givensPart);
-  const mName = /^[\u0621-\u064A]/.test(p1.name) ? localizeGeometricVertexLabelSSOT("M", notation) : "M";
   const vM: CanonicalVertexNode = {
     id: `${figureId}_vM`,
-    label: midGivenInPrompt ? `${mName}(${mx}, ${my})` : `${mName}(؟, ؟)`,
+    label: midGivenInPrompt ? `${rawMidName}(${mx}, ${my})` : formatUnknownCoordinateQuestionLabel(rawMidName, notation),
     labelKind: midGivenInPrompt ? "given" : "unknown",
     position: { x: mx, y: my },
   };
@@ -197,22 +231,61 @@ export function tryBuildParametricCoordinateAnalysisFigure(opts: {
   readonly figureId: string;
   readonly description: string;
   readonly notationLanguage?: MathNotationLanguage;
+  readonly isWorkedExample?: boolean;
 }): CanonicalGeometryFigureIR | undefined {
-  const norm = toWesternNumeralsSSOT(opts.description || "").trim();
+  const norm = stripMathDelimitersForCoordParsing(opts.description || "");
   if (!norm) return undefined;
   const notation = opts.notationLanguage || "english";
+
+  if (
+    !opts.isWorkedExample &&
+    (isQuadrantOrAxisIdentificationLeakPrompt(norm) || isDiscretePointsProjectionLeakPrompt(norm))
+  ) {
+    return undefined;
+  }
+
   const { givensPart } = splitGivensAndAskedTail(norm);
   const givenPts = extractCoordinatePointsIncludingUnnamed(givensPart);
   const allPts = extractCoordinatePointsIncludingUnnamed(norm);
   const points = givenPts.length > 0 ? givenPts : allPts;
 
+  const circleFig = tryBuildCoordinateCircleCenterOrDiameterFigure({
+    figureId: opts.figureId,
+    cleanDesc: norm,
+    points,
+    notation,
+  });
+  if (circleFig) return circleFig;
+
+  const triMedianFig = tryBuildTriangleMedianCoordinateFigure({
+    figureId: opts.figureId,
+    cleanDesc: norm,
+    points,
+    notation,
+  });
+  if (triMedianFig) return triMedianFig;
+
+  const bisectingFig = tryBuildSharedMidpointBisectingSegmentsFigure({
+    figureId: opts.figureId,
+    cleanDesc: norm,
+    points,
+    notation,
+  });
+  if (bisectingFig) return bisectingFig;
+
+  const seqMidFig = tryBuildSequentialCollinearMidpointsFigure({
+    figureId: opts.figureId,
+    cleanDesc: norm,
+    points,
+    notation,
+  });
+  if (seqMidFig) return seqMidFig;
+
   const isQuadrilateralCoord = /متوازي\s*(?:ال)?أضلاع|مستطيل|مربع|معين|شكل\s*رباعي/i.test(norm);
-  const isCircleDiameterCoord = /دائرة/i.test(norm) && /قطر/i.test(norm) && points.length >= 2;
 
   if (
     !isQuadrilateralCoord &&
-    !isCircleDiameterCoord &&
-    /(?:إحداثي(?:ا|ي|ات)?\s*(?:نقطة\s*)?منتصف|منتصف\s*(?:ال)?قطعة|نقطة\s*منتصف|منتصف\s*(?:ال)?مسافة|منتصف(?:هما|ها)|تقسم\s*(?:ال)?قطعة|أربعة\s*أجزاء\s*متساوية|تقسيم\s*(?:ال)?قطعة)/i.test(norm)
+    /(?:إحداثي(?:ا|ي|ات)?\s*(?:نقطة\s*|موقع\s*)?منتصف|منتصف\s*(?:ال)?قطعة|منتصف\s*[A-Za-zأ-ي]{2}\b|نقطة\s*منتصف|منتصف\s*(?:ال)?مسافة|منتصف(?:هما|ها)|تقسم\s*(?:ال)?قطعة|أربعة\s*أجزاء\s*متساوية|تقسيم\s*(?:ال)?قطعة)/i.test(norm)
   ) {
     if (points.length >= 2) {
       const rev = detectDeclaredMidpointIndex(givensPart || norm, points);
@@ -221,17 +294,20 @@ export function tryBuildParametricCoordinateAnalysisFigure(opts: {
       }
       return buildNumericMidpointOrDivisionFigure(opts.figureId, points[0], points[1], givensPart, norm, notation);
     }
-    if (/(?:مستوى\s*إحداثي|إحداثي|\(\s*[xXyYسص])/i.test(norm)) {
+    if (
+      /(?:إحداثي(?:ا|ي)?\s*منتصف\s*(?:ال)?قطعة|مستوى\s*(?:ال)?إحداثي|محور(?:ي)?\s*(?:ال)?إحداثيات|\(\s*[xXyYسص]\s*[,،])/i.test(norm) &&
+      !/مثلث|Δ|تقاطع\s*متوسطات|تلاقي\s*متوسطات/i.test(norm)
+    ) {
       return buildSymbolicMidpointFormulaFigure(opts.figureId, notation);
     }
   }
 
   if (/(?:مسقط|إسقاط|اسقاط)/i.test(norm) && points.length >= 1) {
-    return buildNumericProjectionFigure(opts.figureId, points, norm, givensPart, notation);
+    return buildNumericProjectionFigure(opts.figureId, points, norm, givensPart, notation, opts.isWorkedExample);
   }
 
-  if (/(?:البعد\s*بين\s*(?:ال)?نقطتين|المسافة\s*بين\s*(?:ال)?نقطتين)/i.test(norm) && points.length >= 2) {
-    return buildDistanceBetweenPointsFigure(opts.figureId, points[0], points[1], notation);
+  if (/(?:البعد(?:\s*(?:الأفقي|الرأسي))?\s*بين\s*(?:ال)?نقطتين|المسافة(?:\s*(?:الأفقية|الرأسية))?\s*بين\s*(?:ال)?نقطتين)/i.test(norm) && points.length >= 2) {
+    return buildDistanceBetweenPointsFigure(opts.figureId, points, norm, notation);
   }
 
   return undefined;

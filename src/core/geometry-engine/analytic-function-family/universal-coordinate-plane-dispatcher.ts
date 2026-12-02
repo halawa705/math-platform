@@ -17,12 +17,16 @@ import {
   buildCoordinatePlanePolygonFigure,
   extractCoordinatePointsFromText,
 } from "./coordinate-plane-polygon-plotter";
+import {
+  isDiscretePointsProjectionLeakPrompt,
+  isQuadrantOrAxisIdentificationLeakPrompt,
+} from "./coordinate-quadrant-and-projection-leak-guard";
 
 export const MODULE_ID_UNIVERSAL_COORDINATE_PLANE_DISPATCHER =
   "universal_coordinate_plane_dispatcher" as const;
 
 const COORD_CUE_RE =
-  /(?:مستوى\s*(?:ال)?إحداثي|محور(?:ي)?\s*(?:ال)?إحداثيات|محور\s*(?:السينات|الصادات|x|y|س|ص)|شبكة\s*(?:ال)?(?:إحداثيات|تربيعية|بيانية)|مسقط\s*(?:نقطة|القطعة|قطعة)|منتصف\s*(?:ال)?قطعة|إحداثي(?:ا|ي|ات)?|الربع\s*(?:الأول|الثاني|الثالث|الرابع)|انعكاس|انتقال|دوران|تمدد|متجه\s*الموضع|جمع\s*متجهين|دالة\s*(?:تربيعية|كسرية|تكعيبية|مثلثية))/i;
+  /(?:مستوى\s*(?:ال)?إحداثي|محور(?:ي)?\s*(?:ال)?إحداثيات|محور\s*(?:السينات|الصادات|x|y|س|ص)|شبكة\s*(?:ال)?(?:إحداثيات|تربيعية|بيانية)|مسقط\s*(?:نقطة|القطعة|قطعة)|منتصف\s*(?:ال)?قطعة|منتصف\s*[A-Za-zأ-ي]{2}\b|إحداثي(?:ا|ي|ات)?|الربع\s*(?:الأول|الثاني|الثالث|الرابع)|انعكاس|انتقال|دوران|تمدد|متجه\s*الموضع|جمع\s*متجهين|دالة\s*(?:تربيعية|كسرية|تكعيبية|مثلثية))/i;
 
 export function hasExplicitCoordinatePlaneContext(rawText: string): boolean {
   const norm = toWesternNumeralsSSOT(rawText || "");
@@ -38,9 +42,18 @@ export function tryBuildAnyCoordinatePlaneFigure(opts: {
   readonly description: string;
   readonly notationLanguage?: MathNotationLanguage;
   readonly includeSolvedTransformImage?: boolean;
+  readonly isWorkedExample?: boolean;
 }): CanonicalGeometryFigureIR | undefined {
-  const { figureId, description, notationLanguage = "english" } = opts;
+  const { figureId, description, notationLanguage = "english", isWorkedExample } = opts;
   if (!description || !description.trim()) return undefined;
+
+  if (
+    !isWorkedExample &&
+    (isQuadrantOrAxisIdentificationLeakPrompt(description) ||
+      isDiscretePointsProjectionLeakPrompt(description))
+  ) {
+    return undefined;
+  }
 
   return (
     tryBuildCoordinateTransformationOrVectorFigure({
@@ -53,6 +66,7 @@ export function tryBuildAnyCoordinatePlaneFigure(opts: {
       figureId,
       description,
       notationLanguage,
+      isWorkedExample,
     }) ??
     tryBuildAdvancedTrigOrRationalFunctionFigure({
       figureId,
@@ -65,7 +79,7 @@ export function tryBuildAnyCoordinatePlaneFigure(opts: {
       notationLanguage,
     }) ??
     (hasExplicitCoordinatePlaneContext(description)
-      ? buildCoordinatePlanePolygonFigure({ figureId, description, notationLanguage })
+      ? buildCoordinatePlanePolygonFigure({ figureId, description, notationLanguage, isWorkedExample })
       : undefined)
   );
 }

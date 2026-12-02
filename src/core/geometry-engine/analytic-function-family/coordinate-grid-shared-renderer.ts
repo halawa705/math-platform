@@ -98,7 +98,8 @@ export function buildRoundedLabelPillSvg(params: {
     anchor = "middle",
   } = params;
 
-  const estW = Math.max(fontSize * 1.1, text.length * fontSize * 0.56 + 6);
+  const svgText = /[A-Za-z]/.test(text) ? text.replace(/؟/g, "?") : text;
+  const estW = Math.max(fontSize * 1.1, svgText.length * fontSize * 0.56 + 6);
   const pillH = fontSize + 3.4;
   const rx = anchor === "middle" ? x - estW / 2 : anchor === "start" ? x - 2.5 : x - estW + 2.5;
   const ry = y - fontSize * 0.85 - 1.2;
@@ -108,9 +109,9 @@ export function buildRoundedLabelPillSvg(params: {
   const rectSvg = `<rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${estW.toFixed(1)}" height="${pillH.toFixed(1)}" rx="2.5" fill="${bgFill}" fill-opacity="${bgOpacity}"${rectStroke}${rectDash} />`;
 
   const innerContent =
-    isLtr || /[()+\-−]/.test(text) || (/[A-Za-z]/.test(text) && text.length > 2)
-      ? `<tspan direction="ltr" unicode-bidi="isolate" style="direction:ltr;unicode-bidi:bidi-override">\u2066${text}\u2069</tspan>`
-      : text;
+    isLtr || /[()+\-−]/.test(svgText) || (/[A-Za-z]/.test(svgText) && svgText.length > 2)
+      ? `<tspan direction="ltr" unicode-bidi="isolate" style="direction:ltr;unicode-bidi:isolate">${svgText}</tspan>`
+      : svgText;
 
   return `${rectSvg}<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="${fontSize}" font-weight="${fontWeight}" font-family="system-ui, sans-serif" fill="${fill}">${innerContent}</text>`;
 }

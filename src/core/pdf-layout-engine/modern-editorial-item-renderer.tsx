@@ -21,6 +21,7 @@ import {
 } from "./modern-editorial-section-banners";
 import { ModernEditorialMcqRow } from "./modern-editorial-mcq-row";
 import { ModernEditorialPairedGroupRow } from "./modern-editorial-paired-group-row";
+import { ModernEditorialPairedMcqRow } from "./modern-editorial-paired-mcq-row";
 import { SovereignDocumentAccreditationBox } from "./sovereign-a4-page-chrome-elements";
 
 export const MODULE_ID_MODERN_EDITORIAL_ITEM_RENDERER =
@@ -59,6 +60,15 @@ export function ModernEditorialItemRenderer({
           palette={palette}
           numeralMode={settings.numeralMode}
           notationLanguage={settings.notationLanguage}
+        />
+      );
+
+    case "editorial_mcq_group":
+      return (
+        <ModernEditorialPairedMcqRow
+          slots={item.slots}
+          settings={settings}
+          palette={palette}
         />
       );
 

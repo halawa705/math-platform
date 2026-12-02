@@ -128,7 +128,7 @@ export function useEditorialAutoFitTournament(params: {
       if (measureStamp !== `rung-${state.probeIndex}`) return;
       const rung = ladder[state.probeIndex];
       if (!rung) return;
-      const metrics = scorePackedPagesOccupancy(pages, rung);
+      const metrics = scorePackedPagesOccupancy(pages, rung, heights);
       dispatch({
         type: "RECORD_RUNG",
         signature: inputSignature,

@@ -14,7 +14,7 @@ import type { AutoFitRung } from "./autofit-ladders";
 export const MODULE_ID_MODERN_EDITORIAL_BOUNDARY_PACK_OPTIMIZER =
   "modern_editorial_boundary_pack_optimizer" as const;
 
-export type EditorialOrderStrategyId = "original" | "asc" | "desc" | "alternating";
+export type EditorialOrderStrategyId = "original" | "asc" | "desc" | "alternating" | "best_fit";
 
 type UnsolvedEditorialGroupItem = Extract<FlowItem, { readonly kind: "editorial_question_group" }>;
 
@@ -38,10 +38,17 @@ function orderRunItems(
   if (strategy === "asc") return sortedAsc;
   if (strategy === "desc") return [...sortedAsc].reverse();
 
-  // alternating: أطول عنصر ثم أقصر عنصر لتعبئة الفجوات البينية عند حدود الصفحات
   const result: UnsolvedEditorialGroupItem[] = [];
   let left = 0;
   let right = sortedAsc.length - 1;
+  if (strategy === "best_fit") {
+    let pickStep = 0;
+    while (left <= right) {
+      result.push(pickStep % 3 === 0 ? sortedAsc[right--] : sortedAsc[left++]);
+      pickStep++;
+    }
+    return result;
+  }
   let pickTall = true;
   while (left <= right) {
     result.push(pickTall ? sortedAsc[right--] : sortedAsc[left++]);
@@ -128,6 +135,7 @@ const STRATEGIES_TO_TRY: readonly EditorialOrderStrategyId[] = [
   "desc",
   "asc",
   "alternating",
+  "best_fit",
 ];
 
 const FALLBACK_SCORE_RUNG: AutoFitRung = {
@@ -148,9 +156,9 @@ export function packModernEditorialWithBestOrder(
   readonly orderStrategy: EditorialOrderStrategyId;
 } {
   const originalPages = packFlowItemsIntoPages(items, heights, options);
-  const originalMetrics = scorePackedPagesOccupancy(originalPages, rung);
+  const originalMetrics = scorePackedPagesOccupancy(originalPages, rung, heights);
 
-  // إذا كان الترتيب الأصلي بالفعل محققاً للهدف الكامل (>= 90% لكل الصفحات غير الأخيرة بدون فيض)، نحتفظ به دون إعادة ترتيب
+  // إذا كان الترتيب الأصلي بالفعل محققاً للهدف الكامل (>= 91% لكل الصفحات غير الأخيرة بدون فيض)، نحتفظ به دون إعادة ترتيب
   if (originalMetrics.overflowCount === 0 && originalMetrics.minNonLastFillRatio >= 0.91) {
     return { pages: originalPages, orderStrategy: "original" };
   }
@@ -165,7 +173,7 @@ export function packModernEditorialWithBestOrder(
     if (!hasAnyReorder) continue;
 
     const candidatePages = packFlowItemsIntoPages(reordered, heights, options);
-    const candidateMetrics = scorePackedPagesOccupancy(candidatePages, rung);
+    const candidateMetrics = scorePackedPagesOccupancy(candidatePages, rung, heights);
     if (candidateMetrics.compositeScore > bestScore + 1.5) {
       bestScore = candidateMetrics.compositeScore;
       bestPages = candidatePages;

@@ -14,6 +14,7 @@ import type {
 } from "../ssot/pdf-print-settings-ssot";
 import type { FlowItem } from "./flow-item-model";
 import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-slicer";
+import { estimateVisualChoiceLength } from "./compact-mcq-inline-prompt-renderer";
 import {
   hoistSharedGroupInstructions,
   packEditorialQuestionsAdaptive,
@@ -21,6 +22,64 @@ import {
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
 
 export const MODULE_ID_MODERN_EDITORIAL_FLOW_BUILDER = "modern_editorial_flow_builder" as const;
+
+const isCompactTwoColEditorialMcq = (q: PrintableMathQuestionItem): boolean => {
+  if (q.geometryFigure || q.graphSpec || q.rawSvgMarkup) return false;
+  if (estimateVisualChoiceLength(q.promptAr) > 68) return false;
+  const choices = q.mcqChoicesAr ?? [];
+  return choices.length >= 2 && choices.every((c) => estimateVisualChoiceLength(c) <= 16);
+};
+
+function emitAdaptiveEditorialMcqRun(params: {
+  readonly target: FlowItem[];
+  readonly mcqs: readonly PrintableMathQuestionItem[];
+  readonly idPrefix: string;
+  readonly isWorkedExample: boolean;
+  readonly isHomeworkOrReviewSection: boolean;
+  readonly ideaIndex?: number;
+}): void {
+  const { target, mcqs, idPrefix, isWorkedExample, isHomeworkOrReviewSection, ideaIndex } = params;
+  let i = 0;
+  let grpSeq = 0;
+  while (i < mcqs.length) {
+    const q1 = mcqs[i];
+    const q2 = mcqs[i + 1];
+    if (
+      !isWorkedExample &&
+      q2 &&
+      isCompactTwoColEditorialMcq(q1) &&
+      isCompactTwoColEditorialMcq(q2)
+    ) {
+      target.push({
+        id: `${idPrefix}-pair-${++grpSeq}`,
+        kind: "editorial_mcq_group",
+        span: "full",
+        requiresLandscapePage:
+          estimateQuestionMinTableWidthPx(q1).requiresLandscapePage ||
+          estimateQuestionMinTableWidthPx(q2).requiresLandscapePage,
+        slots: [
+          { question: q1, displayNumber: isHomeworkOrReviewSection ? i + 1 : q1.questionNumber, isSolved: false },
+          { question: q2, displayNumber: isHomeworkOrReviewSection ? i + 2 : q2.questionNumber, isSolved: false },
+        ],
+      });
+      i += 2;
+      continue;
+    }
+
+    target.push({
+      id: `${idPrefix}-${q1.id || i}`,
+      kind: "question",
+      span: "full",
+      question: q1,
+      sectionLocalNumber: isHomeworkOrReviewSection ? i + 1 : undefined,
+      forceHideSolution: !isWorkedExample,
+      isWorkedExample,
+      ideaIndex,
+      requiresLandscapePage: estimateQuestionMinTableWidthPx(q1).requiresLandscapePage,
+    });
+    i += 1;
+  }
+}
 
 const ARABIC_ORDINALS = [
   "الأول", "الثاني", "الثالث", "الرابع", "الخامس",
@@ -141,29 +200,21 @@ export function buildModernEditorialFlowItems(params: {
             })
           );
         }
-        worked.filter(isMcqItem).forEach((q, mIdx) => {
-          items.push({
-            id: `ed-ex-mcq-${ideaIdx}-${q.id || mIdx}`,
-            kind: "question",
-            span: "full",
-            question: q,
-            forceHideSolution: false,
-            isWorkedExample: true,
-            ideaIndex: ideaIdx,
-            requiresLandscapePage: estimateQuestionMinTableWidthPx(q).requiresLandscapePage,
-          });
+        emitAdaptiveEditorialMcqRun({
+          target: items,
+          mcqs: worked.filter(isMcqItem),
+          idPrefix: `ed-ex-mcq-${ideaIdx}`,
+          isWorkedExample: true,
+          isHomeworkOrReviewSection: false,
+          ideaIndex: ideaIdx,
         });
-        practice.filter(isMcqItem).forEach((q, mIdx) => {
-          items.push({
-            id: `ed-pr-mcq-${ideaIdx}-${q.id || mIdx}`,
-            kind: "question",
-            span: "full",
-            question: q,
-            sectionLocalNumber: isHomeworkGroup ? mIdx + 1 : undefined,
-            forceHideSolution: true,
-            ideaIndex: ideaIdx,
-            requiresLandscapePage: estimateQuestionMinTableWidthPx(q).requiresLandscapePage,
-          });
+        emitAdaptiveEditorialMcqRun({
+          target: items,
+          mcqs: practice.filter(isMcqItem),
+          idPrefix: `ed-pr-mcq-${ideaIdx}`,
+          isWorkedExample: false,
+          isHomeworkOrReviewSection: isHomeworkGroup,
+          ideaIndex: ideaIdx,
         });
         const practiceEssays = practice.filter((q) => !isMcqItem(q));
         if (practiceEssays.length > 0) {
@@ -181,16 +232,12 @@ export function buildModernEditorialFlowItems(params: {
       const mcqs = questions.filter(isMcqItem);
       if (mcqs.length > 0) {
         items.push({ id: "ed-ribbon-mcq", kind: "editorial_ribbon_banner", span: "full", titleArabic: "اختر الإجابة الصحيحة من بين الإجابات المعطاة" });
-        mcqs.forEach((q, idx) => {
-          items.push({
-            id: `ed-mcq-${q.id || idx + 1}`,
-            kind: "question",
-            span: "full",
-            question: q,
-            sectionLocalNumber: idx + 1,
-            forceHideSolution: true,
-            requiresLandscapePage: estimateQuestionMinTableWidthPx(q).requiresLandscapePage,
-          });
+        emitAdaptiveEditorialMcqRun({
+          target: items,
+          mcqs,
+          idPrefix: "ed-mcq",
+          isWorkedExample: false,
+          isHomeworkOrReviewSection: true,
         });
       }
       if (orderedEssays.length > 0) {
@@ -245,7 +292,13 @@ export function buildModernEditorialFlowItems(params: {
     items.push({ id: "ed-ans-banner", kind: "answer_section_banner", span: "full", titleArabic: "كراسة الإجابة ونماذج الحل المعتمدة", subtitleArabic: "مراجعة وتدقيق نموذجي لولي الأمر والمعلم" });
     if (hasMcqs) {
       const mcqDisplayNumberMap: Record<string, number> = {};
-      for (const it of items) if (it.kind === "question" && isMcqItem(it.question) && !it.isWorkedExample) mcqDisplayNumberMap[it.question.id] = it.sectionLocalNumber ?? it.question.questionNumber;
+      for (const it of items) {
+        if (it.kind === "question" && isMcqItem(it.question) && !it.isWorkedExample) {
+          mcqDisplayNumberMap[it.question.id] = it.sectionLocalNumber ?? it.question.questionNumber;
+        } else if (it.kind === "editorial_mcq_group") {
+          for (const sl of it.slots) mcqDisplayNumberMap[sl.question.id] = sl.displayNumber;
+        }
+      }
       if (!showQuestionsFlow) {
         if (hasPedagogicalBooklet) nonExampleQs.filter((q) => isMcqItem(q) && q.id.startsWith("booklet-s2-hw-")).forEach((q, idx) => { mcqDisplayNumberMap[q.id] = idx + 1; });
         else questions.filter(isMcqItem).forEach((q, idx) => { mcqDisplayNumberMap[q.id] = idx + 1; });
@@ -253,13 +306,27 @@ export function buildModernEditorialFlowItems(params: {
       items.push({ id: "ed-mcq-key", kind: "mcq_answer_key", span: "full", displayNumberByQuestionId: mcqDisplayNumberMap });
     }
     if (nonMcqAnswerables.length > 0) {
+      const bookletPracticeNumById = new Map<string, number>();
+      if (hasPedagogicalBooklet && showQuestionsFlow) {
+        for (const it of items) {
+          if (it.kind === "editorial_question_group") {
+            for (const sl of it.slots) {
+              if (!sl.isSolved && sl.question.id) bookletPracticeNumById.set(sl.question.id, sl.displayNumber);
+            }
+          }
+        }
+      }
       items.push(
         ...packEditorialQuestionsAdaptive({
           questions: nonMcqAnswerables,
           startNumber: 1,
           isSolved: true,
           idPrefix: "ed-ans",
-          explicitDisplayNumbers: hasPedagogicalBooklet ? undefined : essayDisplayNumberMap,
+          explicitDisplayNumbers: hasPedagogicalBooklet
+            ? bookletPracticeNumById.size > 0
+              ? bookletPracticeNumById
+              : undefined
+            : essayDisplayNumberMap,
         })
       );
     }

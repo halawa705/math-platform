@@ -55,9 +55,19 @@ export function SolutionCartesianGraphBox({
       })
     : (solutionRawSvgMarkup ?? "");
 
+  const isCoordSvg = Boolean(
+    solutionRawSvgMarkup &&
+      (solutionRawSvgMarkup.includes("x'") ||
+        solutionRawSvgMarkup.includes("y'") ||
+        solutionRawSvgMarkup.includes("الشبكة الإحداثية"))
+  );
   const caption =
     solutionSvgCaptionAr ??
-    (solutionGraphSpec ? "التمثيل البياني للدالة" : "التمثيل الإحصائي النموذجي");
+    (solutionGraphSpec
+      ? "التمثيل البياني للدالة"
+      : isCoordSvg
+        ? "التمثيل البياني في المستوى الإحداثي"
+        : "التمثيل الإحصائي النموذجي");
 
   return (
     <div

@@ -8,6 +8,10 @@
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
+import {
+  isDiscretePointsProjectionLeakPrompt,
+  isQuadrantOrAxisIdentificationLeakPrompt,
+} from "../geometry-engine/analytic-function-family/coordinate-quadrant-and-projection-leak-guard";
 
 export const MODULE_ID_UNSOLICITED_DIAGRAM_GUARD =
   "unsolicited_diagram_guard" as const;
@@ -84,6 +88,12 @@ export function shouldTriggerGeometryDiagramForPrompt(params: {
     if (STUDENT_MUST_DRAW_REGEX.test(cleanPrompt)) return false;
     if (CONCEPTUAL_OR_IMPOSSIBILITY_NO_DIAGRAM_REGEX.test(cleanPrompt)) return false;
     if (
+      isQuadrantOrAxisIdentificationLeakPrompt(cleanPrompt) ||
+      isDiscretePointsProjectionLeakPrompt(cleanPrompt)
+    ) {
+      return false;
+    }
+    if (
       VERBAL_PERIMETER_AREA_LAW_NO_DIAGRAM_REGEX.test(cleanPrompt) &&
       !/[A-Z]{3,4}|قطر|زاوي|برهن\s+أن|أثبت\s+أن/.test(cleanPrompt)
     ) {
@@ -151,6 +161,12 @@ export function isDiagramJustifiedForQuestion(params: {
   if (!params.hasExplicitTag && !hasShapePictureCue) {
     if (STUDENT_MUST_DRAW_REGEX.test(cleanPrompt)) return false;
     if (CONCEPTUAL_OR_IMPOSSIBILITY_NO_DIAGRAM_REGEX.test(cleanPrompt)) return false;
+    if (
+      isQuadrantOrAxisIdentificationLeakPrompt(cleanPrompt) ||
+      isDiscretePointsProjectionLeakPrompt(cleanPrompt)
+    ) {
+      return false;
+    }
     if (
       stage === "primary" ||
       (VERBAL_PERIMETER_AREA_LAW_NO_DIAGRAM_REGEX.test(cleanPrompt) &&

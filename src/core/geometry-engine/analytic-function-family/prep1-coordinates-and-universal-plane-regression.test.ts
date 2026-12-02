@@ -117,19 +117,22 @@ describe("Prep 1 Coordinates & Universal Coordinate Plane Engine Regression", ()
     expect(hw94?.geometryFigure?.familyId).toBe("analytic_coordinate_family");
     expect(hw94?.geometryFigure?.coordinateGrid?.enabled).toBe(true);
 
-    // ص 18 واجب 12: منتصف قطر الدائرة على الشبكة الإحداثية مع مركز مجهول دون تسريب
+    // ص 29 واجب 12: منتصف قطر الدائرة على الشبكة الإحداثية مع مركز مجهول دون تسريب
     const hw64 = byText("A(-3, 8)", "B(7, -2)");
     expect(hw64?.geometryFigure?.familyId).toBe("analytic_coordinate_family");
     expect(hw64?.geometryFigure?.coordinateGrid?.enabled).toBe(true);
     expect(hw64?.geometryFigure?.circles?.length).toBe(1);
-    expect(hw64?.geometryFigure?.vertices.some((v) => v.label.includes("؟"))).toBe(true);
+    expect(hw64?.geometryFigure?.vertices.some((v) => v.label.includes("M(؟, ؟)"))).toBe(true);
+    const svg64 = projectGeometryFigureToSVGMarkup(hw64!.geometryFigure!, { notationLanguage: "english" });
+    expect(svg64).toContain("M(?, ?)");
+    expect(svg64).not.toContain("؟");
 
-    // ص 17 اختر 17: سؤال نظري لا يُرسم له أي شكل
+    // ص 26 اختر 17: سؤال نظري لا يُرسم له أي شكل
     const hw91 = byText("لكي يكون الشكل الرباعي", "متوازي أضلاع");
     expect(hw91?.geometryFigure).toBeUndefined();
     expect(hw91?.rawSvgMarkup).toBeUndefined();
 
-    // ص 4 تدريب 11 وص 17 مقالي 1: أسئلة «مثّل» تعطي شبكة فارغة للطالب دون تسريب الشكل في السؤال
+    // ص 5 تدريب 11 وص 27 مقالي 1: أسئلة «مثّل» تعطي شبكة فارغة للطالب دون تسريب الشكل في السؤال
     const pr33 = byText("D(-2, 1)");
     expect(pr33?.geometryFigure).toBeUndefined();
     expect(pr33?.blankStudentAxisSvgMarkup).toContain('data-blank-student-axis="true"');

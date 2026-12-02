@@ -17,6 +17,10 @@ import { synthesizeQuadraticCurveFromPrompt } from "../geometry-engine/graph-com
 import { synthesizeLinearIntersectionFromPrompt } from "../geometry-engine/graph-compositor/linear-intersection-prompt-synthesizer";
 import { isFunctionGraphingQuestionPrompt } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
 import { isStudentAskedToPlotCoordinateTask } from "../geometry-engine/analytic-function-family/blank-coordinate-grid-and-solution-synthesizer";
+import {
+  isDiscretePointsProjectionLeakPrompt,
+  isQuadrantOrAxisIdentificationLeakPrompt,
+} from "../geometry-engine/analytic-function-family/coordinate-quadrant-and-projection-leak-guard";
 import { isStudentAskedToConstructStatsChart } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
@@ -64,6 +68,7 @@ export function extractExamQuestionDiagrams(params: {
   readonly stage?: CurriculumStageKind;
   readonly notationLanguage?: MathNotationLanguage;
   readonly numeralMode?: NumeralDisplayMode;
+  readonly isWorkedExample?: boolean;
 }): ExtractedExamQuestionDiagrams {
   const {
     block,
@@ -77,7 +82,9 @@ export function extractExamQuestionDiagrams(params: {
     stage,
     notationLanguage = "english",
     numeralMode = "western",
+    isWorkedExample,
   } = params;
+  const effectiveWorkedExample = Boolean(isWorkedExample || /_ex_\d+$/i.test(lessonId));
 
   const cleanRawDrawing = sanitizeRawDrawingField(rawDrawing);
   const graphMatch = block.match(/`?[ \t]*\[?\s*رسم\s*بياني\s*:\s*([^\]\n`]+)\][ \t]*`?/i);
@@ -93,11 +100,15 @@ export function extractExamQuestionDiagrams(params: {
 
   const fullDrawingContext = `${basePrompt} ${explicitTagText}`.trim();
 
-  // أسئلة «مثل بيانياً / ارسم منحنى» أو «مثل البيانات بمخطط...» أو «مثل النقاط في المستوى الإحداثي» لا يُرفق بها رسم في متن السؤال منعاً للتسريب
+  // أسئلة «مثل بيانياً / ارسم منحنى» أو تحديد الأرباع أو مسقط نقط منفردة لا يُرفق بها رسم في متن السؤال منعاً للتسريب
   if (
     isFunctionGraphingQuestionPrompt(basePrompt) ||
     isStudentAskedToConstructStatsChart(basePrompt) ||
-    (!hasExplicitTag && isStudentAskedToPlotCoordinateTask(basePrompt))
+    (!hasExplicitTag && isStudentAskedToPlotCoordinateTask(basePrompt)) ||
+    (!hasExplicitTag &&
+      !effectiveWorkedExample &&
+      (isQuadrantOrAxisIdentificationLeakPrompt(basePrompt) ||
+        isDiscretePointsProjectionLeakPrompt(basePrompt)))
   ) {
     return {};
   }
@@ -225,7 +236,8 @@ export function extractExamQuestionDiagrams(params: {
           problemPrompt: basePrompt,
         },
         `geom_${lessonId}_${orderNumber}`,
-        notationLanguage
+        notationLanguage,
+        { isWorkedExample: effectiveWorkedExample }
       )
     : undefined;
 

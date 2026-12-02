@@ -151,33 +151,34 @@ export function classifyEditorialSlotTier(
   const qHasFig = hasDiagram(q);
   const qHasPipeTable = /\n\s*\|.*\|/.test(q.promptAr);
   if (qHasPipeTable || (q.worksheetLawsTables && q.worksheetLawsTables.length > 0)) return 1;
+  if (!isSolved && q.blankStudentAxisSvgMarkup) return 1;
   if (!isSolved && !qHasFig && extractInlineThreeSubItems(q.promptAr) !== null) return 1;
 
   const cleanText = qHasFig ? stripLeadingFigurePrefix(q.promptAr) : q.promptAr;
   const qLen = estimateVisualChoiceLength(cleanText);
+  const arabicWords = countArabicProseWordsOutsideMath(cleanText);
 
   if (isSolved) {
     if (q.solutionGraphSpec || q.solutionRawSvgMarkup) return 1;
     if (qHasFig && idPrefix === "ed-ans") return 1;
-    if (qLen > 105) return 1;
+    if (qLen > 125) return 1;
     const steps = getQuestionSteps(q);
     if (steps.some((st) => /^\s*\|.*\|/m.test(st))) return 1;
     if (steps.length > 4) return 1;
     const stepLens = steps.map(estimateVisualChoiceLength);
     const maxStepLen = stepLens.length > 0 ? Math.max(...stepLens) : 0;
     const totalStepsLen = stepLens.reduce((sum, n) => sum + n, 0);
-    return maxStepLen <= 60 && totalStepsLen <= 155 ? 2 : 1;
+    return maxStepLen <= 84 && totalStepsLen <= 255 ? 2 : 1;
   }
 
   if (qHasFig) {
-    return qLen <= 98 ? 2 : 1;
+    return qLen <= 168 && arabicWords <= 22 ? 2 : 1;
   }
 
-  const arabicWords = countArabicProseWordsOutsideMath(cleanText);
-  if (qLen > 76 || (qLen > 58 && arabicWords >= 11)) {
+  if (qLen > 142 || arabicWords >= 18) {
     return 1;
   }
-  if (qLen <= 42 && arabicWords <= 4) {
+  if (qLen <= 62 && arabicWords <= 8) {
     return 3;
   }
   return 2;
@@ -192,7 +193,7 @@ export function packEditorialQuestionsAdaptive(params: {
 }): readonly FlowItem[] {
   const { questions, startNumber, isSolved, idPrefix, explicitDisplayNumbers } = params;
   const result: FlowItem[] = [];
-  let cursor = 0;
+  const used = new Array<boolean>(questions.length).fill(false);
   let seqNum = startNumber;
   let groupSeq = 0;
 
@@ -219,47 +220,84 @@ export function packEditorialQuestionsAdaptive(params: {
     });
   };
 
-  while (cursor < questions.length) {
+  for (let cursor = 0; cursor < questions.length; cursor++) {
+    if (used[cursor]) continue;
     const q1 = questions[cursor];
     const t1 = classifyEditorialSlotTier(q1, isSolved, idPrefix);
 
     if (t1 === 1) {
+      used[cursor] = true;
       pushGroup([q1]);
-      cursor += 1;
       continue;
     }
 
     if (t1 === 3) {
-      let tier3Run = 1;
-      while (
-        cursor + tier3Run < questions.length &&
-        classifyEditorialSlotTier(questions[cursor + tier3Run], isSolved, idPrefix) === 3
-      ) {
-        tier3Run++;
+      const consecIndices: number[] = [cursor];
+      for (let k = cursor + 1; k < questions.length; k++) {
+        if (used[k]) continue;
+        if (classifyEditorialSlotTier(questions[k], isSolved, idPrefix) === 3) {
+          consecIndices.push(k);
+        } else {
+          break;
+        }
       }
-      if (tier3Run === 3 || tier3Run >= 5) {
-        pushGroup([q1, questions[cursor + 1], questions[cursor + 2]]);
-        cursor += 3;
+      if (consecIndices.length === 3 || consecIndices.length >= 5) {
+        const [i0, i1, i2] = consecIndices;
+        used[i0] = used[i1] = used[i2] = true;
+        pushGroup([questions[i0], questions[i1], questions[i2]]);
         continue;
       }
     }
 
-    if (cursor + 1 < questions.length) {
-      const q2 = questions[cursor + 1];
-      const t2 = classifyEditorialSlotTier(q2, isSolved, idPrefix);
-      const diagramCompat = isSolved || hasDiagram(q1) === hasDiagram(q2);
-      const stepsBalanced =
-        !isSolved || Math.abs(getQuestionSteps(q1).length - getQuestionSteps(q2).length) <= 2;
-
-      if (t2 >= 2 && diagramCompat && stepsBalanced) {
-        pushGroup([q1, q2]);
-        cursor += 2;
-        continue;
+    let partnerIdx = -1;
+    if (isSolved) {
+      if (cursor + 1 < questions.length && !used[cursor + 1]) {
+        const q2 = questions[cursor + 1];
+        const t2 = classifyEditorialSlotTier(q2, isSolved, idPrefix);
+        const diagramCompat = hasDiagram(q1) === hasDiagram(q2);
+        const stepsBalanced =
+          Math.abs(getQuestionSteps(q1).length - getQuestionSteps(q2).length) <= 2;
+        if (t2 >= 2 && diagramCompat && stepsBalanced) {
+          partnerIdx = cursor + 1;
+        }
+      }
+    } else {
+      const maxLookahead = Math.min(questions.length - 1, cursor + 3);
+      for (let j = cursor + 1; j <= maxLookahead; j++) {
+        if (used[j]) continue;
+        const q2 = questions[j];
+        const t2 = classifyEditorialSlotTier(q2, isSolved, idPrefix);
+        if (t2 >= 2 && hasDiagram(q1) === hasDiagram(q2)) {
+          partnerIdx = j;
+          break;
+        }
+      }
+      if (partnerIdx === -1) {
+        const q1CompactEnough =
+          !hasDiagram(q1) || estimateVisualChoiceLength(stripLeadingFigurePrefix(q1.promptAr)) <= 118;
+        for (let j = cursor + 1; j <= Math.min(questions.length - 1, cursor + 2); j++) {
+          if (used[j]) continue;
+          const q2 = questions[j];
+          const t2 = classifyEditorialSlotTier(q2, isSolved, idPrefix);
+          const q2CompactEnough =
+            !hasDiagram(q2) || estimateVisualChoiceLength(stripLeadingFigurePrefix(q2.promptAr)) <= 118;
+          if (t2 >= 2 && q1CompactEnough && q2CompactEnough) {
+            partnerIdx = j;
+            break;
+          }
+        }
       }
     }
 
+    if (partnerIdx !== -1) {
+      used[cursor] = true;
+      used[partnerIdx] = true;
+      pushGroup([q1, questions[partnerIdx]]);
+      continue;
+    }
+
+    used[cursor] = true;
     pushGroup([q1]);
-    cursor += 1;
   }
 
   return result;

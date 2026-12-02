@@ -97,6 +97,7 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
           orderNumber: exIdx + 1,
           gradeId: params.gradeId,
           stage: params.stage,
+          isWorkedExample: true,
         });
         const geoMatch = diag.attachedGeometryFigure;
         const graphSpec = diag.graphSpec;

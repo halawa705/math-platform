@@ -219,7 +219,8 @@ function finalizeVerifiedFigure(
 export function matchGeometryWithDiagnostics(
   descOrDualInput: string | DualGeometryInput,
   figureId: string,
-  notation: MathNotationLanguage = "english"
+  notation: MathNotationLanguage = "english",
+  options?: { readonly isWorkedExample?: boolean }
 ): {
   readonly figure?: CanonicalGeometryFigureIR;
   readonly warnings: readonly string[];
@@ -266,7 +267,14 @@ export function matchGeometryWithDiagnostics(
   const trigFig = tryPriorityBuilder(matchTrigonometryParametricFigure(rawVerify, figureId, notation));
   if (trigFig) return { figure: trigFig, warnings: [], source: "compositor", decision: "green" };
   if (hasExplicitCoordinatePlaneContext(rawVerify)) {
-    const coordFig = tryPriorityBuilder(tryBuildAnyCoordinatePlaneFigure({ figureId, description: rawVerify, notationLanguage: notation }));
+    const coordFig = tryPriorityBuilder(
+      tryBuildAnyCoordinatePlaneFigure({
+        figureId,
+        description: rawVerify,
+        notationLanguage: notation,
+        isWorkedExample: options?.isWorkedExample,
+      })
+    );
     if (coordFig) return { figure: coordFig, warnings: [], source: "compositor", decision: "green" };
   }
 
