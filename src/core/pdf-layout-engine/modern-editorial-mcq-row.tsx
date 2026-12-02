@@ -222,7 +222,7 @@ export function ModernEditorialMcqRow({
               accentHex={palette.questionKeywordHex}
               numeralMode={numeralMode}
               notationLanguage={notationLanguage}
-              figureScale={Math.max(0.92, settings.figureScale ?? 0.92)}
+              figureScale={Math.max(0.92, settings.figureScale ?? 0.92) * (question.figureScaleOverride ?? 1)}
               columnsCount={1}
               monochromePrintSafe={isPhotocopy}
               editorialFrameless={true}

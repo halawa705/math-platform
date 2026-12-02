@@ -6,7 +6,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 185 سطراً).
  */
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import TopFourCentersNavigationBar from "@/components/global-ui/top-four-centers-navigation-bar";
 import SegmentedWorkspaceTabsBar, { type SegmentedTabItem } from "@/components/global-ui/segmented-workspace-tabs-bar";
 import { MATH_BRANCHES_SSOT, type MathBranchId } from "@/core/ssot/math-branches-ssot";
@@ -19,6 +19,11 @@ import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vect
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
 import PDFPreviewOrchestrator from "@/features/pdf-preview-controls/pdf-preview-orchestrator";
 import { loadStudioGlobalContextSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
+import {
+  clearStudioEditedSheetDraft,
+  loadStudioEditedSheetDraft,
+  saveStudioEditedSheetDraft,
+} from "@/core/ssot/studio-edited-sheet-draft-storage";
 import { loadPersistedPDFPrintSettingsSSOT, savePersistedPDFPrintSettingsSSOT } from "@/core/ssot/pdf-print-settings-ssot";
 import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
 import StudioContextRibbonBar from "./studio-context-ribbon-bar";
@@ -58,6 +63,7 @@ export default function TeacherGenerationStudioView() {
   const [selectedLessonIds, setSelectedLessonIds] = useState<readonly string[]>(initial.selectedLessonIds || []);
   const [sheetQuestions, setSheetQuestions] = useState<readonly PrintableMathQuestionItem[] | undefined>(undefined);
   const [sheetForms, setSheetForms] = useState<readonly PrintableExamFormGroup[] | undefined>(undefined);
+  const [hasSavedDraft, setHasSavedDraft] = useState<boolean>(false);
   const [pane, setPane] = useState<StudioActivePane>("builder");
   const [essayAnswerLinesCount, setEssayAnswerLinesCount] = useState<number>(() => {
     return loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3;
@@ -118,6 +124,34 @@ export default function TeacherGenerationStudioView() {
     return formatSelectedCurriculumScopeArabic(gradeUnits, selectedUnitIds, selectedLessonIds);
   }, [gradeUnits, selectedUnitIds, selectedLessonIds]);
 
+  useEffect(() => {
+    const saved = loadStudioEditedSheetDraft(activeTabId);
+    if (saved) {
+      setSheetQuestions(saved.questions);
+      setSheetForms(saved.forms);
+      if (saved.sheetTitle) setSheetTitle(saved.sheetTitle);
+      setHasSavedDraft(true);
+    } else {
+      setSheetQuestions(undefined);
+      setSheetForms(undefined);
+      setHasSavedDraft(false);
+    }
+  }, [activeTabId]);
+
+  const persistDraftForTab = useCallback(
+    (nextQuestions?: readonly PrintableMathQuestionItem[], nextForms?: readonly PrintableExamFormGroup[], nextTitle?: string) => {
+      saveStudioEditedSheetDraft({
+        tabId: activeTabId,
+        sheetTitle: nextTitle ?? sheetTitle,
+        questions: nextQuestions,
+        forms: nextForms,
+        savedAtIso: new Date().toISOString(),
+      });
+      setHasSavedDraft(true);
+    },
+    [activeTabId, sheetTitle]
+  );
+
   const updateTab = (id: string) => { setActiveTabId(id); setPane("builder"); saveStudioGlobalContextSSOT({ activeTabId: id }); };
   const updateGrade = (id: string) => { setGradeId(id); saveStudioGlobalContextSSOT({ gradeId: id }); };
   const updateBranch = (b: MathBranchId) => { setBranchId(b); saveStudioGlobalContextSSOT({ branchId: b }); };
@@ -136,9 +170,10 @@ export default function TeacherGenerationStudioView() {
   };
 
   const applyTitle = (t: string) => { setSheetTitle(t); saveStudioGlobalContextSSOT({ sheetTitle: t }); };
-  const syncQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); };
-  const applyQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); setPane("inspect"); };
-  const applyForms = (forms: readonly PrintableExamFormGroup[]) => { setSheetForms(forms); setPane("inspect"); };
+  const syncQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); persistDraftForTab(qs, undefined); };
+  const applyQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); persistDraftForTab(qs, undefined); setPane("inspect"); };
+  const applyForms = (forms: readonly PrintableExamFormGroup[]) => { setSheetForms(forms); persistDraftForTab(undefined, forms); setPane("inspect"); };
+  const handleClearDraft = () => { clearStudioEditedSheetDraft(activeTabId); setSheetQuestions(undefined); setSheetForms(undefined); setHasSavedDraft(false); setPane("builder"); };
   const totalEditableQuestions = sheetForms ? sheetForms.reduce((s, f) => s + f.questions.length, 0) : (sheetQuestions?.length ?? 0);
 
   const contextSummary = `${grade.nameArabic} • ${targetedScopeText || `${unitTitle || "الوحدة"} • ${lessonTitle}`}`;
@@ -182,71 +217,46 @@ export default function TeacherGenerationStudioView() {
         <div className={pane === "builder" ? "block" : "hidden"}>
           {activeTabId === "exam" && (
             <StudioExamGeneratorTab
-              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId}
-              unitTitleAr={unitTitle || "الوحدة الأولى"} lessonTitle={lessonTitle}
-              branchNameAr={branch.nameArabic}
-              selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
-              targetedScopeText={targetedScopeText}
-              notationLanguage={notationLanguage}
-              essayAnswerLinesCount={essayAnswerLinesCount}
-              hasManualLinesLock={hasManualLinesLock}
-              onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
-              onResetAutoEssayLines={resetEssayLinesToAuto}
-              onApplyExamTitleToSheet={applyTitle}
-              onApplyParsedQuestionsToSheet={applyQuestions}
-              onSyncQuestionsToSheet={syncQuestions}
+              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "الوحدة الأولى"}
+              lessonTitle={lessonTitle} branchNameAr={branch.nameArabic} selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
+              targetedScopeText={targetedScopeText} notationLanguage={notationLanguage} essayAnswerLinesCount={essayAnswerLinesCount}
+              hasManualLinesLock={hasManualLinesLock} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
+              onResetAutoEssayLines={resetEssayLinesToAuto} onApplyExamTitleToSheet={applyTitle}
+              onApplyParsedQuestionsToSheet={applyQuestions} onSyncQuestionsToSheet={syncQuestions}
             />
           )}
           {activeTabId === "forms" && (
             <StudioExamFormsGeneratorTab
-              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId}
-              unitTitleAr={unitTitle || "الوحدة الأولى"} lessonTitle={lessonTitle}
-              branchNameAr={branch.nameArabic}
-              selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
-              targetedScopeText={targetedScopeText}
-              notationLanguage={notationLanguage}
-              essayAnswerLinesCount={essayAnswerLinesCount}
-              hasManualLinesLock={hasManualLinesLock}
-              onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
-              onResetAutoEssayLines={resetEssayLinesToAuto}
-              onSelectAllCurriculum={selectAllScopeUnitsAndLessons}
-              onApplyFormsTitleToSheet={applyTitle}
-              onApplyParsedQuestionsToSheet={setSheetQuestions}
-              onApplyExamFormsToSheet={applyForms}
+              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "الوحدة الأولى"}
+              lessonTitle={lessonTitle} branchNameAr={branch.nameArabic} selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
+              targetedScopeText={targetedScopeText} notationLanguage={notationLanguage} essayAnswerLinesCount={essayAnswerLinesCount}
+              hasManualLinesLock={hasManualLinesLock} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
+              onResetAutoEssayLines={resetEssayLinesToAuto} onSelectAllCurriculum={selectAllScopeUnitsAndLessons}
+              onApplyFormsTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={setSheetQuestions} onApplyExamFormsToSheet={applyForms}
             />
           )}
           {activeTabId === "booklet" && (
             <StudioBookletGeneratorTab
-              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId}
-              unitTitleAr={unitTitle || "الوحدة الثالثة"} lessonTitle={lessonTitle}
-              lessonOrder={lessonOrder} branchNameAr={branch.nameArabic}
-              targetedScopeText={targetedScopeText}
-              essayAnswerLinesCount={essayAnswerLinesCount}
-              onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
+              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "الوحدة الثالثة"}
+              lessonTitle={lessonTitle} lessonOrder={lessonOrder} branchNameAr={branch.nameArabic} targetedScopeText={targetedScopeText}
+              essayAnswerLinesCount={essayAnswerLinesCount} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
               onApplyBookletTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
             />
           )}
           {activeTabId === "review" && (
             <StudioFinalReviewGeneratorTab
-              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId}
-              unitTitleAr={unitTitle || "جميع وحدات المنهج"} branchNameAr={branch.nameArabic}
-              targetedScopeText={targetedScopeText}
-              essayAnswerLinesCount={essayAnswerLinesCount}
-              onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
-              onApplyReviewTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
+              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "جميع وحدات المنهج"}
+              branchNameAr={branch.nameArabic} targetedScopeText={targetedScopeText} essayAnswerLinesCount={essayAnswerLinesCount}
+              onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount} onApplyReviewTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
             />
           )}
           {activeTabId === "worksheet" && (
             <StudioWorksheetGeneratorTab
-              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId}
-              branchNameAr={branch.nameArabic} unitTitleAr={unitTitle || "الوحدة الأولى"}
-              lessonTitle={lessonTitle} notationLanguage={notationLanguage}
-              selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
-              targetedScopeText={targetedScopeText}
-              essayAnswerLinesCount={essayAnswerLinesCount}
-              onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
-              onApplyWorksheetTitleToSheet={applyTitle}
-              onApplyParsedQuestionsToSheet={applyQuestions}
+              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} branchNameAr={branch.nameArabic}
+              unitTitleAr={unitTitle || "الوحدة الأولى"} lessonTitle={lessonTitle} notationLanguage={notationLanguage}
+              selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds} targetedScopeText={targetedScopeText}
+              essayAnswerLinesCount={essayAnswerLinesCount} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
+              onApplyWorksheetTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
             />
           )}
           {activeTabId === "geometry_lab" && <StudioVisualGeometryLabTab gradeId={gradeId} branchId={branchId} />}
@@ -258,8 +268,10 @@ export default function TeacherGenerationStudioView() {
             questions={sheetQuestions}
             forms={sheetForms}
             notationLanguage={notationLanguage}
-            onUpdateQuestions={setSheetQuestions}
-            onUpdateForms={setSheetForms}
+            hasSavedDraft={hasSavedDraft}
+            onClearDraft={handleClearDraft}
+            onUpdateQuestions={syncQuestions}
+            onUpdateForms={(nextForms) => { setSheetForms(nextForms); persistDraftForTab(undefined, nextForms); }}
             onGoToPreview={() => setPane("preview")}
             onBackToBuilder={() => setPane("builder")}
           />

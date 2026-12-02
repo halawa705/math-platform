@@ -102,7 +102,7 @@ export default function SideBySideDiagramDocker({
     isAnswerCard: isEffectiveAnswerCard,
     columnsCount: settings.columnsCount === 2 ? 2 : 1,
   });
-  const effectiveFigureScale = (settings.figureScale ?? 1) * densityMetrics.figureScaleFactor;
+  const effectiveFigureScale = (settings.figureScale ?? 1) * densityMetrics.figureScaleFactor * (question.figureScaleOverride ?? 1);
   const adaptiveLines = resolveAdaptiveAnswerLinesCount({
     question,
     defaultSettingsLines: settings.essayAnswerLinesCount ?? settings.answerSpaceLines,

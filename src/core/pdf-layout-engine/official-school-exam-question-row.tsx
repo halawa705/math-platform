@@ -202,7 +202,7 @@ export function OfficialSchoolExamQuestionRow({
                 accentHex={palette.accentHex}
                 numeralMode={numeralMode}
                 notationLanguage={notationLanguage}
-                figureScale={settings.figureScale ?? 0.82}
+                figureScale={(settings.figureScale ?? 0.82) * (question.figureScaleOverride ?? 1)}
                 columnsCount={1}
                 monochromePrintSafe={settings.colorThemeId === "photocopy_black"}
                 strokeWidthMultiplier={settings.exactFontSizePt >= 15 ? 1.35 : settings.exactFontSizePt >= 14 ? 1.2 : 1}

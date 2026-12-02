@@ -28,6 +28,8 @@ export interface StudioPrintableQuestionsVisualEditorProps {
   readonly forms?: readonly PrintableExamFormGroup[];
   readonly notationLanguage: MathNotationLanguage;
   readonly numeralMode?: NumeralDisplayMode;
+  readonly hasSavedDraft?: boolean;
+  readonly onClearDraft?: () => void;
   readonly onUpdateQuestions: (next: readonly PrintableMathQuestionItem[]) => void;
   readonly onUpdateForms: (next: readonly PrintableExamFormGroup[]) => void;
   readonly onGoToPreview: () => void;
@@ -39,6 +41,8 @@ export default function StudioPrintableQuestionsVisualEditor({
   forms,
   notationLanguage,
   numeralMode = "western",
+  hasSavedDraft = false,
+  onClearDraft,
   onUpdateQuestions,
   onUpdateForms,
   onGoToPreview,
@@ -108,17 +112,9 @@ export default function StudioPrintableQuestionsVisualEditor({
   if (activeList.length === 0) {
     return (
       <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
-        <p className="text-sm font-black text-slate-700 dark:text-slate-200">
-          لا توجد أسئلة جاهزة للمعاينة في هذا التبويب بعد.
-        </p>
-        <p className="text-xs font-bold text-slate-500">
-          الصق رد الأسئلة في خطوة الإعداد أولاً، ثم افتح المعاينة والتعديل.
-        </p>
-        <button
-          type="button"
-          onClick={onBackToBuilder}
-          className="min-h-[44px] px-5 rounded-2xl bg-indigo-900 text-white text-xs font-black cursor-pointer"
-        >
+        <p className="text-sm font-black text-slate-700 dark:text-slate-200">لا توجد أسئلة جاهزة للمعاينة في هذا التبويب بعد.</p>
+        <p className="text-xs font-bold text-slate-500">الصق رد الأسئلة في خطوة الإعداد أولاً، ثم افتح المعاينة والتعديل.</p>
+        <button type="button" onClick={onBackToBuilder} className="min-h-[44px] px-5 rounded-2xl bg-indigo-900 text-white text-xs font-black cursor-pointer">
           ⚙️ العودة إلى الإعداد وتوليد الأسئلة
         </button>
       </div>
@@ -130,10 +126,22 @@ export default function StudioPrintableQuestionsVisualEditor({
       {/* شريط الإجراءات والبحث العلوي */}
       <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-black text-indigo-950 dark:text-teal-300">
-            👁️ معاينة وتعديل الأسئلة ({activeList.length} سؤال)
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-black text-indigo-950 dark:text-teal-300">
+              👁️ معاينة وتعديل الأسئلة ({activeList.length} سؤال)
+            </span>
+            {hasSavedDraft && (
+              <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                💾 محفوظ تلقائياً
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-1.5">
+            {hasSavedDraft && onClearDraft && (
+              <button type="button" onClick={onClearDraft} className="min-h-[40px] px-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[11px] font-black text-rose-700 dark:text-rose-300 cursor-pointer">
+                مسح المسودة
+              </button>
+            )}
             <button type="button" onClick={onBackToBuilder} className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">
               ⚙️ الإعداد
             </button>

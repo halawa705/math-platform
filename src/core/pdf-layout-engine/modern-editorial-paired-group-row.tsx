@@ -166,7 +166,7 @@ export function ModernEditorialPairedGroupRow({
                       accentHex={palette.questionKeywordHex}
                       numeralMode={numeralMode}
                       notationLanguage={notationLanguage}
-                      figureScale={Math.max(0.94, settings.figureScale ?? 0.96)}
+                      figureScale={Math.max(0.94, settings.figureScale ?? 0.96) * (question.figureScaleOverride ?? 1)}
                       columnsCount={1}
                       monochromePrintSafe={isPhotocopy}
                       editorialFrameless={true}
@@ -208,7 +208,7 @@ export function ModernEditorialPairedGroupRow({
                       geometryFigure={question.geometryFigure} graphSpec={question.graphSpec} rawSvgMarkup={question.rawSvgMarkup}
                       borderHex={palette.borderHex} softSurfaceHex="transparent" primaryHex={palette.primaryHex}
                       accentHex={palette.questionKeywordHex} numeralMode={numeralMode} notationLanguage={notationLanguage}
-                      figureScale={Math.max(0.92, settings.figureScale ?? 0.94)} columnsCount={2}
+                      figureScale={Math.max(0.92, settings.figureScale ?? 0.94) * (question.figureScaleOverride ?? 1)} columnsCount={2}
                       monochromePrintSafe={isPhotocopy} editorialFrameless={true}
                     />
                   </div>

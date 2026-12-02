@@ -8,6 +8,11 @@ import { convertQuestionAssessmentIRToPrintableItem, resolvePrintThemePalette } 
 import { SolutionCartesianGraphBox } from "../pdf-layout-engine/solution-cartesian-graph-box";
 import { StructuredStepByStepSolutionBox } from "../pdf-layout-engine/structured-step-by-step-solution-box";
 import { StudentAnswerSpaceDocker } from "../pdf-layout-engine/student-answer-space-docker";
+import {
+  clearStudioEditedSheetDraft,
+  loadStudioEditedSheetDraft,
+  saveStudioEditedSheetDraft,
+} from "../ssot/studio-edited-sheet-draft-storage";
 import StudioPrintableQuestionsVisualEditor from "../../features/generation-studio-hub/studio-printable-questions-visual-editor";
 import StudioQuestionFigureControlsPanel from "../../features/generation-studio-hub/studio-question-figure-controls-panel";
 import StudioStatsChartQuickEditor from "../../features/generation-studio-hub/studio-stats-chart-quick-editor";
@@ -245,14 +250,46 @@ describe("Grade 6 & Prep 3 Statistics Solution-Only Construction & Std-Dev Formu
         },
         hasAnyFigure: true,
         isFigureHidden: false,
+        figureScaleOverride: 1.25,
         numeralMode: "western",
         notationLanguage: "english",
         onToggleHideFigure: () => {},
         onChangeGeometryFigure: () => {},
+        onChangeFigureScaleOverride: () => {},
       })
     );
     expect(figControlsHtml).toContain("إخفاء الرسم");
     expect(figControlsHtml).toContain("تعديل أسماء النقاط");
+    expect(figControlsHtml).toContain("مقاس الرسم");
+    expect(figControlsHtml).toContain("كبير");
     expect(figControlsHtml).toContain("bg-white");
+
+    // تأكد من عمل الحفظ التلقائي لمسودة الأسئلة واستعادتها ومسحها
+    clearStudioEditedSheetDraft("review");
+    saveStudioEditedSheetDraft({
+      tabId: "review",
+      sheetTitle: "مراجعة محفوظة",
+      questions: printableItems,
+      savedAtIso: "2026-12-02T11:00:00Z",
+    });
+    const loadedDraft = loadStudioEditedSheetDraft("review");
+    expect(loadedDraft?.questions).toHaveLength(2);
+    expect(loadedDraft?.sheetTitle).toBe("مراجعة محفوظة");
+
+    const draftEditorHtml = renderToStaticMarkup(
+      React.createElement(StudioPrintableQuestionsVisualEditor, {
+        questions: printableItems,
+        notationLanguage: "english",
+        hasSavedDraft: true,
+        onClearDraft: () => {},
+        onUpdateQuestions: () => {},
+        onUpdateForms: () => {},
+        onGoToPreview: () => {},
+        onBackToBuilder: () => {},
+      })
+    );
+    expect(draftEditorHtml).toContain("محفوظ تلقائياً");
+    expect(draftEditorHtml).toContain("مسح المسودة");
+    clearStudioEditedSheetDraft("review");
   });
 });

@@ -67,6 +67,7 @@ export default function StudioSingleQuestionNoLatexEditor({
   const [editedSolutionSvg, setEditedSolutionSvg] = useState<string | undefined>(question.solutionRawSvgMarkup);
   const [editedGeometryFigure, setEditedGeometryFigure] = useState(question.geometryFigure);
   const [isFigureHidden, setIsFigureHidden] = useState<boolean>(false);
+  const [figureScaleOverride, setFigureScaleOverride] = useState<number | undefined>(question.figureScaleOverride);
   const [activeTarget, setActiveTarget] = useState<EditableTarget>({ kind: "prompt" });
   const hadOriginalFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
 
@@ -106,6 +107,7 @@ export default function StudioSingleQuestionNoLatexEditor({
     setEditedSolutionSvg(orig.solutionRawSvgMarkup);
     setEditedGeometryFigure(orig.geometryFigure);
     setIsFigureHidden(false);
+    setFigureScaleOverride(orig.figureScaleOverride);
   };
 
   const handleSave = () => {
@@ -127,6 +129,7 @@ export default function StudioSingleQuestionNoLatexEditor({
       geometryFigure: baseGeo && editedQuestionSvg ? { ...baseGeo, rawSvgMarkup: editedQuestionSvg } : baseGeo,
       graphSpec: isFigureHidden ? undefined : question.graphSpec,
       rawSvgMarkup: isFigureHidden ? undefined : editedQuestionSvg && !baseGeo ? editedQuestionSvg : question.rawSvgMarkup,
+      figureScaleOverride: isFigureHidden ? undefined : figureScaleOverride,
       solutionRawSvgMarkup: editedSolutionSvg ?? question.solutionRawSvgMarkup,
     });
   };
@@ -236,10 +239,12 @@ export default function StudioSingleQuestionNoLatexEditor({
         hasAnyFigure={hadOriginalFigure}
         isFigureHidden={isFigureHidden}
         hasRawSvgOverride={Boolean(editedQuestionSvg && !editedGeometryFigure)}
+        figureScaleOverride={figureScaleOverride}
         numeralMode={numeralMode}
         notationLanguage={notationLanguage}
         onToggleHideFigure={() => setIsFigureHidden((prev) => !prev)}
         onChangeGeometryFigure={setEditedGeometryFigure}
+        onChangeFigureScaleOverride={setFigureScaleOverride}
       />
 
       {!isFigureHidden && (

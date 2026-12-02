@@ -38,6 +38,7 @@ export interface PrintableMathQuestionItem {
   readonly solutionGraphSpec?: CartesianGraphSpec;
   readonly solutionRawSvgMarkup?: string;
   readonly blankStudentAxisSvgMarkup?: string;
+  readonly figureScaleOverride?: number;
   readonly rawSvgMarkup?: string;
   readonly figureDiagnosticsAr?: readonly string[];
   readonly answerLinesCount?: number;

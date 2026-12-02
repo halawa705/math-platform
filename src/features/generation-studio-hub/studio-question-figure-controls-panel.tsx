@@ -18,10 +18,12 @@ export interface StudioQuestionFigureControlsPanelProps {
   readonly hasAnyFigure: boolean;
   readonly isFigureHidden: boolean;
   readonly hasRawSvgOverride?: boolean;
+  readonly figureScaleOverride?: number;
   readonly numeralMode: NumeralDisplayMode;
   readonly notationLanguage: MathNotationLanguage;
   readonly onToggleHideFigure: () => void;
   readonly onChangeGeometryFigure: (nextFigure: CanonicalGeometryFigureIR) => void;
+  readonly onChangeFigureScaleOverride?: (scale: number | undefined) => void;
 }
 
 export default function StudioQuestionFigureControlsPanel({
@@ -29,10 +31,12 @@ export default function StudioQuestionFigureControlsPanel({
   hasAnyFigure,
   isFigureHidden,
   hasRawSvgOverride = false,
+  figureScaleOverride,
   numeralMode,
   notationLanguage,
   onToggleHideFigure,
   onChangeGeometryFigure,
+  onChangeFigureScaleOverride,
 }: StudioQuestionFigureControlsPanelProps) {
   if (!hasAnyFigure && !isFigureHidden) return null;
 
@@ -87,6 +91,35 @@ export default function StudioQuestionFigureControlsPanel({
         <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
           سيُطبع هذا السؤال نصياً فقط بدون رسم عند الحفظ (يمكنك استعادته قبل الحفظ أو عبر استعادة الأصل).
         </p>
+      )}
+
+      {!isFigureHidden && onChangeFigureScaleOverride && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400">مقاس الرسم في الورقة:</span>
+          <div className="flex items-center gap-1">
+            {([
+              [0.78, "صغير"],
+              [undefined, "متوسط"],
+              [1.25, "كبير"],
+            ] as const).map(([val, lbl]) => {
+              const isSelected = val === undefined ? figureScaleOverride === undefined || figureScaleOverride === 1 : figureScaleOverride === val;
+              return (
+                <button
+                  key={lbl}
+                  type="button"
+                  onClick={() => onChangeFigureScaleOverride(val)}
+                  className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-black border cursor-pointer transition ${
+                    isSelected
+                      ? "bg-indigo-900 border-indigo-900 text-white"
+                      : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                  }`}
+                >
+                  {lbl}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       {showVertexInputs && geometryFigure && (
