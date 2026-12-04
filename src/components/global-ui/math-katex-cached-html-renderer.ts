@@ -24,13 +24,17 @@ export function renderKatexHtmlCached(latex: string): string {
   let html: string;
   const slantedLatex = latex.replace(/\\parallel\b/g, "\\mathrel{/\\mkern-2.5mu/}");
   try {
-    html = katex
+    const rawKatexHtml = katex
       .renderToString(slantedLatex, { throwOnError: true, strict: "ignore", output: "html" })
-      .replace(/<\/span><span class="base">/g, '</span><wbr><span class="base">')
-      .replace(
-        /([\u0600-\u06FF]+(?:\s+[\u0600-\u06FF]+)*)/g,
-        '<bdi dir="rtl" style="unicode-bidi:isolate">$1</bdi>'
-      );
+      .replace('<span class="katex">', '<span class="katex" dir="ltr">');
+    const withSafeBreaks =
+      slantedLatex.length > 26
+        ? rawKatexHtml.replace(/<\/span><span class="base">/g, '</span><wbr><span class="base">')
+        : rawKatexHtml;
+    html = withSafeBreaks.replace(
+      /([\u0600-\u06FF]+(?:\s+[\u0600-\u06FF]+)*)/g,
+      '<bdi dir="rtl" style="unicode-bidi:isolate">$1</bdi>'
+    );
   } catch {
     html = `<span dir="ltr">${escapeHtml(degradeLatexToPlainUnicode(latex))}</span>`;
   }

@@ -25,6 +25,7 @@ export function degradeLatexToPlainUnicode(latex: string): string {
     s = s.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)");
   }
   return s
+    .replace(/\^\s*\{\s*\\circ\s*\}|\^\s*\\circ\b/g, "°")
     .replace(/\\sqrt\s*\{([^{}]*)\}/g, "√($1)")
     .replace(/\\(?:text|mathrm|textbf|mathbf|overline|widehat|vec|bar|hat)\s*\{([^{}]*)\}/g, "$1")
     .replace(/\\([A-Za-z]+)/g, (_m, name: string) => latexCommandToUnicode(name))

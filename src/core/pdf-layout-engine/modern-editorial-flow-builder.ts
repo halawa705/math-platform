@@ -37,14 +37,24 @@ function emitAdaptiveEditorialMcqRun(params: {
   readonly isWorkedExample: boolean;
   readonly isHomeworkOrReviewSection: boolean;
   readonly ideaIndex?: number;
+  readonly disableTwoColumnPairing?: boolean;
 }): void {
-  const { target, mcqs, idPrefix, isWorkedExample, isHomeworkOrReviewSection, ideaIndex } = params;
+  const {
+    target,
+    mcqs,
+    idPrefix,
+    isWorkedExample,
+    isHomeworkOrReviewSection,
+    ideaIndex,
+    disableTwoColumnPairing = false,
+  } = params;
   let i = 0;
   let grpSeq = 0;
   while (i < mcqs.length) {
     const q1 = mcqs[i];
     const q2 = mcqs[i + 1];
     if (
+      !disableTwoColumnPairing &&
       !isWorkedExample &&
       q2 &&
       isCompactTwoColEditorialMcq(q1) &&
@@ -238,6 +248,7 @@ export function buildModernEditorialFlowItems(params: {
         }
       });
     } else {
+      const isReviewDocument = questions.some((q) => q.id.startsWith("rev-"));
       const mcqs = questions.filter(isMcqItem);
       if (mcqs.length > 0) {
         items.push({ id: "ed-ribbon-mcq", kind: "editorial_ribbon_banner", span: "full", titleArabic: "اختر الإجابة الصحيحة من بين الإجابات المعطاة" });
@@ -247,6 +258,7 @@ export function buildModernEditorialFlowItems(params: {
           idPrefix: "ed-mcq",
           isWorkedExample: false,
           isHomeworkOrReviewSection: true,
+          disableTwoColumnPairing: isReviewDocument,
         });
       }
       if (orderedEssays.length > 0) {

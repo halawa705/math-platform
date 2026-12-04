@@ -83,8 +83,13 @@ export function splitAtTopLevelThereforeBecause(latex: string): string[] {
 }
 
 const EDGE_RTL_ARROWS: readonly string[] = ["\\longrightarrow", "\\rightarrow", "\\to"];
+const EDGE_RTL_DOUBLE_ARROWS: readonly string[] = ["\\Longrightarrow", "\\Rightarrow", "\\implies"];
 
 function matchLeadingRelation(s: string): readonly [string, string] | undefined {
+  const dblArrow = EDGE_RTL_DOUBLE_ARROWS.find(
+    (token) => s.startsWith(token) && !/[A-Za-z]/.test(s[token.length] ?? "")
+  );
+  if (dblArrow) return [dblArrow, "⇐"];
   const arrow = EDGE_RTL_ARROWS.find(
     (token) => s.startsWith(token) && !/[A-Za-z]/.test(s[token.length] ?? "")
   );
@@ -97,6 +102,8 @@ function matchLeadingRelation(s: string): readonly [string, string] | undefined 
 }
 
 function matchTrailingRelation(s: string): readonly [string, string] | undefined {
+  const dblArrow = EDGE_RTL_DOUBLE_ARROWS.find((token) => s.endsWith(token));
+  if (dblArrow) return [dblArrow, "⇐"];
   const arrow = EDGE_RTL_ARROWS.find((token) => s.endsWith(token));
   if (arrow) return [arrow, "←"];
   return RELATION_LATEX_TO_UNICODE.find(([token]) => s.endsWith(token));

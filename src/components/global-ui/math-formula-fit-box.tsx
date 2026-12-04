@@ -83,11 +83,13 @@ export default function MathFormulaFitBox({ html, isBlock = false }: MathFormula
   return (
     <bdi
       dir="ltr"
-      style={{ unicodeBidi: "isolate" }}
+      style={{ direction: "ltr", unicodeBidi: "isolate" }}
       className={isBlock ? "block w-full" : "inline-block max-w-full align-middle mx-[0.14em]"}
     >
       <span
         ref={boxRef}
+        dir="ltr"
+        style={{ direction: "ltr", unicodeBidi: "isolate" }}
         className="math-fit-box inline-block max-w-full align-middle"
         dangerouslySetInnerHTML={{ __html: html }}
       />

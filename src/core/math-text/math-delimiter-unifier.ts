@@ -54,7 +54,7 @@ export function healShatteredAnglesAndEquations(text: string): string {
 
   for (let pass = 0; pass < 4; pass++) {
     out = out.replace(
-      /\$([^$\n]+)\$\s*(=|⇒|⟹|⇔|\/\/|\|\||\\parallel)\s*\$([^$\n]+)\$/g,
+      /\$([^$\n]+)\$\s*(=|⇒|⟹|⇐|⇔|\/\/|\|\||\\parallel)\s*\$([^$\n]+)\$/g,
       (m, lhs: string, rel: string, rhs: string, offset: number, fullStr: string) => {
         if (
           rel === "=" &&
@@ -64,7 +64,7 @@ export function healShatteredAnglesAndEquations(text: string): string {
           return m;
         }
         const op =
-          rel === "⇒" || rel === "⟹"
+          rel === "⇒" || rel === "⟹" || rel === "⇐"
             ? "\\implies"
             : rel === "⇔"
             ? "\\iff"
@@ -75,15 +75,17 @@ export function healShatteredAnglesAndEquations(text: string): string {
       }
     );
   }
-  return out.replace(
-    /([\u0621-\u064A0-9)])\s*=\s*\$([^$\n]+)\$/g,
-    (m, prevCh: string, inner: string) => {
-      const relCount = splitAtTopLevelRelations(inner).filter(
-        (p) => p.kind === "relation" && (p.symbol === "=" || p.symbol === "≈")
-      ).length;
-      return relCount >= 1 ? `${prevCh}: $${inner}$` : m;
-    }
-  );
+  return out
+    .replace(
+      /([\u0621-\u0652\u06700-9)])\s*=\s*\$([^$\n]+)\$/g,
+      (m, prevCh: string, inner: string) => {
+        const relCount = splitAtTopLevelRelations(inner).filter(
+          (p) => p.kind === "relation" && (p.symbol === "=" || p.symbol === "≈")
+        ).length;
+        return relCount >= 1 ? `${prevCh}: $${inner}$` : m;
+      }
+    )
+    .replace(/([\u0621-\u0652\u0670)\]"»])\s*:\s*=\s*(?=\$)/g, "$1: ");
 }
 
 export function unifyMathDelimiters(raw: string): string {

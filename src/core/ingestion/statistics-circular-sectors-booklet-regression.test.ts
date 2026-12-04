@@ -50,7 +50,7 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
     expect(svg).toContain('text-anchor="start"');
     expect(svg).not.toContain("((");
     expect(svg).toContain("…");
-    expect(svg).toContain("40٪");
+    expect(svg).toContain("40%");
   });
 
   it("2. Normalizes pie_chart with labels+values (array, comma-string, Eastern digits) & bar_chart labels alias", () => {
@@ -61,14 +61,14 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
     expect(res1.handled).toBe(true);
     expect(res1.rawSvgMarkup).toContain("<svg");
     expect(res1.rawSvgMarkup).toContain("كرة القدم");
-    expect(res1.rawSvgMarkup).toContain("50٪");
+    expect(res1.rawSvgMarkup).toContain("50%");
 
     const res2 = resolveStructuredFigureFromInput({
       rawText: `[شكل: {"template":"pie_chart","categories":["أ","ب","ج"],"values":"٤٠، ٣٥، ٢٥"}]`,
       figureId: "pie_str",
     });
     expect(res2.handled).toBe(true);
-    expect(res2.rawSvgMarkup).toContain("40٪");
+    expect(res2.rawSvgMarkup).toContain("40%");
 
     const res3 = resolveStructuredFigureFromInput({
       rawText: `[شكل: {"template":"bar_chart","labels":["الرياضي","الفني","الثقافي"],"values":"35, 20, 15"}]`,
@@ -177,7 +177,7 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
     });
     expect(constructedSvg).toContain("<svg");
     expect(constructedSvg).toContain("ماء");
-    expect(constructedSvg).toContain("71٪");
+    expect(constructedSvg).toContain("71%");
   });
 
   it("5. Keeps Arabic verbal sums & subtraction in natural RTL order while preserving symbolic fractional sums", () => {

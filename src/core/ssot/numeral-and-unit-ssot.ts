@@ -87,7 +87,7 @@ export function localizeMathExpressionNotationSSOT(
   if (!latex) return "";
   let out = latex
     .replace(/\\setminus|\\smallsetminus/g, " - ")
-    .replace(/\\varnothing|\\emptyset/g, "\\phi");
+    .replace(/\\varnothing|\\emptyset/g, "\\varnothing");
 
   if (notation === "arabic") {
     out = out

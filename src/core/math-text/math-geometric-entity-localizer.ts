@@ -282,7 +282,7 @@ export function localizeGeometricEntitiesInLatex(
 
   // 8. الأحرف الهندسية الفردية داخل \text{أ} أو \text{ب} أو \text{جـ} (مع استثناء وحدات القياس المسبوقة بعدد أو نقاط مثل 600\text{ م})
   out = out.replace(
-    /(?<![0-9٠-٩.]\s*|\\dots\s*|\\ldots\s*|\/\s*)\\text\{\s*([أإابجدهوزحخيكلمنفقرشطتثغسصع][\u0640]?)\s*\}/g,
+    /(?<![0-9٠-٩.]\s*|\\dots\s*|\\ldots\s*|\/\s*|\\circ\}?\s*|°\s*|\\degree\s*)\\text\{\s*([أإابجدهوزحخيكلمنفقرشطتثغسصع][\u0640]?)\s*\}/g,
     (_m, ch: string) => ARABIC_TO_LATIN_VERTEX[ch.replace(/\u0640/g, "")] || _m
   );
 

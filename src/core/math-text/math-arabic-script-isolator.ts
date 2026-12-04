@@ -95,6 +95,7 @@ function scanTopLevelPieces(rawInner: string, hasSymbolicMathContext: boolean): 
   let buffer = "";
   let depth = 0;
   let parenDepth = 0;
+  let setBraceDepth = 0;
   const hasAnyArabic = ARABIC_LETTER.test(inner);
   const flush = () => { if (buffer.trim()) pieces.push({ kind: "math", latex: buffer }); buffer = ""; };
   const handlePhrase = (phrase: string) => {
@@ -104,8 +105,11 @@ function scanTopLevelPieces(rawInner: string, hasSymbolicMathContext: boolean): 
       /(?:\\sum|\\prod|\\int|\\lim|\\max|\\min|\\overline|\\widehat|\\vec)(?:\s*[_^]\{?[^{}\s]*\}?)*\s*$/.test(buffer);
     const trimmedPhrase = phrase.trim();
     const afterQuantityOrDots = /(?:[0-9٠-٩}\)]|\\dots|\\ldots|\.\.\.)\s*$/.test(buffer);
-    if (depth > 0 || parenDepth > 0 || afterPrefixMathOp) buffer += `\\text{${phrase}}`;
-    else if (isArabicMeasurementUnit(trimmedPhrase) && (trimmedPhrase !== "م" || afterQuantityOrDots)) {
+    const afterDegreeCirc = /(?:\^\s*\{\s*\\circ\s*\}|\^\s*\\circ|\\degree)\s*$/.test(buffer);
+    const inNestedGroup = depth > 0 || parenDepth > 0 || setBraceDepth > 0;
+    if (inNestedGroup || afterPrefixMathOp || (trimmedPhrase === "م" && afterDegreeCirc)) {
+      buffer += `\\text{${phrase}}`;
+    } else if (isArabicMeasurementUnit(trimmedPhrase) && (trimmedPhrase !== "م" || afterQuantityOrDots)) {
       flush();
       pieces.push({ kind: "prose", text: trimmedPhrase });
     } else if (isProsePhrase(phrase, parenDepth > 0, afterGeoSym)) {
@@ -124,7 +128,13 @@ function scanTopLevelPieces(rawInner: string, hasSymbolicMathContext: boolean): 
       const content = group.content.trim();
       const nextAfterGroup = inner.slice(group.endIndex + 1).trimStart()[0];
       const hasScriptAttachment = nextAfterGroup === "^" || nextAfterGroup === "_";
-      if (depth === 0 && !hasScriptAttachment && ARABIC_LETTER.test(content)) {
+      if (setBraceDepth > 0) {
+        if (/^[،؛,\s]+$/.test(content)) {
+          buffer += ",\\;";
+        } else {
+          buffer += inner.slice(i, group.endIndex + 1);
+        }
+      } else if (depth === 0 && !hasScriptAttachment && ARABIC_LETTER.test(content)) {
         handlePhrase(content);
       } else if (depth === 0 && parenDepth === 0 && /^[،؛:()\s]+$/.test(content)) {
         flush();
@@ -135,15 +145,33 @@ function scanTopLevelPieces(rawInner: string, hasSymbolicMathContext: boolean): 
       i = group.endIndex + 1;
       continue;
     }
+    if (ch === "\\" && inner[i + 1] === "{") {
+      setBraceDepth += 1;
+      buffer += "\\{";
+      i += 2;
+      continue;
+    }
+    if (ch === "\\" && inner[i + 1] === "}") {
+      setBraceDepth = Math.max(0, setBraceDepth - 1);
+      buffer += "\\}";
+      i += 2;
+      continue;
+    }
     if ((ch === "{" || ch === "}") && !isEscapedAt(inner, i)) depth = Math.max(0, depth + (ch === "{" ? 1 : -1));
     if ((ch === "(" || ch === ")") && !isEscapedAt(inner, i)) parenDepth = Math.max(0, parenDepth + (ch === "(" ? 1 : -1));
-    if (depth === 0 && parenDepth === 0 && (ch === "،" || ch === "؛")) {
+    const inNestedGroup = depth > 0 || parenDepth > 0 || setBraceDepth > 0;
+    if (!inNestedGroup && (ch === "،" || ch === "؛")) {
       flush();
       pieces.push({ kind: "prose", text: ch });
       i++;
       continue;
     }
-    if (depth === 0 && parenDepth === 0 && ch === "," && hasAnyArabic) {
+    if (setBraceDepth > 0 && ch === "،") {
+      buffer += ",\\;";
+      i++;
+      continue;
+    }
+    if (!inNestedGroup && ch === "," && hasAnyArabic) {
       const rest = inner.slice(i + 1);
       const quadMatch = rest.match(/^\s*(?:\\qquad|\\quad)(?![A-Za-z])\s*/);
       const arabicNext = /^\s*(?:\\text\{[\u0621-\u0652]|[\u0621-\u0652])/.test(rest);
@@ -172,10 +200,15 @@ function scanTopLevelPieces(rawInner: string, hasSymbolicMathContext: boolean): 
   return pieces;
 }
 
-/** إن بدأ التعبير بعلامة علاقة (`= 2`) تُخرج العلامة نصاً قبل الكتلة ليطبق العزل الرياضي دون إقحام مسافة صلبة في السلسلة القانونية. */
+const SYMMETRIC_LEADING_RELATIONS: ReadonlyArray<readonly [string, string]> = [
+  ["\\approx", "≈"],
+  ["=", "="],
+];
+
+/** إن بدأ التعبير بعلامة مساواة (`= 2`) تُخرج العلامة نصاً قبل الكتلة، مع إبقاء المتباينات الاتجاهية (`> 1`) داخل LTR. */
 function splitLeadingRelation(latex: string): string {
   const trimmed = latex.trim();
-  const hit = RELATION_LATEX_TO_UNICODE.find(
+  const hit = SYMMETRIC_LEADING_RELATIONS.find(
     ([token]) =>
       trimmed.startsWith(token) &&
       !(token.startsWith("\\") && /[A-Za-z]/.test(trimmed[token.length] ?? ""))
@@ -227,7 +260,13 @@ export function isolateArabicInMath(inner: string): string {
   const pieces = scanTopLevelPieces(fixedSubscriptText, hasSymbolicMathContext);
   const hasProse = pieces.some((p) => p.kind === "prose");
   if (!hasProse) {
-    return splitLeadingRelation(pieces.map((p) => (p.kind === "math" ? p.latex : "")).join(""));
+    const joined = pieces.map((p) => (p.kind === "math" ? p.latex : "")).join("").trim();
+    const trailingImplies = joined.match(/^(.*?)\s*(\\Longrightarrow|\\Rightarrow|\\implies)\s*$/);
+    if (trailingImplies && trailingImplies[1].trim()) {
+      const innerCore = splitLeadingRelation(trailingImplies[1].trim()).trim();
+      return `${innerCore} ⇐ `;
+    }
+    return splitLeadingRelation(joined);
   }
   if (/\\begin\{/.test(fixedSubscriptText)) {
     return wrapMath(pieces.map((p) => (p.kind === "math" ? p.latex : `\\text{${p.text}}`)).join(""));

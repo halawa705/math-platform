@@ -92,7 +92,9 @@ export function ModernEditorialMcqRow({
   const choices = question.mcqChoicesAr ?? [];
   const hasFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
   const maxLen = choices.length > 0 ? Math.max(...choices.map(estimateVisualChoiceLength)) : 0;
-  const hasCompoundMath = choices.some((c) => /[×÷+=<>]|\\times|\\div|\\mathbb|\\setminus|\\\{|\s-\s/.test(c));
+  const hasCompoundMath = choices.some((c) =>
+    /[×÷+=<>∪∩∈∉⊂⊆∅]|\\times|\\div|\\mathbb|\\setminus|\\cup|\\cap|\\in|\\notin|\\subset|\\subseteq|\\emptyset|\\varnothing|\\\{|\s-\s/.test(c)
+  );
   const fourColLimit = hasFigure ? (hasCompoundMath ? 10 : 14) : hasCompoundMath ? 14 : 18;
   const twoColLimit = hasFigure ? (hasCompoundMath ? 28 : 34) : hasCompoundMath ? 34 : 46;
   const gridColsClass =

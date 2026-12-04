@@ -111,7 +111,7 @@ describe("Statistics and Probability Engine v2 (Phase 4)", () => {
       expect(svg).toContain("<svg");
       expect(svg).toContain("<path");
       expect(svg).toContain("علوم");
-      expect(svg).toContain("50٪");
+      expect(svg).toContain("50%");
     });
   });
 

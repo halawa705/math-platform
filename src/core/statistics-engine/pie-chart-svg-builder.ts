@@ -98,6 +98,7 @@ export function buildPieChartSvgMarkup(
     }
 
     // ملصق النسبة داخل القطاع بخط أكبر وأوضح
+    const pctSign = numeralMode === "western" ? "%" : "٪";
     if (fraction >= 0.07) {
       const midA = currentAngle + angleSweep / 2;
       const distFactor = fraction < 0.13 ? 0.68 : 0.61;
@@ -107,7 +108,7 @@ export function buildPieChartSvgMarkup(
       const pctNum = cat.percentage !== undefined
         ? cat.percentage
         : Math.round(fraction * 100);
-      const pctText = `${formatNumeralsByModeSSOT(pctNum, numeralMode)}٪`;
+      const pctText = `${formatNumeralsByModeSSOT(pctNum, numeralMode)}${pctSign}`;
 
       slicesSvg.push(
         `<text x="${lx.toFixed(1)}" y="${(ly + 3.8).toFixed(1)}" text-anchor="middle" font-size="${fontSize}" font-weight="900" fill="#FFFFFF">${pctText}</text>`
@@ -118,19 +119,23 @@ export function buildPieChartSvgMarkup(
     const legY = legendStartY + idx * rowStep;
     const pctRounded = Math.round(fraction * 100);
     const valueSuffix = cat.percentage !== undefined
-      ? `${formatNumeralsByModeSSOT(cat.percentage, numeralMode)}٪`
+      ? `${formatNumeralsByModeSSOT(cat.percentage, numeralMode)}${pctSign}`
       : cat.angleDeg !== undefined
       ? `${formatNumeralsByModeSSOT(cat.angleDeg, numeralMode)}°`
       : isPercentScale
-      ? `${formatNumeralsByModeSSOT(cat.value, numeralMode)}٪`
+      ? `${formatNumeralsByModeSSOT(cat.value, numeralMode)}${pctSign}`
       : isAngleValueScale
       ? `${formatNumeralsByModeSSOT(cat.value, numeralMode)}°`
-      : `${formatNumeralsByModeSSOT(cat.value, numeralMode)} ، ${formatNumeralsByModeSSOT(pctRounded, numeralMode)}٪`;
+      : `${formatNumeralsByModeSSOT(cat.value, numeralMode)} ، ${formatNumeralsByModeSSOT(pctRounded, numeralMode)}${pctSign}`;
     const displayLabel = escapeXml(truncateLegendLabel(cat.label));
+    const formattedSuffix =
+      numeralMode === "western"
+        ? `<tspan direction="ltr" unicode-bidi="isolate">${valueSuffix}</tspan>`
+        : valueSuffix;
 
     legendSvg.push(
       `<rect x="339" y="${legY}" width="13" height="13" rx="3" fill="${color}" />` +
-      `<text x="332" y="${legY + 10.5}" direction="rtl" unicode-bidi="embed" text-anchor="start" font-size="11.5" font-weight="800" fill="#1E293B">${displayLabel} (${valueSuffix})</text>`
+      `<text x="332" y="${legY + 10.5}" direction="rtl" unicode-bidi="embed" text-anchor="start" font-size="11.5" font-weight="800" fill="#1E293B">${displayLabel} (${formattedSuffix})</text>`
     );
 
     currentAngle = endAngle;

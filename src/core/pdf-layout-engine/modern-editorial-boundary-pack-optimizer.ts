@@ -23,7 +23,12 @@ function isReorderableEditorialGroup(item: FlowItem): item is UnsolvedEditorialG
     item.kind === "editorial_question_group" &&
     !item.isContinuationTail &&
     item.slots.length > 0 &&
-    item.slots.every((s) => !s.isSolved && !s.question.id.includes("-drill-"))
+    item.slots.every(
+      (s) =>
+        !s.isSolved &&
+        !s.question.id.includes("-drill-") &&
+        !s.question.id.startsWith("rev-")
+    )
   );
 }
 
@@ -114,20 +119,56 @@ export function buildReorderedEditorialItems(
     return { items: out, hasAnyReorder: anyChanged };
   }
 
-  // مزامنة أرقام المسائل في قسم الإجابات النموذجية التابع مع الترتيب الجديد
+  // مزامنة أرقام المسائل في قسم الإجابات النموذجية التابع مع الترتيب الجديد، وترتيبها تصاعدياً
   const synced = out.map((item) => {
     if (item.kind !== "editorial_question_group") return item;
     if (!item.slots.some((s) => s.isSolved && remappedNumByQid.has(s.question.id))) return item;
-    return {
-      ...item,
-      slots: item.slots.map((slot) => ({
+    const remappedSlots = item.slots
+      .map((slot) => ({
         ...slot,
         displayNumber: remappedNumByQid.get(slot.question.id) ?? slot.displayNumber,
-      })),
+      }))
+      .sort((a, b) => a.displayNumber - b.displayNumber);
+    return {
+      ...item,
+      slots: remappedSlots,
     };
   });
 
-  return { items: synced, hasAnyReorder: true };
+  const sortedOutput: FlowItem[] = [];
+  let sIdx = 0;
+  while (sIdx < synced.length) {
+    const cur = synced[sIdx];
+    const isSolvedGroup =
+      cur.kind === "editorial_question_group" &&
+      !cur.isContinuationTail &&
+      cur.slots.length > 0 &&
+      cur.slots.every((s) => s.isSolved);
+    if (!isSolvedGroup) {
+      sortedOutput.push(cur);
+      sIdx++;
+      continue;
+    }
+    const runStart = sIdx;
+    while (
+      sIdx < synced.length &&
+      synced[sIdx].kind === "editorial_question_group" &&
+      !(synced[sIdx] as UnsolvedEditorialGroupItem).isContinuationTail &&
+      (synced[sIdx] as UnsolvedEditorialGroupItem).slots.length > 0 &&
+      (synced[sIdx] as UnsolvedEditorialGroupItem).slots.every((s) => s.isSolved)
+    ) {
+      sIdx++;
+    }
+    const solvedRun = synced.slice(runStart, sIdx) as UnsolvedEditorialGroupItem[];
+    solvedRun.sort(
+      (a, b) =>
+        Math.min(...a.slots.map((s) => s.displayNumber)) -
+        Math.min(...b.slots.map((s) => s.displayNumber))
+    );
+    sortedOutput.push(...solvedRun);
+  }
+
+  return { items: sortedOutput, hasAnyReorder: true };
 }
 
 const STRATEGIES_TO_TRY: readonly EditorialOrderStrategyId[] = [

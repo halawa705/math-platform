@@ -65,9 +65,19 @@ body {
   display: none !important;
 }
 
+.math-fit-box,
 .katex,
-.katex-display,
 .katex-html {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  overflow: visible !important;
+}
+
+.katex .base {
+  direction: ltr !important;
+}
+
+.katex-display {
   overflow: visible !important;
 }
 

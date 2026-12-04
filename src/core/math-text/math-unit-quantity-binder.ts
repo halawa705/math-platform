@@ -34,7 +34,8 @@ const LEADING_ENGLISH_UNIT_AFTER_MATH_DOLLAR =
   /^\s*(cm\s*(?:\^\s*\{?[23]\}?|[²³])?|mm|km|kg|gm|ml|m\s*(?:\^\s*\{?[23]\}?|[²³])|m\s*\/\s*s\s*(?:\^\s*\{?2\}?|²)?|m(?=(?:[\s=،,.:;!?)\]$]|$))(?!\s*\())(?![A-Za-z])/g;
 const ENDS_LIKE_A_NUMBER = /(?:[0-9٠-٩}\)]|\\dots|\\ldots|\.\.\.)\s*$/;
 
-const ENGLISH_TEMP_MATH_RE = /\^\s*\\circ\s*\\(?:text|mathrm)\{\s*([CF])\s*\}|°\s*([CF])(?![A-Za-z])/g;
+const ENGLISH_TEMP_MATH_RE =
+  /\^\s*(?:\{\s*\\circ\s*\}|\\circ)\s*(?:\\(?:text|mathrm)\{\s*([CF])\s*\}|([CF])(?![A-Za-z]))|°\s*([CF])(?![A-Za-z])/g;
 const ENGLISH_TEMP_PROSE_RE = /(\d+(?:\.\d+)?|[٠-٩]+(?:\.[٠-٩]+)?)\s*(?:\^\s*\\circ\s*\\(?:text|mathrm)\{\s*([CF])\s*\}|°\s*([CF]))(?![A-Za-z])/g;
 
 /** `cm^2` ← `سم²` وغيرها خارج المقاطع الرياضية فقط (لحماية المتغير الجبري `m` داخل `$...$`). */
@@ -46,8 +47,8 @@ export function convertEnglishUnitsToArabic(line: string): string {
   const replaceUnit = (_m: string, lead: string, unit: string) => `${lead} ${toArabicUnit(unit)}`;
   const replaceTextWrapped = (_m: string, lead: string, unit: string) =>
     `${lead} \\text{${toArabicUnit(unit)}}`;
-  const toArabicTempMath = (_m: string, c1?: string, c2?: string) =>
-    `^\\circ\\text{${(c1 ?? c2) === "F" ? "ف" : "م"}}`;
+  const toArabicTempMath = (_m: string, c1?: string, c2?: string, c3?: string) =>
+    `^\\circ\\text{${(c1 ?? c2 ?? c3) === "F" ? "ف" : "م"}}`;
   const toArabicTempProse = (_m: string, num: string, c1?: string, c2?: string) =>
     `${num}°${(c1 ?? c2) === "F" ? "ف" : "م"}`;
 
@@ -97,7 +98,12 @@ export function bindMeasurementUnits(line: string): string {
     if (!segs[i]) continue;
     let inner = segs[i].slice(1, -1);
     const tail = inner.match(insideTail);
-    if (tail) {
+    const isDegreeCelsiusTail = Boolean(
+      tail &&
+        tail[2] === "م" &&
+        /(?:\^\s*\{\s*\\circ\s*\}|\^\s*\\circ|\\degree)\s*$/.test(tail[1])
+    );
+    if (tail && !isDegreeCelsiusTail) {
       inner = tail[1];
       segs[i + 1] = `${NON_BREAKING_SPACE}${tail[2]}${segs[i + 1] ?? ""}`;
     }
