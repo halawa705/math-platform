@@ -13,7 +13,7 @@ export const MODULE_ID_FINAL_REVIEW_PROMPT_BUILDER =
   "final_review_prompt_builder" as const;
 
 export const FINAL_REVIEW_STRICT_SOURCE_PRIORITY_RULE_AR =
-  "📚 أولوية المصادر الصارمة: (١) كتاب التقييمات المدرسي (ومنه تدريبات الشهر المطلوب) ← (٢) الكتاب المدرسي ← (٣) امتحانات الإدارات والمحافظات الواردة بالمصادر فقط. يُمنع التأليف أو اختلاق أسئلة من الخيال منعاً باتاً؛ وفقط كآخر حل بعد استنفاد جميع أفكار المصادر الثلاثة يُسمح بمسائل مطابقة تماماً لكتاب التقييمات والكتاب المدرسي فقط.";
+  "📚 أولوية المصادر الصارمة (يُمنع الخروج عنها أو التأليف): (١) كتاب التقييمات المدرسي ← (٢) الكتاب المدرسي ← (٣) امتحانات الإدارات والمحافظات ← (٤) باقي التمارين الواردة بالمصادر فقط.";
 
 export type FinalReviewScopeKind = "monthly_revision" | "final_exam_night_capsule";
 export type FinalReviewStageNumber = 1 | 2 | 3;

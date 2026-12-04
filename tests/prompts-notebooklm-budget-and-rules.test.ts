@@ -153,7 +153,7 @@ describe("NotebookLM Prompts — Compact Size Budget & Strict Pedagogical Rules"
     }
   });
 
-  it("enforces the 4-tier source priority hierarchy across all content generation prompts and strict zero-fabrication hierarchy for final review", () => {
+  it("enforces the 4-tier source priority hierarchy across all content generation prompts and strict zero-fabrication rules", () => {
     for (const [name, text] of Object.entries(promptsMap)) {
       if (name === "curriculum") {
         expect(text).toContain("كتاب التقييمات");
@@ -165,16 +165,14 @@ describe("NotebookLM Prompts — Compact Size Budget & Strict Pedagogical Rules"
         expect(text, `${name} missing كتاب التقييمات`).toContain("كتاب التقييمات");
         expect(text, `${name} missing الكتاب المدرسي`).toContain("الكتاب المدرسي");
         expect(text, `${name} missing امتحانات الإدارات والمحافظات`).toContain("امتحانات الإدارات والمحافظات");
-        expect(text, `${name} missing يُمنع التأليف`).toContain("يُمنع التأليف");
-        expect(text, `${name} missing آخر حل`).toContain("آخر حل");
+        expect(text, `${name} missing strict zero-fabrication rule`).toContain("يُمنع الخروج عنها أو التأليف");
         expect(text, `${name} must forbid الكتب الخارجية`).not.toContain("الكتب الخارجية");
         continue;
       }
       expect(text, `${name} missing كتاب التقييمات`).toContain("كتاب التقييمات");
-      expect(text, `${name} missing كتاب المدرسة`).toContain("كتاب المدرسة");
-      expect(text, `${name} missing الكتب الخارجية`).toContain("الكتب الخارجية");
-      expect(text, `${name} missing المحافظات`).toContain("المحافظات");
-      expect(text, `${name} missing آخر حل`).toContain("آخر حل");
+      expect(text, `${name} missing الكتاب المدرسي`).toContain("الكتاب المدرسي");
+      expect(text, `${name} missing الإدارات والمحافظات`).toContain("الإدارات والمحافظات");
+      expect(text, `${name} missing strict zero-fabrication rule`).toContain("يُمنع الخروج عنها أو التأليف");
     }
   });
 
