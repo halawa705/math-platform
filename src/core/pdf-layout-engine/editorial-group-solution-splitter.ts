@@ -43,6 +43,8 @@ export function buildEditorialGroupSplitVariants(
     const headSlots = item.slots.map((slot, idx) => ({
       ...slot,
       isContinuedOnNextPage: slotStepsList[idx].length > k,
+      stepOffset: 0,
+      totalStepsCount: slotStepsList[idx].length,
       question: {
         ...slot.question,
         solutionStepsAr: k === 0 ? [] : slotStepsList[idx].slice(0, k),
@@ -52,6 +54,8 @@ export function buildEditorialGroupSplitVariants(
     const tailSlots = item.slots.map((slot, idx) => ({
       ...slot,
       isContinuedOnNextPage: false,
+      stepOffset: k,
+      totalStepsCount: slotStepsList[idx].length,
       question: {
         ...slot.question,
         solutionStepsAr: slotStepsList[idx].slice(k),

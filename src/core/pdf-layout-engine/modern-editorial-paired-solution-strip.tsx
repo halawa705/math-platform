@@ -10,8 +10,8 @@ import React from "react";
 import type { PrintableMathQuestionItem, PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
 import type { PDFPrintSettingsStateSSOT } from "../ssot/pdf-print-settings-ssot";
 import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
-import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
 import { SolutionCartesianGraphBox } from "./solution-cartesian-graph-box";
+import { ModernEditorialSolutionStepsList } from "./modern-editorial-solution-steps-list";
 
 export const MODULE_ID_MODERN_EDITORIAL_PAIRED_SOLUTION_STRIP =
   "modern_editorial_paired_solution_strip" as const;
@@ -21,6 +21,8 @@ export interface EditorialSolutionSlot {
   readonly displayNumber: number;
   readonly isSolved: boolean;
   readonly isContinuedOnNextPage?: boolean;
+  readonly stepOffset?: number;
+  readonly totalStepsCount?: number;
 }
 
 function resolveSlotAnswerLines(
@@ -206,47 +208,16 @@ export function ModernEditorialPairedSolutionStrip({
                       : "w-full"
                   }
                 >
-                  <div className="flex-1 min-w-0 space-y-0.5 text-[0.86em] font-bold text-slate-900 leading-[1.45]">
-                    {steps.map((st, sIdx) => {
-                      const isFinalAnswerStep = !slot.isContinuedOnNextPage && sIdx === steps.length - 1;
-                      const cleanStep = st
-                        .replace(/(\$)\s*\.\s*$/, "$1")
-                        .replace(/^(?:[-•*–—]\s+)+/, "")
-                        .trim();
-                      const isTableStep = /^\s*\|.*\|/m.test(cleanStep);
-                      const showStepBullet =
-                        !isFinalAnswerStep &&
-                        !isTableStep &&
-                        !/^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)/.test(cleanStep);
-                      return (
-                        <div
-                          key={sIdx}
-                          style={
-                            isFinalAnswerStep
-                              ? { color: isPhotocopy ? "#000000" : palette.primaryHex }
-                              : undefined
-                          }
-                          className={`${isFinalAnswerStep ? "font-black" : "font-semibold"} leading-[1.42]`}
-                        >
-                          {showStepBullet && (
-                            <span
-                              aria-hidden="true"
-                              style={{ color: isPhotocopy ? "#475569" : palette.secondaryHex }}
-                              className="inline-block ml-1.5 text-[0.72em] align-baseline select-none"
-                            >
-                              ▪
-                            </span>
-                          )}
-                          <SafeKaTeXBiDiMathRenderer
-                            text={cleanStep}
-                            numeralMode={settings.numeralMode}
-                            notationLanguage={settings.notationLanguage}
-                            className={isTableStep ? "!leading-[1.42] block w-full" : "!leading-[1.42] inline"}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <ModernEditorialSolutionStepsList
+                    steps={steps}
+                    stepOffset={slot.stepOffset}
+                    totalStepsCount={slot.totalStepsCount}
+                    isContinuedOnNextPage={slot.isContinuedOnNextPage}
+                    isPhotocopy={isPhotocopy}
+                    palette={palette}
+                    numeralMode={settings.numeralMode}
+                    notationLanguage={settings.notationLanguage}
+                  />
                   {(slot.question.solutionGraphSpec || slot.question.solutionRawSvgMarkup) &&
                     !slot.isContinuedOnNextPage && (
                     <SolutionCartesianGraphBox
