@@ -72,7 +72,7 @@ export function CapsuleFramedRuleBox({
           </div>
         ) : (
           <SafeKaTeXBiDiMathRenderer
-            text={framedRuleAr}
+            text={framedRuleAr.replace(/^\s*[-•]\s+/gm, "• ")}
             numeralMode={numeralMode}
             notationLanguage={notationLanguage}
           />

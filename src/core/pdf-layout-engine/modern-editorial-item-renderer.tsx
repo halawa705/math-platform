@@ -102,7 +102,11 @@ export function ModernEditorialItemRenderer({
       );
 
     case "question": {
-      const effectiveSolved = item.forceHideSolution ? false : item.isAnswerCard ? true : isSolvedMode;
+      const effectiveSolved = item.forceHideSolution
+        ? false
+        : item.isWorkedExample || item.isAnswerCard
+          ? true
+          : isSolvedMode;
       return (
         <div className="w-full min-w-0 flex-1 flex flex-col">
           <ModernEditorialMcqRow

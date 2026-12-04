@@ -49,6 +49,26 @@ function canonicalizeCached(text: string): string {
   return value;
 }
 
+const STANDALONE_RTL_ARROW_MIRROR: Readonly<Record<string, string>> = {
+  "\\implies": "\\Longleftarrow",
+  "\\Rightarrow": "\\Leftarrow",
+  "\\Longrightarrow": "\\Longleftarrow",
+  "\\rightarrow": "\\leftarrow",
+  "\\to": "\\leftarrow",
+};
+
+function hasArabicAdjacentProse(
+  nodes: readonly ReturnType<typeof parseCanonicalTextToNodes>[number][],
+  idx: number
+): boolean {
+  const prev = idx > 0 ? nodes[idx - 1] : undefined;
+  const next = idx + 1 < nodes.length ? nodes[idx + 1] : undefined;
+  return Boolean(
+    (prev?.kind === "text" && /[\u0621-\u064A]/.test(prev.value)) ||
+      (next?.kind === "text" && /[\u0621-\u064A]/.test(next.value))
+  );
+}
+
 export default function SafeKaTeXBiDiMathRenderer({
   text,
   numeralMode = "western",
@@ -72,6 +92,13 @@ export default function SafeKaTeXBiDiMathRenderer({
       if (node.kind === "newline") {
         rendered.push(<br key={idx} />);
         continue;
+      }
+      if (node.kind === "math" && hasArabicAdjacentProse(nodes, idx)) {
+        const mirroredArrow = STANDALONE_RTL_ARROW_MIRROR[node.latex.trim()];
+        if (mirroredArrow) {
+          rendered.push(<React.Fragment key={idx}>{renderFormula(mirroredArrow)}</React.Fragment>);
+          continue;
+        }
       }
       if (
         node.kind === "text" &&

@@ -62,6 +62,7 @@ export function buildIsolatedA4PrintCss(params: {
     }
     .katex-mathml, .katex-error { display: none !important; }
     .katex, .katex-html, .katex .base { white-space: nowrap !important; direction: ltr !important; unicode-bidi: isolate !important; }
+    .katex .mfrac, .katex .mfrac .vlist-t, .katex .mfrac .vlist, .katex .mfrac .mord { direction: ltr !important; unicode-bidi: isolate !important; }
     .math-fit-wrap, .math-fit-wrap .katex, .math-fit-wrap .katex-html { white-space: normal !important; }
     .katex-display { max-width: 100% !important; margin: 0.2em 0 !important; overflow-x: hidden !important; }
     .katex .mfrac { margin: 0.12em 0.12em !important; vertical-align: -0.28em !important; }

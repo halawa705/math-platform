@@ -65,9 +65,13 @@ export function localizeCanonicalLatex(
   }
   if (/\\frac|\\sqrt/.test(out) && !out.includes("\\displaystyle")) out = `\\displaystyle ${out}`;
   if (numeralMode === "western") {
+    const hasThousandsComma = /\d,\d{3}(?![0-9])/.test(out);
     out = out
       .replace(/(\d),(\d{3})(?![0-9])/g, "$1{,}$2")
       .replace(/(\d),(\d{3})(?![0-9])/g, "$1{,}$2");
+    if (hasThousandsComma) {
+      out = out.replace(/,\s+(?=[^\s])/g, ",\\;");
+    }
   }
   return formatNumeralsByModeSSOT(out, numeralMode);
 }

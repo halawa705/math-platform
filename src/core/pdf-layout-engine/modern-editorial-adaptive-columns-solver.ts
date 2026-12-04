@@ -11,6 +11,7 @@ import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer"
 import { estimateVisualChoiceLength } from "./compact-mcq-inline-prompt-renderer";
 import type { FlowItem } from "./flow-item-model";
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
+import { hasWideInlineFrequencyTable } from "../statistics-engine/statistics-inline-frequency-table-normalizer";
 
 export const MODULE_ID_MODERN_EDITORIAL_ADAPTIVE_COLUMNS_SOLVER =
   "modern_editorial_adaptive_columns_solver" as const;
@@ -150,7 +151,7 @@ export function classifyEditorialSlotTier(
 ): EditorialSlotTier {
   const qHasFig = hasDiagram(q);
   const qHasPipeTable = /\n\s*\|.*\|/.test(q.promptAr);
-  if (qHasPipeTable || (q.worksheetLawsTables && q.worksheetLawsTables.length > 0)) return 1;
+  if (qHasPipeTable || hasWideInlineFrequencyTable(q.promptAr) || (q.worksheetLawsTables && q.worksheetLawsTables.length > 0)) return 1;
   if (!isSolved && q.blankStudentAxisSvgMarkup) return 1;
   if (!isSolved && !qHasFig && extractInlineThreeSubItems(q.promptAr) !== null) return 1;
 
@@ -159,6 +160,8 @@ export function classifyEditorialSlotTier(
   const arabicWords = countArabicProseWordsOutsideMath(cleanText);
 
   if (isSolved) {
+    const isMcq = q.kind === "mcq" || (Array.isArray(q.mcqChoicesAr) && q.mcqChoicesAr.length >= 2);
+    if (isMcq) return 1;
     if (q.solutionGraphSpec || q.solutionRawSvgMarkup) return 1;
     if (qHasFig && idPrefix === "ed-ans") return 1;
     if (qLen > 125) return 1;

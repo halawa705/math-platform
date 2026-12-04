@@ -38,24 +38,14 @@ function renderHighlightedTextSegment(
   const mathAndTextTokens = canonicalSegment.split(/(\$[^$]+\$)/g);
   const nodes: React.ReactNode[] = [];
   let keySeq = 0;
+  let tIdx = 0;
+  let prevWasMathOrNumber = false;
 
-  for (const token of mathAndTextTokens) {
-    if (!token) continue;
-    if (token.startsWith("$") && token.endsWith("$")) {
-      nodes.push(
-        <SafeKaTeXBiDiMathRenderer
-          key={`${keyPrefix}-em-${keySeq++}`}
-          text={token}
-          numeralMode={numeralMode}
-          notationLanguage={notationLanguage}
-          className="!leading-[1.32]"
-        />
-      );
-      continue;
-    }
-
-    const dottedToken = normalizeEditorialBlankDots(token);
-    const parts = splitProseByEditorialQuestionKeywords(dottedToken);
+  const pushProseWithKeywords = (prose: string, precededByNum: boolean) => {
+    const dottedToken = normalizeEditorialBlankDots(prose);
+    const parts = splitProseByEditorialQuestionKeywords(dottedToken, {
+      precededByMathOrNumber: precededByNum,
+    });
     for (const part of parts) {
       if (!part.text) continue;
       if (part.isKeyword) {
@@ -88,6 +78,72 @@ function renderHighlightedTextSegment(
         );
       }
     }
+  };
+
+  while (tIdx < mathAndTextTokens.length) {
+    const token = mathAndTextTokens[tIdx];
+    if (!token) {
+      tIdx++;
+      continue;
+    }
+    if (token.startsWith("$") && token.endsWith("$")) {
+      nodes.push(
+        <SafeKaTeXBiDiMathRenderer
+          key={`${keyPrefix}-em-${keySeq++}`}
+          text={token}
+          numeralMode={numeralMode}
+          notationLanguage={notationLanguage}
+          className="!leading-[1.32]"
+        />
+      );
+      prevWasMathOrNumber = /[\d٠-٩]$/.test(token.slice(1, -1).trim());
+      tIdx++;
+      continue;
+    }
+
+    const nextMath = mathAndTextTokens[tIdx + 1];
+    const nextAfter = mathAndTextTokens[tIdx + 2];
+    const hasGluedParenMath =
+      /\(\s*$/.test(token) &&
+      Boolean(nextMath && nextMath.startsWith("$") && nextMath.endsWith("$")) &&
+      Boolean(nextAfter !== undefined && /^\s*\)/.test(nextAfter));
+
+    const proseToRender = hasGluedParenMath ? token.replace(/\(\s*$/, "") : token;
+    if (proseToRender) {
+      pushProseWithKeywords(proseToRender, prevWasMathOrNumber);
+    }
+
+    if (hasGluedParenMath && nextMath && nextAfter !== undefined) {
+      nodes.push(
+        <bdi
+          key={`${keyPrefix}-gp-${keySeq++}`}
+          dir="ltr"
+          style={{ unicodeBidi: "isolate" }}
+          className="inline-flex items-center whitespace-nowrap mx-[0.12em]"
+        >
+          (
+          <SafeKaTeXBiDiMathRenderer
+            text={nextMath}
+            numeralMode={numeralMode}
+            notationLanguage={notationLanguage}
+            className="!leading-[1.32]"
+          />
+          )
+        </bdi>
+      );
+      const tailAfterParen = nextAfter.replace(/^\s*\)/, "");
+      prevWasMathOrNumber = true;
+      if (tailAfterParen) {
+        mathAndTextTokens[tIdx + 2] = tailAfterParen;
+        tIdx += 2;
+      } else {
+        tIdx += 3;
+      }
+      continue;
+    }
+
+    prevWasMathOrNumber = /[\d٠-٩]\s*$/.test(proseToRender);
+    tIdx++;
   }
   return nodes;
 }

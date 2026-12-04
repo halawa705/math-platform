@@ -51,7 +51,9 @@ export function buildGrade6BarChartSvgMarkup(
   const baselineY = height - padBottom;
 
   const maxDataFreq = Math.max(...spec.bars.map((b) => b.frequency), 1);
-  const rawYMax = spec.yMax ?? (maxDataFreq <= 6 ? 6 : maxDataFreq <= 10 ? 10 : Math.ceil(maxDataFreq * 1.1));
+  const rawYMax =
+    spec.yMax ??
+    (maxDataFreq <= 4 ? maxDataFreq + 1 : maxDataFreq <= 6 ? 6 : maxDataFreq <= 10 ? 10 : Math.ceil(maxDataFreq * 1.1));
   const yStep =
     spec.yStep ??
     (rawYMax <= 6 ? 1 : rawYMax <= 14 ? 2 : rawYMax <= 35 ? 5 : rawYMax <= 70 ? 10 : rawYMax <= 150 ? 20 : Math.ceil(rawYMax / 6 / 5) * 5);
@@ -66,7 +68,7 @@ export function buildGrade6BarChartSvgMarkup(
     );
     const label = formatNumeralsByModeSSOT(yVal, numMode);
     gridAndYTicks.push(
-      `<text data-furniture="1" x="${(padLeft - 6).toFixed(1)}" y="${(yPx + 3).toFixed(1)}" text-anchor="end" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="#64748B">${label}</text>`
+      `<text data-furniture="1" x="${(padLeft - 6).toFixed(1)}" y="${(yPx + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="700" font-family="system-ui, sans-serif" fill="#475569">${label}</text>`
     );
   }
 
@@ -90,6 +92,12 @@ export function buildGrade6BarChartSvgMarkup(
       barsSvg.push(
         `<rect${givenAttr} x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barH.toFixed(1)}" fill="${color}" stroke="${stroke}" stroke-width="1.2" rx="1.5" opacity="0.9" />`
       );
+      if (!options.omitDataGivenValues) {
+        const valLabel = formatNumeralsByModeSSOT(bar.frequency, numMode);
+        barsSvg.push(
+          `<text x="${(x + barWidth / 2).toFixed(1)}" y="${Math.max(padTop - 2, y - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${valLabel}</text>`
+        );
+      }
     }
 
     // تسمية الفئة أسفل العمود (مع التفاف بسيط إن كانت كلمتين)
@@ -99,26 +107,26 @@ export function buildGrade6BarChartSvgMarkup(
       const line1 = words.slice(0, Math.ceil(words.length / 2)).join(" ");
       const line2 = words.slice(Math.ceil(words.length / 2)).join(" ");
       xLabelsSvg.push(
-        `<text x="${midX.toFixed(1)}" y="${(baselineY + 11).toFixed(1)}" text-anchor="middle" font-size="7" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${line1}</text>` +
-        `<text x="${midX.toFixed(1)}" y="${(baselineY + 19).toFixed(1)}" text-anchor="middle" font-size="7" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${line2}</text>`
+        `<text x="${midX.toFixed(1)}" y="${(baselineY + 12).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${line1}</text>` +
+        `<text x="${midX.toFixed(1)}" y="${(baselineY + 21).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${line2}</text>`
       );
     } else {
       xLabelsSvg.push(
-        `<text x="${midX.toFixed(1)}" y="${(baselineY + 14).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${bar.categoryLabel}</text>`
+        `<text x="${midX.toFixed(1)}" y="${(baselineY + 15).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${bar.categoryLabel}</text>`
       );
     }
   });
 
   const titleSvg = spec.titleArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="17" text-anchor="middle" font-size="11" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="17" text-anchor="middle" font-size="12" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>`
     : "";
 
   const xLabelSvg = spec.xLabelArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="${height - 4}" text-anchor="middle" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.xLabelArabic}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="${height - 4}" text-anchor="middle" font-size="10" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.xLabelArabic}</text>`
     : "";
 
   const yLabelSvg = spec.yLabelArabic
-    ? `<text x="${padLeft}" y="${padTop - 8}" text-anchor="start" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.yLabelArabic}</text>`
+    ? `<text x="${padLeft}" y="${padTop - 8}" text-anchor="start" font-size="9.5" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.yLabelArabic}</text>`
     : "";
 
   return `

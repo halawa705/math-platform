@@ -23,7 +23,7 @@ function isReorderableEditorialGroup(item: FlowItem): item is UnsolvedEditorialG
     item.kind === "editorial_question_group" &&
     !item.isContinuationTail &&
     item.slots.length > 0 &&
-    item.slots.every((s) => !s.isSolved)
+    item.slots.every((s) => !s.isSolved && !s.question.id.includes("-drill-"))
   );
 }
 

@@ -24,6 +24,7 @@ import {
 import { EditorialCitationIdeaPill } from "./editorial-citation-idea-pill";
 import { extractInlineThreeSubItems } from "./modern-editorial-adaptive-columns-solver";
 import { ModernEditorialThreeSubItemsBlock } from "./modern-editorial-three-subitems-block";
+import { EditorialWorkedExampleChoicesStrip } from "./editorial-worked-example-choices-strip";
 
 export const MODULE_ID_MODERN_EDITORIAL_PAIRED_GROUP_ROW =
   "modern_editorial_paired_group_row" as const;
@@ -153,6 +154,18 @@ export function ModernEditorialPairedGroupRow({
                         palette,
                         isPhotocopy
                       )}
+                      {question.mcqChoicesAr && question.mcqChoicesAr.length >= 2 && (
+                        <EditorialWorkedExampleChoicesStrip
+                          choices={question.mcqChoicesAr}
+                          correctMcqIndex={question.correctMcqIndex}
+                          synthesizedMcqIndices={question.synthesizedMcqIndices}
+                          isSolved={slot.isSolved}
+                          isPhotocopy={isPhotocopy}
+                          palette={palette}
+                          numeralMode={numeralMode}
+                          notationLanguage={notationLanguage}
+                        />
+                      )}
                     </div>
                   </div>
                   <div className="shrink-0 max-w-[268px] flex items-center justify-center">
@@ -214,6 +227,18 @@ export function ModernEditorialPairedGroupRow({
                   </div>
                   <div className={`text-[0.93em] text-slate-950 break-words leading-[1.36] ${settings.boldProseText ? "font-extrabold" : "font-bold"}`}>
                     {renderEditorialHighlightedPrompt(cleanPrompt, numeralMode, notationLanguage, palette, isPhotocopy)}
+                    {question.mcqChoicesAr && question.mcqChoicesAr.length >= 2 && (
+                      <EditorialWorkedExampleChoicesStrip
+                        choices={question.mcqChoicesAr}
+                        correctMcqIndex={question.correctMcqIndex}
+                        synthesizedMcqIndices={question.synthesizedMcqIndices}
+                        isSolved={slot.isSolved}
+                        isPhotocopy={isPhotocopy}
+                        palette={palette}
+                        numeralMode={numeralMode}
+                        notationLanguage={notationLanguage}
+                      />
+                    )}
                   </div>
                 </>
               ) : inlineThreeSubItems ? (
@@ -254,6 +279,18 @@ export function ModernEditorialPairedGroupRow({
                       notationLanguage,
                       palette,
                       isPhotocopy
+                    )}
+                    {question.mcqChoicesAr && question.mcqChoicesAr.length >= 2 && (
+                      <EditorialWorkedExampleChoicesStrip
+                        choices={question.mcqChoicesAr}
+                        correctMcqIndex={question.correctMcqIndex}
+                        synthesizedMcqIndices={question.synthesizedMcqIndices}
+                        isSolved={slot.isSolved}
+                        isPhotocopy={isPhotocopy}
+                        palette={palette}
+                        numeralMode={numeralMode}
+                        notationLanguage={notationLanguage}
+                      />
                     )}
                   </div>
                   <EditorialCitationIdeaPill

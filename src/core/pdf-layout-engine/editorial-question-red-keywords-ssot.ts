@@ -86,11 +86,17 @@ const CLAUSE_START_MA_AL_RE = /^(?:و)?ما\s+ال[\u0621-\u064A]+(?:\s*:)?$/;
 const BARE_AY_RE = /^(?:ف|و|ب)?(?:أي|أى)(?:\s*:)?$/;
 const BAYYIN_NOUN_RE = /^(?:(?:و|ف|ثم)\s+)?(?:بيّن|بين)\s+(?:نوع|سبب|درجة|رتبة|عدد|موضع|حالة)(?:\s*:)?$/;
 const SOLVE_CMD_RE = /^(?:حُل|حل)\s+/;
+const BARE_KAM_RE = /^كم(?:\s*:)?$/;
+
+export interface EditorialKeywordSplitOptions {
+  readonly precededByMathOrNumber?: boolean;
+}
 
 function isValidKeywordMatch(
   source: string,
   matchStart: number,
-  matchText: string
+  matchText: string,
+  options?: EditorialKeywordSplitOptions
 ): boolean {
   const prevChar = matchStart > 0 ? source[matchStart - 1] : "";
   if (prevChar && ARABIC_LETTER_OR_DIGIT_RE.test(prevChar)) return false;
@@ -103,6 +109,12 @@ function isValidKeywordMatch(
   }
 
   const beforeSlice = source.slice(0, matchStart);
+  if (BARE_KAM_RE.test(matchText.trim())) {
+    if (options?.precededByMathOrNumber && /^\s*$/.test(beforeSlice)) return false;
+    if (/[\d٠-٩]\s*$/.test(beforeSlice)) return false;
+    const afterSlice = source.slice(endIdx);
+    if (/^\s*(?:[؟؛.،,)\]/²³]|$)/.test(afterSlice)) return false;
+  }
   if (CLAUSE_START_MA_AL_RE.test(matchText) || BARE_AY_RE.test(matchText)) {
     return CLAUSE_START_BEFORE_RE.test(beforeSlice);
   }
@@ -118,7 +130,8 @@ function isValidKeywordMatch(
 
 /** يقسّم شريحة نص عربي (خارج `$...$`) إلى مقاطع عادية وكلمات محورية ملوّنة بحدود كلمات صارمة. */
 export function splitProseByEditorialQuestionKeywords(
-  proseSegment: string
+  proseSegment: string,
+  options?: EditorialKeywordSplitOptions
 ): readonly EditorialProseKeywordSegment[] {
   if (!proseSegment) return [];
   const out: EditorialProseKeywordSegment[] = [];
@@ -129,7 +142,7 @@ export function splitProseByEditorialQuestionKeywords(
   while ((match = KEYWORDS_SCAN_RE.exec(proseSegment)) !== null) {
     const matched = match[0];
     const start = match.index;
-    if (!isValidKeywordMatch(proseSegment, start, matched)) {
+    if (!isValidKeywordMatch(proseSegment, start, matched, options)) {
       KEYWORDS_SCAN_RE.lastIndex = start + 1;
       continue;
     }

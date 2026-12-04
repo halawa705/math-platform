@@ -189,35 +189,44 @@ export function buildModernEditorialFlowItems(params: {
         const worked = grp.list.filter(isWorkedExampleItem);
         const practice = grp.list.filter((q) => !isWorkedExampleItem(q));
         const isHomeworkGroup = Boolean(grp.anchor?.ideaBannerTitleAr?.includes("الواجب المنزلي"));
-        const workedEssays = worked.filter((q) => !isMcqItem(q));
-        if (workedEssays.length > 0) {
+        if (worked.length > 0) {
           items.push(
             ...packEditorialQuestionsAdaptive({
-              questions: workedEssays,
-              startNumber: workedEssays[0].questionNumber,
+              questions: worked,
+              startNumber: worked[0].questionNumber,
               isSolved: true,
               idPrefix: `ed-ex-${ideaIdx}`,
             })
           );
         }
+        const practiceMcqs = practice.filter(isMcqItem);
+        const practiceEssays = practice.filter((q) => !isMcqItem(q));
+        const showHwDividers = isHomeworkGroup && practiceMcqs.length > 0 && practiceEssays.length > 0;
+        if (showHwDividers) {
+          items.push({
+            id: `ed-hw-ribbon-mcq-${ideaIdx}`,
+            kind: "editorial_ribbon_banner",
+            span: "full",
+            titleArabic: "أولاً: اختر الإجابة الصحيحة من بين الإجابات المعطاة",
+          });
+        }
         emitAdaptiveEditorialMcqRun({
           target: items,
-          mcqs: worked.filter(isMcqItem),
-          idPrefix: `ed-ex-mcq-${ideaIdx}`,
-          isWorkedExample: true,
-          isHomeworkOrReviewSection: false,
-          ideaIndex: ideaIdx,
-        });
-        emitAdaptiveEditorialMcqRun({
-          target: items,
-          mcqs: practice.filter(isMcqItem),
+          mcqs: practiceMcqs,
           idPrefix: `ed-pr-mcq-${ideaIdx}`,
           isWorkedExample: false,
           isHomeworkOrReviewSection: isHomeworkGroup,
           ideaIndex: ideaIdx,
         });
-        const practiceEssays = practice.filter((q) => !isMcqItem(q));
         if (practiceEssays.length > 0) {
+          if (showHwDividers) {
+            items.push({
+              id: `ed-hw-ribbon-essay-${ideaIdx}`,
+              kind: "editorial_ribbon_banner",
+              span: "full",
+              titleArabic: "ثانياً: الأسئلة المقالية",
+            });
+          }
           items.push(
             ...packEditorialQuestionsAdaptive({
               questions: practiceEssays,

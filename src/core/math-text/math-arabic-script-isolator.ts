@@ -89,12 +89,15 @@ function scanTopLevelPieces(rawInner: string): ScanPiece[] {
   let buffer = "";
   let depth = 0;
   let parenDepth = 0;
+  const hasAnyArabic = ARABIC_LETTER.test(inner);
   const flush = () => { if (buffer.trim()) pieces.push({ kind: "math", latex: buffer }); buffer = ""; };
   const handlePhrase = (phrase: string) => {
     const afterGeoSym = /(?:\\angle|∠|\\triangle|△|\\overline)\s*$/.test(buffer);
+    const afterPrefixMathOp =
+      /(?:\\sum|\\prod|\\int|\\lim|\\max|\\min|\\overline|\\widehat|\\vec)(?:\s*[_^]\{?[^{}\s]*\}?)*\s*$/.test(buffer);
     const trimmedPhrase = phrase.trim();
     const afterQuantityOrDots = /(?:[0-9٠-٩}\)]|\\dots|\\ldots|\.\.\.)\s*$/.test(buffer);
-    if (depth > 0 || parenDepth > 0) buffer += `\\text{${phrase}}`;
+    if (depth > 0 || parenDepth > 0 || afterPrefixMathOp) buffer += `\\text{${phrase}}`;
     else if (isArabicMeasurementUnit(trimmedPhrase) && (trimmedPhrase !== "م" || afterQuantityOrDots)) {
       flush();
       pieces.push({ kind: "prose", text: trimmedPhrase });
@@ -132,6 +135,17 @@ function scanTopLevelPieces(rawInner: string): ScanPiece[] {
       pieces.push({ kind: "prose", text: ch });
       i++;
       continue;
+    }
+    if (depth === 0 && parenDepth === 0 && ch === "," && hasAnyArabic) {
+      const rest = inner.slice(i + 1);
+      const quadMatch = rest.match(/^\s*(?:\\qquad|\\quad)(?![A-Za-z])\s*/);
+      const arabicNext = /^\s*(?:\\text\{[\u0621-\u0652]|[\u0621-\u0652])/.test(rest);
+      if (quadMatch || arabicNext) {
+        flush();
+        pieces.push({ kind: "prose", text: "،" });
+        i += 1 + (quadMatch ? quadMatch[0].length : 0);
+        continue;
+      }
     }
     if (ARABIC_LETTER.test(ch)) {
       const { phrase, end } = readArabicPhrase(inner, i);

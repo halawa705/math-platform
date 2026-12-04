@@ -34,6 +34,9 @@ const LEADING_ENGLISH_UNIT_AFTER_MATH_DOLLAR =
   /^\s*(cm\s*(?:\^\s*\{?[23]\}?|[²³])?|mm|km|kg|gm|ml|m\s*(?:\^\s*\{?[23]\}?|[²³])|m\s*\/\s*s\s*(?:\^\s*\{?2\}?|²)?|m(?=(?:[\s=،,.:;!?)\]$]|$))(?!\s*\())(?![A-Za-z])/g;
 const ENDS_LIKE_A_NUMBER = /(?:[0-9٠-٩}\)]|\\dots|\\ldots|\.\.\.)\s*$/;
 
+const ENGLISH_TEMP_MATH_RE = /\^\s*\\circ\s*\\(?:text|mathrm)\{\s*([CF])\s*\}|°\s*([CF])(?![A-Za-z])/g;
+const ENGLISH_TEMP_PROSE_RE = /(\d+(?:\.\d+)?|[٠-٩]+(?:\.[٠-٩]+)?)\s*(?:\^\s*\\circ\s*\\(?:text|mathrm)\{\s*([CF])\s*\}|°\s*([CF]))(?![A-Za-z])/g;
+
 /** `cm^2` ← `سم²` وغيرها خارج المقاطع الرياضية فقط (لحماية المتغير الجبري `m` داخل `$...$`). */
 export function convertEnglishUnitsToArabic(line: string): string {
   const toArabicUnit = (unit: string) => {
@@ -43,12 +46,18 @@ export function convertEnglishUnitsToArabic(line: string): string {
   const replaceUnit = (_m: string, lead: string, unit: string) => `${lead} ${toArabicUnit(unit)}`;
   const replaceTextWrapped = (_m: string, lead: string, unit: string) =>
     `${lead} \\text{${toArabicUnit(unit)}}`;
+  const toArabicTempMath = (_m: string, c1?: string, c2?: string) =>
+    `^\\circ\\text{${(c1 ?? c2) === "F" ? "ف" : "م"}}`;
+  const toArabicTempProse = (_m: string, num: string, c1?: string, c2?: string) =>
+    `${num}°${(c1 ?? c2) === "F" ? "ف" : "م"}`;
 
   const segs = splitDollarSegments(line);
   return segs
     .map((seg, i) => {
       if (i % 2 === 1) {
-        return seg.replace(ENGLISH_TEXT_WRAPPED_UNIT, replaceTextWrapped);
+        return seg
+          .replace(ENGLISH_TEXT_WRAPPED_UNIT, replaceTextWrapped)
+          .replace(ENGLISH_TEMP_MATH_RE, toArabicTempMath);
       }
       let prose = seg;
       if (i > 0 && ENDS_LIKE_A_NUMBER.test(segs[i - 1].slice(1, -1))) {
@@ -59,6 +68,7 @@ export function convertEnglishUnitsToArabic(line: string): string {
       }
       return prose
         .replace(ENGLISH_TEXT_WRAPPED_UNIT, replaceTextWrapped)
+        .replace(ENGLISH_TEMP_PROSE_RE, toArabicTempProse)
         .replace(ENGLISH_UNIT_AFTER_DIGIT, replaceUnit)
         .replace(ENGLISH_UNIT_LOWER_AFTER_PLACEHOLDER, replaceUnit)
         .replace(ENGLISH_STANDALONE_METER, (_m, lead: string) => `${lead} م`);

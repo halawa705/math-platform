@@ -9,6 +9,7 @@
  */
 
 import React from "react";
+import { normalizeInlineFrequencyTablesToMarkdown } from "@/core/statistics-engine/statistics-inline-frequency-table-normalizer";
 
 export const MODULE_ID_MATH_MARKDOWN_TABLE_BLOCK_RENDERER =
   "math_markdown_table_block_renderer" as const;
@@ -76,11 +77,15 @@ function parseTableRowCells(line: string): string[] {
  * يفصل النص إلى فقرات نصية عادية وكتل جداول منظمة، مع التئام الجداول التي تضررت فواصلها سابقاً.
  */
 export function splitTextIntoProseAndTableSegments(rawText: string): TextOrTableSegment[] {
-  if (!rawText || !rawText.includes("|")) {
+  if (!rawText) {
     return [{ kind: "prose", text: rawText }];
   }
+  const normalizedText = normalizeInlineFrequencyTablesToMarkdown(rawText);
+  if (!normalizedText.includes("|")) {
+    return [{ kind: "prose", text: normalizedText }];
+  }
 
-  const lines = rawText.split("\n");
+  const lines = normalizedText.split("\n");
   const segments: TextOrTableSegment[] = [];
   let proseBuffer: string[] = [];
   let tableRows: string[][] = [];
@@ -154,8 +159,8 @@ export function MathMarkdownTableBlockRenderer({
   const isCompactValueTable = headerRow.length >= 6;
 
   return (
-    <div className="my-1.5 w-full overflow-x-auto" dir="rtl">
-      <table className="w-full border-collapse rounded-lg overflow-hidden border-2 border-slate-400 bg-white text-slate-900 text-[0.9em]">
+    <div className="my-1 w-full overflow-x-auto" dir="rtl">
+      <table className="w-full border-collapse rounded-lg overflow-hidden border-2 border-slate-400 bg-white text-slate-900 text-[0.88em]">
         <thead>
           <tr className="bg-slate-100 border-b-2 border-slate-400">
             {headerRow.map((cell, cIdx) => (
