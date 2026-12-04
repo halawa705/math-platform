@@ -35,8 +35,18 @@ export interface SheetQualityGateReport {
   readonly flaggedItems: readonly QualityGateFlaggedItem[];
 }
 
+export type QualityAuditMode = "print_sheet" | "online_exam";
+
 const VISUAL_REF_CUES_RE =
   /(?:في|من|بـ)?\s*الشكل\s*(?:المقابل|المجاور|المرسوم|الموضح)|الرسم\s*(?:المقابل|البياني\s*المقابل)|المنحنى\s*المقابل|المخطط\s*المقابل/i;
+
+function isStudentHomeworkOrDrillItem(q: PrintableMathQuestionItem): boolean {
+  if (/(?:-hw-|homework|-drill-|practice-|try-)/i.test(q.id || "")) return true;
+  if (/(?:واجب\s*منزلي|حل\s*الطالب|حاول\s*بنفسك)/i.test(q.modelAnswerAr || "")) return true;
+  if (/(?:الواجب\s*المنزلي|حاول\s*بنفسك|تدريبات\s*منزلية)/i.test(q.ideaBannerTitleAr || "")) return true;
+  if (/^\s*(?:سؤال\s*واجب|تمرين\s*حاول\s*بنفسك)/i.test(q.promptAr || "")) return true;
+  return false;
+}
 
 function normalizeChoiceForComparison(raw: string): string {
   return toWesternNumeralsSSOT(raw || "")
@@ -48,11 +58,13 @@ function normalizeChoiceForComparison(raw: string): string {
 function auditSinglePrintableQuestion(
   q: PrintableMathQuestionItem,
   displayNum: number,
+  auditMode: QualityAuditMode,
   formIdx?: number,
   formTitleAr?: string
 ): QualityGateFlaggedItem | null {
   const redReasons: string[] = [];
   const yellowReasons: string[] = [];
+  const skipAnswerKeyCheck = auditMode !== "online_exam" && isStudentHomeworkOrDrillItem(q);
 
   if (!q.promptAr || !q.promptAr.trim()) {
     redReasons.push("نص السؤال فارغ.");
@@ -71,17 +83,24 @@ function auditSinglePrintableQuestion(
       }
     }
 
-    const idx = q.correctMcqIndex;
-    if (idx === undefined || idx < 0 || idx > 3) {
-      redReasons.push("لم تُحدد الإجابة الصحيحة ضمن الاختيارات الأربعة.");
-    } else if (!choices[idx]?.trim()) {
-      redReasons.push("الاختيار المحدد كإجابة صحيحة فارغ.");
+    if (!skipAnswerKeyCheck) {
+      const idx = q.correctMcqIndex;
+      if (idx === undefined || idx < 0 || idx > 3) {
+        redReasons.push("لم تُحدد الإجابة الصحيحة ضمن الاختيارات الأربعة.");
+      } else if (!choices[idx]?.trim()) {
+        redReasons.push("الاختيار المحدد كإجابة صحيحة فارغ.");
+      }
     }
 
     if (q.synthesizedMcqIndices && q.synthesizedMcqIndices.length > 0) {
       yellowReasons.push("تم استكمال بعض الاختيارات الفارغة تلقائياً — يُفضّل مراجعتها.");
     }
-  } else if (!q.isWorkedExample && !q.modelAnswerAr?.trim() && !(q.solutionStepsAr && q.solutionStepsAr.length > 0)) {
+  } else if (
+    !skipAnswerKeyCheck &&
+    !q.isWorkedExample &&
+    !q.modelAnswerAr?.trim() &&
+    !(q.solutionStepsAr && q.solutionStepsAr.length > 0)
+  ) {
     yellowReasons.push("السؤال المقالي لا يحتوي على إجابة نموذجية أو خطوات حل.");
   }
 
@@ -143,7 +162,9 @@ function auditSinglePrintableQuestion(
 export function auditPrintableSheetQualityGate(params: {
   readonly questions?: readonly PrintableMathQuestionItem[];
   readonly forms?: readonly PrintableExamFormGroup[];
+  readonly auditMode?: QualityAuditMode;
 }): SheetQualityGateReport {
+  const auditMode: QualityAuditMode = params.auditMode ?? "print_sheet";
   const flaggedItems: QualityGateFlaggedItem[] = [];
   let totalQuestions = 0;
 
@@ -151,14 +172,14 @@ export function auditPrintableSheetQualityGate(params: {
     params.forms.forEach((form, formIdx) => {
       form.questions.forEach((q, qIdx) => {
         totalQuestions += 1;
-        const flagged = auditSinglePrintableQuestion(q, qIdx + 1, formIdx, form.formTitleAr);
+        const flagged = auditSinglePrintableQuestion(q, qIdx + 1, auditMode, formIdx, form.formTitleAr);
         if (flagged) flaggedItems.push(flagged);
       });
     });
   } else {
     (params.questions ?? []).forEach((q, qIdx) => {
       totalQuestions += 1;
-      const flagged = auditSinglePrintableQuestion(q, qIdx + 1);
+      const flagged = auditSinglePrintableQuestion(q, qIdx + 1, auditMode);
       if (flagged) flaggedItems.push(flagged);
     });
   }

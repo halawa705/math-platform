@@ -13,6 +13,7 @@ import { resolveStructuredFigureFromInput } from "./structured-figure-registry-o
 import { extractExamQuestionDiagrams } from "../ingestion/exam-question-diagram-extractor";
 import { resolveWorksheetItemDiagram } from "../ingestion/notebooklm-worksheet-diagram-matcher";
 import { parseNotebookLMExamQuestionsToIR } from "../ingestion/notebooklm-exam-questions-parser";
+import { mergeBookletThreeStagesRepliesToPrintableItems } from "../ingestion/notebooklm-booklet-stages-merger";
 import { stripFigureTagsFromPromptText } from "../ssot/figure-tag-grammar-ssot";
 
 describe("Structured Figure Engine — JSON Extraction & Prompt Stripping", () => {
@@ -204,5 +205,30 @@ describe("Structured Figure Engine — Ingestion Integration", () => {
     });
     expect(wsDiag.graphSpec?.functions[0]?.kind).toBe("quadratic");
     expect(stripStructuredFigureTagsFromText(`نص [شكل: {"template":"area_grid","rows":2,"cols":3}] نهاية`)).toBe("نص نهاية");
+  });
+
+  it("parses Stage 1 worked examples with [شكل: {...}] cleanly inside booklet merger", () => {
+    const stage1 = `الفكرة الأولى: المثلث القائم | معرف الفكرة: idea-1
+الشرح: نطبق فيثاغورس.
+القاعدة: مربع الوتر يساوي مجموع مربعي الضلعين الآخرين.
+المثال 1:
+نص المسألة: أوجد طول الوتر في المثلث القائم.
+[شكل: {"template":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"3 سم","BC":"4 سم"},"asked":"AC"}]
+خطوات الحل:
+1) $AC^2 = 3^2 + 4^2 = 25$
+الناتج النهائي: $5$ سم`;
+    const items = mergeBookletThreeStagesRepliesToPrintableItems({
+      stage1Raw: stage1,
+      stage2Raw: "",
+      stage3Raw: "",
+      branchId: "plane_geometry",
+      branchNameAr: "الهندسة",
+      unitId: "u1",
+      lessonId: "l1",
+      lessonTitleArabic: "فيثاغورس",
+    });
+    expect(items.length).toBeGreaterThanOrEqual(1);
+    expect(items[0].geometryFigure).toBeDefined();
+    expect(items[0].promptAr).not.toContain("[شكل:");
   });
 });

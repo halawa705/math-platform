@@ -35,6 +35,7 @@ export interface PDFPreviewOrchestratorProps {
   readonly onClosePreview?: () => void;
   readonly questionsCount?: number;
   readonly onOpenQuestionsEditor?: () => void;
+  readonly onJumpToQuestionInEditor?: (questionId: string, formIdx?: number) => void;
   readonly children?: React.ReactNode;
 }
 
@@ -50,6 +51,7 @@ export default function PDFPreviewOrchestrator({
   onClosePreview,
   questionsCount,
   onOpenQuestionsEditor,
+  onJumpToQuestionInEditor,
   children,
 }: PDFPreviewOrchestratorProps) {
   const userChangedAutoFitRef = useRef<boolean>(false);
@@ -244,6 +246,7 @@ export default function PDFPreviewOrchestrator({
       {(qualityReport.redCount > 0 || qualityReport.yellowCount > 0) && (
         <StudioQualityGateSummaryCard
           report={qualityReport}
+          onJumpToQuestion={onJumpToQuestionInEditor}
           onOpenEditorFromPreview={onOpenQuestionsEditor}
         />
       )}

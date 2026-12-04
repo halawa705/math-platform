@@ -29,13 +29,36 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* إخفاء شريط التمرير مع الحفاظ على سحب التبويبات الأفقي الناعم في الهاتف */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+/* شريط تمرير أفقي أنيق وعملي يظهر دائماً عند وجود عناصر تزيد عن عرض الشاشة مع دعم السحب */
+.no-scrollbar,
+.overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.5) transparent;
 }
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+.no-scrollbar::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar {
+  height: 6px;
+}
+.no-scrollbar::-webkit-scrollbar-track,
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: transparent;
+}
+.no-scrollbar::-webkit-scrollbar-thumb,
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.45);
+  border-radius: 9999px;
+}
+.no-scrollbar::-webkit-scrollbar-thumb:hover,
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+  background: rgba(79, 70, 229, 0.72);
+}
+.dark .no-scrollbar,
+.dark .overflow-x-auto {
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+[data-hscroll-grabbing="1"] {
+  cursor: grabbing !important;
+  user-select: none !important;
 }
 
 .katex-mathml,

@@ -41,6 +41,8 @@ import StudioExamOnlinePublishPanel, { type PublishedExamSummaryInfo } from "./s
 import StudioExamQuestionsInspectorCard from "./studio-exam-questions-inspector-card";
 import StudioFigureDiagnosticsBanner, { type FigureDiagnosticRow } from "./studio-figure-diagnostics-banner";
 import StudioExamFlowChoiceBanner from "./studio-exam-flow-choice-banner";
+import { auditPrintableSheetQualityGate } from "@/core/validation/printable-sheet-quality-gate-auditor";
+import StudioQualityGateSummaryCard from "./studio-quality-gate-summary-card";
 
 export const MODULE_ID_STUDIO_EXAM_GENERATOR_TAB = "studio_exam_generator_tab" as const;
 
@@ -87,6 +89,7 @@ export default function StudioExamGeneratorTab({
   const [publishMsg, setPublishMsg] = useState<string | null>(null);
   const [publishedInfo, setPublishedInfo] = useState<PublishedExamSummaryInfo | null>(null);
   const [diagRows, setDiagRows] = useState<readonly FigureDiagnosticRow[]>([]);
+  const [focusRequest, setFocusRequest] = useState<{ readonly questionId: string; readonly nonce: number } | null>(null);
 
   // سطور إجابة المقالي الموحدة عالمياً
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
@@ -223,6 +226,15 @@ export default function StudioExamGeneratorTab({
     setPublishMsg(`✓ تم نشر «${finalTitle}» (${created.questions.length} سؤالاً) لطلاب ${gradeNameAr} لمدة ${p.availabilityDays} يوم.${exclNote}`);
   };
 
+  const examQualityReport = useMemo(
+    () =>
+      auditPrintableSheetQualityGate({
+        questions: parsedQuestions.map((q) => mapToPrintable(q)),
+        auditMode: isOnlineMode ? "online_exam" : "print_sheet",
+      }),
+    [parsedQuestions, isOnlineMode, essayAnswerLines, branchNameAr]
+  );
+
   const summaryAr = `${effectiveMcq} اختر • ${effectiveProof} ${isOnlineMode ? "إجابة قصيرة" : "مقالي"} • ${difficulty === "standard_balanced" ? "متوازن" : difficulty === "comprehensive_rigorous" ? "شامل" : "متفوقين"}`;
 
   return (
@@ -280,11 +292,23 @@ export default function StudioExamGeneratorTab({
       <StudioExamFlowChoiceBanner questionsCount={parsedQuestions.length} onRenderPdf={handleRender} />
 
       <StudioFigureDiagnosticsBanner rows={diagRows} />
-      <StudioExamQuestionsInspectorCard questions={parsedQuestions} gradeId={gradeId} onChangeQuestions={handleUpdateQuestions} />
+      {parsedQuestions.length > 0 && (
+        <StudioQualityGateSummaryCard
+          report={examQualityReport}
+          onJumpToQuestion={(questionId) => setFocusRequest({ questionId, nonce: Date.now() })}
+        />
+      )}
+      <StudioExamQuestionsInspectorCard
+        questions={parsedQuestions}
+        gradeId={gradeId}
+        focusedQuestionId={focusRequest?.questionId}
+        focusNonce={focusRequest?.nonce}
+        onChangeQuestions={handleUpdateQuestions}
+      />
       <div id="online-publish-section">
         <StudioExamOnlinePublishPanel
           gradeNameAr={gradeNameAr} defaultTitleAr={`اختبار — ${unitTitleAr ? `${unitTitleAr} — ` : ""}${lessonTitle}`}
-          statusMessageAr={publishMsg} publishedExamInfo={publishedInfo} onPublish={handlePublish}
+          statusMessageAr={publishMsg} publishedExamInfo={publishedInfo} redErrorsCount={examQualityReport.redCount} onPublish={handlePublish}
         />
       </div>
       <StudioStickyPrimaryActionBar primaryLabelAr="📄 تصيير الاختبار كـ PDF ومعاينته" onPrimary={handleRender} noticeAr={notice} />

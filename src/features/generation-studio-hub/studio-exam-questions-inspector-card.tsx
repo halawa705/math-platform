@@ -6,7 +6,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 290 سطراً).
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
 import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
@@ -29,15 +29,30 @@ const CHOICE_LABELS = ["أ", "ب", "جـ", "د"] as const;
 export interface StudioExamQuestionsInspectorCardProps {
   readonly questions: readonly QuestionAssessmentIR[];
   readonly gradeId?: string;
+  readonly focusedQuestionId?: string | null;
+  readonly focusNonce?: number;
   readonly onChangeQuestions: (next: readonly QuestionAssessmentIR[]) => void;
 }
 
 export default function StudioExamQuestionsInspectorCard({
   questions,
   gradeId,
+  focusedQuestionId,
+  focusNonce,
   onChangeQuestions,
 }: StudioExamQuestionsInspectorCardProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focusedQuestionId) return;
+    setEditingId(focusedQuestionId);
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(`exam-inspector-q-${focusedQuestionId}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [focusedQuestionId, focusNonce]);
+
   if (questions.length === 0) return null;
 
   const mcqCount = questions.filter((q) => q.patternKind === "mcq").length;
@@ -70,7 +85,11 @@ export default function StudioExamQuestionsInspectorCard({
           const choices = q.mcqChoicesArabic ?? ["", "", "", ""];
 
           return (
-            <div key={q.questionId} className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div
+              key={q.questionId}
+              id={`exam-inspector-q-${q.questionId}`}
+              className={`p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 ${isEditing ? "ring-2 ring-indigo-500 border-indigo-400" : ""}`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-black">
                   <span className="px-2.5 py-0.5 rounded-lg bg-indigo-900 dark:bg-teal-600 text-white">س{idx + 1}</span>

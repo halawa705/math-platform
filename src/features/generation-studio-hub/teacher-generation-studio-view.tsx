@@ -65,6 +65,7 @@ export default function TeacherGenerationStudioView() {
   const [sheetForms, setSheetForms] = useState<readonly PrintableExamFormGroup[] | undefined>(undefined);
   const [hasSavedDraft, setHasSavedDraft] = useState<boolean>(false);
   const [pane, setPane] = useState<StudioActivePane>("builder");
+  const [editorFocusTarget, setEditorFocusTarget] = useState<{ readonly questionId: string; readonly formIdx?: number; readonly nonce: number } | null>(null);
   const [essayAnswerLinesCount, setEssayAnswerLinesCount] = useState<number>(() => {
     return loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3;
   });
@@ -269,6 +270,9 @@ export default function TeacherGenerationStudioView() {
             forms={sheetForms}
             notationLanguage={notationLanguage}
             hasSavedDraft={hasSavedDraft}
+            initialFocusQuestionId={editorFocusTarget?.questionId}
+            initialFocusFormIdx={editorFocusTarget?.formIdx}
+            focusNonce={editorFocusTarget?.nonce}
             onClearDraft={handleClearDraft}
             onUpdateQuestions={syncQuestions}
             onUpdateForms={(nextForms) => { setSheetForms(nextForms); persistDraftForTab(undefined, nextForms); }}
@@ -286,6 +290,10 @@ export default function TeacherGenerationStudioView() {
             onAutoFitResolvedLines={handleAutoFitResolvedLines}
             questionsCount={totalEditableQuestions}
             onOpenQuestionsEditor={() => setPane("inspect")}
+            onJumpToQuestionInEditor={(questionId, formIdx) => {
+              setEditorFocusTarget({ questionId, formIdx, nonce: Date.now() });
+              setPane("inspect");
+            }}
             onClosePreview={() => setPane("builder")}
           />
         )}

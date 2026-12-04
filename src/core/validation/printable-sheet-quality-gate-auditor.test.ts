@@ -99,4 +99,52 @@ describe("Printable Sheet Quality Gate Auditor", () => {
     expect(report.overallStatus).toBe("red");
     expect(report.flaggedItems[0].reasonsAr[0]).toContain("احتمال");
   });
+
+  it("skips missing answer-key alerts for homework and student-drill items in print_sheet mode, but enforces them in online_exam mode", () => {
+    const hwMcq = makeBaseMcq({
+      id: "booklet-s2-hw-1",
+      correctMcqIndex: undefined,
+      modelAnswerAr: "واجب منزلي للتقييم والتصحيح",
+    });
+    const drillEssay: PrintableMathQuestionItem = {
+      id: "booklet-s1-drill-1-1",
+      questionNumber: 2,
+      kind: "essay_algebra",
+      branchBadgeAr: "الجبر",
+      marks: 2,
+      promptAr: "تمرين حاول بنفسك: أوجد قيمة $x$ إذا كان $3x = 12$.",
+      modelAnswerAr: "",
+    };
+
+    const printReport = auditPrintableSheetQualityGate({
+      questions: [hwMcq, drillEssay],
+      auditMode: "print_sheet",
+    });
+    expect(printReport.overallStatus).toBe("green");
+    expect(printReport.redCount).toBe(0);
+    expect(printReport.yellowCount).toBe(0);
+
+    const onlineReport = auditPrintableSheetQualityGate({
+      questions: [hwMcq],
+      auditMode: "online_exam",
+    });
+    expect(onlineReport.overallStatus).toBe("red");
+    expect(onlineReport.redCount).toBe(1);
+    expect(onlineReport.flaggedItems[0].reasonsAr[0]).toContain("الإجابة الصحيحة");
+  });
+
+  it("still flags real bugs (like duplicate choices) even on homework items", () => {
+    const buggyHw = makeBaseMcq({
+      id: "booklet-s2-hw-2",
+      mcqChoicesAr: ["$5$", "$5$", "$8$", "$9$"],
+      correctMcqIndex: undefined,
+      modelAnswerAr: "واجب منزلي للتقييم والتصحيح",
+    });
+    const report = auditPrintableSheetQualityGate({
+      questions: [buggyHw],
+      auditMode: "print_sheet",
+    });
+    expect(report.overallStatus).toBe("red");
+    expect(report.flaggedItems[0].reasonsAr[0]).toContain("متكرران");
+  });
 });

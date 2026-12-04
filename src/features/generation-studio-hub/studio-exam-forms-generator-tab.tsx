@@ -41,6 +41,8 @@ import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
 import StudioExamQuestionsInspectorCard from "./studio-exam-questions-inspector-card";
 import StudioFigureDiagnosticsBanner, { type FigureDiagnosticRow } from "./studio-figure-diagnostics-banner";
 import StudioExamFormsDifficultyAndProgressionSelector from "./studio-exam-forms-difficulty-and-progression-selector";
+import { auditPrintableSheetQualityGate } from "@/core/validation/printable-sheet-quality-gate-auditor";
+import StudioQualityGateSummaryCard from "./studio-quality-gate-summary-card";
 
 export const MODULE_ID_STUDIO_EXAM_FORMS_GENERATOR_TAB = "studio_exam_forms_generator_tab" as const;
 
@@ -107,6 +109,7 @@ export default function StudioExamFormsGeneratorTab({
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [diagRows, setDiagRows] = useState<readonly FigureDiagnosticRow[]>([]);
+  const [focusRequest, setFocusRequest] = useState<{ readonly questionId: string; readonly nonce: number } | null>(null);
   const effectiveMcq = mcqEnabled ? mcqCount : 0;
   const effectiveProof = proofEnabled ? proofCount : 0;
   const totalMarksPerForm = Math.max(1, effectiveMcq + effectiveProof * 3);
@@ -181,6 +184,17 @@ export default function StudioExamFormsGeneratorTab({
     if (parsedForms.length === 0) return [];
     return (parsedForms[selectedInspectorFormIndex] || parsedForms[0])?.questions ?? [];
   }, [parsedForms, selectedInspectorFormIndex]);
+
+  const activeFormQualityReport = useMemo(
+    () =>
+      auditPrintableSheetQualityGate({
+        questions: activeInspectorQuestions.map((q) =>
+          convertQuestionAssessmentIRToPrintableItem(q, branchNameAr)
+        ),
+        auditMode: "print_sheet",
+      }),
+    [activeInspectorQuestions, branchNameAr]
+  );
 
   const handleUpdateInspectorQuestions = (updated: readonly QuestionAssessmentIR[]) => {
     const nextForms = parsedForms.map((f, idx) => (idx === selectedInspectorFormIndex ? { ...f, questions: updated } : f));
@@ -290,7 +304,17 @@ export default function StudioExamFormsGeneratorTab({
               </button>
             ))}
           </div>
-          <StudioExamQuestionsInspectorCard questions={activeInspectorQuestions} gradeId={gradeId} onChangeQuestions={handleUpdateInspectorQuestions} />
+          <StudioQualityGateSummaryCard
+            report={activeFormQualityReport}
+            onJumpToQuestion={(questionId) => setFocusRequest({ questionId, nonce: Date.now() })}
+          />
+          <StudioExamQuestionsInspectorCard
+            questions={activeInspectorQuestions}
+            gradeId={gradeId}
+            focusedQuestionId={focusRequest?.questionId}
+            focusNonce={focusRequest?.nonce}
+            onChangeQuestions={handleUpdateInspectorQuestions}
+          />
         </div>
       )}
 

@@ -1,6 +1,7 @@
 import React from "react";
 import "katex/dist/katex.min.css";
 import "./globals.css";
+import GlobalHorizontalScrollEnhancer from "@/components/global-ui/global-horizontal-scroll-enhancer";
 
 export const metadata = {
   title: "أكاديمية الرياضيات المتخصصة | منصة النخبة الرياضية",
@@ -32,6 +33,7 @@ export default function RootPlatformLayout({
         />
       </head>
       <body className="bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 antialiased selection:bg-teal-500/20 selection:text-teal-700 dark:selection:text-teal-300">
+        <GlobalHorizontalScrollEnhancer />
         {children}
       </body>
     </html>

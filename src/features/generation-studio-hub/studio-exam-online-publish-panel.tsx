@@ -26,6 +26,7 @@ export interface StudioExamOnlinePublishPanelProps {
   readonly defaultTitleAr: string;
   readonly statusMessageAr: string | null;
   readonly publishedExamInfo?: PublishedExamSummaryInfo | null;
+  readonly redErrorsCount?: number;
   readonly onPublish: (params: {
     readonly customTitleAr: string;
     readonly durationMinutes: number;
@@ -46,6 +47,7 @@ export default function StudioExamOnlinePublishPanel({
   defaultTitleAr,
   statusMessageAr,
   publishedExamInfo,
+  redErrorsCount = 0,
   onPublish,
 }: StudioExamOnlinePublishPanelProps) {
   const [customTitleAr, setCustomTitleAr] = useState(defaultTitleAr);
@@ -54,10 +56,15 @@ export default function StudioExamOnlinePublishPanel({
   const [customDays, setCustomDays] = useState(5);
   const [revealAnswers, setRevealAnswers] = useState(true);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showErrorsWarning, setShowErrorsWarning] = useState(false);
 
   useEffect(() => {
     setCustomTitleAr(defaultTitleAr);
   }, [defaultTitleAr]);
+
+  useEffect(() => {
+    setShowErrorsWarning(false);
+  }, [redErrorsCount]);
 
   const days = preset === "custom" ? Math.max(1, customDays) : Number(preset);
 
@@ -141,18 +148,46 @@ export default function StudioExamOnlinePublishPanel({
 
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            if (redErrorsCount > 0 && !showErrorsWarning) {
+              setShowErrorsWarning(true);
+              return;
+            }
+            setShowErrorsWarning(false);
             onPublish({
               customTitleAr: customTitleAr.trim() || defaultTitleAr,
               durationMinutes,
               availabilityDays: days,
               revealAnswers,
-            })
-          }
+            });
+          }}
           className="w-full min-h-[48px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black cursor-pointer shadow-sm"
         >
           🚀 نشر / تحديث الاختبار للطلاب الآن
         </button>
+
+        {showErrorsWarning && redErrorsCount > 0 && (
+          <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border-2 border-rose-300 dark:border-rose-700 space-y-2 text-xs font-bold text-rose-950 dark:text-rose-100">
+            <div>
+              ⚠️ يوجد {redErrorsCount} سؤالاً به أخطاء رياضية أو اختيارات ناقصة/مكررة. يُنصح بتعديلها أولاً قبل نشر الاختبار الإلكتروني للطلاب.
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowErrorsWarning(false);
+                onPublish({
+                  customTitleAr: customTitleAr.trim() || defaultTitleAr,
+                  durationMinutes,
+                  availabilityDays: days,
+                  revealAnswers,
+                });
+              }}
+              className="min-h-[40px] px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-black cursor-pointer"
+            >
+              🚀 تأكيد النشر على مسؤوليتي
+            </button>
+          </div>
+        )}
 
         {statusMessageAr && (
           <p className="text-xs font-black text-teal-900 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/50 p-2.5 rounded-xl border border-teal-200 dark:border-teal-800">

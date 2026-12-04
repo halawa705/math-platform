@@ -150,7 +150,7 @@ export default function StudioSingleQuestionNoLatexEditor({
         <div className="text-[10px] font-bold text-slate-500">
           اضغط أي رمز لإضافته مكان التعديل النشط (للكسور اكتب مثل 3/5، وللجذر √12، وللأسس x²):
         </div>
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {TEACHER_MATH_QUICK_SYMBOLS.map((sym) => (
             <button key={sym.label} type="button" title={sym.hintAr} onClick={() => insertSymbol(sym.insert)} className="min-h-[38px] min-w-[38px] px-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 border border-slate-200 dark:border-slate-700 text-xs font-black text-indigo-950 dark:text-teal-300 shrink-0 cursor-pointer">
               {sym.label}

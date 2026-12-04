@@ -89,7 +89,9 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
 
       examples.forEach((ex, exIdx) => {
         const diag = extractExamQuestionDiagrams({
-          block: ex.geometryRaw ? `${ex.promptAr} [نموذج بصري: ${ex.geometryRaw}]` : ex.promptAr,
+          block: ex.geometryRaw
+            ? (/^`?\[\s*شكل\s*:/i.test(ex.geometryRaw.trim()) ? `${ex.promptAr} ${ex.geometryRaw}` : `${ex.promptAr} [نموذج بصري: ${ex.geometryRaw}]`)
+            : ex.promptAr,
           basePrompt: ex.promptAr,
           rawDrawing: ex.geometryRaw || "",
           branchId: params.branchId,

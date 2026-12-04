@@ -7,7 +7,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 260 سطراً).
  */
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
 import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
@@ -36,6 +36,9 @@ export interface StudioPrintableQuestionsVisualEditorProps {
   readonly notationLanguage: MathNotationLanguage;
   readonly numeralMode?: NumeralDisplayMode;
   readonly hasSavedDraft?: boolean;
+  readonly initialFocusQuestionId?: string | null;
+  readonly initialFocusFormIdx?: number;
+  readonly focusNonce?: number;
   readonly onClearDraft?: () => void;
   readonly onUpdateQuestions: (next: readonly PrintableMathQuestionItem[]) => void;
   readonly onUpdateForms: (next: readonly PrintableExamFormGroup[]) => void;
@@ -49,6 +52,9 @@ export default function StudioPrintableQuestionsVisualEditor({
   notationLanguage,
   numeralMode = "western",
   hasSavedDraft = false,
+  initialFocusQuestionId,
+  initialFocusFormIdx,
+  focusNonce,
   onClearDraft,
   onUpdateQuestions,
   onUpdateForms,
@@ -60,6 +66,24 @@ export default function StudioPrintableQuestionsVisualEditor({
   const [kindFilter, setKindFilter] = useState<"all" | "mcq" | "essay">("all");
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
   const [zoomModal, setZoomModal] = useState<{ readonly questionNumber: number; readonly svg: string } | null>(null);
+
+  const jumpAndOpenQuestion = useCallback((questionId: string, formIdx?: number) => {
+    if (typeof formIdx === "number") setSelectedFormIdx(formIdx);
+    setSearchText("");
+    setKindFilter("all");
+    setEditingQuestionId(questionId);
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        const el = document.getElementById(`studio-question-card-${questionId}`);
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 90);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!initialFocusQuestionId) return;
+    jumpAndOpenQuestion(initialFocusQuestionId, initialFocusFormIdx);
+  }, [initialFocusQuestionId, initialFocusFormIdx, focusNonce, jumpAndOpenQuestion]);
 
   const qualityReport = useMemo(
     () => auditPrintableSheetQualityGate({ questions, forms }),
@@ -183,7 +207,7 @@ export default function StudioPrintableQuestionsVisualEditor({
             placeholder="ابحث برقم السؤال (مثل 14) أو بأي كلمة من السؤال..."
             className="flex-1 min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"
           />
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {([["all", "الكل"], ["mcq", "اختر"], ["essay", "مقالي"]] as const).map(([val, lbl]) => (
               <button key={val} type="button" onClick={() => setKindFilter(val)} className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${kindFilter === val ? "bg-teal-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}>
                 {lbl}
@@ -201,12 +225,7 @@ export default function StudioPrintableQuestionsVisualEditor({
 
       <StudioQualityGateSummaryCard
         report={qualityReport}
-        onJumpToQuestion={(qId, formIdx) => {
-          if (typeof formIdx === "number") setSelectedFormIdx(formIdx);
-          setSearchText("");
-          setKindFilter("all");
-          setEditingQuestionId(qId);
-        }}
+        onJumpToQuestion={jumpAndOpenQuestion}
       />
 
       <div className="space-y-2.5">
@@ -214,7 +233,11 @@ export default function StudioPrintableQuestionsVisualEditor({
           const isEditing = editingQuestionId === q.id;
           const flag = flaggedByQuestionKey.get(`${hasForms ? safeFormIdx : 0}_${q.id}`);
           return (
-            <div key={q.id} className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5">
+            <div
+              key={q.id}
+              id={`studio-question-card-${q.id}`}
+              className={`p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 ${isEditing ? "ring-2 ring-indigo-500 border-indigo-400" : ""}`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <span className="px-2.5 py-1 rounded-xl bg-indigo-900 dark:bg-teal-700 text-white text-xs font-black">س{displayNum}</span>

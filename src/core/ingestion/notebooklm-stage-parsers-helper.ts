@@ -6,6 +6,10 @@
 
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { MathBranchId } from "../ssot/math-branches-ssot";
+import {
+  findStructuredFigureTagSpan,
+  stripStructuredFigureTagsFromText,
+} from "../structured-figures/structured-figure-json-extractor";
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
 import { synthesizeEmptyMcqChoices } from "./mcq-empty-choice-synthesizer";
 import { type CurriculumStageKind } from "./unsolicited-diagram-guard";
@@ -222,22 +226,24 @@ export function parseSolvedExamplesFromSection(
     const fallbackStepsLines = !stepsMatch?.[1]
       ? stepsSearchArea.split(/\r?\n/).filter((line) => /^\s*(?:\d+[.\-–)]|\([0-9٠-٩]+\)|(?:الخطوة|خطوة)\s*\S+)\s+/.test(line)).join("\n")
       : "";
-    const cleanedStepsSource = (stepsMatch?.[1] || fallbackStepsLines).replace(/\[\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]*\]/gi, "");
+    const cleanedStepsSource = stripStructuredFigureTagsFromText(stepsMatch?.[1] || fallbackStepsLines).replace(/\[\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]*\]/gi, "");
     const steps = mergeLogicalSolutionSteps(cleanedStepsSource).filter(
-      (l) => !/^(?:معرف\s*المثال|معرف\s*الفكرة|نص\s*المسألة|نوع\s*المسألة|المثال\s*\d+|مثال\s*\d+|الفكرة\s*\S+|\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني)|نموذج\s*بصري))/i.test(l) &&
+      (l) => !/^(?:معرف\s*المثال|معرف\s*الفكرة|نص\s*المسألة|نوع\s*المسألة|المثال\s*\d+|مثال\s*\d+|الفكرة\s*\S+|\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني)|شكل|نموذج\s*بصري))/i.test(l) &&
         !/example-\d+-\d+/i.test(l) && !/(?:مفهوم\s*الفكرة|القاعدة\s*الرياضية|حاول\s*بنفسك|الواجب\s*المنزلي)/i.test(l)
     );
     if (rawFinal && !steps.some((s) => s.includes(rawFinal))) steps.push(`الناتج النهائي: ${rawFinal}`);
     const synthExample = rawExampleChoices ? synthesizeEmptyMcqChoices({ choices: rawExampleChoices, solutionText: `${rawFinal} ${steps.join(" ")}` }) : undefined;
+    const structuredProblemTag = findStructuredFigureTagSpan(rawProblem)?.rawTag;
     const problemGeoMatch = rawProblem.match(/\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n]+)\]/i);
     const stepsAreaRaw = stepsMatch?.[1] || fallbackStepsLines || "";
+    const structuredSolutionTag = findStructuredFigureTagSpan(stepsAreaRaw)?.rawTag;
     const solutionGeoMatch = stepsAreaRaw.match(/\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n]+)\]/i);
     return {
       promptAr: finalPrompt || ideaTitle,
       steps,
       rawFinal,
-      geometryRaw: problemGeoMatch?.[1],
-      solutionGeometryRaw: solutionGeoMatch?.[1],
+      geometryRaw: structuredProblemTag || problemGeoMatch?.[1],
+      solutionGeometryRaw: structuredSolutionTag || solutionGeoMatch?.[1],
       mcqChoicesAr: synthExample?.choices,
       synthesizedMcqIndices: synthExample && synthExample.synthesizedIndices.length > 0 ? synthExample.synthesizedIndices : undefined,
     };
