@@ -10,6 +10,7 @@
 
 import { useState, useEffect } from "react";
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
+import StudentNumberedSolutionStepsList from "@/components/global-ui/student-numbered-solution-steps-list";
 import StudentVirtualMathKeypad from "@/features/electronic-exams-hub/student-virtual-math-keypad";
 import ExamCoordinateAnswerDrawer from "@/features/student-learning-portal/exam-session/exam-coordinate-answer-drawer";
 import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
@@ -152,13 +153,11 @@ export default function StudentHomeworkInteractiveSolver({
               >
                 <div>{gradeReport.feedbackArabic}</div>
                 {q.modelSolutionStepsArabic.length > 0 && (
-                  <div className="space-y-1 text-slate-700 dark:text-slate-200">
-                    {q.modelSolutionStepsArabic.filter((s) => s.trim().length > 0).map((st, sIdx) => (
-                      <div key={sIdx} className="min-w-0">
-                        <SafeKaTeXBiDiMathRenderer text={st} numeralMode={q.numeralMode} notationLanguage={q.notationLanguage} />
-                      </div>
-                    ))}
-                  </div>
+                  <StudentNumberedSolutionStepsList
+                    steps={q.modelSolutionStepsArabic}
+                    numeralMode={q.numeralMode}
+                    notationLanguage={q.notationLanguage}
+                  />
                 )}
                 {(q.solutionGraphSpec || q.solutionRawSvgMarkup) && (
                   <div className="pt-1 flex justify-center">

@@ -71,7 +71,7 @@ export default function MultiFormNewspaperPacker({
   const ladder = useMemo(() => getLadderForMode(mode), [mode]);
   const targetMaxPages = settings.targetMaxPages ?? 2;
   const hasManualLines = settings.hasManualEssayLinesLock === true;
-  const inputSignature = `${forms.map((f) => `${f.formId}:${f.questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}`).join("|")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${mode}|${targetMaxPages}`;
+  const inputSignature = `${forms.map((f) => `${f.formId}:${f.questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}`).join("|")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.solutionStepsStyle ?? "numbered_badges"}|${mode}|${targetMaxPages}`;
 
   const [sweepState, setSweepState] = useState<{
     readonly sig: string;

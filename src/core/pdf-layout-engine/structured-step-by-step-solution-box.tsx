@@ -18,7 +18,7 @@ import type {
   PrintThemePaletteTokens,
 } from "./a4-vector-html-sheet-renderer";
 import type { FlowSolutionSlice } from "./flow-item-model";
-import type { PrintColorThemeId } from "../ssot/pdf-print-settings-ssot";
+import type { PrintColorThemeId, SolutionStepsDisplayStyle } from "../ssot/pdf-print-settings-ssot";
 import { resolveAnswerThemeTokens } from "./question-card-palette-resolver";
 import { PdfPenIcon } from "./pdf-inline-vector-badge-icons";
 import { SolutionCartesianGraphBox } from "./solution-cartesian-graph-box";
@@ -55,6 +55,7 @@ export function StructuredStepByStepSolutionBox({
   compactScale = 1,
   slice,
   columnsCount = 2,
+  solutionStepsStyle = "numbered_badges",
 }: {
   readonly item: PrintableMathQuestionItem;
   readonly displayQuestionNumber?: number;
@@ -66,6 +67,7 @@ export function StructuredStepByStepSolutionBox({
   /** شريحة الخطوات المعروضة عند تقسيم الحل بين صفحتين (الخطوة تُعرض كاملة دائماً). */
   readonly slice?: FlowSolutionSlice;
   readonly columnsCount?: 1 | 2;
+  readonly solutionStepsStyle?: SolutionStepsDisplayStyle;
 }) {
   const rawSteps =
     item.solutionStepsAr && item.solutionStepsAr.length > 0
@@ -199,17 +201,27 @@ export function StructuredStepByStepSolutionBox({
                   : "border-slate-200/90 font-medium text-slate-900"
               }`}
             >
-              {/* شارة رقم الخطوة */}
-              <span
-                style={{
-                  background: isLast ? answerTokens.badgeGradientCss : "#FFFFFF",
-                  color: isLast ? "#FFFFFF" : answerTokens.badgeBgColorHex,
-                  borderColor: isLast ? answerTokens.badgeBgColorHex : "#CBD5E1",
-                }}
-                className="shrink-0 px-1 py-0.2 rounded text-[0.74em] font-black border shadow-2xs mt-0.5 whitespace-nowrap"
-              >
-                {isLast ? "الناتج النهائي" : `خطوة ${formatNumeralsByModeSSOT(absIdx + 1, numeralMode)}`}
-              </span>
+              {/* شارة رقم الخطوة أو نقطة مختصرة */}
+              {solutionStepsStyle === "compact_bullets" && !isLast ? (
+                <span
+                  aria-hidden="true"
+                  style={{ color: isPhotocopy ? "#475569" : answerTokens.badgeBgColorHex }}
+                  className="shrink-0 mt-0.5 text-[0.82em] font-black select-none"
+                >
+                  ▪
+                </span>
+              ) : (
+                <span
+                  style={{
+                    background: isLast ? answerTokens.badgeGradientCss : "#FFFFFF",
+                    color: isLast ? "#FFFFFF" : answerTokens.badgeBgColorHex,
+                    borderColor: isLast ? answerTokens.badgeBgColorHex : "#CBD5E1",
+                  }}
+                  className="shrink-0 px-1 py-0.2 rounded text-[0.74em] font-black border shadow-2xs mt-0.5 whitespace-nowrap"
+                >
+                  {isLast ? "الناتج النهائي" : `خطوة ${formatNumeralsByModeSSOT(absIdx + 1, numeralMode)}`}
+                </span>
+              )}
 
               {/* نص ومعادلات الخطوة */}
               <div className="min-w-0 flex-1 break-words font-medium text-slate-900 [&_.katex-display]:my-0.5 [&_.katex-display]:py-0 [&_.katex]:leading-[1.48]">

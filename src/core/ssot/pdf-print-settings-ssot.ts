@@ -39,6 +39,7 @@ export type PageColumnsLayoutMode = 1 | 2;
 export type PageOrientationMode = "portrait" | "landscape";
 
 export type AnswerSpaceStyleMode = "lined" | "dotted" | "grid" | "blank" | "hidden";
+export type SolutionStepsDisplayStyle = "numbered_badges" | "compact_bullets";
 
 export type PrintColorThemeId =
   | "sky_editorial"
@@ -123,6 +124,7 @@ export interface PDFPrintSettingsStateSSOT {
   readonly hideAccreditation?: boolean;
   readonly boldProseText?: boolean;
   readonly boldMathExpressions?: boolean;
+  readonly solutionStepsStyle?: SolutionStepsDisplayStyle;
   readonly watermarkEnabled?: boolean;
   readonly watermarkText?: string;
   readonly watermarkOpacityPct?: number;
@@ -155,6 +157,7 @@ export const DEFAULT_PDF_PRINT_SETTINGS_SSOT: PDFPrintSettingsStateSSOT = {
   autoFitMode: "booklet_fill",
   boldProseText: false,
   boldMathExpressions: true,
+  solutionStepsStyle: "numbered_badges",
   watermarkEnabled: true,
   watermarkText: "أ/ إسلام محمد",
   watermarkOpacityPct: 16,
@@ -233,6 +236,11 @@ export function loadPersistedPDFPrintSettingsSSOT(): PDFPrintSettingsStateSSOT {
           : d.maskWorksheetLawsForStudent,
       boldProseText: typeof p.boldProseText === "boolean" ? p.boldProseText : d.boldProseText,
       boldMathExpressions: typeof p.boldMathExpressions === "boolean" ? p.boldMathExpressions : d.boldMathExpressions,
+      solutionStepsStyle: oneOf<SolutionStepsDisplayStyle>(
+        p.solutionStepsStyle,
+        ["numbered_badges", "compact_bullets"] as const,
+        d.solutionStepsStyle ?? "numbered_badges"
+      ),
       watermarkEnabled: typeof p.watermarkEnabled === "boolean" ? p.watermarkEnabled : d.watermarkEnabled,
       watermarkText: typeof p.watermarkText === "string" ? p.watermarkText : d.watermarkText,
       watermarkOpacityPct: clampInt(p.watermarkOpacityPct, 0, 100, d.watermarkOpacityPct ?? 16),

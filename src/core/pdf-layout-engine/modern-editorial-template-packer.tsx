@@ -119,7 +119,7 @@ export default function ModernEditorialTemplatePacker({
     [questions, includeAnswerKeyInFlow, effSettings.hideAccreditation, effSettings.answerVisibilityMode, baseOrientation]
   );
 
-  const stagingStamp = `${flowItems.length}:modern_editorial:${baseOrientation}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}`;
+  const stagingStamp = `${flowItems.length}:modern_editorial:${baseOrientation}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}:${effSettings.solutionStepsStyle ?? "numbered_badges"}`;
   const measured = useFlowStagingLiveMeasurer(stagingRef, stagingStamp, measureStamp);
   const pageBudgets = React.useMemo(
     () => resolveFlowPageBudgets(measured.chrome, baseOrientation),

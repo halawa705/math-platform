@@ -1,10 +1,12 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DEFAULT_PDF_PRINT_SETTINGS_SSOT } from "../ssot/pdf-print-settings-ssot";
+import { DEFAULT_PDF_PRINT_SETTINGS_SSOT, loadPersistedPDFPrintSettingsSSOT } from "../ssot/pdf-print-settings-ssot";
 import { resolvePrintThemePalette, type PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
 import { ModernEditorialPairedSolutionStrip } from "./modern-editorial-paired-solution-strip";
+import { StructuredStepByStepSolutionBox } from "./structured-step-by-step-solution-box";
 import { buildEditorialGroupSplitVariants } from "./editorial-group-solution-splitter";
+import StudentNumberedSolutionStepsList from "../../components/global-ui/student-numbered-solution-steps-list";
 
 function makeWorkedExample(steps: readonly string[]): PrintableMathQuestionItem {
   return {
@@ -121,5 +123,63 @@ describe("Modern Editorial Solution Step Badges (خطوة 1، خطوة 2، ال�
       })
     );
     expect(procHtml).toContain("خطوة 1");
+  });
+
+  it("4. Supports compact_bullets toggle in both Modern Editorial and Sovereign templates & restores numbered_badges cleanly", () => {
+    const q = makeWorkedExample(["نجمع الحدود المتشابهة", "نقسم على المعامل", "الناتج النهائي: 4"]);
+    const compactEditorialHtml = renderToStaticMarkup(
+      React.createElement(ModernEditorialPairedSolutionStrip, {
+        slots: [{ question: q, displayNumber: 1, isSolved: true }],
+        settings: { ...DEFAULT_PDF_PRINT_SETTINGS_SSOT, solutionStepsStyle: "compact_bullets" },
+        palette,
+      })
+    );
+    expect(compactEditorialHtml).toContain("▪");
+    expect(compactEditorialHtml).not.toContain("خطوة 1");
+
+    const compactSovereignHtml = renderToStaticMarkup(
+      React.createElement(StructuredStepByStepSolutionBox, {
+        item: q,
+        palette,
+        numeralMode: "western",
+        notationLanguage: "english",
+        solutionStepsStyle: "compact_bullets",
+      })
+    );
+    expect(compactSovereignHtml).toContain("▪");
+    expect(compactSovereignHtml).not.toContain("خطوة 1");
+    expect(compactSovereignHtml).toContain("الناتج النهائي");
+  });
+
+  it("5. Renders unified خطوة 1 / خطوة 2 / الناتج النهائي badges in StudentNumberedSolutionStepsList and validates SSOT persistence", () => {
+    const interactiveHtml = renderToStaticMarkup(
+      React.createElement(StudentNumberedSolutionStepsList, {
+        steps: ["1. نحسب الميل", "2. نعوض بالنقطة", "المعادلة هي ص = 2س + 1"],
+        numeralMode: "eastern",
+        notationLanguage: "arabic",
+      })
+    );
+    expect(interactiveHtml).toContain("خطوة ١");
+    expect(interactiveHtml).toContain("خطوة ٢");
+    expect(interactiveHtml).toContain("الناتج النهائي");
+
+    const store = new Map<string, string>([
+      [
+        "math_platform_pdf_print_settings_ssot_v4",
+        JSON.stringify({ solutionStepsStyle: "compact_bullets" }),
+      ],
+    ]);
+    const prevWindow = globalThis.window;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: { localStorage: { getItem: (k: string) => store.get(k) ?? null } },
+    });
+    try {
+      expect(loadPersistedPDFPrintSettingsSSOT().solutionStepsStyle).toBe("compact_bullets");
+      store.set("math_platform_pdf_print_settings_ssot_v4", JSON.stringify({ solutionStepsStyle: "invalid" }));
+      expect(loadPersistedPDFPrintSettingsSSOT().solutionStepsStyle).toBe("numbered_badges");
+    } finally {
+      Object.defineProperty(globalThis, "window", { configurable: true, value: prevWindow });
+    }
   });
 });

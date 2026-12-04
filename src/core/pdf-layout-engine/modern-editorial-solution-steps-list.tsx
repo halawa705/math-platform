@@ -15,6 +15,7 @@ import {
   type NumeralDisplayMode,
 } from "../ssot/numeral-and-unit-ssot";
 import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
+import type { SolutionStepsDisplayStyle } from "../ssot/pdf-print-settings-ssot";
 
 export const MODULE_ID_MODERN_EDITORIAL_SOLUTION_STEPS_LIST =
   "modern_editorial_solution_steps_list" as const;
@@ -24,6 +25,7 @@ export interface ModernEditorialSolutionStepsListProps {
   readonly stepOffset?: number;
   readonly totalStepsCount?: number;
   readonly isContinuedOnNextPage?: boolean;
+  readonly displayStyle?: SolutionStepsDisplayStyle;
   readonly isPhotocopy: boolean;
   readonly palette: PrintThemePaletteTokens;
   readonly numeralMode: NumeralDisplayMode;
@@ -46,15 +48,19 @@ export function ModernEditorialSolutionStepsList({
   stepOffset = 0,
   totalStepsCount,
   isContinuedOnNextPage = false,
+  displayStyle = "numbered_badges",
   isPhotocopy,
   palette,
   numeralMode,
   notationLanguage,
 }: ModernEditorialSolutionStepsListProps) {
   const total = totalStepsCount ?? stepOffset + steps.length;
+  const isCompactBullets = displayStyle === "compact_bullets";
 
   return (
-    <div className="flex-1 min-w-0 space-y-1 text-[0.86em] font-bold text-slate-900 leading-[1.45]">
+    <div
+      className={`flex-1 min-w-0 ${isCompactBullets ? "space-y-0.5" : "space-y-1"} text-[0.86em] font-bold text-slate-900 leading-[1.45]`}
+    >
       {steps.map((st, sIdx) => {
         const absIdx = stepOffset + sIdx;
         const isExplicitFinal = /^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)\s*[:：]/i.test(st.trim());
@@ -62,6 +68,38 @@ export function ModernEditorialSolutionStepsList({
           !isContinuedOnNextPage && ((absIdx === total - 1 && total > 1) || isExplicitFinal);
         const cleanStep = cleanStepPrefix(st);
         const isTableStep = /^\s*\|.*\|/m.test(cleanStep);
+
+        if (isCompactBullets) {
+          const showBullet = !isFinalAnswerStep && !isTableStep;
+          return (
+            <div
+              key={sIdx}
+              style={
+                isFinalAnswerStep
+                  ? { color: isPhotocopy ? "#000000" : palette.primaryHex }
+                  : undefined
+              }
+              className={`${isFinalAnswerStep ? "font-black" : "font-semibold"} leading-[1.42]`}
+            >
+              {showBullet && (
+                <span
+                  aria-hidden="true"
+                  style={{ color: isPhotocopy ? "#475569" : palette.secondaryHex }}
+                  className="inline-block ml-1.5 text-[0.72em] align-baseline select-none"
+                >
+                  ▪
+                </span>
+              )}
+              <SafeKaTeXBiDiMathRenderer
+                text={cleanStep}
+                numeralMode={numeralMode}
+                notationLanguage={notationLanguage}
+                className={isTableStep ? "!leading-[1.42] block w-full" : "!leading-[1.42] inline"}
+              />
+            </div>
+          );
+        }
+
         const stepBadgeLabel = isFinalAnswerStep
           ? "الناتج النهائي"
           : `خطوة ${formatNumeralsByModeSSOT(absIdx + 1, numeralMode)}`;

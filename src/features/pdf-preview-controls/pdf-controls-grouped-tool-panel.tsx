@@ -30,6 +30,7 @@ import PDFBoldWeightToggles from "./pdf-bold-weight-toggles";
 import PDFWatermarkControl from "./pdf-watermark-control";
 import PDFPageOrientationSelector from "./pdf-page-orientation-selector";
 import PDFWorksheetTableDrillToggle from "./pdf-worksheet-table-drill-toggle";
+import PDFSolutionStepsStyleToggle from "./pdf-solution-steps-style-toggle";
 
 export const MODULE_ID_PDF_CONTROLS_GROUPED_TOOL_PANEL =
   "pdf_controls_grouped_tool_panel" as const;
@@ -159,6 +160,12 @@ export default function PDFControlsGroupedToolPanel({
             <PDFAnswerVisibilityMode
               currentVisibility={settings.answerVisibilityMode}
               onChangeVisibility={(answerVisibilityMode) => set({ answerVisibilityMode })}
+            />
+          </ToolRow>
+          <ToolRow labelAr="شكل خطوات الحل">
+            <PDFSolutionStepsStyleToggle
+              currentStyle={settings.solutionStepsStyle ?? "numbered_badges"}
+              onChangeStyle={(solutionStepsStyle) => set({ solutionStepsStyle })}
             />
           </ToolRow>
           <ToolRow labelAr="جدول قوانين ورقة العمل">

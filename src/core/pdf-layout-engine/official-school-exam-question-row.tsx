@@ -15,6 +15,7 @@ import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
 import { EmbeddedGeometrySVGDocker } from "./embedded-geometry-svg-docker";
 import { SolutionCartesianGraphBox } from "./solution-cartesian-graph-box";
+import { ModernEditorialSolutionStepsList } from "./modern-editorial-solution-steps-list";
 import { cleanStudentFacingMathPromptSSOT } from "../ingestion/notebooklm-citation-latex-sanitizer";
 
 export const MODULE_ID_OFFICIAL_SCHOOL_EXAM_QUESTION_ROW =
@@ -133,17 +134,14 @@ export function OfficialSchoolExamQuestionRow({
               : "space-y-1 w-full"
           }
         >
-          <div className="flex-1 min-w-0 space-y-1">
-            {steps.map((stepText, sIdx) => (
-              <div key={sIdx} className="min-w-0">
-                <SafeKaTeXBiDiMathRenderer
-                  text={stepText}
-                  numeralMode={numeralMode}
-                  notationLanguage={notationLanguage}
-                />
-              </div>
-            ))}
-          </div>
+          <ModernEditorialSolutionStepsList
+            steps={steps}
+            displayStyle={settings.solutionStepsStyle ?? "numbered_badges"}
+            isPhotocopy={isPhotocopy}
+            palette={palette}
+            numeralMode={numeralMode}
+            notationLanguage={notationLanguage}
+          />
           {(question.solutionGraphSpec || question.solutionRawSvgMarkup) && (
             <SolutionCartesianGraphBox
               solutionGraphSpec={question.solutionGraphSpec}

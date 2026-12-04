@@ -230,6 +230,7 @@ export default function SideBySideDiagramDocker({
             compactScale={autoCompactScale}
             slice={solutionSlice}
             columnsCount={settings.columnsCount}
+            solutionStepsStyle={settings.solutionStepsStyle ?? "numbered_badges"}
           />
         )}
 

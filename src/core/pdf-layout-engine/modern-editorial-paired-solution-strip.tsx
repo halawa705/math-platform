@@ -213,6 +213,7 @@ export function ModernEditorialPairedSolutionStrip({
                     stepOffset={slot.stepOffset}
                     totalStepsCount={slot.totalStepsCount}
                     isContinuedOnNextPage={slot.isContinuedOnNextPage}
+                    displayStyle={settings.solutionStepsStyle ?? "numbered_badges"}
                     isPhotocopy={isPhotocopy}
                     palette={palette}
                     numeralMode={settings.numeralMode}

@@ -7,6 +7,7 @@
  */
 
 import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
+import StudentNumberedSolutionStepsList from "@/components/global-ui/student-numbered-solution-steps-list";
 import type { LockedTrainingQuestionFeedback } from "@/core/auth/exam-attempt-state-server-store";
 import type { OnlineQuestionResult } from "@/core/exam-grading/online-exam-grader";
 import { SolutionCartesianGraphBox } from "@/core/pdf-layout-engine/solution-cartesian-graph-box";
@@ -91,19 +92,11 @@ export default function ExamQuestionTrainingFeedbackBox({
             />
           </div>
           {activeReview.modelSolutionStepsArabic.length > 0 && (
-            <div className="space-y-1.5 text-slate-600 dark:text-slate-300 font-bold leading-relaxed">
-              {activeReview.modelSolutionStepsArabic
-                .filter((s) => s && s.trim().length > 0)
-                .map((stepText, sIdx) => (
-                  <div key={sIdx} className="min-w-0">
-                    <SafeKaTeXBiDiMathRenderer
-                      text={stepText}
-                      numeralMode={numeralMode}
-                      notationLanguage={notationLanguage}
-                    />
-                  </div>
-                ))}
-            </div>
+            <StudentNumberedSolutionStepsList
+              steps={activeReview.modelSolutionStepsArabic}
+              numeralMode={numeralMode}
+              notationLanguage={notationLanguage}
+            />
           )}
           {(activeReview.solutionGraphSpec || activeReview.solutionRawSvgMarkup) && (
             <div className="pt-1 flex justify-center">
