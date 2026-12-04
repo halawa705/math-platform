@@ -293,6 +293,7 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       finalCanonicalAnswerArabic: finalAnswerArabic,
       acceptedAnswersArabic: rawAccepted ? rawAccepted.split("|").map((s) => s.trim()).filter(Boolean) : undefined,
       figureDiagnosticsAr: extractedDiagrams.figureDiagnosticsAr,
+      partialStatsFigureSpec: extractedDiagrams.partialStatsSpec,
       attachedGeometryFigure: graphingEnriched || isStatsConstruction ? undefined : extractedDiagrams.attachedGeometryFigure,
       graphSpec: graphingEnriched ? undefined : extractedDiagrams.graphSpec,
       solutionGraphSpec: graphingEnriched?.solutionGraphSpec,

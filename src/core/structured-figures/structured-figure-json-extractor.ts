@@ -272,7 +272,7 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
       return {
         found: true,
         isExplicitNull: false,
-        parseErrorAr: "حذف NotebookLM أرقام الرسم البياني (القيم فارغة) — أضف الأرقام أو استخدم صيغة [رسم إحصائي: ...]",
+        parseErrorAr: "أرقام الرسم البياني محذوفة من رد NotebookLM — اضغط «عدّل السؤال» لإدخال الأرقام مباشرة.",
         partialStatsSpec,
         rawTag: span.rawTag,
       };

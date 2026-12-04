@@ -27,7 +27,10 @@ import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 import { buildStructuredStatisticsFigure } from "../structured-figures/structured-statistics-figure-builder";
 import { recoverStrippedStatsFigureFromContext } from "../statistics-engine/statistics-chart-table-value-recovery";
-import { stripStructuredFigureTagsFromText } from "../structured-figures/structured-figure-json-extractor";
+import {
+  stripStructuredFigureTagsFromText,
+  type PartialStatsFigureSpec,
+} from "../structured-figures/structured-figure-json-extractor";
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
 import {
   hasMeaningfulPromptText,
@@ -47,6 +50,7 @@ export interface ExtractedExamQuestionDiagrams {
   readonly attachedGeometryFigure?: CanonicalGeometryFigureIR;
   readonly graphSpec?: CartesianGraphSpec;
   readonly figureDiagnosticsAr?: readonly string[];
+  readonly partialStatsSpec?: PartialStatsFigureSpec;
   readonly rawDrawingTagArabic?: string;
 }
 
@@ -152,6 +156,7 @@ export function extractExamQuestionDiagrams(params: {
       graphSpec: structured.graphSpec,
       rawSvgMarkup: structured.rawSvgMarkup,
       figureDiagnosticsAr: structured.diagnosticsAr,
+      partialStatsSpec: structured.partialStatsSpec,
       rawDrawingTagArabic: structured.rawTag,
     };
   }

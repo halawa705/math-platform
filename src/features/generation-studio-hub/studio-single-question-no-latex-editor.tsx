@@ -18,6 +18,7 @@ import {
 } from "@/core/math-text/human-readable-math-latex-bridge";
 import StudioQuestionFigureControlsPanel from "./studio-question-figure-controls-panel";
 import StudioStatsChartQuickEditor from "./studio-stats-chart-quick-editor";
+import StudioPieBarChartVisualEditor from "./studio-pie-bar-chart-visual-editor";
 
 export const MODULE_ID_STUDIO_SINGLE_QUESTION_NO_LATEX_EDITOR =
   "studio_single_question_no_latex_editor" as const;
@@ -123,6 +124,7 @@ export default function StudioSingleQuestionNoLatexEditor({
     const nextAnswer = humanReadableMathToLatex(answerHuman) || (nextChoices ? nextChoices[correctIdx] : nextSteps[nextSteps.length - 1] ?? "");
 
     const baseGeo = isFigureHidden ? undefined : editedGeometryFigure;
+    const hasResolvedFigure = !isFigureHidden && Boolean(baseGeo || editedGraphSpec || editedQuestionSvg);
     onSave({
       ...question,
       promptAr: nextPrompt || question.promptAr,
@@ -136,6 +138,8 @@ export default function StudioSingleQuestionNoLatexEditor({
       isFigureLocked,
       figureScaleOverride: isFigureHidden ? undefined : figureScaleOverride,
       solutionRawSvgMarkup: editedSolutionSvg ?? question.solutionRawSvgMarkup,
+      figureDiagnosticsAr: hasResolvedFigure || isFigureHidden ? undefined : question.figureDiagnosticsAr,
+      partialStatsFigureSpec: hasResolvedFigure || isFigureHidden ? undefined : question.partialStatsFigureSpec,
     });
   };
 
@@ -266,12 +270,26 @@ export default function StudioSingleQuestionNoLatexEditor({
       />
 
       {!isFigureHidden && (
-        <StudioStatsChartQuickEditor
-          questionSvg={editedQuestionSvg}
-          solutionSvg={editedSolutionSvg}
-          numeralMode={numeralMode}
-          onChangeSvg={(nextSvg, tgt) => (tgt === "solution" ? setEditedSolutionSvg(nextSvg) : setEditedQuestionSvg(nextSvg))}
-        />
+        <>
+          <StudioStatsChartQuickEditor
+            questionSvg={editedQuestionSvg}
+            solutionSvg={editedSolutionSvg}
+            numeralMode={numeralMode}
+            onChangeSvg={(nextSvg, tgt) => (tgt === "solution" ? setEditedSolutionSvg(nextSvg) : setEditedQuestionSvg(nextSvg))}
+          />
+          <StudioPieBarChartVisualEditor
+            existingSvg={editedQuestionSvg}
+            partialStatsSpec={question.partialStatsFigureSpec}
+            defaultTitleAr={question.partialStatsFigureSpec?.title || "القطاعات الدائرية"}
+            numeralMode={numeralMode}
+            isLocked={isFigureLocked}
+            onChangeSvg={(nextSvg) => {
+              setEditedGeometryFigure(undefined);
+              setEditedGraphSpec(undefined);
+              setEditedQuestionSvg(nextSvg);
+            }}
+          />
+        </>
       )}
 
       {/* معاينة فورية لشكل السؤال كما سيظهر في الورقة */}

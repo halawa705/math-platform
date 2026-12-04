@@ -22,9 +22,9 @@ export function buildPrepStageFigurePromptGuidance(
       : '{"AB":"6 سم","BC":"8 سم"}';
   const sampleAsked = notationLanguage === "arabic" ? '"أجـ"' : '"AC"';
   return (
-    `📐 بطاقة الشكل الهندسي (بلا كود رسم أو SVG): عند وجود شكل أضف سطراً بصيغة \`[شكل: {...}]\` حصراً من القوالب المعتمدة: ` +
-    `\`triangle\` | \`quadrilateral\` | \`circle\` | \`parallel_transversal\` | \`polygon_regular\` | \`geometry_points\`. ` +
-    `وإذا لم يطابق الشكل هذه القائمة أو كان سؤالاً نظرياً فاكتب \`[شكل: null]\`. ` +
-    `مثال معتمد: \`[شكل: {"template":"triangle","vertices":${sampleVertices},"rightAt":${sampleRight},"sides":${sampleSides},"asked":${sampleAsked}}]\`.`
+    `📐 بطاقة الشكل الهندسي (بلا SVG): عند وجود شكل أضف \`[شكل: {...}]\` حصراً من: ` +
+    `\`triangle\` | \`quadrilateral\` | \`circle\` | \`parallel_transversal\` | \`polygon_regular\` | \`geometry_points\`، وإلا \`[شكل: null]\`. ` +
+    `أدرج كل الرؤوس والأطوال والزوايا المعطاة كاملة (يُمنع أي نقص أو حقل فارغ). ` +
+    `مثال: \`[شكل: {"template":"triangle","vertices":${sampleVertices},"rightAt":${sampleRight},"sides":${sampleSides},"asked":${sampleAsked}}]\`.`
   );
 }

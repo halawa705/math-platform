@@ -14,6 +14,11 @@ import { evaluatePageCandidate } from "../pdf-layout-engine/flow-page-break-cost
 import { FLOW_DENSITY_PROFILES } from "../pdf-layout-engine/flow-page-geometry-constants";
 import { computePreExportIngestionAudit } from "../pdf-layout-engine/pre-export-ingestion-audit-pill";
 import { buildSmartGeometryPromptGuidance } from "../prompts/smart-geometry-prompt-director";
+import { buildPrepStageFigurePromptGuidance } from "../prompts/geometry-prompt-guidance-prep";
+import { buildPrimaryStageFigurePromptGuidance } from "../prompts/geometry-prompt-guidance-primary";
+import { buildCartesianFunctionsPromptGuidance } from "../prompts/geometry-prompt-guidance-functions";
+import { buildStatisticsFigurePromptGuidance } from "../prompts/geometry-prompt-guidance-statistics";
+import { auditPrintableSheetQualityGate } from "../validation/printable-sheet-quality-gate-auditor";
 import type { FlowItem } from "../pdf-layout-engine/flow-item-model";
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 
@@ -292,10 +297,87 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
         marks: 1,
         promptAr: "من الشكل المقابل",
         modelAnswerAr: "أ",
-        figureDiagnosticsAr: ["حذف NotebookLM أرقام الرسم البياني (القيم فارغة)"],
+        figureDiagnosticsAr: [parsedPartial.parseErrorAr!],
       },
     ]);
     expect(audit.figureDiagnosticsAr.length).toBe(1);
-    expect(audit.figureDiagnosticsAr[0]).toContain("سؤال #1");
+    expect(audit.figureDiagnosticsAr[0]).toContain("عدّل السؤال");
+    expect(audit.figureDiagnosticsAr[0]).not.toContain("[رسم إحصائي:");
+  });
+
+  it("11. Preserves partialStatsFigureSpec for visual editing & clears red quality gate status once SVG is saved", () => {
+    const items = mergeBookletThreeStagesRepliesToPrintableItems({
+      stage1Raw: `
+### الفكرة الأولى: تمهيد | المستوى: تأسيسي | معرف الفكرة: idea-01
+**مفهوم الفكرة:** مفهوم القطاعات.
+#### المثال 1 | معرف المثال: example-01-01
+**نص المسألة:** احسب نسبة النصف.
+**خطوات الحل:** 1. النصف 50%.
+**الناتج النهائي:** 50%.
+نهاية الفكرة الأولى`,
+      stage2Raw: `
+### الفكرة الأولى: تمهيد | معرف الفكرة: idea-01
+#### حاول بنفسك:
+- **#1** [اختر] من شكل القطاعات الدائرية المقابل، ما نسبة الطعام؟
+  [شكل: {"template":"pie_chart","labels":["الطعام","المسكن","أخرى"],"values":}]
+  (أ) 20%
+  (ب) 30%
+  (جـ) 40%
+  (د) 50% | معرف السؤال: practice-01-01
+نهاية الفكرة الأولى`,
+      branchId: "statistics_probability",
+      branchNameAr: "الإحصاء والاحتمالات",
+      unitId: "u4",
+      lessonId: "circular_sectors",
+      lessonTitleArabic: "القطاعات الدائرية",
+    });
+
+    const drill = items.find((q) => q.id.includes("-drill-"))!;
+    expect(drill).toBeDefined();
+    expect(drill.partialStatsFigureSpec?.labels).toEqual(["الطعام", "المسكن", "أخرى"]);
+    expect(drill.figureDiagnosticsAr?.[0]).toContain("عدّل السؤال");
+
+    const beforeSave = auditPrintableSheetQualityGate({ questions: [drill] });
+    expect(beforeSave.overallStatus).toBe("red");
+
+    const fixedSvg = buildPieChartSvgMarkup({
+      chartType: "pie_chart",
+      titleArabic: "القطاعات الدائرية",
+      categories: [
+        { label: "الطعام", value: 40, percentage: 40 },
+        { label: "المسكن", value: 35, percentage: 35 },
+        { label: "أخرى", value: 25, percentage: 25 },
+      ],
+      rawText: "",
+    });
+    const afterSave = auditPrintableSheetQualityGate({
+      questions: [
+        {
+          ...drill,
+          rawSvgMarkup: fixedSvg,
+          figureDiagnosticsAr: undefined,
+          partialStatsFigureSpec: undefined,
+        },
+      ],
+    });
+    expect(afterSave.overallStatus).toBe("green");
+    expect(afterSave.redCount).toBe(0);
+  });
+
+  it("12. All four prompt guidance builders strictly require complete figure values within character budgets", () => {
+    const prep = buildPrepStageFigurePromptGuidance("english");
+    const prim = buildPrimaryStageFigurePromptGuidance("english");
+    const func = buildCartesianFunctionsPromptGuidance("english");
+    const stat = buildStatisticsFigurePromptGuidance();
+
+    expect(prep.length).toBeLessThan(550);
+    expect(prim.length).toBeLessThan(500);
+    expect(func.length).toBeLessThan(450);
+    expect(stat.length).toBeLessThan(450);
+
+    expect(prep).toContain("كاملة");
+    expect(prim).toContain("كاملة");
+    expect(func).toContain("كاملة");
+    expect(stat).toContain("كاملة");
   });
 });

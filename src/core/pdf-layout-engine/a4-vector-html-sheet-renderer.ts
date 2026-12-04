@@ -12,6 +12,7 @@ import type { WorksheetLawsTableIR } from "../ir/worksheet-laws-table-ir";
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
 import type { PrintColorThemeId } from "../ssot/pdf-print-settings-ssot";
+import type { PartialStatsFigureSpec } from "../structured-figures/structured-figure-json-extractor";
 
 export const MODULE_ID_A4_VECTOR_HTML_SHEET_RENDERER =
   "a4_vector_html_sheet_renderer" as const;
@@ -42,6 +43,7 @@ export interface PrintableMathQuestionItem {
   readonly rawSvgMarkup?: string;
   readonly isFigureLocked?: boolean;
   readonly figureDiagnosticsAr?: readonly string[];
+  readonly partialStatsFigureSpec?: PartialStatsFigureSpec;
   readonly answerLinesCount?: number;
   readonly hasCustomAnswerLines?: boolean;
   readonly hasDottedDivider?: boolean;
@@ -267,6 +269,7 @@ export function convertQuestionAssessmentIRToPrintableItem(
     rawSvgMarkup: q.rawSvgMarkup,
     isFigureLocked: q.isFigureLocked,
     figureDiagnosticsAr: q.figureDiagnosticsAr,
+    partialStatsFigureSpec: q.partialStatsFigureSpec,
     answerLinesCount: q.answerLinesCount,
     hasCustomAnswerLines: q.hasCustomAnswerLines,
     hasDottedDivider: q.hasDottedDivider,

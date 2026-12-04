@@ -316,6 +316,7 @@ export function buildStage2PrintableItem(params: {
       graphSpec: diag.graphSpec,
       rawSvgMarkup: diag.rawSvgMarkup,
       figureDiagnosticsAr: diag.figureDiagnosticsAr,
+      partialStatsFigureSpec: diag.partialStatsSpec,
       ideaBannerTitleAr: params.bannerTitleAr,
       ideaIndex: params.block.ideaIndex,
     },

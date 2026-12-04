@@ -109,12 +109,14 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
         const graphSpec = diag.graphSpec;
         let exRawSvgMarkup = diag.rawSvgMarkup;
         let exDiagnosticsAr = diag.figureDiagnosticsAr;
+        let exPartialStatsSpec = diag.partialStatsSpec;
         if (!exRawSvgMarkup && !geoMatch && ex.geometryRaw && /`?\[\s*شكل\s*:/i.test(ex.geometryRaw)) {
           const exStruct = resolveStructuredFigureFromInput({
             rawText: ex.geometryRaw,
             figureId: `struct_${params.lessonId}_ex_${ideaIdx + 1}_${exIdx + 1}`,
           });
           if (exStruct.partialStatsSpec) {
+            exPartialStatsSpec = exStruct.partialStatsSpec;
             const recoveredSpec = recoverStrippedStatsFigureFromContext(
               exStruct.partialStatsSpec,
               [ex.promptAr, ...ex.steps, ex.rawFinal]
@@ -130,6 +132,7 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
                 geoMatch = recoveredFig;
                 exRawSvgMarkup = recoveredFig.rawSvgMarkup;
                 exDiagnosticsAr = undefined;
+                exPartialStatsSpec = undefined;
               }
             }
           }
@@ -200,6 +203,7 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
             rawSvgMarkup: exRawSvgMarkup,
             solutionRawSvgMarkup,
             figureDiagnosticsAr: exDiagnosticsAr,
+            partialStatsFigureSpec: exPartialStatsSpec,
             ideaBannerTitleAr: exIdx === 0 ? fullTitle : undefined,
             conceptExplanationAr: exIdx === 0 ? concept : undefined,
             framedRuleAr: exIdx === 0 ? rule : undefined,

@@ -9,6 +9,7 @@ import type { MathBranchId } from "../ssot/math-branches-ssot";
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { CanonicalStatisticsDatasetIR } from "../ssot/statistics-archetype-ssot";
 import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
+import type { PartialStatsFigureSpec } from "../structured-figures/structured-figure-json-extractor";
 import type {
   ArabicMathUnit,
   MathNotationLanguage,
@@ -103,6 +104,7 @@ export interface QuestionAssessmentIR {
   readonly acceptedAnswersArabic?: readonly string[];
   /** تنبيهات تشخيص الرسم للمعلم (لا تُعرض للطالب). */
   readonly figureDiagnosticsAr?: readonly string[];
+  readonly partialStatsFigureSpec?: PartialStatsFigureSpec;
 
   /**
    * مرفق الشكل الهندسي المتجهي أو الرسم الإحصائي أو البياني (إن كان السؤال يتطلب شكلاً).
