@@ -19,12 +19,7 @@ import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vect
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
 import PDFPreviewOrchestrator from "@/features/pdf-preview-controls/pdf-preview-orchestrator";
 import { loadStudioGlobalContextSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
-import {
-  clearStudioEditedSheetDraft,
-  loadStudioEditedSheetDraft,
-  loadStudioEditedSheetDraftAsync,
-  saveStudioEditedSheetDraft,
-} from "@/core/ssot/studio-edited-sheet-draft-storage";
+import { clearStudioEditedSheetDraft, loadStudioEditedSheetDraft, loadStudioEditedSheetDraftAsync, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
 import { loadPersistedPDFPrintSettingsSSOT, savePersistedPDFPrintSettingsSSOT } from "@/core/ssot/pdf-print-settings-ssot";
 import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
 import StudioContextRibbonBar from "./studio-context-ribbon-bar";
@@ -38,6 +33,9 @@ import StudioFinalReviewGeneratorTab from "./studio-final-review-generator-tab";
 import StudioWorksheetGeneratorTab from "./studio-worksheet-generator-tab";
 import StudioVisualGeometryLabTab from "./studio-visual-geometry-lab-tab";
 import StudioFigureHumanReviewTab from "./studio-figure-human-review-tab";
+import { buildExpectedStudioTabDocumentTitle } from "./studio-scope-draft-sync-helper";
+import StudioDraftScopeMismatchBanner from "./studio-draft-scope-mismatch-banner";
+import StudioSavedDraftResumeBar from "./studio-saved-draft-resume-bar";
 
 export const MODULE_ID_TEACHER_GENERATION_STUDIO_VIEW = "teacher_generation_studio_view" as const;
 
@@ -66,6 +64,7 @@ export default function TeacherGenerationStudioView() {
   const [sheetQuestions, setSheetQuestions] = useState<readonly PrintableMathQuestionItem[] | undefined>(undefined);
   const [sheetForms, setSheetForms] = useState<readonly PrintableExamFormGroup[] | undefined>(undefined);
   const [hasSavedDraft, setHasSavedDraft] = useState<boolean>(false);
+  const [scopeTitleAutoSynced, setScopeTitleAutoSynced] = useState<boolean>(false);
   const [isClientHydrated, setIsClientHydrated] = useState<boolean>(false);
   const [pane, setPane] = useState<StudioActivePane>("builder");
   const [editorFocusTarget, setEditorFocusTarget] = useState<{ readonly questionId: string; readonly formIdx?: number; readonly nonce: number } | null>(null);
@@ -86,23 +85,12 @@ export default function TeacherGenerationStudioView() {
 
   const updateEssayAnswerLinesCount = useCallback((cnt: number, isManual = true) => {
     setEssayAnswerLinesCount(cnt);
-    if (isManual) {
-      setHasManualLinesLock(true);
-    }
+    if (isManual) setHasManualLinesLock(true);
     saveStudioGlobalContextSSOT({ essayAnswerLinesCount: cnt, hasManualEssayLinesLock: isManual });
     const curr = loadPersistedPDFPrintSettingsSSOT();
     savePersistedPDFPrintSettingsSSOT({ ...curr, essayAnswerLinesCount: cnt, hasManualEssayLinesLock: isManual });
-    setSheetQuestions((prev) =>
-      prev ? prev.map((q) => ({ ...q, answerLinesCount: q.kind === "mcq" || q.mcqChoicesAr?.length ? 0 : cnt })) : prev
-    );
-    setSheetForms((prev) =>
-      prev
-        ? prev.map((form) => ({
-            ...form,
-            questions: form.questions.map((q) => ({ ...q, answerLinesCount: q.kind === "mcq" || q.mcqChoicesAr?.length ? 0 : cnt })),
-          }))
-        : prev
-    );
+    setSheetQuestions((prev) => prev ? prev.map((q) => ({ ...q, answerLinesCount: q.kind === "mcq" || q.mcqChoicesAr?.length ? 0 : cnt })) : prev);
+    setSheetForms((prev) => prev ? prev.map((form) => ({ ...form, questions: form.questions.map((q) => ({ ...q, answerLinesCount: q.kind === "mcq" || q.mcqChoicesAr?.length ? 0 : cnt })) })) : prev);
   }, []);
 
   const handleAutoFitResolvedLines = useCallback((resolvedLines: number) => {
@@ -178,32 +166,45 @@ export default function TeacherGenerationStudioView() {
     saveStudioGlobalContextSSOT({ activePane: nextPane });
   }, []);
 
-  const updateTab = (id: string) => { setActiveTabId(id); updatePane("builder"); saveStudioGlobalContextSSOT({ activeTabId: id, activePane: "builder" }); };
-  const updateGrade = (id: string) => { setGradeId(id); saveStudioGlobalContextSSOT({ gradeId: id }); };
-  const updateBranch = (b: MathBranchId) => { setBranchId(b); saveStudioGlobalContextSSOT({ branchId: b }); };
-  const updateUnit = (u: string) => { setUnitTitle(u); saveStudioGlobalContextSSOT({ unitTitle: u }); };
-  const updateLesson = (l: string) => { setLessonTitle(l); saveStudioGlobalContextSSOT({ lessonTitle: l }); };
-  const updateOrder = (o: number) => { setLessonOrder(o); saveStudioGlobalContextSSOT({ lessonOrder: o }); };
-  const handleScopeSelection = (unitIds: readonly string[], lessonIds: readonly string[]) => {
-    setSelectedUnitIds(unitIds);
-    setSelectedLessonIds(lessonIds);
-    saveStudioGlobalContextSSOT({ selectedUnitIds: unitIds, selectedLessonIds: lessonIds });
-  };
-  const selectAllScopeUnitsAndLessons = () => {
-    const allU = gradeUnits.map((u) => u.id);
-    const allL = gradeUnits.flatMap((u) => u.lessons.map((l) => l.id));
-    handleScopeSelection(allU, allL);
-  };
+  const expectedScopeTitle = useMemo(() => buildExpectedStudioTabDocumentTitle({
+    activeTabId, gradeId, unitTitle, lessonTitle, lessonOrder, targetedScopeText,
+  }), [activeTabId, gradeId, unitTitle, lessonTitle, lessonOrder, targetedScopeText]);
 
   const applyTitle = (t: string) => {
     sheetTitleRef.current = t; setSheetTitle(t); saveStudioGlobalContextSSOT({ sheetTitle: t });
     const d = loadStudioEditedSheetDraft(activeTabId);
     if (d) saveStudioEditedSheetDraft({ ...d, sheetTitle: t, savedAtIso: new Date().toISOString() });
   };
+  const syncTitleIfDraftExists = (opts: { g?: string; u?: string; l?: string; o?: number; s?: string }) => {
+    const count = sheetForms ? sheetForms.reduce((sum, f) => sum + f.questions.length, 0) : (sheetQuestions?.length ?? 0);
+    if (!hasSavedDraft && count <= 0) return;
+    const nextT = buildExpectedStudioTabDocumentTitle({
+      activeTabId, gradeId: opts.g ?? gradeId, unitTitle: opts.u ?? unitTitle,
+      lessonTitle: opts.l ?? lessonTitle, lessonOrder: opts.o ?? lessonOrder, targetedScopeText: opts.s ?? targetedScopeText,
+    });
+    if (nextT) { applyTitle(nextT); setScopeTitleAutoSynced(true); }
+  };
+
+  const updateTab = (id: string) => { setActiveTabId(id); setScopeTitleAutoSynced(false); updatePane("builder"); saveStudioGlobalContextSSOT({ activeTabId: id, activePane: "builder" }); };
+  const updateGrade = (id: string) => {
+    setGradeId(id); saveStudioGlobalContextSSOT({ gradeId: id });
+    const nextUnits = loadActiveCurriculumUnitsSSOT(id);
+    syncTitleIfDraftExists({ g: id, u: nextUnits[0]?.titleArabic || "", l: nextUnits[0]?.lessons[0]?.titleArabic || "", s: formatSelectedCurriculumScopeArabic(nextUnits, selectedUnitIds, selectedLessonIds) });
+  };
+  const updateBranch = (b: MathBranchId) => { setBranchId(b); saveStudioGlobalContextSSOT({ branchId: b }); };
+  const updateUnit = (u: string) => { setUnitTitle(u); saveStudioGlobalContextSSOT({ unitTitle: u }); syncTitleIfDraftExists({ u }); };
+  const updateLesson = (l: string) => { setLessonTitle(l); saveStudioGlobalContextSSOT({ lessonTitle: l }); syncTitleIfDraftExists({ l }); };
+  const updateOrder = (o: number) => { setLessonOrder(o); saveStudioGlobalContextSSOT({ lessonOrder: o }); };
+  const handleScopeSelection = (unitIds: readonly string[], lessonIds: readonly string[]) => {
+    setSelectedUnitIds(unitIds); setSelectedLessonIds(lessonIds); saveStudioGlobalContextSSOT({ selectedUnitIds: unitIds, selectedLessonIds: lessonIds });
+    syncTitleIfDraftExists({ s: formatSelectedCurriculumScopeArabic(gradeUnits, unitIds, lessonIds) });
+  };
+  const selectAllScopeUnitsAndLessons = () => handleScopeSelection(gradeUnits.map((u) => u.id), gradeUnits.flatMap((u) => u.lessons.map((l) => l.id)));
+
   const syncQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); persistDraftForTab(qs, undefined); };
-  const applyQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); persistDraftForTab(qs, undefined); updatePane("inspect"); };
-  const applyForms = (forms: readonly PrintableExamFormGroup[]) => { setSheetForms(forms); persistDraftForTab(undefined, forms); updatePane("inspect"); };
-  const handleClearDraft = () => { clearStudioEditedSheetDraft(activeTabId); setSheetQuestions(undefined); setSheetForms(undefined); setHasSavedDraft(false); updatePane("builder"); };
+  const applyQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setScopeTitleAutoSynced(false); setSheetQuestions(qs); setSheetForms(undefined); persistDraftForTab(qs, undefined); updatePane("inspect"); };
+  const applyForms = (forms: readonly PrintableExamFormGroup[]) => { setScopeTitleAutoSynced(false); setSheetForms(forms); persistDraftForTab(undefined, forms); updatePane("inspect"); };
+  const handleClearDraft = () => { clearStudioEditedSheetDraft(activeTabId); setScopeTitleAutoSynced(false); setSheetQuestions(undefined); setSheetForms(undefined); setHasSavedDraft(false); updatePane("builder"); };
   const totalEditableQuestions = sheetForms ? sheetForms.reduce((s, f) => s + f.questions.length, 0) : (sheetQuestions?.length ?? 0);
 
   const contextSummary = `${grade.nameArabic} • ${targetedScopeText || `${unitTitle || "الوحدة"} • ${lessonTitle}`}`;
@@ -231,17 +232,7 @@ export default function TeacherGenerationStudioView() {
         <SegmentedWorkspaceTabsBar tabs={STUDIO_TABS} activeTabId={activeTabId} onSelectTab={updateTab} />
 
         {pane === "builder" && hasSavedDraft && totalEditableQuestions > 0 && activeTabId !== "geometry_lab" && activeTabId !== "figure_review" && (
-          <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-emerald-900 dark:text-emerald-200">
-            <span>✅ لديك نسخة محفوظة تلقائياً ({totalEditableQuestions} سؤالاً) لن تضيع عند التحديث</span>
-            <div className="flex items-center gap-1.5">
-              <button type="button" onClick={() => updatePane("inspect")} className="min-h-[38px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
-                ✏️ العودة لتعديلاتك المحفوظة
-              </button>
-              <button type="button" onClick={() => updatePane("preview")} className="min-h-[38px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-400 text-emerald-800 dark:text-emerald-200 cursor-pointer">
-                🖨️ المعاينة والطباعة
-              </button>
-            </div>
-          </div>
+          <StudioSavedDraftResumeBar questionsCount={totalEditableQuestions} onOpenInspect={() => updatePane("inspect")} onOpenPreview={() => updatePane("preview")} />
         )}
 
         <StudioCollapsibleSectionCard icon="🎯" titleAr="النطاق والدروس المستهدفة" summaryAr={contextSummary}>
@@ -257,6 +248,15 @@ export default function TeacherGenerationStudioView() {
             onChangeScopeSelection={handleScopeSelection}
           />
         </StudioCollapsibleSectionCard>
+
+        <StudioDraftScopeMismatchBanner
+          currentSheetTitle={sheetTitle}
+          expectedScopeTitle={expectedScopeTitle}
+          questionsCount={totalEditableQuestions}
+          wasAutoSynced={scopeTitleAutoSynced}
+          onSyncTitleToScope={(t) => { applyTitle(t); setScopeTitleAutoSynced(true); }}
+          onClearDraft={handleClearDraft}
+        />
 
         <div className={pane === "builder" ? "block" : "hidden"}>
           {activeTabId === "exam" && (
