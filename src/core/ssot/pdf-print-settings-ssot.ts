@@ -4,9 +4,9 @@
  * يربط بين جميع الملفات الذرية المستقلة لأدوات التحكم:
  * 1. `pdf-numeral-system-switch.tsx` (الأرقام الغربية 0-9 / المشرقية ٠-٩)
  * 2. `pdf-font-family-selector.tsx` (نوع الخط: كايرو، المراعي، آي بي إم بلكس، ريدكس، تجوال)
- * 3. `pdf-answer-visibility-mode.tsx` (أسئلة فقط / أسئلة بإجابات / نموذج إجابة فقط)
+ * 3. `pdf-document-edition-segmented-switch.tsx` (نسخة الطالب / بالإجابات / نموذج إجابة فقط)
  * 4. `pdf-exact-fontsize-control.tsx` (حجم الخط الحقيقي بالـ pt: 12pt، 12.5pt، 13pt، 14pt، 15pt، 16pt)
- * 5. `pdf-density-budget-selector.tsx` (كثافة الصفحة وتوفير الأوراق)
+ * 5. `pdf-solution-steps-style-toggle.tsx` (شارات خطوات مرقمة / نقاط مختصرة)
  * 6. `pdf-columns-layout-toggle.tsx` (نظام العمود الواحد أو العمودين المتوازيين)
  * 7. `pdf-answer-space-style-selector.tsx` (نوع مساحة الإجابة: مسطرة، منقطة، شبكة تربيعية، مخفية)
  * 8. `pdf-color-theme-selector.tsx` (سمة الطباعة: نيلي ملكي، فيروزي، أسود تصوير ليزري)
