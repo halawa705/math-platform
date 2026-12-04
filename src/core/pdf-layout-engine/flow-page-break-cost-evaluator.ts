@@ -101,7 +101,7 @@ export function evaluatePageCandidate(
         last.anchorQuestion.framedRuleAr ||
         (last.anchorQuestion.worksheetLawsTables && last.anchorQuestion.worksheetLawsTables.length > 0)
     );
-    const isSubstantialCapsule = hasCapsuleBody || ctx.heightOf(last) >= 110;
+    const isSubstantialCapsule = hasCapsuleBody || ctx.heightOf(last) >= 95;
     const allowAtBottom = Boolean(
       ctx.allowSubstantialCapsuleAtBottom && isSubstantialCapsule && !lone && fillRatio >= 0.8
     );

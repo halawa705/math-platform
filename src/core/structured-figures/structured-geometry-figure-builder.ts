@@ -16,7 +16,6 @@ import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import { verifyGeometryFigure } from "../geometry-engine/verification/geometry-figure-verification-orchestrator";
 import type {
   CircleFigureSpec,
-  GeometryPointsFigureSpec,
   ParallelTransversalFigureSpec,
   PolygonRegularFigureSpec,
   StructuredFigureSpec,
@@ -25,6 +24,12 @@ import {
   buildStructuredQuadrilateralIR,
   buildStructuredTriangleIR,
 } from "./structured-geometry-shapes-helper";
+import { buildStructuredGeometrySceneIR } from "./structured-geometry-scene-builder";
+import { buildStructuredSolid3DFigureIR } from "./structured-solid3d-figure-builder";
+import {
+  appendExtraSceneSegmentsAndAngles,
+  applySolvedConstructionsToVertices,
+} from "./structured-triangle-extensions-helper";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_FIGURE_BUILDER =
   "structured_geometry_figure_builder" as const;
@@ -105,6 +110,14 @@ function buildStructuredCircleIR(
     }));
 
   const circles: CanonicalCircleNode[] = [{ id: `${figureId}_c0`, centerVertexId: centerId, radius: r }];
+  applySolvedConstructionsToVertices({ vertices, constructions: spec.constructions });
+  appendExtraSceneSegmentsAndAngles({
+    figureId,
+    segments,
+    angles,
+    extraSegments: spec.extraSegments,
+    extraAngles: spec.extraAngles,
+  });
   return { figureId, familyId: "circle_family", branchId: "circle_base_radius_chord", titleArabic: spec.title || `الدائرة ${centerId}`, notationLanguage, vertices, segments, angles, circles };
 }
 
@@ -189,68 +202,6 @@ function buildStructuredPolygonRegularIR(
   };
 }
 
-function buildStructuredGeometryPointsIR(
-  spec: GeometryPointsFigureSpec,
-  figureId: string,
-  notationLanguage: MathNotationLanguage
-): CanonicalGeometryFigureIR {
-  const vertices: CanonicalVertexNode[] = Object.entries(spec.points).map(([label, [x, y]]) => ({
-    id: label,
-    label,
-    position: { x, y },
-  }));
-
-  const segments: CanonicalSegmentNode[] = spec.segments.map((s, idx) => ({
-    id: `${figureId}_s${idx}`,
-    fromVertexId: s.from,
-    toVertexId: s.to,
-    tickMarks: s.ticks,
-    parallelArrows: s.parallel,
-    strokeStyle: s.dashed ? "dashed" : "solid",
-    isRay: s.ray,
-    isLine: s.line,
-    arrowAtEnd: s.ray || s.line,
-    arrowAtStart: s.line,
-    lengthLabel: s.label !== undefined
-      ? { value: String(s.label), unit: s.unit ?? "سم", labelKind: s.label === "؟" ? "unknown" : "given" }
-      : undefined,
-  }));
-
-  const angles: CanonicalAngleNode[] = (spec.angles ?? []).map((a, idx) => ({
-    id: `${figureId}_a${idx}`,
-    vertexId: a.vertex,
-    arm1VertexId: a.arm1,
-    arm2VertexId: a.arm2,
-    degrees: a.right ? 90 : a.degrees,
-    degreesLabel: a.label,
-    isRightAngle: a.right,
-    isReflex: a.reflex,
-    arcCount: a.arcCount,
-    labelKind: a.label === "؟" ? "unknown" : "given",
-  }));
-
-  const circles: CanonicalCircleNode[] = (spec.circles ?? []).map((c, idx) => ({
-    id: `${figureId}_c${idx}`,
-    centerVertexId: c.center,
-    radius: c.radius,
-    strokeStyle: c.dashed ? "dashed" : "solid",
-  }));
-
-  return {
-    figureId,
-    familyId: "triangle_family",
-    branchId: "triangle_base_general",
-    titleArabic: spec.title || "شكل هندسي",
-    notationLanguage,
-    vertices,
-    segments,
-    angles,
-    circles: circles.length > 0 ? circles : undefined,
-    polygons: spec.polygons,
-    shadedRegions: spec.shaded?.map((vertexIds, idx) => ({ id: `${figureId}_sh${idx}`, vertexIds, patternStyle: "diagonal_hatch" })),
-  };
-}
-
 export function buildStructuredGeometryFigure(
   spec: StructuredFigureSpec,
   figureId: string,
@@ -258,14 +209,24 @@ export function buildStructuredGeometryFigure(
 ): { readonly figure?: CanonicalGeometryFigureIR; readonly diagnosticsAr?: readonly string[] } {
   let figure: CanonicalGeometryFigureIR | undefined;
 
-  if (spec.template === "triangle") figure = buildStructuredTriangleIR(spec, figureId, notationLanguage);
+  if (spec.template === "geometry_points" || spec.template === "geometry_scene") {
+    const scene = buildStructuredGeometrySceneIR(spec, figureId, notationLanguage);
+    if (scene.errorsAr && scene.errorsAr.length > 0) {
+      return { diagnosticsAr: scene.errorsAr };
+    }
+    figure = scene.figure;
+  } else if (spec.template === "solid_3d") {
+    figure = buildStructuredSolid3DFigureIR(spec, figureId, notationLanguage);
+  } else if (spec.template === "triangle") figure = buildStructuredTriangleIR(spec, figureId, notationLanguage);
   else if (spec.template === "quadrilateral") figure = buildStructuredQuadrilateralIR(spec, figureId, notationLanguage);
   else if (spec.template === "circle") figure = buildStructuredCircleIR(spec, figureId, notationLanguage);
   else if (spec.template === "parallel_transversal") figure = buildStructuredParallelTransversalIR(spec, figureId, notationLanguage);
   else if (spec.template === "polygon_regular") figure = buildStructuredPolygonRegularIR(spec, figureId, notationLanguage);
-  else if (spec.template === "geometry_points") figure = buildStructuredGeometryPointsIR(spec, figureId, notationLanguage);
 
   if (!figure) return {};
+  if (figure.rawSvgMarkup) {
+    return { figure };
+  }
   const report = verifyGeometryFigure(figure);
   const errors = report.issues.filter((i) => i.severity === "error").map((i) => i.message);
   if (errors.length > 0) {

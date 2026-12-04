@@ -16,6 +16,11 @@ import type {
   QuadrilateralFigureSpec,
   TriangleFigureSpec,
 } from "./structured-figure-spec-ssot";
+import {
+  appendExtraSceneSegmentsAndAngles,
+  applySolvedConstructionsToVertices,
+  applyTriangleCompositeExtensions,
+} from "./structured-triangle-extensions-helper";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SHAPES_HELPER =
   "structured_geometry_shapes_helper" as const;
@@ -182,6 +187,22 @@ export function buildStructuredTriangleIR(
     segments.push({ id: `${figureId}_median`, fromVertexId: spec.medianFrom, toVertexId: midId, strokeStyle: "dashed" });
   }
 
+  applyTriangleCompositeExtensions({
+    figureId,
+    triVerts: [vA, vB, vC],
+    vertices,
+    segments,
+    angles,
+    altitudeFrom: spec.altitudeFrom,
+    midsegment: spec.midsegment,
+    parallelCut: spec.parallelCut,
+    bisectorFrom: spec.bisectorFrom,
+    exteriorAt: spec.exteriorAt,
+    constructions: spec.constructions,
+    extraSegments: spec.extraSegments,
+    extraAngles: spec.extraAngles,
+  });
+
   return {
     figureId,
     familyId: "triangle_family",
@@ -258,6 +279,15 @@ export function buildStructuredQuadrilateralIR(
   const angles: CanonicalAngleNode[] = isRectOrSquare
     ? [{ id: `${figureId}_right_A`, vertexId: vA, arm1VertexId: vB, arm2VertexId: vD, degrees: 90, isRightAngle: true }]
     : [];
+
+  applySolvedConstructionsToVertices({ vertices, constructions: spec.constructions });
+  appendExtraSceneSegmentsAndAngles({
+    figureId,
+    segments,
+    angles,
+    extraSegments: spec.extraSegments,
+    extraAngles: spec.extraAngles,
+  });
 
   return {
     figureId,

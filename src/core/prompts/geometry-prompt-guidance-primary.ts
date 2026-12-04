@@ -15,10 +15,8 @@ export function buildPrimaryStageFigurePromptGuidance(
   _notationLanguage: MathNotationLanguage = "english"
 ): string {
   return (
-    `📐 بطاقة النماذج والأشكال للابتدائي (بلا SVG): لا ترفق شكلاً لمسألة مباشرة. ` +
-    `عند وجود نموذج استخدم \`[شكل: {...}]\` من: ` +
-    `\`bar_model\` | \`analog_clock\` | \`fraction_model\` | \`area_grid\` | \`number_sets_venn\` | \`triangle\` | \`quadrilateral\`، وإلا \`[شكل: null]\`. ` +
-    `اكتب كل أرقام وقياسات الشكل كاملة بلا نقص أو حقول فارغة. ` +
+    `📐 بطاقة النماذج والأشكال للابتدائي (بلا SVG/وصف حر): لا ترفق شكلاً لمسألة مباشرة، وممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` كاملة الأرقام من: ` +
+    `\`bar_model\`|\`analog_clock\`|\`fraction_model\`|\`area_grid\`|\`number_sets_venn\`|\`triangle\`|\`quadrilateral\`|\`solid_3d\`|\`geometry_scene\` أو \`[شكل: null]\`. ` +
     `مثال: \`[شكل: {"template":"bar_model","whole":50,"parts":[20,"؟"]}]\`.`
   );
 }

@@ -14,17 +14,11 @@ export const MODULE_ID_GEOMETRY_PROMPT_GUIDANCE_PREP =
 export function buildPrepStageFigurePromptGuidance(
   notationLanguage: MathNotationLanguage = "english"
 ): string {
-  const sampleVertices = notationLanguage === "arabic" ? '["أ","ب","جـ"]' : '["A","B","C"]';
-  const sampleRight = notationLanguage === "arabic" ? '"ب"' : '"B"';
-  const sampleSides =
-    notationLanguage === "arabic"
-      ? '{"أب":"6 سم","بجـ":"8 سم"}'
-      : '{"AB":"6 سم","BC":"8 سم"}';
-  const sampleAsked = notationLanguage === "arabic" ? '"أجـ"' : '"AC"';
+  const poly = notationLanguage === "arabic" ? '["أ","ب","جـ"]' : '["A","B","C"]';
   return (
-    `📐 بطاقة الشكل الهندسي (بلا SVG): عند وجود شكل أضف \`[شكل: {...}]\` حصراً من: ` +
-    `\`triangle\` | \`quadrilateral\` | \`circle\` | \`parallel_transversal\` | \`polygon_regular\` | \`geometry_points\`، وإلا \`[شكل: null]\`. ` +
-    `أدرج كل الرؤوس والأطوال والزوايا المعطاة كاملة (يُمنع أي نقص أو حقل فارغ). ` +
-    `مثال: \`[شكل: {"template":"triangle","vertices":${sampleVertices},"rightAt":${sampleRight},"sides":${sampleSides},"asked":${sampleAsked}}]\`.`
+    `📐 بطاقة الشكل الهندسي (الهوية الكاملة، بلا SVG/وصف حر): ممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` مكتمل الرؤوس والأطوال والزوايا والمجهول \`؟\`. ` +
+    `قوالب: \`triangle\`|\`quadrilateral\`|\`circle\`|\`parallel_transversal\`|\`polygon_regular\`|\`solid_3d\`|\`geometry_scene\` ` +
+    `(points+constructions: midpoint/foot_perpendicular/intersect_lines/point_on_circle/tangent_points/parallel_point/equilateral_apex) أو \`[شكل: null]\`. ` +
+    `مثال: \`[شكل: {"template":"triangle","vertices":${poly}}]\`.`
   );
 }

@@ -104,7 +104,7 @@ export function buildSmartGeometryPromptGuidance(
     : buildPrepStageFigurePromptGuidance(notation);
 
   if (hasStatsCue || hasFunctionsCue || isComprehensiveExam) {
-    return `${primaryOrPrepGeo}\n📊📈 وللدوال/الإحصاء: \`[شكل: {...}]\` لقوالب \`cartesian_graph\` | \`number_line\` | \`box_plot\` | \`bar_chart\` | \`histogram\` | \`pie_chart\` أو \`null\`.`;
+    return `${primaryOrPrepGeo}\n📊📈 وللدوال/الإحصاء: \`[شكل: {...}]\` (cartesian_graph/number_line/box_plot/bar_chart/pie_chart) أو \`null\`.`;
   }
 
   return primaryOrPrepGeo;

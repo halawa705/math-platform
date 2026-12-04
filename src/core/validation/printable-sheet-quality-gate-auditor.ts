@@ -38,7 +38,7 @@ export interface SheetQualityGateReport {
 export type QualityAuditMode = "print_sheet" | "online_exam";
 
 const VISUAL_REF_CUES_RE =
-  /(?:في|من|بـ)?\s*الشكل\s*(?:المقابل|المجاور|المرسوم|الموضح)|الرسم\s*(?:المقابل|البياني\s*المقابل)|المنحنى\s*المقابل|المخطط\s*المقابل/i;
+  /(?:في|من|بـ)?\s*الشكل\s*(?:المقابل|المجاور|المرسوم|الموضح|يوضح)|الرسم\s*(?:المقابل|البياني\s*المقابل)|من\s+الرسم|المنحنى\s*المقابل|المخطط\s*المقابل/i;
 
 function isStudentHomeworkOrDrillItem(q: PrintableMathQuestionItem): boolean {
   if (/(?:-hw-|homework|-drill-|practice-|try-)/i.test(q.id || "")) return true;
@@ -113,7 +113,7 @@ function auditSinglePrintableQuestion(
       yellowReasons.push(q.figureDiagnosticsAr[0]);
     }
   } else if (VISUAL_REF_CUES_RE.test(q.promptAr || "") && !hasFigure) {
-    yellowReasons.push("السؤال يشير إلى «الشكل المقابل» لكن لا يوجد رسم مرفق به.");
+    redReasons.push("السؤال يشير إلى «الشكل المقابل» بدون بطاقة هوية رسم صالحة — يُمنع طباعة سؤال ناقص الشكل.");
   }
 
   // 3. فحص هندسي آلي للشكل المرسوم (الأطوال والزوايا والتقاطع)

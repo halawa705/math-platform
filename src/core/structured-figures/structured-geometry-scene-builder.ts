@@ -1,0 +1,156 @@
+/**
+ * @file structured-geometry-scene-builder.ts
+ * @description الباني التركيبي المفتوح لـ «بطاقة هوية الشكل الهندسي» (`geometry_scene` و `geometry_points`):
+ * يجمع النقاط الابتدائية والإنشاءات الهندسية والقطع والأشعة والزوايا والدوائر والأقواس والمضلعات والتظليل والشبكة.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 220 سطراً).
+ */
+
+import type {
+  CanonicalAngleNode,
+  CanonicalArcNode,
+  CanonicalCircleNode,
+  CanonicalGeometryFigureIR,
+  CanonicalInteriorBadgeNode,
+  CanonicalSegmentNode,
+  CanonicalShadedRegionNode,
+  CanonicalVertexNode,
+} from "../ssot/geometry-archetype-ssot";
+import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
+import type { GeometryPointsFigureSpec } from "./structured-figure-spec-ssot";
+import { solveGeometryConstructions } from "./structured-geometry-constructions-solver";
+import type { GeometrySceneFigureSpec } from "./structured-geometry-scene-spec-types";
+import {
+  mapSceneAnglesToIR,
+  mapSceneSegmentsToIR,
+} from "./structured-triangle-extensions-helper";
+
+export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_BUILDER =
+  "structured_geometry_scene_builder" as const;
+
+export function buildStructuredGeometrySceneIR(
+  spec: GeometrySceneFigureSpec | GeometryPointsFigureSpec,
+  figureId: string,
+  notationLanguage: MathNotationLanguage
+): { readonly figure?: CanonicalGeometryFigureIR; readonly errorsAr?: readonly string[] } {
+  const constructions = "constructions" in spec ? spec.constructions : undefined;
+  const { pointsMap, errorsAr } = solveGeometryConstructions(spec.points ?? {}, constructions);
+  if (errorsAr.length > 0) {
+    return { errorsAr };
+  }
+
+  const hiddenSet = new Set("hidePoints" in spec ? (spec.hidePoints ?? []) : []);
+  const vertices: CanonicalVertexNode[] = Array.from(pointsMap.entries()).map(([id, position]) => ({
+    id,
+    label: hiddenSet.has(id) ? "" : id,
+    position,
+    hideVertexDot: hiddenSet.has(id) ? true : undefined,
+  }));
+
+  const segments: CanonicalSegmentNode[] = mapSceneSegmentsToIR(figureId, "s", spec.segments);
+
+  if (segments.length === 0 && spec.polygons && spec.polygons.length > 0) {
+    const addedEdges = new Set<string>();
+    let edgeIdx = 0;
+    for (const poly of spec.polygons) {
+      for (let i = 0; i < poly.length; i++) {
+        const from = poly[i];
+        const to = poly[(i + 1) % poly.length];
+        const pairKey = [from, to].sort().join("|");
+        if (!addedEdges.has(pairKey)) {
+          addedEdges.add(pairKey);
+          segments.push({ id: `${figureId}_pe${edgeIdx++}`, fromVertexId: from, toVertexId: to, strokeStyle: "solid" });
+        }
+      }
+    }
+  }
+
+  const angles: CanonicalAngleNode[] = mapSceneAnglesToIR(figureId, "a", spec.angles);
+
+  const circles: CanonicalCircleNode[] = (spec.circles ?? []).map((c, idx) => ({
+    id: `${figureId}_c${idx}`,
+    centerVertexId: c.center,
+    radius: c.radius,
+    strokeStyle: c.dashed ? "dashed" : "solid",
+    fillColorHex: "fill" in c && typeof c.fill === "string" ? c.fill : undefined,
+  }));
+
+  const arcs: CanonicalArcNode[] = ("arcs" in spec ? (spec.arcs ?? []) : []).map((arc, idx) => ({
+    id: `${figureId}_arc${idx}`,
+    centerVertexId: arc.center,
+    radius: arc.radius,
+    startAngleDeg: arc.startDeg,
+    endAngleDeg: arc.endDeg,
+    strokeStyle: arc.dashed ? "dashed" : "solid",
+    arcLabel: arc.label ? { value: arc.label, labelKind: arc.label === "؟" ? "unknown" : "given" } : undefined,
+  }));
+
+  const shadedRegions: CanonicalShadedRegionNode[] = (spec.shaded ?? []).map((item, idx) =>
+    "vertices" in item
+      ? {
+          id: `${figureId}_sh${idx}`,
+          vertexIds: item.vertices,
+          patternStyle: item.style ?? "diagonal_hatch",
+          regionLabel: item.label,
+          labelKind: item.label === "؟" ? "unknown" : "given",
+        }
+      : { id: `${figureId}_sh${idx}`, vertexIds: item, patternStyle: "diagonal_hatch" }
+  );
+
+  const interiorBadges: CanonicalInteriorBadgeNode[] = [];
+  if ("badges" in spec && spec.badges) {
+    spec.badges.forEach((b, idx) => {
+      const pos = Array.isArray(b.at)
+        ? { x: Number(b.at[0]), y: Number(b.at[1]) }
+        : pointsMap.get(String(b.at));
+      if (pos) {
+        interiorBadges.push({
+          id: `${figureId}_b${idx}`,
+          text: b.text,
+          position: pos,
+          badgeType: b.kind ?? "generic",
+          labelKind: b.text.includes("؟") ? "unknown" : "given",
+        });
+      }
+    });
+  }
+
+  let coordinateGrid: CanonicalGeometryFigureIR["coordinateGrid"] | undefined;
+  if ("grid" in spec && spec.grid && vertices.length > 0) {
+    const xs = vertices.map((v) => v.position.x);
+    const ys = vertices.map((v) => v.position.y);
+    coordinateGrid = {
+      enabled: true,
+      quadrantMode: "four_quadrant",
+      xRange: [Math.min(-1, Math.floor(Math.min(...xs)) - 1), Math.max(1, Math.ceil(Math.max(...xs)) + 1)],
+      yRange: [Math.min(-1, Math.floor(Math.min(...ys)) - 1), Math.max(1, Math.ceil(Math.max(...ys)) + 1)],
+      step: 1,
+      showGridLines: true,
+      showAxesArrows: true,
+      showTickNumbers: true,
+    };
+  }
+
+  const branchId =
+    coordinateGrid ? "quad_parallelogram_diagonals" : circles.length > 0 ? "circle_base_radius_chord" : "triangle_base_general";
+  const familyId =
+    coordinateGrid ? "analytic_coordinate_family" : circles.length > 0 ? "circle_family" : "triangle_family";
+
+  return {
+    figure: {
+      figureId,
+      familyId,
+      branchId,
+      titleArabic: spec.title || "شكل هندسي مركب",
+      notationLanguage,
+      vertices,
+      segments,
+      angles,
+      circles: circles.length > 0 ? circles : undefined,
+      arcs: arcs.length > 0 ? arcs : undefined,
+      polygons: spec.polygons,
+      shadedRegions: shadedRegions.length > 0 ? shadedRegions : undefined,
+      interiorBadges: interiorBadges.length > 0 ? interiorBadges : undefined,
+      coordinateGrid,
+    },
+  };
+}

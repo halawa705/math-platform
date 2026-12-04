@@ -105,6 +105,7 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
     expect(arPrompt.length).toBeLessThan(550);
     expect(enPrompt.length).toBeLessThan(550);
     expect(arPrompt).toContain("[شكل: {...}]");
+    expect(arPrompt).toContain("geometry_scene");
     expect(arPrompt).toContain("[شكل: null]");
     expect(arPrompt).not.toContain("<svg");
     expect(arPrompt).not.toContain("[GEOMETRY");

@@ -9,6 +9,7 @@ import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
 import { validateTriangleSideLengthsInequality } from "../validation/euclidean-geometry-theorems-validator";
 import { validatePieSectorsAndProbability } from "../validation/statistics-metrics-validator";
 import type { StructuredFigureSpec } from "./structured-figure-spec-ssot";
+import { solveGeometryConstructions } from "./structured-geometry-constructions-solver";
 
 export const MODULE_ID_STRUCTURED_FIGURE_MATH_VALIDATOR =
   "structured_figure_math_validator" as const;
@@ -132,6 +133,49 @@ export function validateStructuredFigureMath(
         if (!ptKeys.has(ang.vertex) || !ptKeys.has(ang.arm1) || !ptKeys.has(ang.arm2)) {
           errorsAr.push(`الزاوية عند «${ang.vertex}» تشير إلى نقطة غير معرّفة.`);
         }
+      }
+      break;
+    }
+
+    case "geometry_scene": {
+      const pts = Object.entries(spec.points ?? {});
+      for (const [k, coord] of pts) {
+        if (!Array.isArray(coord) || coord.length !== 2 || !Number.isFinite(coord[0]) || !Number.isFinite(coord[1])) {
+          errorsAr.push(`إحداثيات النقطة «${k}» غير صالحة.`);
+        }
+      }
+      const solved = solveGeometryConstructions(spec.points ?? {}, spec.constructions);
+      errorsAr.push(...solved.errorsAr);
+      if (solved.pointsMap.size < 2) {
+        errorsAr.push("بطاقة هوية الشكل الهندسي المركب تتطلب نقطتين على الأقل (مباشرةً أو بالإنشاءات).");
+      }
+      for (const seg of spec.segments ?? []) {
+        if (!solved.pointsMap.has(seg.from) || !solved.pointsMap.has(seg.to)) {
+          errorsAr.push(`القطعة (${seg.from}${seg.to}) تشير إلى نقطة غير معرّفة.`);
+        }
+      }
+      for (const ang of spec.angles ?? []) {
+        if (!solved.pointsMap.has(ang.vertex) || !solved.pointsMap.has(ang.arm1) || !solved.pointsMap.has(ang.arm2)) {
+          errorsAr.push(`الزاوية عند «${ang.vertex}» تشير إلى نقطة غير معرّفة.`);
+        }
+      }
+      for (const circ of spec.circles ?? []) {
+        if (!solved.pointsMap.has(circ.center) || !Number.isFinite(circ.radius) || circ.radius <= 0) {
+          errorsAr.push(`الدائرة عند «${circ.center}» غير مكتملة أو نصف قطرها غير صالح.`);
+        }
+      }
+      for (const poly of spec.polygons ?? []) {
+        if (poly.some((v) => !solved.pointsMap.has(v))) {
+          errorsAr.push("مضلع في المشهد الهندسي يشير إلى رأس غير معرّف.");
+        }
+      }
+      break;
+    }
+
+    case "solid_3d": {
+      const validSolids = new Set(["cube", "cuboid", "cylinder", "cone", "pyramid", "prism", "sphere"]);
+      if (!validSolids.has(spec.solid)) {
+        errorsAr.push(`نوع المجسم ثلاثي الأبعاد «${String(spec.solid)}» غير معتمد.`);
       }
       break;
     }

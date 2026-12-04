@@ -131,6 +131,7 @@ export function resolveStructuredFigureFromInput(params: {
   return {
     handled: true,
     figure: geom.figure,
+    rawSvgMarkup: geom.figure?.rawSvgMarkup,
     diagnosticsAr: combinedDiag.length > 0 ? combinedDiag : undefined,
     rawTag: extracted.rawTag,
   };

@@ -5,6 +5,22 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 240 سطراً).
  */
 
+import type {
+  GeometrySceneAngleSpec,
+  GeometrySceneConstructionNode,
+  GeometrySceneFigureSpec,
+  GeometrySceneSegmentSpec,
+  Solid3DFigureSpec,
+} from "./structured-geometry-scene-spec-types";
+
+export type {
+  GeometrySceneAngleSpec,
+  GeometrySceneConstructionNode,
+  GeometrySceneFigureSpec,
+  GeometrySceneSegmentSpec,
+  Solid3DFigureSpec,
+};
+
 export const MODULE_ID_STRUCTURED_FIGURE_SPEC_SSOT =
   "structured_figure_spec_ssot" as const;
 
@@ -15,6 +31,8 @@ export const APPROVED_STRUCTURED_TEMPLATE_IDS = [
   "parallel_transversal",
   "polygon_regular",
   "geometry_points",
+  "geometry_scene",
+  "solid_3d",
   "cartesian_graph",
   "number_line",
   "box_plot",
@@ -45,6 +63,11 @@ export interface TriangleFigureSpec {
   readonly medianFrom?: string;
   readonly midsegment?: readonly [string, string];
   readonly parallelCut?: readonly [string, string];
+  readonly bisectorFrom?: string;
+  readonly exteriorAt?: string;
+  readonly constructions?: readonly GeometrySceneConstructionNode[];
+  readonly extraSegments?: readonly GeometrySceneSegmentSpec[];
+  readonly extraAngles?: readonly GeometrySceneAngleSpec[];
   readonly asked?: string;
   readonly title?: string;
 }
@@ -56,6 +79,9 @@ export interface QuadrilateralFigureSpec {
   readonly sides?: Readonly<Record<string, number | string>>;
   readonly angles?: Readonly<Record<string, number | string>>;
   readonly diagonals?: boolean;
+  readonly constructions?: readonly GeometrySceneConstructionNode[];
+  readonly extraSegments?: readonly GeometrySceneSegmentSpec[];
+  readonly extraAngles?: readonly GeometrySceneAngleSpec[];
   readonly asked?: string;
   readonly title?: string;
 }
@@ -69,6 +95,9 @@ export interface CircleFigureSpec {
   readonly chords?: ReadonlyArray<readonly [string, string, (string | number)?]>;
   readonly tangents?: ReadonlyArray<{ readonly from: string; readonly to: string; readonly length?: string | number }>;
   readonly angles?: ReadonlyArray<{ readonly vertex: string; readonly arm1: string; readonly arm2: string; readonly label?: string; readonly right?: boolean }>;
+  readonly constructions?: readonly GeometrySceneConstructionNode[];
+  readonly extraSegments?: readonly GeometrySceneSegmentSpec[];
+  readonly extraAngles?: readonly GeometrySceneAngleSpec[];
   readonly asked?: string;
   readonly title?: string;
 }
@@ -245,6 +274,8 @@ export type StructuredFigureSpec =
   | ParallelTransversalFigureSpec
   | PolygonRegularFigureSpec
   | GeometryPointsFigureSpec
+  | GeometrySceneFigureSpec
+  | Solid3DFigureSpec
   | CartesianGraphFigureSpec
   | NumberLineFigureSpec
   | BoxPlotFigureSpec

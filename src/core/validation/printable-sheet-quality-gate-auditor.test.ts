@@ -68,7 +68,7 @@ describe("Printable Sheet Quality Gate Auditor", () => {
     expect(report.redCount).toBe(1);
   });
 
-  it("flags prompt referencing 'الشكل المقابل' without any figure as yellow", () => {
+  it("flags prompt referencing 'الشكل المقابل' without any figure as red", () => {
     const report = auditPrintableSheetQualityGate({
       questions: [
         makeBaseMcq({
@@ -77,8 +77,8 @@ describe("Printable Sheet Quality Gate Auditor", () => {
       ],
     });
 
-    expect(report.overallStatus).toBe("yellow");
-    expect(report.yellowCount).toBe(1);
+    expect(report.overallStatus).toBe("red");
+    expect(report.redCount).toBe(1);
   });
 
   it("flags probability outside [0, 1] as red", () => {
