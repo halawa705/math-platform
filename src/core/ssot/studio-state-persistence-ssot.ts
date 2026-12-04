@@ -46,6 +46,7 @@ export function clearStudioStateStorageSSOT(): void {
 
 export interface StudioGlobalContextState {
   readonly activeTabId: string;
+  readonly activePane?: "builder" | "inspect" | "preview";
   readonly gradeId: string;
   readonly branchId: MathBranchId;
   readonly unitTitle: string;

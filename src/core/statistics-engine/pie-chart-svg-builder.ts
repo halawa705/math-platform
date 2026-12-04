@@ -28,7 +28,7 @@ function escapeXml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function truncateLegendLabel(label: string, maxChars = 18): string {
+function truncateLegendLabel(label: string, maxChars = 16): string {
   const cleaned = label.replace(/\s+/g, " ").trim();
   if (cleaned.length <= maxChars) return cleaned;
   return `${cleaned.slice(0, maxChars - 1).trimEnd()}…`;
@@ -39,11 +39,11 @@ export function buildPieChartSvgMarkup(
   numeralMode: NumeralDisplayMode = "western"
 ): string {
   const width = 360;
-  const rowStep = 22;
-  const height = Math.max(204, 52 + spec.categories.length * rowStep);
-  const cx = 84;
+  const rowStep = 26;
+  const height = Math.max(212, 56 + spec.categories.length * rowStep);
+  const cx = 76;
   const cy = Math.round(height / 2) + 10;
-  const r = 60;
+  const r = 62;
 
   const angleSum = spec.categories.reduce((acc, c) => acc + (c.angleDeg ?? 0), 0);
   const hasAllAngles =
@@ -63,10 +63,10 @@ export function buildPieChartSvgMarkup(
 
   // عنوان الرسم
   slicesSvg.push(
-    `<text x="${(width / 2).toFixed(1)}" y="20" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="11" font-weight="900" fill="#0F172A">${escapeXml(spec.titleArabic)}</text>`
+    `<text x="${(width / 2).toFixed(1)}" y="20" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0F172A">${escapeXml(spec.titleArabic)}</text>`
   );
 
-  const legendStartY = Math.max(44, Math.round(cy - (spec.categories.length * rowStep) / 2) + 4);
+  const legendStartY = Math.max(46, Math.round(cy - (spec.categories.length * rowStep) / 2) + 4);
 
   spec.categories.forEach((cat, idx) => {
     const fraction = cat.percentage !== undefined
@@ -97,22 +97,24 @@ export function buildPieChartSvgMarkup(
       );
     }
 
-    // ملصق النسبة داخل القطاع إن كان كبيراً بما فيه الكفاية
+    // ملصق النسبة داخل القطاع بخط أكبر وأوضح
     if (fraction >= 0.07) {
       const midA = currentAngle + angleSweep / 2;
-      const lx = cx + (r * 0.64) * Math.cos(midA);
-      const ly = cy + (r * 0.64) * Math.sin(midA);
+      const distFactor = fraction < 0.13 ? 0.68 : 0.61;
+      const fontSize = fraction < 0.13 ? "9.5" : "11";
+      const lx = cx + (r * distFactor) * Math.cos(midA);
+      const ly = cy + (r * distFactor) * Math.sin(midA);
       const pctNum = cat.percentage !== undefined
         ? cat.percentage
         : Math.round(fraction * 100);
       const pctText = `${formatNumeralsByModeSSOT(pctNum, numeralMode)}٪`;
 
       slicesSvg.push(
-        `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="900" fill="#FFFFFF">${pctText}</text>`
+        `<text x="${lx.toFixed(1)}" y="${(ly + 3.8).toFixed(1)}" text-anchor="middle" font-size="${fontSize}" font-weight="900" fill="#FFFFFF">${pctText}</text>`
       );
     }
 
-    // عنصر في دليل الألوان (Legend) على اليمين مع عزل كامل عن الدائرة (x=144..182 فجوة أمان)
+    // عنصر في دليل الألوان (Legend) على اليمين بخط واضح وكبير وبلا أقواس متداخلة مع عزل تام عن الدائرة
     const legY = legendStartY + idx * rowStep;
     const pctRounded = Math.round(fraction * 100);
     const valueSuffix = cat.percentage !== undefined
@@ -123,12 +125,12 @@ export function buildPieChartSvgMarkup(
       ? `${formatNumeralsByModeSSOT(cat.value, numeralMode)}٪`
       : isAngleValueScale
       ? `${formatNumeralsByModeSSOT(cat.value, numeralMode)}°`
-      : `${formatNumeralsByModeSSOT(cat.value, numeralMode)} (${formatNumeralsByModeSSOT(pctRounded, numeralMode)}٪)`;
+      : `${formatNumeralsByModeSSOT(cat.value, numeralMode)} ، ${formatNumeralsByModeSSOT(pctRounded, numeralMode)}٪`;
     const displayLabel = escapeXml(truncateLegendLabel(cat.label));
 
     legendSvg.push(
-      `<rect x="338" y="${legY}" width="10" height="10" rx="2.5" fill="${color}" />` +
-      `<text x="331" y="${legY + 8.5}" direction="rtl" unicode-bidi="embed" text-anchor="start" font-size="8.5" font-weight="700" fill="#1E293B">${displayLabel} (${valueSuffix})</text>`
+      `<rect x="339" y="${legY}" width="13" height="13" rx="3" fill="${color}" />` +
+      `<text x="332" y="${legY + 10.5}" direction="rtl" unicode-bidi="embed" text-anchor="start" font-size="11.5" font-weight="800" fill="#1E293B">${displayLabel} (${valueSuffix})</text>`
     );
 
     currentAngle = endAngle;

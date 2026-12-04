@@ -35,7 +35,7 @@ export function buildGrade6HistogramSvgMarkup(
   const barStroke = options.barStrokeHex ?? "#6D28D9";
   const numMode = options.numeralMode ?? "western";
 
-  const padLeft = 44;
+  const padLeft = 50;
   const padRight = 20;
   const padTop = 32;
   const padBottom = 38;
@@ -59,10 +59,10 @@ export function buildGrade6HistogramSvgMarkup(
     gridAndYTicks.push(
       `<line x1="${padLeft}" y1="${yPx.toFixed(1)}" x2="${(width - padRight).toFixed(1)}" y2="${yPx.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.8" />`
     );
-    // رقم التدريج الرأسي
+    // رقم التدريج الرأسي معزولاً LTR
     const label = formatNumeralsByModeSSOT(yVal, numMode);
     gridAndYTicks.push(
-      `<text data-furniture="1" x="${(padLeft - 6).toFixed(1)}" y="${(yPx + 3).toFixed(1)}" text-anchor="end" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="#64748B">${label}</text>`
+      `<text data-furniture="1" x="${(padLeft - 8).toFixed(1)}" y="${(yPx + 3).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="#64748B">${label}</text>`
     );
   }
 
@@ -93,19 +93,19 @@ export function buildGrade6HistogramSvgMarkup(
   });
 
   const titleSvg = spec.titleArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="17" text-anchor="middle" font-size="11" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="17" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="11" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>`
     : "";
 
   const xLabelSvg = spec.xLabelArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="${height - 6}" text-anchor="middle" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.xLabelArabic}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="${height - 6}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.xLabelArabic}</text>`
     : "";
 
   const yLabelSvg = spec.yLabelArabic
-    ? `<text x="${padLeft}" y="${padTop - 8}" text-anchor="start" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.yLabelArabic}</text>`
+    ? `<text x="${padLeft + 34}" y="${padTop - 8}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.yLabelArabic}</text>`
     : "";
 
   return `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="background-color: #ffffff;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" direction="ltr" style="background-color: #ffffff;">
   ${titleSvg}
   ${yLabelSvg}
   <!-- خطوط الشبكة وتدريجات المحور الرأسي -->

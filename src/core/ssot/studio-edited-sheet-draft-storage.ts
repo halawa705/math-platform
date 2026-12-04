@@ -7,6 +7,11 @@
 
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "../pdf-layout-engine/printable-exam-forms-model";
+import {
+  deleteStudioDraftFromIndexedDb,
+  readStudioDraftFromIndexedDb,
+  writeStudioDraftToIndexedDb,
+} from "./studio-draft-indexeddb-mirror";
 
 export const MODULE_ID_STUDIO_EDITED_SHEET_DRAFT_STORAGE =
   "studio_edited_sheet_draft_storage" as const;
@@ -27,24 +32,9 @@ function resolveKey(tabId: string): string {
   return `${STORAGE_KEY_PREFIX}${tabId || "default"}`;
 }
 
-export function saveStudioEditedSheetDraft(draft: StudioEditedSheetDraft): void {
-  const key = resolveKey(draft.tabId);
+function parseDraftJson(raw: string | null, tabId: string): StudioEditedSheetDraft | null {
+  if (!raw) return null;
   try {
-    const serialized = JSON.stringify(draft);
-    inMemoryDrafts.set(key, serialized);
-    if (hasLocalStorage()) {
-      window.localStorage.setItem(key, serialized);
-    }
-  } catch {
-    // تجاهل أخطاء امتلاء مساحة المتصفح بأمان دون تعطيل واجهة المعلم
-  }
-}
-
-export function loadStudioEditedSheetDraft(tabId: string): StudioEditedSheetDraft | null {
-  const key = resolveKey(tabId);
-  try {
-    const raw = (hasLocalStorage() ? window.localStorage.getItem(key) : null) ?? inMemoryDrafts.get(key) ?? null;
-    if (!raw) return null;
     const parsed = JSON.parse(raw) as StudioEditedSheetDraft;
     if (!parsed || typeof parsed !== "object" || parsed.tabId !== tabId) return null;
     const hasQs = Array.isArray(parsed.questions) && parsed.questions.length > 0;
@@ -55,9 +45,60 @@ export function loadStudioEditedSheetDraft(tabId: string): StudioEditedSheetDraf
   }
 }
 
+export function saveStudioEditedSheetDraft(draft: StudioEditedSheetDraft): void {
+  const key = resolveKey(draft.tabId);
+  try {
+    const serialized = JSON.stringify(draft);
+    inMemoryDrafts.set(key, serialized);
+    void writeStudioDraftToIndexedDb(key, serialized);
+    if (hasLocalStorage()) {
+      try {
+        window.localStorage.setItem(key, serialized);
+      } catch {
+        // إذا امتلأت مساحة localStorage نحذف مسودات التبويبات الأخرى الأقدم ونعيد المحاولة للتبويب الحالي
+        try {
+          for (let i = window.localStorage.length - 1; i >= 0; i--) {
+            const k = window.localStorage.key(i);
+            if (k && k.startsWith(STORAGE_KEY_PREFIX) && k !== key) {
+              window.localStorage.removeItem(k);
+            }
+          }
+          window.localStorage.setItem(key, serialized);
+        } catch {
+          // تظل النسخة محفوظة بالكامل في IndexedDB والذاكرة
+        }
+      }
+    }
+  } catch {
+    // تجاهل أخطاء التسلسل غير المتوقعة بأمان
+  }
+}
+
+export function loadStudioEditedSheetDraft(tabId: string): StudioEditedSheetDraft | null {
+  const key = resolveKey(tabId);
+  const raw = (hasLocalStorage() ? window.localStorage.getItem(key) : null) ?? inMemoryDrafts.get(key) ?? null;
+  return parseDraftJson(raw, tabId);
+}
+
+export async function loadStudioEditedSheetDraftAsync(
+  tabId: string
+): Promise<StudioEditedSheetDraft | null> {
+  const syncDraft = loadStudioEditedSheetDraft(tabId);
+  const key = resolveKey(tabId);
+  const idbRaw = await readStudioDraftFromIndexedDb(key);
+  const idbDraft = parseDraftJson(idbRaw, tabId);
+
+  if (!idbDraft) return syncDraft;
+  if (!syncDraft) return idbDraft;
+  return Date.parse(idbDraft.savedAtIso || "") > Date.parse(syncDraft.savedAtIso || "")
+    ? idbDraft
+    : syncDraft;
+}
+
 export function clearStudioEditedSheetDraft(tabId: string): void {
   const key = resolveKey(tabId);
   inMemoryDrafts.delete(key);
+  void deleteStudioDraftFromIndexedDb(key);
   try {
     if (hasLocalStorage()) {
       window.localStorage.removeItem(key);

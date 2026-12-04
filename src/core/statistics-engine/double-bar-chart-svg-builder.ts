@@ -31,7 +31,7 @@ export function buildDoubleBarChartSvgMarkup(
   const stroke = options.strokeColorHex ?? "#0F172A";
   const numMode = options.numeralMode ?? "western";
 
-  const padLeft = 44;
+  const padLeft = 50;
   const padRight = 20;
   const padTop = 44;
   const padBottom = 38;
@@ -48,7 +48,7 @@ export function buildDoubleBarChartSvgMarkup(
     const yPx = baseY - (yVal / yMax) * plotH;
     gridSvg.push(
       `<line data-furniture="1" x1="${padLeft}" y1="${yPx.toFixed(1)}" x2="${(width - padRight).toFixed(1)}" y2="${yPx.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.8" stroke-dasharray="3,2" />`,
-      `<text data-furniture="1" x="${(padLeft - 6).toFixed(1)}" y="${(yPx + 3).toFixed(1)}" text-anchor="end" font-size="8" font-weight="700" font-family="system-ui, sans-serif" fill="#64748B">${formatNumeralsByModeSSOT(yVal, numMode)}</text>`
+      `<text data-furniture="1" x="${(padLeft - 8).toFixed(1)}" y="${(yPx + 3).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="8" font-weight="700" font-family="system-ui, sans-serif" fill="#64748B">${formatNumeralsByModeSSOT(yVal, numMode)}</text>`
     );
   }
 
@@ -116,16 +116,16 @@ export function buildDoubleBarChartSvgMarkup(
     `<text x="${width - 64}" y="31" font-size="7.5" font-weight="700" fill="${stroke}">${spec.series2Label}</text>`;
 
   return `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="background-color:#ffffff;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" direction="ltr" style="background-color:#ffffff;">
   ${defsSvg}
-  <text x="${(width / 2).toFixed(1)}" y="15" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>
+  <text x="${(width / 2).toFixed(1)}" y="15" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>
   ${legendSvg}
-  <text x="${padLeft}" y="${padTop - 8}" text-anchor="start" font-size="8" font-weight="700" fill="${options.monochromePrintSafe ? "#0F172A" : "#0D9488"}">${spec.yLabelArabic}</text>
+  <text x="${padLeft + 34}" y="${padTop - 8}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="8" font-weight="700" fill="${options.monochromePrintSafe ? "#0F172A" : "#0D9488"}">${spec.yLabelArabic}</text>
   ${gridSvg.join("\n  ")}
   ${barsSvg.join("\n  ")}
   <line x1="${padLeft}" y1="${padTop - 4}" x2="${padLeft}" y2="${baseY}" stroke="${stroke}" stroke-width="1.4" />
   <line x1="${padLeft}" y1="${baseY}" x2="${(width - padRight).toFixed(1)}" y2="${baseY}" stroke="${stroke}" stroke-width="1.4" />
   ${xLabelsSvg.join("\n  ")}
-  <text x="${(width / 2).toFixed(1)}" y="${height - 5}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${options.monochromePrintSafe ? "#0F172A" : "#0D9488"}">${spec.xLabelArabic}</text>
+  <text x="${(width / 2).toFixed(1)}" y="${height - 5}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="8.5" font-weight="700" fill="${options.monochromePrintSafe ? "#0F172A" : "#0D9488"}">${spec.xLabelArabic}</text>
 </svg>`.trim();
 }

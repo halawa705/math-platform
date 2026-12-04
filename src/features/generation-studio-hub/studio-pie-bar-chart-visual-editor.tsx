@@ -29,9 +29,9 @@ function parseExistingPieOrBarFromSvg(svg: string): {
   readonly rows: EditableSliceRow[];
 } | null {
   if (!svg) return null;
-  if (svg.includes("<path data-given-values=") && svg.includes('x="338"')) {
+  if (svg.includes("<path data-given-values=") && /x="33[89]"/.test(svg)) {
     const vals = [...svg.matchAll(/<(?:path|circle)\s+data-given-values="(-?\d+(?:\.\d+)?)"/g)].map((m) => m[1]);
-    const labels = [...svg.matchAll(/<text\s+x="331"[^>]*>([^<]+)<\/text>/g)].map((m) =>
+    const labels = [...svg.matchAll(/<text\s+x="33[12]"[^>]*>([^<]+)<\/text>/g)].map((m) =>
       m[1].replace(/\s*\([^)]*\)\s*$/, "").trim()
     );
     const titleM = svg.match(/<text[^>]*y="20"[^>]*>([^<]+)<\/text>/);
@@ -100,6 +100,42 @@ function buildSvgFromRows(
     },
     { numeralMode }
   );
+}
+
+function convertRowsToTargetTotal(
+  rows: readonly EditableSliceRow[],
+  targetTotal: 100 | 360
+): EditableSliceRow[] | null {
+  const nums = rows.map((r) => Number(toWesternNumeralsSSOT(r.valueText).replace(/[%٪°,\s]/g, "")));
+  const validIndices = nums.map((n, i) => (Number.isFinite(n) && n > 0 ? i : -1)).filter((i) => i >= 0);
+  if (validIndices.length < 2) return null;
+  const sum = validIndices.reduce((acc, i) => acc + nums[i], 0);
+  if (sum <= 0) return null;
+
+  // تحويل بدقة عُشر (0.1) باستخدام توزيع الباقي الأكبر لضمان المجموع 100 أو 360 بالضبط
+  const scale = 10;
+  const targetScaled = targetTotal * scale;
+  const exactScaled = validIndices.map((i) => (nums[i] / sum) * targetScaled);
+  const floored = exactScaled.map((v) => Math.floor(v));
+  let remainder = targetScaled - floored.reduce((a, b) => a + b, 0);
+  const byFrac = exactScaled
+    .map((v, idx) => ({ idx, frac: v - floored[idx] }))
+    .sort((a, b) => b.frac - a.frac);
+  for (let k = 0; k < byFrac.length && remainder > 0; k++) {
+    floored[byFrac[k].idx] += 1;
+    remainder -= 1;
+  }
+
+  const convertedByIndex = new Map<number, string>();
+  validIndices.forEach((origIdx, k) => {
+    const val = floored[k] / scale;
+    convertedByIndex.set(origIdx, Number.isInteger(val) ? String(val) : val.toFixed(1));
+  });
+
+  return rows.map((r, idx) => ({
+    ...r,
+    valueText: convertedByIndex.get(idx) ?? r.valueText,
+  }));
 }
 
 export interface StudioPieBarChartVisualEditorProps {
@@ -185,8 +221,13 @@ export default function StudioPieBarChartVisualEditor({
               type="button"
               disabled={isLocked}
               onClick={() => {
+                const defaultTitles = new Set(["", "القطاعات الدائرية", "التمثيل بالأعمدة"]);
+                const nextTitle = defaultTitles.has(titleAr.trim())
+                  ? (k === "bar_chart" ? "التمثيل بالأعمدة" : "القطاعات الدائرية")
+                  : titleAr;
                 setChartKind(k);
-                applyUpdate(k, titleAr, rows);
+                setTitleAr(nextTitle);
+                applyUpdate(k, nextTitle, rows);
               }}
               className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-black border cursor-pointer disabled:opacity-45 ${
                 chartKind === k
@@ -268,16 +309,48 @@ export default function StudioPieBarChartVisualEditor({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          disabled={isLocked}
-          onClick={() => setRows((prev) => [...prev, { label: `فئة ${prev.length + 1}`, valueText: "" }])}
-          className="min-h-[36px] px-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black cursor-pointer disabled:opacity-45"
-        >
-          + إضافة فئة
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            disabled={isLocked}
+            onClick={() => setRows((prev) => [...prev, { label: `فئة ${prev.length + 1}`, valueText: "" }])}
+            className="min-h-[36px] px-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black cursor-pointer disabled:opacity-45"
+          >
+            + إضافة فئة
+          </button>
+          {chartKind === "pie_chart" && (
+            <>
+              <button
+                type="button"
+                disabled={isLocked || numericSum <= 0}
+                onClick={() => {
+                  const next = convertRowsToTargetTotal(rows, 100);
+                  if (!next) return;
+                  setRows(next);
+                  applyUpdate(chartKind, titleAr, next);
+                }}
+                className="min-h-[36px] px-2.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 border border-sky-300 dark:border-sky-800 text-[11px] font-black text-sky-900 dark:text-sky-200 cursor-pointer disabled:opacity-45"
+              >
+                ٪ تحويل إلى نسب (100%)
+              </button>
+              <button
+                type="button"
+                disabled={isLocked || numericSum <= 0}
+                onClick={() => {
+                  const next = convertRowsToTargetTotal(rows, 360);
+                  if (!next) return;
+                  setRows(next);
+                  applyUpdate(chartKind, titleAr, next);
+                }}
+                className="min-h-[36px] px-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-300 dark:border-indigo-800 text-[11px] font-black text-indigo-900 dark:text-indigo-200 cursor-pointer disabled:opacity-45"
+              >
+                📐 تحويل إلى زوايا (360°)
+              </button>
+            </>
+          )}
+        </div>
         <span className="text-[11px] font-black text-slate-600 dark:text-slate-300">
-          المجموع الحالي: {numericSum}
+          المجموع الحالي: {Number.isInteger(numericSum) ? numericSum : Number(numericSum.toFixed(1))}
         </span>
       </div>
 

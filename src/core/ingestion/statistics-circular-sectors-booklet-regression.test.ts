@@ -40,11 +40,15 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
     );
 
     expect(svg).toContain('viewBox="0 0 360 ');
-    // الدائرة على اليسار تنتهي عند cx+r = 84+60 = 144، والمربعات عند 338، والنص يبدأ RTL عند 331 (فجوة واسعة)
-    expect(svg).toContain('x="338"');
-    expect(svg).toContain('x="331"');
+    // الدائرة على اليسار تنتهي عند cx+r = 76+62 = 138، والمربعات عند 339، والنص الكبير يبدأ RTL عند 332 (فجوة أمان وبلا أقواس متداخلة)
+    expect(svg).toContain('x="339"');
+    expect(svg).toContain('width="13"');
+    expect(svg).toContain('x="332"');
+    expect(svg).toContain('font-size="11.5"');
+    expect(svg).toContain('font-size="11"');
     expect(svg).toContain('direction="rtl"');
     expect(svg).toContain('text-anchor="start"');
+    expect(svg).not.toContain("((");
     expect(svg).toContain("…");
     expect(svg).toContain("40٪");
   });

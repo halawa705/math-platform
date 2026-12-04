@@ -79,7 +79,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
 ): string {
   const width = 285;
   const height = 195;
-  const padLeft = 36;
+  const padLeft = 44;
   const padRight = 18;
   const padTop = 32;
   const padBottom = 34;
@@ -108,7 +108,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
       const py = sy(v);
       gridSvg.push(
         `<line x1="${padLeft}" y1="${py.toFixed(1)}" x2="${(width - padRight).toFixed(1)}" y2="${py.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.75" />`,
-        `<text data-furniture="1" x="${(padLeft - 5).toFixed(1)}" y="${(py + 2.5).toFixed(1)}" text-anchor="end" font-size="7" font-weight="700" fill="#64748B">${formatNumeralsByModeSSOT(v, numeralMode)}</text>`
+        `<text data-furniture="1" x="${(padLeft - 7).toFixed(1)}" y="${(py + 2.5).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="7" font-weight="700" fill="#64748B">${formatNumeralsByModeSSOT(v, numeralMode)}</text>`
       );
     }
 
@@ -168,7 +168,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
       );
     }
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" class="w-full h-auto select-none">${gridSvg.join("")}${curvesOut.join("")}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" direction="ltr" class="w-full h-auto select-none">${gridSvg.join("")}${curvesOut.join("")}</svg>`;
   }
 
   // المضلع التكراري / المنحنى التكراري / الخطوط المنكسرة
@@ -184,7 +184,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
     const py = sy(val);
     gridSvg.push(
       `<line x1="${padLeft}" y1="${py.toFixed(1)}" x2="${(width - padRight).toFixed(1)}" y2="${py.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.8" />`,
-      `<text data-furniture="1" x="${(padLeft - 5).toFixed(1)}" y="${(py + 3).toFixed(1)}" text-anchor="end" font-size="7" font-weight="700" fill="#64748B">${formatNumeralsByModeSSOT(val, numeralMode)}</text>`
+      `<text data-furniture="1" x="${(padLeft - 7).toFixed(1)}" y="${(py + 3).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="7" font-weight="700" fill="#64748B">${formatNumeralsByModeSSOT(val, numeralMode)}</text>`
     );
   }
 
@@ -216,5 +216,5 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
     )
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" class="w-full h-auto select-none">${gridSvg.join("")}${curveSvg}${pointsSvg}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" direction="ltr" class="w-full h-auto select-none">${gridSvg.join("")}${curveSvg}${pointsSvg}</svg>`;
 }
