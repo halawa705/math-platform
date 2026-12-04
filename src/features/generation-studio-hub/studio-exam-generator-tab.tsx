@@ -192,10 +192,10 @@ export default function StudioExamGeneratorTab({
     const qs = getActiveQuestions();
     if (qs.length === 0) { setNotice("⚠️ الصق رد NotebookLM أولاً ثم اضغط تصيير."); return; }
     setNotice(null);
-    onApplyParsedQuestionsToSheet?.(qs.map((q) => mapToPrintable(q)));
     const activeScope = targetedScopeText || lessonTitle;
     const stdTitle = buildStandardDocumentTitleSSOT({ gradeId, unitTitleInput: unitTitleAr, lessonTitleInput: activeScope, promptText: prompt, rawReplyText: reply });
     onApplyExamTitleToSheet(stdTitle.includes("اختبار") ? stdTitle : `اختبار — ${stdTitle}`);
+    onApplyParsedQuestionsToSheet?.(qs.map((q) => mapToPrintable(q)));
   };
 
   const handlePublish = async (p: { customTitleAr: string; durationMinutes: number; availabilityDays: number; revealAnswers: boolean }) => {

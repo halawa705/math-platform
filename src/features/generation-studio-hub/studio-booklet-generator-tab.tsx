@@ -126,13 +126,13 @@ export default function StudioBookletGeneratorTab({
         answerLinesCount: isMcq ? 0 : (typeof item.answerLinesCount === "number" && item.answerLinesCount > 0 ? item.answerLinesCount : essayAnswerLines),
       };
     });
-    onApplyParsedQuestionsToSheet?.(withLines);
     onApplyBookletTitleToSheet(
       buildStandardDocumentTitleSSOT({
         gradeId, unitTitleInput: unitTitleAr, lessonTitleInput: activeScope, lessonOrderIndex: lessonOrder,
         promptText: prompt, rawReplyText: replies[1] || replies[2], totalIdeasCount: ideas.length > 0 ? ideas.length : undefined,
       })
     );
+    onApplyParsedQuestionsToSheet?.(withLines);
   };
 
   const stage = STAGE_COPY[activeStage];

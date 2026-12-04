@@ -223,9 +223,9 @@ export default function StudioExamFormsGeneratorTab({
         };
       }),
     }));
+    onApplyFormsTitleToSheet(finalBaseTitle);
     onApplyParsedQuestionsToSheet?.(printableForms.flatMap((f) => f.questions));
     onApplyExamFormsToSheet?.(printableForms);
-    onApplyFormsTitleToSheet(finalBaseTitle);
   };
 
   const summaryAr = `${formsCount} نماذج • ${effectiveMcq} اختر + ${effectiveProof} مقالي • ${progressionMode === "progressive_escalating" ? "متدرج" : "متكافئ"}`;

@@ -6,7 +6,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 185 سطراً).
  */
 
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import TopFourCentersNavigationBar from "@/components/global-ui/top-four-centers-navigation-bar";
 import SegmentedWorkspaceTabsBar, { type SegmentedTabItem } from "@/components/global-ui/segmented-workspace-tabs-bar";
 import { MATH_BRANCHES_SSOT, type MathBranchId } from "@/core/ssot/math-branches-ssot";
@@ -60,6 +60,7 @@ export default function TeacherGenerationStudioView() {
   const [unitTitle, setUnitTitle] = useState<string>(initial.unitTitle);
   const [lessonTitle, setLessonTitle] = useState<string>(initial.lessonTitle);
   const [sheetTitle, setSheetTitle] = useState<string>(initial.sheetTitle);
+  const sheetTitleRef = useRef(sheetTitle); sheetTitleRef.current = sheetTitle;
   const [selectedUnitIds, setSelectedUnitIds] = useState<readonly string[]>(initial.selectedUnitIds || []);
   const [selectedLessonIds, setSelectedLessonIds] = useState<readonly string[]>(initial.selectedLessonIds || []);
   const [sheetQuestions, setSheetQuestions] = useState<readonly PrintableMathQuestionItem[] | undefined>(undefined);
@@ -162,14 +163,14 @@ export default function TeacherGenerationStudioView() {
     (nextQuestions?: readonly PrintableMathQuestionItem[], nextForms?: readonly PrintableExamFormGroup[], nextTitle?: string) => {
       saveStudioEditedSheetDraft({
         tabId: activeTabId,
-        sheetTitle: nextTitle ?? sheetTitle,
+        sheetTitle: nextTitle ?? sheetTitleRef.current,
         questions: nextQuestions,
         forms: nextForms,
         savedAtIso: new Date().toISOString(),
       });
       setHasSavedDraft(true);
     },
-    [activeTabId, sheetTitle]
+    [activeTabId]
   );
 
   const updatePane = useCallback((nextPane: StudioActivePane) => {
@@ -194,7 +195,11 @@ export default function TeacherGenerationStudioView() {
     handleScopeSelection(allU, allL);
   };
 
-  const applyTitle = (t: string) => { setSheetTitle(t); saveStudioGlobalContextSSOT({ sheetTitle: t }); };
+  const applyTitle = (t: string) => {
+    sheetTitleRef.current = t; setSheetTitle(t); saveStudioGlobalContextSSOT({ sheetTitle: t });
+    const d = loadStudioEditedSheetDraft(activeTabId);
+    if (d) saveStudioEditedSheetDraft({ ...d, sheetTitle: t, savedAtIso: new Date().toISOString() });
+  };
   const syncQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); persistDraftForTab(qs, undefined); };
   const applyQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); persistDraftForTab(qs, undefined); updatePane("inspect"); };
   const applyForms = (forms: readonly PrintableExamFormGroup[]) => { setSheetForms(forms); persistDraftForTab(undefined, forms); updatePane("inspect"); };

@@ -145,16 +145,6 @@ export default function StudioWorksheetGeneratorTab({
         answerLinesCount: isMcq ? 0 : (includeAnswerLines ? essayAnswerLines : 0),
       };
     });
-    onApplyParsedQuestionsToSheet?.(withLines);
-
-    // مزامنة نمط مساحات الحل للمعاينة مع الحفاظ على القالب المختار
-    const currentPrint = loadPersistedPDFPrintSettingsSSOT();
-    savePersistedPDFPrintSettingsSSOT({
-      ...currentPrint,
-      answerSpaceStyle: includeAnswerLines ? "dotted" : "hidden",
-      essayAnswerLinesCount: essayAnswerLines,
-    });
-
     const allUnits = loadActiveCurriculumUnitsSSOT(gradeId);
     const selectedUnitsList = allUnits.filter((u) => selectedUnitIds.includes(u.id));
     let derivedUnitTitle = unitTitleAr;
@@ -176,6 +166,15 @@ export default function StudioWorksheetGeneratorTab({
         rawReplyText: reply,
       })
     );
+    onApplyParsedQuestionsToSheet?.(withLines);
+
+    // مزامنة نمط مساحات الحل للمعاينة مع الحفاظ على القالب المختار
+    const currentPrint = loadPersistedPDFPrintSettingsSSOT();
+    savePersistedPDFPrintSettingsSSOT({
+      ...currentPrint,
+      answerSpaceStyle: includeAnswerLines ? "dotted" : "hidden",
+      essayAnswerLinesCount: essayAnswerLines,
+    });
   };
 
   return (

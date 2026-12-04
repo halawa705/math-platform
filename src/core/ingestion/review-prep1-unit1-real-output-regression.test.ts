@@ -13,6 +13,7 @@ import { resolvePrintThemePalette } from "../pdf-layout-engine/a4-vector-html-sh
 import { DEFAULT_PDF_PRINT_SETTINGS_SSOT } from "../ssot/pdf-print-settings-ssot";
 import { buildIsolatedA4PrintCss } from "../../features/pdf-preview-controls/pdf-print-stylesheet-builder";
 import { buildPieChartSvgMarkup } from "../statistics-engine/pie-chart-svg-builder";
+import { loadStudioEditedSheetDraft, saveStudioEditedSheetDraft, clearStudioEditedSheetDraft } from "../ssot/studio-edited-sheet-draft-storage";
 import type { FlowItem } from "../pdf-layout-engine/flow-item-model";
 
 describe("Prep-1 Unit-1 Monthly/Final Review & Math Rendering Hardening", () => {
@@ -243,5 +244,54 @@ describe("Prep-1 Unit-1 Monthly/Final Review & Math Rendering Hardening", () => 
       "eastern"
     );
     expect(svgEastern).toContain("٣٥٪");
+  });
+
+  it("6. Heals already-split saved-draft set-builder notation and updates draft sheetTitle cleanly", () => {
+    // مسودة محفوظة سابقاً كانت تحتوي على الصفة المميزة مقسومة إلى جزأين عبر علامتي $
+    const shatteredSaved = String.raw`$A = \{x : x \in \mathbb{N}$ ، $2 \le x < 7\}$`;
+    const healed = canonicalizeMathText(shatteredSaved);
+    expect(healed).toBe(String.raw`$A = \{x : x \in \mathbb{N} ,\; 2 \le x < 7\}$`);
+    expect(canonicalizeMathText(healed)).toBe(healed);
+
+    // تعدد الشروط وروابط العربية (و / حيث) داخل الصفة المميزة المقسومة
+    const multiClause = canonicalizeMathText(String.raw`$A = \{x : x \in \mathbb{Z}$ ، $x > -2$ حيث $x \le 5\}$`);
+    expect(multiClause).toBe(String.raw`$A = \{x : x \in \mathbb{Z} ,\; x > -2 \text{ حيث } x \le 5\}$`);
+
+    const withWaw = canonicalizeMathText(String.raw`$B = \{x : x \in \mathbb{N}$ و $x < 4\}$`);
+    expect(withWaw).toBe(String.raw`$B = \{x : x \in \mathbb{N} \text{ و } x < 4\}$`);
+
+    // مجموعتان متزنتان متجاورتان لا يتم دمجهما خطأً
+    const twoBalancedSets = canonicalizeMathText(String.raw`$A = \{1, 2\}$ ، $B = \{3, 4\}$`);
+    expect(twoBalancedSets).toBe(String.raw`$A = \{1, 2\}$ ، $B = \{3, 4\}$`);
+
+    // تحديث عنوان المسودة المحفوظة يحفظ العنوان الجديد بدون بقاء العنوان القديم
+    clearStudioEditedSheetDraft("review");
+    saveStudioEditedSheetDraft({
+      tabId: "review",
+      sheetTitle: "8 - 1ع - الوحدة الثالثة: الهندسة والقياس - الإحداثيات",
+      questions: [
+        {
+          id: "q-test-1",
+          questionNumber: 1,
+          kind: "mcq",
+          branchBadgeAr: "الجبر",
+          marks: 1,
+          promptAr: "سؤال تجريبي",
+          modelAnswerAr: "إجابة",
+          answerLinesCount: 0,
+        },
+      ],
+      savedAtIso: "2026-12-04T19:00:00.000Z",
+    });
+    const existing = loadStudioEditedSheetDraft("review");
+    expect(existing).not.toBeNull();
+    saveStudioEditedSheetDraft({
+      ...existing!,
+      sheetTitle: "مراجعة شهر • 1ع - الوحدة الأولى: الأعداد والعمليات عليها - القطاعات الدائرية",
+      savedAtIso: "2026-12-04T20:00:00.000Z",
+    });
+    const updated = loadStudioEditedSheetDraft("review");
+    expect(updated?.sheetTitle).toBe("مراجعة شهر • 1ع - الوحدة الأولى: الأعداد والعمليات عليها - القطاعات الدائرية");
+    clearStudioEditedSheetDraft("review");
   });
 });

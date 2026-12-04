@@ -138,7 +138,6 @@ export default function StudioFinalReviewGeneratorTab({
         answerLinesCount: isMcq ? 0 : (typeof item.answerLinesCount === "number" && item.answerLinesCount > 0 ? item.answerLinesCount : essayAnswerLines),
       };
     });
-    onApplyParsedQuestionsToSheet?.(withLines);
     const standardTitle = buildStandardDocumentTitleSSOT({
       gradeId,
       unitTitleInput: targetedScopeText ? "" : unitTitleAr,
@@ -152,6 +151,7 @@ export default function StudioFinalReviewGeneratorTab({
       ? standardTitle
       : `${reviewPrefix} • ${standardTitle}`;
     onApplyReviewTitleToSheet(finalReviewTitle);
+    onApplyParsedQuestionsToSheet?.(withLines);
   };
 
   const stage = STAGE_COPY[activeStage];

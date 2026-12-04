@@ -54,6 +54,26 @@ export function healShatteredAnglesAndEquations(text: string): string {
 
   for (let pass = 0; pass < 4; pass++) {
     out = out.replace(
+      /\$([^$\n]+)\$\s*([،,;؛]|و|حيث)\s*\$([^$\n]+)\$/g,
+      (m, lhs: string, sep: string, rhs: string) => {
+        const opens = (lhs.match(/\\\{/g) || []).length;
+        const closes = (lhs.match(/\\\}/g) || []).length;
+        if (opens <= closes) return m;
+        const joiner =
+          sep === "،" || sep === ","
+            ? ",\\;"
+            : sep === "؛" || sep === ";"
+            ? ";\\;"
+            : sep === "و"
+            ? "\\text{ و }"
+            : "\\text{ حيث }";
+        return `$${lhs.trim()} ${joiner} ${rhs.trim()}$`;
+      }
+    );
+  }
+
+  for (let pass = 0; pass < 4; pass++) {
+    out = out.replace(
       /\$([^$\n]+)\$\s*(=|⇒|⟹|⇐|⇔|\/\/|\|\||\\parallel)\s*\$([^$\n]+)\$/g,
       (m, lhs: string, rel: string, rhs: string, offset: number, fullStr: string) => {
         if (
