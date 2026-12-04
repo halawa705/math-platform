@@ -8,7 +8,10 @@
 import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
-import { extractStructuredFigurePayload } from "./structured-figure-json-extractor";
+import {
+  extractStructuredFigurePayload,
+  type PartialStatsFigureSpec,
+} from "./structured-figure-json-extractor";
 import { validateStructuredFigureMath } from "./structured-figure-math-validator";
 import { buildStructuredGeometryFigure } from "./structured-geometry-figure-builder";
 import {
@@ -28,6 +31,7 @@ export interface StructuredFigureResolutionResult {
   readonly graphSpec?: CartesianGraphSpec;
   readonly rawSvgMarkup?: string;
   readonly diagnosticsAr?: readonly string[];
+  readonly partialStatsSpec?: PartialStatsFigureSpec;
   readonly rawTag?: string;
 }
 
@@ -64,6 +68,7 @@ export function resolveStructuredFigureFromInput(params: {
     return {
       handled: true,
       diagnosticsAr: [extracted.parseErrorAr || "تعذر قراءة بيانات الشكل المنظمة."],
+      partialStatsSpec: extracted.partialStatsSpec,
       rawTag: extracted.rawTag,
     };
   }
@@ -73,6 +78,7 @@ export function resolveStructuredFigureFromInput(params: {
     return {
       handled: true,
       diagnosticsAr: validation.errorsAr,
+      partialStatsSpec: extracted.partialStatsSpec,
       rawTag: extracted.rawTag,
     };
   }

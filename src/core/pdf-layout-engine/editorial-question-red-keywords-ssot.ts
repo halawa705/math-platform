@@ -83,6 +83,7 @@ const EDITORIAL_KEYWORDS_PATTERN = [
 const KEYWORDS_SCAN_RE = new RegExp(`(${EDITORIAL_KEYWORDS_PATTERN})`, "g");
 
 const CLAUSE_START_MA_AL_RE = /^(?:و)?ما\s+ال[\u0621-\u064A]+(?:\s*:)?$/;
+const BARE_MA_NOUN_RE = new RegExp(`^ما\\s+(?:${MA_FOLLOWING_NOUNS})(?:\\s*:)?$`);
 const BARE_AY_RE = /^(?:ف|و|ب)?(?:أي|أى)(?:\s*:)?$/;
 const BAYYIN_NOUN_RE = /^(?:(?:و|ف|ثم)\s+)?(?:بيّن|بين)\s+(?:نوع|سبب|درجة|رتبة|عدد|موضع|حالة)(?:\s*:)?$/;
 const SOLVE_CMD_RE = /^(?:حُل|حل)\s+/;
@@ -115,7 +116,7 @@ function isValidKeywordMatch(
     const afterSlice = source.slice(endIdx);
     if (/^\s*(?:[؟؛.،,)\]/²³]|$)/.test(afterSlice)) return false;
   }
-  if (CLAUSE_START_MA_AL_RE.test(matchText) || BARE_AY_RE.test(matchText)) {
+  if (CLAUSE_START_MA_AL_RE.test(matchText) || BARE_MA_NOUN_RE.test(matchText) || BARE_AY_RE.test(matchText)) {
     return CLAUSE_START_BEFORE_RE.test(beforeSlice);
   }
   if (BAYYIN_NOUN_RE.test(matchText)) {

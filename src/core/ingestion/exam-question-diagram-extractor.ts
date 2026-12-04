@@ -25,6 +25,8 @@ import { isStudentAskedToConstructStatsChart } from "../statistics-engine/statis
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
+import { buildStructuredStatisticsFigure } from "../structured-figures/structured-statistics-figure-builder";
+import { recoverStrippedStatsFigureFromContext } from "../statistics-engine/statistics-chart-table-value-recovery";
 import { stripStructuredFigureTagsFromText } from "../structured-figures/structured-figure-json-extractor";
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
 import {
@@ -124,6 +126,27 @@ export function extractExamQuestionDiagrams(params: {
     numeralMode,
   });
   if (structured.handled) {
+    if (!structured.rawSvgMarkup && !structured.figure && structured.partialStatsSpec) {
+      const recoveredSpec = recoverStrippedStatsFigureFromContext(
+        structured.partialStatsSpec,
+        [basePrompt, block]
+      );
+      if (recoveredSpec) {
+        const recoveredFig = buildStructuredStatisticsFigure(
+          recoveredSpec,
+          `struct_rec_${lessonId}_${orderNumber}`,
+          notationLanguage,
+          numeralMode
+        );
+        if (recoveredFig?.rawSvgMarkup) {
+          return {
+            attachedGeometryFigure: recoveredFig,
+            rawSvgMarkup: recoveredFig.rawSvgMarkup,
+            rawDrawingTagArabic: structured.rawTag,
+          };
+        }
+      }
+    }
     return {
       attachedGeometryFigure: structured.figure,
       graphSpec: structured.graphSpec,

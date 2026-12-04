@@ -14,9 +14,9 @@ export const MODULE_ID_PDF_WATERMARK_ORNAMENTAL_SVG =
   "pdf_watermark_ornamental_svg" as const;
 
 const CALLIGRAPHY_FONT_STACKS: Record<WatermarkCalligraphyFontId, string> = {
-  aref_ruqaa: "'Aref Ruqaa', 'Amiri', 'Cairo', serif",
-  amiri: "'Amiri', 'Aref Ruqaa', 'Cairo', serif",
-  reem_kufi: "'Reem Kufi', 'Cairo', sans-serif",
+  aref_ruqaa: "var(--font-aref-ruqaa), 'Aref Ruqaa', var(--font-amiri), 'Amiri', var(--font-cairo), 'Cairo', serif",
+  amiri: "var(--font-amiri), 'Amiri', var(--font-aref-ruqaa), 'Aref Ruqaa', var(--font-cairo), 'Cairo', serif",
+  reem_kufi: "var(--font-reem-kufi), 'Reem Kufi', var(--font-cairo), 'Cairo', sans-serif",
 };
 
 export interface PdfWatermarkOrnamentalSvgProps {

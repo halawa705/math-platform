@@ -83,8 +83,14 @@ function normalizeStandaloneProseParentheticals(inner: string): string {
     );
 }
 
-function scanTopLevelPieces(rawInner: string): ScanPiece[] {
-  const inner = normalizeStandaloneProseParentheticals(rawInner);
+function scanTopLevelPieces(rawInner: string, hasSymbolicMathContext: boolean): ScanPiece[] {
+  let inner = normalizeStandaloneProseParentheticals(rawInner);
+  if (!hasSymbolicMathContext) {
+    inner = inner.replace(
+      /(\\(?:sum|prod)(?:\s*[_^]\{?[^{}\s]*\}?)*)\s*\(\s*(?:\\text\{\s*)?([\u0621-\u0652\s]{2,})(?:\s*\})?\s*\)/g,
+      (m, op: string, p: string) => (isProsePhrase(p) ? `${op} \\text{(${p.trim()})}` : m)
+    );
+  }
   const pieces: ScanPiece[] = [];
   let buffer = "";
   let depth = 0;
@@ -94,6 +100,7 @@ function scanTopLevelPieces(rawInner: string): ScanPiece[] {
   const handlePhrase = (phrase: string) => {
     const afterGeoSym = /(?:\\angle|∠|\\triangle|△|\\overline)\s*$/.test(buffer);
     const afterPrefixMathOp =
+      hasSymbolicMathContext &&
       /(?:\\sum|\\prod|\\int|\\lim|\\max|\\min|\\overline|\\widehat|\\vec)(?:\s*[_^]\{?[^{}\s]*\}?)*\s*$/.test(buffer);
     const trimmedPhrase = phrase.trim();
     const afterQuantityOrDots = /(?:[0-9٠-٩}\)]|\\dots|\\ldots|\.\.\.)\s*$/.test(buffer);
@@ -212,7 +219,12 @@ export function isolateArabicInMath(inner: string): string {
       }
     )
     .replace(/\\text\{([^{}]*?لـ)\s*\}/g, "\\text{$1}\\,");
-  const pieces = scanTopLevelPieces(fixedSubscriptText);
+  const mathSkeleton = fixedSubscriptText.replace(/\\text\{[^{}]*\}/g, "");
+  const hasSymbolicMathContext =
+    /\\(?:frac|dfrac|tfrac|implies|Rightarrow|iff|Leftrightarrow|overline|sqrt)\b|(?<![\\A-Za-z])[a-zA-Z](?![A-Za-z])/.test(
+      mathSkeleton
+    );
+  const pieces = scanTopLevelPieces(fixedSubscriptText, hasSymbolicMathContext);
   const hasProse = pieces.some((p) => p.kind === "prose");
   if (!hasProse) {
     return splitLeadingRelation(pieces.map((p) => (p.kind === "math" ? p.latex : "")).join(""));
@@ -228,6 +240,19 @@ export function isolateArabicInMath(inner: string): string {
       const { leading, core, trailing } = peelDanglingEdgeOperators(sub);
       const prevIsArabicProse =
         atoms.length > 0 && /[\u0621-\u064A]/.test(atoms[atoms.length - 1]);
+
+      if (!hasSymbolicMathContext && core && trailing.length === 0) {
+        const tailSumSplit = core.match(/^(.+?)\s*([+\-])\s*(\\(?:sum|prod)(?:\s*[_^]\{?[^{}\s]*\}?)*)$/);
+        if (tailSumSplit) {
+          atoms.push(
+            ...leading,
+            wrapMath(tailSumSplit[1].trim()),
+            tailSumSplit[2] === "-" ? "−" : "+",
+            wrapMath(tailSumSplit[3].trim())
+          );
+          continue;
+        }
+      }
 
       if (prevIsArabicProse && leading.length === 0 && core) {
         const tupleEq = core.match(/^\(([^()]+)\)\s*=\s*(.+)$/);

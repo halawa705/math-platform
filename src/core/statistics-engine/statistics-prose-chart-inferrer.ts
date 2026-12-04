@@ -106,23 +106,43 @@ function buildDotStepAndBounds(points: readonly { value: number; count: number }
 
 export function inferDotPlotFromProse(rawText: string): StatisticalDotPlotSpec | null {
   const t = cleanStatsProseText(rawText);
-  if (!/(?:مخطط\s*(?:ال)?نقاط|التمثيل\s*بالنقاط|عدد\s+النقاط\s+فوق)/i.test(t)) return null;
+  if (!/(?:مخطط\s*(?:ال)?نقاط|(?:ال)?تمثيل\s*(?:بال|ال)?نقاط|عدد\s+النقاط\s+فوق|فوقه?ا\s+(?:نقطتان|نقطتين|\d+\s*نقاط?))/i.test(t)) return null;
 
   const points: Array<{ value: number; count: number }> = [];
+  const seenValues = new Set<number>();
+  const pushPoint = (value: number, count: number | null) => {
+    if (Number.isFinite(value) && count !== null && count >= 0 && !seenValues.has(value)) {
+      seenValues.add(value);
+      points.push({ value, count });
+    }
+  };
+
   const aboveRe =
     /(?:فوق\s+(?:القيمة|العدد|الدرجة)?\s*(-?\d+(?:\.\d+)?)\s*(?:هو|هي|=|:|توجد|يوجد)?\s*(نقطتان|نقطتين|نقطة\s*واحدة|لا\s*توجد\s*نقاط|\d+\s*(?:نقاط|نقطة)?))/gi;
   for (const m of t.matchAll(aboveRe)) {
-    const value = Number(m[1]);
-    const count = parseArabicSmallCountToken(m[2]);
-    if (Number.isFinite(value) && count !== null && count >= 0) {
-      points.push({ value, count });
+    pushPoint(Number(m[1]), parseArabicSmallCountToken(m[2]));
+  }
+
+  // أنماط عربية طبيعية: "ساعتان: فوقها 3 نقاط" أو "3 ساعات: فوقها 4 نقاط" أو "الدرجة 4 فوقها نقطتان"
+  const naturalDotPatterns: readonly RegExp[] = [
+    /(?:^|[،,;؛\n]\s*)(?:الدرجة|القيمة|العدد)?\s*(ساعتان|ساعة(?:\s+واحدة)?|-?\d+(?:\.\d+)?)\s*(?:ساعات|ساعة|درجات|درجة|أيام|يوم|كتب|كتاب|مرات|مرة)?\s*[:：\-]?\s*فوقه?ا\s*(نقطتان|نقطتين|نقطة\s*واحدة|لا\s*توجد\s*نقاط|\d+)\s*(?:نقاط|نقطة)?/gi,
+  ];
+  for (const re of naturalDotPatterns) {
+    for (const m of t.matchAll(re)) {
+      const rawVal = m[1].trim();
+      const val = /ساعتان/i.test(rawVal)
+        ? 2
+        : /^ساعة/i.test(rawVal)
+        ? 1
+        : Number(rawVal);
+      pushPoint(val, parseArabicSmallCountToken(m[2]));
     }
   }
 
   if (points.length < 2) {
     const parallel = parseParallelCategoriesAndFrequencies(t);
     if (parallel && parallel.every((p) => /^-?\d+(?:\.\d+)?$/.test(p.label))) {
-      for (const p of parallel) points.push({ value: Number(p.label), count: p.value });
+      for (const p of parallel) pushPoint(Number(p.label), p.value);
     }
   }
 
@@ -253,19 +273,26 @@ export function inferPieChartFromProse(rawText: string): ParsedStatisticsSpec | 
   }
 
   if (categories.length < 2) {
+    const META_PIE_LABEL_RE =
+      /(?:^(?:قطاع|قطاعات|دائرة|رسم|أوجد|احسب|مثل|في|الشكل|الجدول|المجموع|الإجمالي|الاجمالي|الناتج|التحقق|الخطوة|قياس|الكسر|النسبة\s+المئوية|عدد\s+الأجزاء)|الزوايا|زاوية\s+الشريك|مجموع\s+الأجزاء|^[a-zA-Z]$|^[سصكمن]$)/i;
+    const seenLabels = new Set<string>();
     const pairRe =
       /(?:^|[،,;؛:\n]\s*)(?:فئة\s+|قطاع\s+|قسم\s+)?([^\d:،,;؛()\n]{2,24}?)\s*(?:[:=]|نسبته[ا]?|زاويته[ا]?|\()\s*(\d+(?:\.\d+)?)\s*(%|٪|°|درجة)?\s*\)?/gi;
     for (const m of t.matchAll(pairRe)) {
       const label = m[1].trim();
       const num = Number(m[2]);
       const unit = m[3] ?? "";
+      const normKey = label.replace(/\s+/g, " ").toLowerCase();
       if (
         !label ||
         !Number.isFinite(num) ||
-        /^(?:قطاع|قطاعات|دائرة|رسم|أوجد|احسب|مثل|في|الشكل|الجدول)/i.test(label)
+        num <= 0 ||
+        seenLabels.has(normKey) ||
+        META_PIE_LABEL_RE.test(label)
       ) {
         continue;
       }
+      seenLabels.add(normKey);
       categories.push({
         label,
         value: num,

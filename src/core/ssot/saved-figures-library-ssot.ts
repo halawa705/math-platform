@@ -133,6 +133,20 @@ export function deleteFigureFromLibrarySSOT(id: string): readonly SavedFigureLib
   return next;
 }
 
+export function renameFigureInLibrarySSOT(
+  id: string,
+  nextTitleAr: string
+): readonly SavedFigureLibraryRecord[] {
+  const cleanTitle = nextTitleAr.trim();
+  if (!cleanTitle) return loadSavedFiguresLibrarySSOT();
+  const next = loadSavedFiguresLibrarySSOT().map((r) =>
+    r.id === id ? { ...r, titleAr: cleanTitle } : r
+  );
+  persistLocal(next);
+  void pushToCloud(next);
+  return next;
+}
+
 export async function pullSavedFiguresLibraryFromCloudSSOT(): Promise<readonly SavedFigureLibraryRecord[]> {
   if (typeof window === "undefined") return loadSavedFiguresLibrarySSOT();
   try {

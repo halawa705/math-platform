@@ -21,16 +21,102 @@ export interface StructuredFigureTagSpan {
   readonly rawInner: string;
 }
 
+export interface PartialStatsFigureSpec {
+  readonly template: "pie_chart" | "bar_chart";
+  readonly title?: string;
+  readonly labels: readonly string[];
+}
+
 export interface StructuredFigureExtractionResult {
   readonly found: boolean;
   readonly isExplicitNull: boolean;
   readonly nullReasonAr?: string;
   readonly spec?: StructuredFigureSpec;
   readonly parseErrorAr?: string;
+  readonly partialStatsSpec?: PartialStatsFigureSpec;
   readonly rawTag?: string;
 }
 
 const APPROVED_TEMPLATE_SET = new Set<string>(APPROVED_STRUCTURED_TEMPLATE_IDS);
+
+function parseNumericArrayFlexible(raw: unknown): number[] {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        if (typeof item === "number") return item;
+        if (typeof item === "string") {
+          const cleaned = toWesternNumeralsSSOT(item).replace(/[%٪°\s]/g, "");
+          const n = Number(cleaned);
+          return cleaned.length > 0 && Number.isFinite(n) ? n : NaN;
+        }
+        return NaN;
+      })
+      .filter((n) => Number.isFinite(n));
+  }
+  if (typeof raw === "string") {
+    return toWesternNumeralsSSOT(raw)
+      .split(/[,،;؛]+/)
+      .map((part) => part.replace(/[%٪°\s]/g, ""))
+      .filter((part) => part.length > 0)
+      .map((part) => Number(part))
+      .filter((n) => Number.isFinite(n));
+  }
+  return [];
+}
+
+function parseStringArrayFlexible(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item ?? "").trim()).filter(Boolean);
+  }
+  if (typeof raw === "string") {
+    return raw
+      .split(/[,،;؛]+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function normalizeRawStructuredSpec(record: Record<string, unknown>): Record<string, unknown> {
+  if (record.template === "pie_chart") {
+    if (!Array.isArray(record.slices) || record.slices.length === 0) {
+      const labels = parseStringArrayFlexible(record.labels ?? record.categories);
+      const values = parseNumericArrayFlexible(record.values);
+      if (labels.length > 0 && values.length === labels.length) {
+        return {
+          ...record,
+          slices: labels.map((label, idx) => ({ label, value: values[idx] })),
+        };
+      }
+    }
+  }
+
+  if (record.template === "bar_chart") {
+    const categories = parseStringArrayFlexible(record.categories ?? record.labels);
+    const values = parseNumericArrayFlexible(record.values);
+    const series2Values = record.series2Values !== undefined
+      ? parseNumericArrayFlexible(record.series2Values)
+      : undefined;
+    return {
+      ...record,
+      ...(categories.length > 0 ? { categories } : {}),
+      ...(values.length > 0 || Array.isArray(record.values) ? { values } : {}),
+      ...(series2Values && series2Values.length > 0 ? { series2Values } : {}),
+    };
+  }
+
+  return record;
+}
+
+function extractPartialStatsSpec(record: Record<string, unknown>): PartialStatsFigureSpec | undefined {
+  if (record.template !== "pie_chart" && record.template !== "bar_chart") {
+    return undefined;
+  }
+  const labels = parseStringArrayFlexible(record.labels ?? record.categories);
+  if (labels.length < 2) return undefined;
+  const title = typeof record.title === "string" && record.title.trim() ? record.title.trim() : undefined;
+  return { template: record.template, title, labels };
+}
 
 function normalizeJsonQuotesAndDigits(rawInner: string): string {
   const withoutBackticks = rawInner.trim().replace(/^`+/, "").replace(/`+$/, "").trim();
@@ -138,8 +224,14 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
     };
   }
 
+  const strippedArrayFieldRe = /"(values|slices|counts|bins|rows|points)"\s*:\s*([},])/g;
+  const strippedValuesDetected = strippedArrayFieldRe.test(normalized);
+  const repairForParse = strippedValuesDetected
+    ? normalized.replace(/"(values|slices|counts|bins|rows|points)"\s*:\s*([},])/g, '"$1":[]$2')
+    : normalized;
+
   try {
-    const parsed: unknown = JSON.parse(normalized);
+    const parsed: unknown = JSON.parse(repairForParse);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return {
         found: true,
@@ -149,9 +241,9 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
       };
     }
 
-    const record = parsed as Record<string, unknown>;
-    if (record.template === null) {
-      const reason = typeof record.reason === "string" && record.reason.trim() ? record.reason.trim() : undefined;
+    const rawRecord = parsed as Record<string, unknown>;
+    if (rawRecord.template === null) {
+      const reason = typeof rawRecord.reason === "string" && rawRecord.reason.trim() ? rawRecord.reason.trim() : undefined;
       return {
         found: true,
         isExplicitNull: true,
@@ -161,8 +253,8 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
       };
     }
 
-    if (typeof record.template !== "string" || !APPROVED_TEMPLATE_SET.has(record.template)) {
-      const unknownName = typeof record.template === "string" ? record.template : "غير محدد";
+    if (typeof rawRecord.template !== "string" || !APPROVED_TEMPLATE_SET.has(rawRecord.template)) {
+      const unknownName = typeof rawRecord.template === "string" ? rawRecord.template : "غير محدد";
       return {
         found: true,
         isExplicitNull: false,
@@ -171,10 +263,26 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
       };
     }
 
+    const record = normalizeRawStructuredSpec(rawRecord);
+    const partialStatsSpec = extractPartialStatsSpec(record);
+    if (strippedValuesDetected && (
+      (record.template === "pie_chart" && (!Array.isArray(record.slices) || record.slices.length === 0)) ||
+      (record.template === "bar_chart" && (!Array.isArray(record.values) || record.values.length === 0))
+    )) {
+      return {
+        found: true,
+        isExplicitNull: false,
+        parseErrorAr: "حذف NotebookLM أرقام الرسم البياني (القيم فارغة) — أضف الأرقام أو استخدم صيغة [رسم إحصائي: ...]",
+        partialStatsSpec,
+        rawTag: span.rawTag,
+      };
+    }
+
     return {
       found: true,
       isExplicitNull: false,
-      spec: parsed as StructuredFigureSpec,
+      spec: record as unknown as StructuredFigureSpec,
+      partialStatsSpec,
       rawTag: span.rawTag,
     };
   } catch {

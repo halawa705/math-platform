@@ -9,6 +9,7 @@ import {
   deleteFigureFromLibrarySSOT,
   detectSavedFigureCategory,
   loadSavedFiguresLibrarySSOT,
+  renameFigureInLibrarySSOT,
   saveFigureToLibrarySSOT,
 } from "./saved-figures-library-ssot";
 import { convertQuestionAssessmentIRToPrintableItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
@@ -57,6 +58,9 @@ describe("Saved Figures Library SSOT & Figure Lock", () => {
     const list = loadSavedFiguresLibrarySSOT();
     expect(list.some((r) => r.id === triRec.id)).toBe(true);
     expect(list.some((r) => r.id === graphRec.id)).toBe(true);
+
+    const renamed = renameFigureInLibrarySSOT(triRec.id, "مثلث قائم معدل");
+    expect(renamed.find((r) => r.id === triRec.id)?.titleAr).toBe("مثلث قائم معدل");
 
     const afterDelete = deleteFigureFromLibrarySSOT(triRec.id);
     expect(afterDelete.some((r) => r.id === triRec.id)).toBe(false);

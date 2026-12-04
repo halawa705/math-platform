@@ -59,7 +59,7 @@ export function parseStage3SolutionsMap(stage3Cleaned: string): {
 
   const codeSplits = stage3Cleaned.split(/معرف\s*السؤال\s*:\s*((?:practice|homework|drill|try|hw|m|w|q|s)-\d+-\d+)/i);
   for (let i = 1; i < codeSplits.length; i += 2) {
-    const rawBody = (codeSplits[i + 1] || "").split(/نموذج إجابة|معرف الفكرة/i)[0] || "";
+    const rawBody = stripStructuredFigureTagsFromText((codeSplits[i + 1] || "").split(/نموذج إجابة|معرف الفكرة/i)[0] || "");
     const steps = mergeLogicalSolutionSteps(rawBody.replace(/^\s*(?:خطوات الحل|الناتج النهائي المعتمد|سلم التصحيح)\s*:\s*/gim, "")).filter((l) => !/^درج/i.test(l));
     if (steps.length > 0) byCode.set(codeSplits[i].trim().toLowerCase(), steps);
   }
@@ -68,7 +68,8 @@ export function parseStage3SolutionsMap(stage3Cleaned: string): {
   let seq = 1;
   for (let i = 1; i < numSplits.length; i += 3) {
     const qNum = Number(numSplits[i] || numSplits[i + 1]) || seq++;
-    const steps = mergeLogicalSolutionSteps((numSplits[i + 2] || "").replace(/^(?:#{1,6}\s*|[-•*]\s*)?(?:خطوات[_\s]الحل|الإجابة[_\s]الصحيحة|الناتج[_\s]النهائي)\s*:\s*/gim, ""));
+    const rawSolutionBody = stripStructuredFigureTagsFromText(numSplits[i + 2] || "");
+    const steps = mergeLogicalSolutionSteps(rawSolutionBody.replace(/^(?:#{1,6}\s*|[-•*]\s*)?(?:خطوات[_\s]الحل|الإجابة[_\s]الصحيحة|الناتج[_\s]النهائي)\s*:\s*/gim, ""));
     if (steps.length > 0) byIndex.set(qNum, steps);
   }
   return { byCode, byIndex };
@@ -220,7 +221,13 @@ export function parseSolvedExamplesFromSection(
     const rawExampleChoices = parseChoicesTupleFromBlock(cleanProblem);
     const finalPrompt = rawExampleChoices ? stripInlineChoicesFromPromptText(cleanProblem) : cleanProblem;
     const stepsMatch = exBody.match(/(?:^|\n)\s*(?:[-•*]\s*)?(?:\*\*|__)?(?:خطوات\s*الحل(?:\s*والشرح(?:\s*بالتفصيل)?)?|خطوات_الحل|الحل(?:\s*بالتفصيل)?(?:\*\*|__)?\s*[:：]|البرهان(?:\s*والخطوات)?(?:\*\*|__)?\s*[:：])(?:\*\*|__)?\s*[:：]?\s*([\s\S]*?)(?=(?:^|\n)\s*(?:[-•*]\s*)?(?:\*\*|__)?(?:الناتج\s*النهائي|الإجابة\s*النهائية|نهاية\s*الفكرة|نهاية\s*المثال|المثال|الفكرة|$))/i);
-    const rawFinal = exBody.match(/(?:\*\*|__)?(?:الناتج\s*النهائي(?:\s*المعتمد)?|الإجابة\s*النهائية)(?:\*\*|__)?\s*[:：]\s*([^\r\n]+)/i)?.[1]?.replace(/^\*\*|\*\*$/g, "").trim() || "";
+    const rawFinalMatch = exBody.match(/(?:\*\*|__)?(?:الناتج\s*النهائي(?:\s*المعتمد)?|الإجابة\s*النهائية)(?:\*\*|__)?\s*[:：]\s*([\s\S]*?)(?=(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*|__)?(?:نهاية\s*الفكرة|نهاية\s*المثال|المثال\s*(?:[0-9٠-٩]+|الأول|الثاني|الثالث|الرابع|الخامس)|الفكرة\s+|---)|$)/i);
+    const rawFinal = (rawFinalMatch?.[1] || "")
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^\*\*|\*\*$/g, "").trim())
+      .filter((l) => l.length > 0 && !/^`?\[\s*شكل\s*:/i.test(l))
+      .join("\n")
+      .trim();
     const stepsBoundaryIdx = exBody.search(/(?:\n|\s+)(?:[-•*]\s*)?(?:\*\*|__)?(?:خطوات\s*الحل|خطوات_الحل|الحل(?:\s*بالتفصيل)?\s*[:：]|البرهان(?:\s*والخطوات)?\s*[:：])/i);
     const stepsSearchArea = stepsMatch?.[1] ? "" : stepsBoundaryIdx !== -1 ? exBody.slice(stepsBoundaryIdx) : exBody.slice(rawProblem.length);
     const fallbackStepsLines = !stepsMatch?.[1]
@@ -235,7 +242,7 @@ export function parseSolvedExamplesFromSection(
     const synthExample = rawExampleChoices ? synthesizeEmptyMcqChoices({ choices: rawExampleChoices, solutionText: `${rawFinal} ${steps.join(" ")}` }) : undefined;
     const structuredProblemTag = findStructuredFigureTagSpan(rawProblem)?.rawTag;
     const problemGeoMatch = rawProblem.match(/\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n]+)\]/i);
-    const stepsAreaRaw = stepsMatch?.[1] || fallbackStepsLines || "";
+    const stepsAreaRaw = `${stepsMatch?.[1] || fallbackStepsLines || ""}\n${rawFinalMatch?.[1] || ""}`;
     const structuredSolutionTag = findStructuredFigureTagSpan(stepsAreaRaw)?.rawTag;
     const solutionGeoMatch = stepsAreaRaw.match(/\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n]+)\]/i);
     return {

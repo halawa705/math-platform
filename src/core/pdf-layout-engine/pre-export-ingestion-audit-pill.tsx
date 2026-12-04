@@ -22,6 +22,7 @@ export interface PreExportIngestionAuditSummary {
   readonly essayCount: number;
   readonly tablesCount: number;
   readonly tableDiagnosticsAr: readonly string[];
+  readonly figureDiagnosticsAr: readonly string[];
   readonly renderedSvgsCount: number;
   readonly unrenderedDiagramHintsCount: number;
   readonly solvedEssaysCount: number;
@@ -42,11 +43,12 @@ export function computePreExportIngestionAudit(
   let essayCount = 0;
   let tablesCount = 0;
   const tableDiagnosticsAr: string[] = [];
+  const figureDiagnosticsAr: string[] = [];
   let renderedSvgsCount = 0;
   let unrenderedDiagramHintsCount = 0;
   let solvedEssaysCount = 0;
 
-  for (const q of questions) {
+  questions.forEach((q, idx) => {
     const isMcq = q.kind === "mcq";
     if (isMcq) mcqCount += 1;
     else {
@@ -64,13 +66,18 @@ export function computePreExportIngestionAudit(
         }
       }
     }
+    if (q.figureDiagnosticsAr && q.figureDiagnosticsAr.length > 0) {
+      for (const fd of q.figureDiagnosticsAr) {
+        figureDiagnosticsAr.push(`سؤال #${idx + 1}: ${fd}`);
+      }
+    }
     const hasSvg = Boolean(q.geometryFigure || q.graphSpec || q.rawSvgMarkup);
     if (hasSvg) renderedSvgsCount += 1;
     else if (/\[رسم|(?:\([^)\n]*(?:رسم|الشكل\s+المقابل|ميزان|خط\s*أعداد)[^)\n]*\))/i.test(q.promptAr || "")) {
       unrenderedDiagramHintsCount += 1;
     }
     depthCounts[q.cognitiveDepth ?? "direct_application"] += 1;
-  }
+  });
 
   return {
     total: questions.length,
@@ -78,6 +85,7 @@ export function computePreExportIngestionAudit(
     essayCount,
     tablesCount,
     tableDiagnosticsAr,
+    figureDiagnosticsAr,
     renderedSvgsCount,
     unrenderedDiagramHintsCount,
     solvedEssaysCount,
@@ -113,6 +121,9 @@ export function PreExportIngestionAuditPill({
           <span className="text-amber-300">• ⚠️ {fmt(s.tableDiagnosticsAr.length)} تنبيه جدول</span>
         )}
         <span className="text-emerald-300">• SVG {fmt(s.renderedSvgsCount)}</span>
+        {s.figureDiagnosticsAr.length > 0 && (
+          <span className="text-rose-300">• ⚠️ {fmt(s.figureDiagnosticsAr.length)} تنبيه رسم</span>
+        )}
         {s.unrenderedDiagramHintsCount > 0 && (
           <span className="text-amber-300">• ⚠️ {fmt(s.unrenderedDiagramHintsCount)} وصف رسم</span>
         )}
@@ -135,6 +146,13 @@ export function PreExportIngestionAuditPill({
               ) : null
             )}
           </div>
+          {s.figureDiagnosticsAr.length > 0 && (
+            <div className="p-1.5 rounded bg-rose-950/60 border border-rose-700/60 text-rose-200 space-y-0.5">
+              {s.figureDiagnosticsAr.map((diag, dIdx) => (
+                <div key={dIdx}>⚠️ {diag}</div>
+              ))}
+            </div>
+          )}
           {s.tableDiagnosticsAr.length > 0 && (
             <div className="p-1.5 rounded bg-amber-950/60 border border-amber-700/60 text-amber-200 space-y-0.5">
               {s.tableDiagnosticsAr.map((diag, dIdx) => (

@@ -24,6 +24,7 @@ import {
   inferHistogramFromProse,
   inferPieChartFromProse,
 } from "./statistics-prose-chart-inferrer";
+import { extractPieChartSpecFromMarkdownTable } from "./statistics-chart-table-value-recovery";
 import {
   parseBarChartSpecFromText,
   parseBoxPlotSpecFromText,
@@ -226,7 +227,11 @@ export function synthesizeStatisticalConstructionSolutionSvg(params: {
     if (barSpec) return buildGrade6BarChartSvgMarkup(barSpec, { numeralMode: numMode });
   }
   if (/قطاع(?:ات)?\s*(?:ال)?دائري/i.test(cleanPrompt)) {
-    const pieSpec = inferPieChartFromProse(cleanPrompt) ?? inferPieChartFromProse(combined);
+    const pieSpec =
+      extractPieChartSpecFromMarkdownTable(cleanPrompt) ??
+      extractPieChartSpecFromMarkdownTable(combined) ??
+      inferPieChartFromProse(cleanPrompt) ??
+      inferPieChartFromProse(combined);
     if (pieSpec) return buildPieChartSvgMarkup(pieSpec, numMode);
   }
   if (/مضلع\s*تكراري|منحنى\s*(?:تكراري|متجمع)|صاعد|نازل|هابط/i.test(cleanPrompt)) {

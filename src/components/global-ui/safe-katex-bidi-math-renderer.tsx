@@ -53,6 +53,7 @@ const STANDALONE_RTL_ARROW_MIRROR: Readonly<Record<string, string>> = {
   "\\implies": "\\Longleftarrow",
   "\\Rightarrow": "\\Leftarrow",
   "\\Longrightarrow": "\\Longleftarrow",
+  "\\longrightarrow": "\\longleftarrow",
   "\\rightarrow": "\\leftarrow",
   "\\to": "\\leftarrow",
 };
@@ -110,9 +111,10 @@ export default function SafeKaTeXBiDiMathRenderer({
         const prefix = node.value.replace(/\(\s*$/, "");
         const mathNode = nodes[idx + 1] as { kind: "math"; latex: string };
         const suffixNode = nodes[idx + 2] as { kind: "text"; value: string };
-        const suffixInnerMatch = suffixNode.value.match(/^\s*(-[A-Za-z][A-Za-z0-9\s-]*)?\)/);
+        const suffixInnerMatch = suffixNode.value.match(/^\s*(-[A-Za-z][A-Za-z0-9\s-]*)?\)(\s*[:：])?/);
         const parenEnglishTail = suffixInnerMatch?.[1] ?? "";
-        const suffixRest = suffixNode.value.replace(/^\s*(?:-[A-Za-z][A-Za-z0-9\s-]*)?\)/, "");
+        const trailingColon = suffixInnerMatch?.[2] ? ":" : "";
+        const suffixRest = suffixNode.value.replace(/^\s*(?:-[A-Za-z][A-Za-z0-9\s-]*)?\)(?:\s*[:：])?/, "");
         if (prefix) {
           const localizedPre = localizeGeometricEntitiesInPlainText(prefix, notationLanguage);
           rendered.push(
@@ -122,9 +124,12 @@ export default function SafeKaTeXBiDiMathRenderer({
           );
         }
         rendered.push(
-          <bdi key={`${idx}-grp`} dir="ltr" style={{ unicodeBidi: "isolate" }} className="inline-flex items-center whitespace-nowrap mx-[0.12em]">
-            ({renderFormula(mathNode.latex)}{parenEnglishTail})
-          </bdi>
+          <span key={`${idx}-grp`} className="inline-flex items-center whitespace-nowrap">
+            <bdi dir="ltr" style={{ unicodeBidi: "isolate" }} className="inline-flex items-center whitespace-nowrap mx-[0.12em]">
+              ({renderFormula(mathNode.latex)}{parenEnglishTail})
+            </bdi>
+            {trailingColon}
+          </span>
         );
         if (suffixRest) {
           const localizedPost = localizeGeometricEntitiesInPlainText(suffixRest, notationLanguage);

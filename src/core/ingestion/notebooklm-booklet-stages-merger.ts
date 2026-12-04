@@ -20,6 +20,9 @@ import {
   parseStage3SolutionsMap,
 } from "./notebooklm-stage-parsers-helper";
 import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
+import { recoverStrippedStatsFigureFromContext } from "../statistics-engine/statistics-chart-table-value-recovery";
+import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
+import { buildStructuredStatisticsFigure } from "../structured-figures/structured-statistics-figure-builder";
 
 export const MODULE_ID_NOTEBOOKLM_BOOKLET_STAGES_MERGER = "notebooklm_booklet_stages_merger" as const;
 
@@ -102,25 +105,81 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
           stage: params.stage,
           isWorkedExample: true,
         });
-        const geoMatch = diag.attachedGeometryFigure;
+        let geoMatch = diag.attachedGeometryFigure;
         const graphSpec = diag.graphSpec;
-        const hasExDiagram = Boolean(geoMatch || graphSpec || diag.rawSvgMarkup);
+        let exRawSvgMarkup = diag.rawSvgMarkup;
+        let exDiagnosticsAr = diag.figureDiagnosticsAr;
+        if (!exRawSvgMarkup && !geoMatch && ex.geometryRaw && /`?\[\s*شكل\s*:/i.test(ex.geometryRaw)) {
+          const exStruct = resolveStructuredFigureFromInput({
+            rawText: ex.geometryRaw,
+            figureId: `struct_${params.lessonId}_ex_${ideaIdx + 1}_${exIdx + 1}`,
+          });
+          if (exStruct.partialStatsSpec) {
+            const recoveredSpec = recoverStrippedStatsFigureFromContext(
+              exStruct.partialStatsSpec,
+              [ex.promptAr, ...ex.steps, ex.rawFinal]
+            );
+            if (recoveredSpec) {
+              const recoveredFig = buildStructuredStatisticsFigure(
+                recoveredSpec,
+                `struct_rec_${ideaIdx + 1}_${exIdx + 1}`,
+                "english",
+                "western"
+              );
+              if (recoveredFig?.rawSvgMarkup) {
+                geoMatch = recoveredFig;
+                exRawSvgMarkup = recoveredFig.rawSvgMarkup;
+                exDiagnosticsAr = undefined;
+              }
+            }
+          }
+        }
+        const hasExDiagram = Boolean(geoMatch || graphSpec || exRawSvgMarkup);
         const cleanedExPrompt = cleanExamStudentPromptArabic(ex.promptAr, hasExDiagram);
-        const readableFallbackGeo = (ex.geometryRaw || "")
-          .replace(/(?:^|[؛;\s])نوع\s*=\s*[^؛;\n]+/gi, "")
-          .replace(/[؛;]\s*/g, "، ")
-          .replace(/^[،,\s]+/, "")
-          .trim();
+        const isStructuredJsonRaw = /`?\[\s*شكل\s*:|"template"\s*:/i.test(ex.geometryRaw || "");
+        const readableFallbackGeo = isStructuredJsonRaw
+          ? ""
+          : (ex.geometryRaw || "")
+              .replace(/(?:^|[؛;\s])نوع\s*=\s*[^؛;\n]+/gi, "")
+              .replace(/[؛;]\s*/g, "، ")
+              .replace(/^[،,\s]+/, "")
+              .trim();
         const safePromptAr =
           !hasExDiagram && readableFallbackGeo && !cleanedExPrompt.includes(readableFallbackGeo.slice(0, 12))
             ? `${cleanedExPrompt} (${readableFallbackGeo})`
             : cleanedExPrompt;
-        const solutionFig = ex.solutionGeometryRaw
-          ? matchAndRenderStatisticsFigure(
+
+        let solutionRawSvgMarkup: string | undefined;
+        if (ex.solutionGeometryRaw) {
+          if (/`?\[\s*شكل\s*:/i.test(ex.solutionGeometryRaw)) {
+            const solStruct = resolveStructuredFigureFromInput({
+              rawText: ex.solutionGeometryRaw,
+              figureId: `stats_sol_${ideaIdx + 1}_${exIdx + 1}`,
+            });
+            if (solStruct.rawSvgMarkup || solStruct.figure?.rawSvgMarkup) {
+              solutionRawSvgMarkup = solStruct.rawSvgMarkup || solStruct.figure?.rawSvgMarkup;
+            } else if (solStruct.partialStatsSpec) {
+              const recSol = recoverStrippedStatsFigureFromContext(
+                solStruct.partialStatsSpec,
+                [ex.promptAr, ...ex.steps, ex.rawFinal]
+              );
+              if (recSol) {
+                solutionRawSvgMarkup = buildStructuredStatisticsFigure(
+                  recSol,
+                  `stats_sol_rec_${ideaIdx + 1}_${exIdx + 1}`,
+                  "english",
+                  "western"
+                )?.rawSvgMarkup;
+              }
+            }
+          }
+          if (!solutionRawSvgMarkup) {
+            solutionRawSvgMarkup = matchAndRenderStatisticsFigure(
               `${ex.promptAr} ${ex.solutionGeometryRaw}`,
               `stats_sol_${ideaIdx + 1}_${exIdx + 1}`
-            )
-          : null;
+            )?.rawSvgMarkup;
+          }
+        }
         resultItems.push(
           healPrintableMathQuestionItem({
             id: `booklet-s1-example-${ideaIdx + 1}-${exIdx + 1}`,
@@ -138,9 +197,9 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
             solutionStepsAr: ex.steps.length > 0 ? ex.steps : undefined,
             geometryFigure: geoMatch,
             graphSpec,
-            rawSvgMarkup: diag.rawSvgMarkup,
-            solutionRawSvgMarkup: solutionFig?.rawSvgMarkup,
-            figureDiagnosticsAr: diag.figureDiagnosticsAr,
+            rawSvgMarkup: exRawSvgMarkup,
+            solutionRawSvgMarkup,
+            figureDiagnosticsAr: exDiagnosticsAr,
             ideaBannerTitleAr: exIdx === 0 ? fullTitle : undefined,
             conceptExplanationAr: exIdx === 0 ? concept : undefined,
             framedRuleAr: exIdx === 0 ? rule : undefined,

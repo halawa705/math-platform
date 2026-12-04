@@ -10,9 +10,9 @@ export const MODULE_ID_GEOMETRY_PROMPT_GUIDANCE_STATISTICS =
 
 export function buildStatisticsFigurePromptGuidance(): string {
   return (
-    `📊 بطاقة الرسم والجدول الإحصائي (بلا كود رسم أو SVG): للجداول التكرارية اكتب جدول Markdown بـ \`|\`. ` +
-    `ولأي رسم إحصائي استخدم سطر \`[شكل: {...}]\` حصراً من القوالب: ` +
+    `📊 بطاقة الرسم والجدول الإحصائي: للجداول استخدم Markdown بـ \`|\`، وللرسوم \`[شكل: {...}]\` من: ` +
     `\`box_plot\` | \`dot_plot\` | \`bar_chart\` | \`histogram\` | \`pie_chart\` | \`frequency_polygon\` | \`stem_and_leaf\` | \`frequency_table\`، وإلا \`[شكل: null]\`. ` +
-    `مثال معتمد: \`[شكل: {"template":"box_plot","min":10,"q1":15,"median":25,"q3":32,"max":40}]\`.`
+    `للقطاعات والأعمدة اكتب \`[رسم إحصائي: نوع=قطاعات دائرية ; الفئات=أ، ب ; القيم=40، 60]\` (بلا \`[40,60]\`). ` +
+    `مثال: \`[شكل: {"template":"box_plot","min":10,"q1":15,"median":25,"q3":32,"max":40}]\`.`
   );
 }

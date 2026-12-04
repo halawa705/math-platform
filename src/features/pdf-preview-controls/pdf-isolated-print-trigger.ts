@@ -48,10 +48,11 @@ export function triggerIsolatedA4Print(
   if (!doc) return;
 
   const printCss = buildIsolatedA4PrintCss({ settings, isAppleWebKit });
+  const rootFontClasses = document.documentElement.className.replace(/\bdark\b/g, "").trim();
 
   doc.open();
   doc.write(`<!DOCTYPE html>
-<html dir="rtl" lang="ar" class="light">
+<html dir="rtl" lang="ar" class="${rootFontClasses} light">
 <head>
   <meta charset="utf-8" />
   <title>${settings.customDocumentTitle}</title>

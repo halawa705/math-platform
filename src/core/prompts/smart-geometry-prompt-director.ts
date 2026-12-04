@@ -84,8 +84,10 @@ export function buildSmartGeometryPromptGuidance(
   const hasStatsCue = params.branchId === "statistics_probability" || STATS_CUES_REGEX.test(combined);
   const hasFunctionsCue = params.branchId === "functions" || FUNCTIONS_CUES_REGEX.test(combined);
 
-  // 1. دروس/فرع الإحصاء البحت بدون هندسة أو شمول نهاية الترم
-  if (hasStatsCue && !hasGeoCue) {
+  const isComprehensiveExam = /نهاية\s*الترم|كامل\s*(?:وحدات|المنهج)/i.test(combined);
+
+  // 1. فرع الإحصاء والاحتمالات (ما لم يكن اختبار نهاية ترم شامل) يتوجه مباشرة لتوجيهات الإحصاء حتى لو ذكر "دائرية/زوايا"
+  if ((params.branchId === "statistics_probability" || (hasStatsCue && !hasGeoCue)) && !isComprehensiveExam) {
     return buildStatisticsFigurePromptGuidance();
   }
 
@@ -101,7 +103,6 @@ export function buildSmartGeometryPromptGuidance(
     ? buildPrimaryStageFigurePromptGuidance(notation)
     : buildPrepStageFigurePromptGuidance(notation);
 
-  const isComprehensiveExam = /نهاية\s*الترم|كامل\s*(?:وحدات|المنهج)/i.test(combined);
   if (hasStatsCue || hasFunctionsCue || isComprehensiveExam) {
     return `${primaryOrPrepGeo}\n📊📈 وللدوال/الإحصاء: \`[شكل: {...}]\` لقوالب \`cartesian_graph\` | \`number_line\` | \`box_plot\` | \`bar_chart\` | \`histogram\` | \`pie_chart\` أو \`null\`.`;
   }

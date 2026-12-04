@@ -32,8 +32,6 @@ export function buildA4PrintFontsAndPageStylesheet(params: {
   const heightMm = isLandscape ? "210mm" : "297mm";
 
   return `
-@import url('${GOOGLE_FONTS_PRINT_IMPORT_URL}');
-
 @page {
   size: A4 ${isLandscape ? "landscape" : "portrait"};
   margin: 6mm;
