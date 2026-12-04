@@ -5,13 +5,13 @@ import {
   inferDotPlotFromProse,
   inferPieChartFromProse,
 } from "../statistics-engine/statistics-prose-chart-inferrer";
-import { synthesizeStatisticsConstructionSolutionFigure } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
+import { synthesizeStatisticalConstructionSolutionSvg } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
 import { extractStructuredFigurePayload } from "../structured-figures/structured-figure-json-extractor";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 import { canonicalizeMathText } from "../math-text/math-text-canonicalizer";
 import { splitProseByEditorialQuestionKeywords } from "../pdf-layout-engine/editorial-question-red-keywords-ssot";
 import { evaluatePageCandidate } from "../pdf-layout-engine/flow-page-break-cost-evaluator";
-import { FLOW_DENSITY_STANDARD } from "../pdf-layout-engine/flow-page-geometry-constants";
+import { FLOW_DENSITY_PROFILES } from "../pdf-layout-engine/flow-page-geometry-constants";
 import { computePreExportIngestionAudit } from "../pdf-layout-engine/pre-export-ingestion-audit-pill";
 import { buildSmartGeometryPromptGuidance } from "../prompts/smart-geometry-prompt-director";
 import type { FlowItem } from "../pdf-layout-engine/flow-item-model";
@@ -118,17 +118,40 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
 
     // الناتج النهائي متعدد الأسطر محفوظ بالكامل بجزأيه 1 و 2
     const lastStep = ex1.solutionStepsAr?.[ex1.solutionStepsAr.length - 1] ?? "";
-    expect(lastStep).toContain("180°");
-    expect(lastStep).toContain("102.9°");
+    expect(lastStep).toContain("180^\\circ");
+    expect(lastStep).toContain("102.9^\\circ");
 
-    // استعادة كاملة للقيم من الجدول في المثال 1
-    expect(ex1.rawSvgMarkup).toContain("<svg");
-    expect(ex1.rawSvgMarkup).toContain("الرياضي");
+    // استعادة كاملة للقيم من الجدول في رسم الحل للمثال 1 (مع عدم تسريب الرسم في نص مسألة الإنشاء)
+    expect(ex1.rawSvgMarkup).toBeUndefined();
     expect(ex1.solutionRawSvgMarkup).toContain("<svg");
+    expect(ex1.solutionRawSvgMarkup).toContain("الرياضي");
 
     // المثال 2 تنقصه قيمتا "المسكن" و"أخرى" -> يُمنع اختراع أرقام ويظهر تنبيه واضح
     expect(ex2.rawSvgMarkup).toBeUndefined();
     expect(ex2.figureDiagnosticsAr?.some((d) => d.includes("NotebookLM"))).toBe(true);
+
+    // مثال قراءة رسم مقلوب القيم لكن جميع قيمه موجودة في خطوات الحل -> يُستعاد في متن المثال
+    const readingItems = mergeBookletThreeStagesRepliesToPrintableItems({
+      stage1Raw: `
+### الفكرة السادسة: قراءة القطاعات | المستوى: تطبيقي | نوع المسألة: قراءة | معرف الفكرة: idea-06
+**مفهوم الفكرة:** حساب الإجمالي من النسب.
+#### المثال 1 | معرف المثال: example-06-01
+**نص المسألة:** من شكل القطاعات الدائرية المقابل، ما قطاع الطعام؟
+[شكل: {"template":"pie_chart","labels":["الطعام","المسكن","أخرى"],"values":}]
+**خطوات الحل:**
+1. الطعام = 40%
+2. المسكن = 35%
+3. أخرى = 25%
+**الناتج النهائي:** الطعام 40%.
+نهاية الفكرة السادسة`,
+      branchId: "statistics_probability",
+      branchNameAr: "الإحصاء والاحتمالات",
+      unitId: "u4",
+      lessonId: "circular_sectors_read",
+      lessonTitleArabic: "القطاعات الدائرية",
+    });
+    expect(readingItems[0].rawSvgMarkup).toContain("<svg");
+    expect(readingItems[0].rawSvgMarkup).toContain("الطعام");
   });
 
   it("4. Rejects meta-labels & duplicate fragments in prose pie chart inferrer (anti-hallucination)", () => {
@@ -139,7 +162,7 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
     expect(bogus2).toBeNull();
 
     // التحقق من مثال حقيقي لإنشاء القطاعات من جدول Markdown
-    const constructedSvg = synthesizeStatisticsConstructionSolutionFigure({
+    const constructedSvg = synthesizeStatisticalConstructionSolutionSvg({
       promptText: `مثل البيانات الآتية بالقطاعات الدائرية:\n| الفئة | ماء | يابسة |\n|---|---|---|\n| النسبة | 71% | 29% |`,
       solutionSteps: ["زاوية الماء = 255.6°"],
     });
@@ -237,7 +260,7 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
       heightOf: (it: FlowItem) => heights.get(it.id) ?? 40,
       stretchRoomOf: () => 0,
       budgets: { firstPagePx: 800, firstPageCompactPx: 850, nextPagePx: 820 },
-      density: FLOW_DENSITY_STANDARD,
+      density: FLOW_DENSITY_PROFILES.standard_balanced,
       allowSubstantialCapsuleAtBottom: true,
     };
     const evalRes = evaluatePageCandidate(ctx, items, { isFirstPage: false, isLastPage: false });

@@ -96,11 +96,12 @@ export function evaluatePageCandidate(
   let cost = oversized ? W.oversizedPenalty : 0;
   if (last.kind === "idea_capsule" && !flags.isLastPage) {
     const fillRatio = budget > 0 ? effectiveUsed / budget : 0;
-    const isSubstantialCapsule = Boolean(
+    const hasCapsuleBody = Boolean(
       last.anchorQuestion.conceptExplanationAr ||
         last.anchorQuestion.framedRuleAr ||
         (last.anchorQuestion.worksheetLawsTables && last.anchorQuestion.worksheetLawsTables.length > 0)
     );
+    const isSubstantialCapsule = hasCapsuleBody || ctx.heightOf(last) >= 110;
     const allowAtBottom = Boolean(
       ctx.allowSubstantialCapsuleAtBottom && isSubstantialCapsule && !lone && fillRatio >= 0.8
     );
