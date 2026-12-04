@@ -26,6 +26,9 @@ export function SovereignFirstPageHeader({
   totalMarks,
   numeralMode,
   compact = false,
+  showStudentInfoBar = true,
+  durationText = "",
+  showDuration = false,
 }: {
   readonly identity: OwnerTeacherIdentity;
   readonly palette: PrintThemePaletteTokens;
@@ -37,6 +40,9 @@ export function SovereignFirstPageHeader({
   readonly totalMarks: number;
   readonly numeralMode: NumeralDisplayMode;
   readonly compact?: boolean;
+  readonly showStudentInfoBar?: boolean;
+  readonly durationText?: string;
+  readonly showDuration?: boolean;
 }) {
   const isPhotocopy = palette.primaryHex === "#000000";
   return (
@@ -94,6 +100,11 @@ export function SovereignFirstPageHeader({
               • {formatNumeralsByModeSSOT(identity.teacherPhone, numeralMode)}
             </span>
           )}
+          {showDuration && durationText.trim() && (
+            <span className="text-slate-700 font-extrabold">
+              • الزمن: {formatNumeralsByModeSSOT(durationText.trim(), numeralMode)}
+            </span>
+          )}
           {!compact && (
             <span className="text-slate-500 font-extrabold">
               • الأفكار ({formatNumeralsByModeSSOT(totalIdeasCount, numeralMode)}) | المسائل (
@@ -130,17 +141,19 @@ export function SovereignFirstPageHeader({
       </div>
 
       {/* ٣. الصف الثالث: شريط بيانات الطالب */}
-      <div
-        style={{ backgroundColor: isPhotocopy ? "#FFFFFF" : palette.badgeBgHex }}
-        className="px-3 py-0.5 flex flex-wrap items-center justify-between gap-2 text-[7.8pt] font-black text-slate-800"
-      >
-        <span>اسم الطالب: ....................................</span>
-        <span>المجموعة: ...................</span>
-        <span>الفصل: ...........</span>
-        <span style={{ color: palette.primaryHex }}>
-          الدرجة الكلية: ...... / {formatNumeralsByModeSSOT(totalMarks, numeralMode)}
-        </span>
-      </div>
+      {showStudentInfoBar && (
+        <div
+          style={{ backgroundColor: isPhotocopy ? "#FFFFFF" : palette.badgeBgHex }}
+          className="px-3 py-0.5 flex flex-wrap items-center justify-between gap-2 text-[7.8pt] font-black text-slate-800"
+        >
+          <span>اسم الطالب: ....................................</span>
+          <span>المجموعة: ...................</span>
+          <span>الفصل: ...........</span>
+          <span style={{ color: palette.primaryHex }}>
+            الدرجة الكلية: ...... / {formatNumeralsByModeSSOT(totalMarks, numeralMode)}
+          </span>
+        </div>
+      )}
     </header>
   );
 }

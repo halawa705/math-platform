@@ -9,7 +9,11 @@
  */
 
 import React, { useState, useEffect, useRef } from "react";
-import { PRINT_FONT_FAMILIES_SSOT, type PDFPrintSettingsStateSSOT } from "../ssot/pdf-print-settings-ssot";
+import {
+  PRINT_FONT_FAMILIES_SSOT,
+  resolveEffectiveHeaderIdentitySSOT,
+  type PDFPrintSettingsStateSSOT,
+} from "../ssot/pdf-print-settings-ssot";
 import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT, IDENTITY_UPDATED_EVENT_NAME, loadTeacherIdentitySSOT } from "../ssot/teacher-identity-ssot";
 import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
 import { resolvePrintThemePalette, type PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
@@ -119,7 +123,7 @@ export default function ModernEditorialTemplatePacker({
     [questions, includeAnswerKeyInFlow, effSettings.hideAccreditation, effSettings.answerVisibilityMode, baseOrientation]
   );
 
-  const stagingStamp = `${flowItems.length}:modern_editorial:${baseOrientation}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}:${effSettings.solutionStepsStyle ?? "numbered_badges"}`;
+  const stagingStamp = `${flowItems.length}:modern_editorial:${baseOrientation}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}:${effSettings.solutionStepsStyle ?? "numbered_badges"}:${effSettings.compactHeader ? 1 : 0}:${effSettings.headerShowStudentInfoBar ? 1 : 0}:${effSettings.headerShowFooter !== false ? 1 : 0}:${effSettings.headerShowDuration ? 1 : 0}:${effSettings.headerShowGradeBadge !== false ? 1 : 0}:${effSettings.headerCustomSubtitle ?? ""}`;
   const measured = useFlowStagingLiveMeasurer(stagingRef, stagingStamp, measureStamp);
   const pageBudgets = React.useMemo(
     () => resolveFlowPageBudgets(measured.chrome, baseOrientation),
@@ -201,8 +205,40 @@ export default function ModernEditorialTemplatePacker({
     [viewSettings, palette, identity, questions]
   );
 
-  const editorialHeader = (
-    <ModernEditorialPageHeader identity={identity} palette={palette} documentTitle={effSettings.customDocumentTitle} subtitleAr={subtitleAr} isSolvedMode={isAnswerEdition} numeralMode={effSettings.numeralMode} />
+  const effectiveIdentity = resolveEffectiveHeaderIdentitySSOT(identity, effSettings);
+  const editorialFirstHeader = (
+    <ModernEditorialPageHeader
+      identity={effectiveIdentity}
+      palette={palette}
+      documentTitle={effSettings.customDocumentTitle}
+      subtitleAr={subtitleAr}
+      customSubtitle={effSettings.headerCustomSubtitle}
+      durationText={effSettings.customDurationText}
+      showDuration={effSettings.headerShowDuration}
+      showGradeBadge={effSettings.headerShowGradeBadge !== false}
+      showStudentInfoBar={Boolean(effSettings.headerShowStudentInfoBar)}
+      isFirstPage={true}
+      compact={effSettings.compactHeader}
+      isSolvedMode={isAnswerEdition}
+      numeralMode={effSettings.numeralMode}
+    />
+  );
+  const editorialRunningHeader = (
+    <ModernEditorialPageHeader
+      identity={effectiveIdentity}
+      palette={palette}
+      documentTitle={effSettings.customDocumentTitle}
+      subtitleAr={subtitleAr}
+      customSubtitle={effSettings.headerCustomSubtitle}
+      durationText={effSettings.customDurationText}
+      showDuration={effSettings.headerShowDuration}
+      showGradeBadge={effSettings.headerShowGradeBadge !== false}
+      showStudentInfoBar={false}
+      isFirstPage={false}
+      compact={effSettings.compactHeader}
+      isSolvedMode={isAnswerEdition}
+      numeralMode={effSettings.numeralMode}
+    />
   );
 
   return (
@@ -240,9 +276,9 @@ export default function ModernEditorialTemplatePacker({
         totalQuestionsCount={questions.length}
         totalMarks={totalMarks}
         skipSplitVariants={false}
-        customFirstHeader={editorialHeader}
-        customRunningHeader={editorialHeader}
-        customFooter={<ModernEditorialPageFooter identity={identity} palette={palette} pageNumber={88} numeralMode={effSettings.numeralMode} />}
+        customFirstHeader={editorialFirstHeader}
+        customRunningHeader={editorialRunningHeader}
+        customFooter={<ModernEditorialPageFooter identity={effectiveIdentity} palette={palette} pageNumber={88} numeralMode={effSettings.numeralMode} showFooter={effSettings.headerShowFooter !== false} />}
       />
 
       {phase === "sweeping" && (

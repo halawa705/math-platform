@@ -216,7 +216,7 @@ export function buildEditorialInputSignature(
   const qPart = questions
     .map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`)
     .join(",");
-  return `${qPart}|modern_editorial|${baseOrientation}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.customDocumentTitle}|${mode}|${settings.targetMaxPages ?? ""}`;
+  return `${qPart}|modern_editorial|${baseOrientation}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.solutionStepsStyle ?? "numbered_badges"}|${settings.headerShowStudentInfoBar ? 1 : 0}|${settings.headerShowFooter !== false ? 1 : 0}|${settings.compactHeader === undefined ? "auto" : settings.compactHeader ? 1 : 0}|${settings.hideAccreditation === undefined ? "auto" : settings.hideAccreditation ? 1 : 0}|${settings.customDocumentTitle}|${mode}|${settings.targetMaxPages ?? ""}`;
 }
 
 export function resolveEditorialRungSettings(
@@ -232,8 +232,8 @@ export function resolveEditorialRungSettings(
     paperTemplateId,
     exactFontSizePt: rung.fontPt as PDFPrintSettingsStateSSOT["exactFontSizePt"],
     figureScale: rung.figureScale,
-    compactHeader: rung.compactHeader,
-    hideAccreditation: rung.hideAccreditation,
+    compactHeader: settings.compactHeader ?? rung.compactHeader,
+    hideAccreditation: settings.hideAccreditation ?? rung.hideAccreditation,
     essayAnswerLinesCount:
       hasManualLines && settings.essayAnswerLinesCount !== undefined
         ? settings.essayAnswerLinesCount

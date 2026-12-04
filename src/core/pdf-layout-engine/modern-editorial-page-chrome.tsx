@@ -53,6 +53,13 @@ export function ModernEditorialPageHeader({
   palette,
   documentTitle,
   subtitleAr = "",
+  customSubtitle = "",
+  durationText = "",
+  showDuration = false,
+  showGradeBadge = true,
+  showStudentInfoBar = false,
+  isFirstPage = true,
+  compact = false,
   isSolvedMode,
   numeralMode,
 }: {
@@ -60,6 +67,13 @@ export function ModernEditorialPageHeader({
   readonly palette: PrintThemePaletteTokens;
   readonly documentTitle: string;
   readonly subtitleAr?: string;
+  readonly customSubtitle?: string;
+  readonly durationText?: string;
+  readonly showDuration?: boolean;
+  readonly showGradeBadge?: boolean;
+  readonly showStudentInfoBar?: boolean;
+  readonly isFirstPage?: boolean;
+  readonly compact?: boolean;
   readonly isSolvedMode: boolean;
   readonly numeralMode: NumeralDisplayMode;
 }) {
@@ -67,69 +81,105 @@ export function ModernEditorialPageHeader({
   const { gradeNumber, stageLabelAr } = parseGradeRibbonInfo(subtitleAr, documentTitle);
   const brandName = identity.platformBrandName || "منصة الفارس";
   const editionLabel = isSolvedMode ? "نسخة الإجابات النموذجية" : "نسخة الطالب";
+  const trimmedSub = customSubtitle.trim();
+  const trimmedDuration = durationText.trim();
 
   return (
-    <header
-      style={{
-        backgroundColor: isPhotocopy ? "#F8FAFC" : palette.badgeBgHex,
-        borderBottom: `1.2px solid ${palette.borderHex}66`,
-        borderRadius: "4px 4px 0 0",
-        marginBottom: "5px",
-        minHeight: "46px",
-        overflow: "hidden",
-      }}
-      className="w-full flex items-stretch justify-between gap-2 select-none shrink-0"
-    >
-      {/* اليمين: اسم المنصة في الرياضيات + عنوان المستند ونسخة الطالب */}
-      <div className="px-3 py-1 flex items-center gap-2.5 min-w-0 flex-1">
-        {identity.platformLogoUrl && (
-          <img
-            src={identity.platformLogoUrl}
-            alt={brandName}
-            className="w-8 h-8 rounded-md object-contain shrink-0"
-          />
-        )}
-        <div className="min-w-0 text-right space-y-0.5">
-          <div className="leading-tight flex items-baseline gap-1.5 flex-wrap">
-            <span style={{ color: palette.primaryHex }} className="text-[13pt] font-black">
-              {brandName}
-            </span>
-            <span style={{ color: palette.secondaryHex }} className="text-[9.5pt] font-extrabold">
-              في الرياضيات
-            </span>
-          </div>
-          <div
-            style={{ color: isPhotocopy ? "#0F172A" : palette.questionKeywordHex }}
-            className="text-[8.8pt] font-black leading-tight flex items-center gap-1 min-w-0"
-          >
-            <span className="truncate min-w-0">{documentTitle}</span>
-            <span className="shrink-0 whitespace-nowrap">| {editionLabel}</span>
+    <div style={{ marginBottom: compact ? "3px" : "5px" }} className="w-full shrink-0">
+      <header
+        style={{
+          backgroundColor: isPhotocopy ? "#F8FAFC" : palette.badgeBgHex,
+          borderBottom: `1.2px solid ${palette.borderHex}66`,
+          borderRadius: "4px 4px 0 0",
+          minHeight: compact ? "38px" : "46px",
+          overflow: "hidden",
+        }}
+        className="w-full flex items-stretch justify-between gap-2 select-none"
+      >
+        {/* اليمين: اسم المنصة في الرياضيات + عنوان المستند ونسخة الطالب */}
+        <div className={`px-3 ${compact ? "py-0.5" : "py-1"} flex items-center gap-2.5 min-w-0 flex-1`}>
+          {identity.platformLogoUrl && (
+            <img
+              src={identity.platformLogoUrl}
+              alt={brandName}
+              className={`${compact ? "w-7 h-7" : "w-8 h-8"} rounded-md object-contain shrink-0`}
+            />
+          )}
+          <div className="min-w-0 text-right space-y-0.5">
+            <div className="leading-tight flex items-baseline gap-1.5 flex-wrap">
+              <span style={{ color: palette.primaryHex }} className={`${compact ? "text-[11.5pt]" : "text-[13pt]"} font-black`}>
+                {brandName}
+              </span>
+              <span style={{ color: palette.secondaryHex }} className="text-[9.5pt] font-extrabold">
+                في الرياضيات
+              </span>
+              {showDuration && trimmedDuration && (
+                <span
+                  style={{
+                    border: `1px solid ${palette.borderHex}66`,
+                    color: palette.primaryHex,
+                    backgroundColor: "rgba(255,255,255,0.7)",
+                  }}
+                  className="px-1.5 py-0.2 rounded-full text-[8pt] font-black whitespace-nowrap"
+                >
+                  الزمن: {formatNumeralsByModeSSOT(trimmedDuration, numeralMode)}
+                </span>
+              )}
+            </div>
+            <div
+              style={{ color: isPhotocopy ? "#0F172A" : palette.questionKeywordHex }}
+              className="text-[8.8pt] font-black leading-tight flex items-center gap-1 min-w-0 flex-wrap"
+            >
+              <span className="truncate min-w-0">{documentTitle}</span>
+              {trimmedSub && (
+                <span style={{ color: palette.secondaryHex }} className="shrink-0 whitespace-nowrap font-extrabold">
+                  — {trimmedSub}
+                </span>
+              )}
+              <span className="shrink-0 whitespace-nowrap">| {editionLabel}</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* اليسار: شارة الصف المصمتة المميزة (رقم مؤطر بالأبيض + المرحلة) */}
-      <div
-        style={{
-          backgroundColor: palette.primaryHex,
-          color: "#FFFFFF",
-        }}
-        className="shrink-0 flex items-center gap-2 px-3.5 py-1.5"
-      >
-        <span
+        {/* اليسار: شارة الصف المصمتة المميزة (تُخفى عند الرغبة) */}
+        {showGradeBadge && (
+          <div
+            style={{
+              backgroundColor: palette.primaryHex,
+              color: "#FFFFFF",
+            }}
+            className="shrink-0 flex items-center gap-2 px-3.5 py-1.5"
+          >
+            <span
+              style={{
+                border: "1.8px solid rgba(255, 255, 255, 0.92)",
+                borderRadius: "3px",
+                minWidth: "24px",
+                height: "24px",
+              }}
+              className="inline-flex items-center justify-center text-[13pt] font-black leading-none px-1"
+            >
+              {formatNumeralsByModeSSOT(gradeNumber, numeralMode)}
+            </span>
+            <span className="text-[12.5pt] font-black tracking-tight">{stageLabelAr}</span>
+          </div>
+        )}
+      </header>
+      {isFirstPage && showStudentInfoBar && (
+        <div
           style={{
-            border: "1.8px solid rgba(255, 255, 255, 0.92)",
-            borderRadius: "3px",
-            minWidth: "24px",
-            height: "24px",
+            backgroundColor: isPhotocopy ? "#FFFFFF" : palette.ruleBgHex,
+            borderBottom: `1px solid ${palette.borderHex}55`,
           }}
-          className="inline-flex items-center justify-center text-[13pt] font-black leading-none px-1"
+          className="px-3 py-0.5 flex flex-wrap items-center justify-between gap-2 text-[7.8pt] font-black text-slate-800"
         >
-          {formatNumeralsByModeSSOT(gradeNumber, numeralMode)}
-        </span>
-        <span className="text-[12.5pt] font-black tracking-tight">{stageLabelAr}</span>
-      </div>
-    </header>
+          <span>اسم الطالب: ....................................</span>
+          <span>المجموعة: ...............</span>
+          <span>الفصل: .........</span>
+          <span style={{ color: palette.primaryHex }}>الدرجة: ........</span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -195,12 +245,15 @@ export function ModernEditorialPageFooter({
   palette,
   pageNumber,
   numeralMode,
+  showFooter = true,
 }: {
   readonly identity: OwnerTeacherIdentity;
   readonly palette: PrintThemePaletteTokens;
   readonly pageNumber: number;
   readonly numeralMode: NumeralDisplayMode;
+  readonly showFooter?: boolean;
 }) {
+  if (!showFooter) return null;
   const isPhotocopy = palette.primaryHex === "#000000";
   const teacherName = identity.teacherFullName || "أ/ إسلام محمد";
   const teacherPhone = identity.teacherPhone || "";

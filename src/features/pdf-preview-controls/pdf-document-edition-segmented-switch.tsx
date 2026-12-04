@@ -21,6 +21,7 @@ export default function PDFDocumentEditionSegmentedSwitch({
 }: PDFDocumentEditionSegmentedSwitchProps) {
   const isStudent = currentMode === "questions_only";
   const isParent = currentMode === "questions_with_answers";
+  const isAnswerKeyOnly = currentMode === "answer_key_only";
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700">
@@ -28,30 +29,42 @@ export default function PDFDocumentEditionSegmentedSwitch({
         <span>📑</span>
         <span>إصدار المستند:</span>
       </div>
-      <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto">
+      <div className="grid grid-cols-3 gap-1.5 w-full sm:w-auto">
         <button
           type="button"
           onClick={() => onChangeMode("questions_only")}
-          className={`min-h-[38px] px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+          className={`min-h-[40px] px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
             isStudent
               ? "bg-indigo-900 text-white shadow-xs"
               : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200/60"
           }`}
         >
           <span>👨‍🎓</span>
-          <span>نسخة الطالب (أسئلة فقط)</span>
+          <span>نسخة الطالب</span>
         </button>
         <button
           type="button"
           onClick={() => onChangeMode("questions_with_answers")}
-          className={`min-h-[38px] px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+          className={`min-h-[40px] px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
             isParent
               ? "bg-emerald-700 text-white shadow-xs"
               : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200/60"
           }`}
         >
           <span>👨‍👩‍👧‍👦</span>
-          <span>نسخة ولي الأمر (بالإجابات)</span>
+          <span>بالإجابات</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onChangeMode("answer_key_only")}
+          className={`min-h-[40px] px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
+            isAnswerKeyOnly
+              ? "bg-purple-800 text-white shadow-xs"
+              : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200/60"
+          }`}
+        >
+          <span>🗝️</span>
+          <span>نموذج إجابة فقط</span>
         </button>
       </div>
     </div>

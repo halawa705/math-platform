@@ -10,6 +10,7 @@
 
 import React from "react";
 import type { PDFPrintSettingsStateSSOT, PrintFontFamilySpecification } from "../ssot/pdf-print-settings-ssot";
+import { resolveEffectiveHeaderIdentitySSOT } from "../ssot/pdf-print-settings-ssot";
 import type { OwnerTeacherIdentity } from "../ssot/teacher-identity-ssot";
 import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
 import type { FlowItem, FlowPage } from "./flow-item-model";
@@ -54,6 +55,7 @@ export const ModernEditorialDiscretePageSheet = React.memo(
     const sheetOrientation = page.pageOrientation ?? baseOrientation;
     const pageDims = resolveFlowPageDimensions(sheetOrientation);
     const baseDims = resolveFlowPageDimensions(baseOrientation);
+    const effectiveIdentity = resolveEffectiveHeaderIdentitySSOT(identity, settings);
     const mixedScaleFactor =
       sheetOrientation !== baseOrientation
         ? Number((baseDims.pageWidthPx / pageDims.pageWidthPx).toFixed(4))
@@ -87,10 +89,17 @@ export const ModernEditorialDiscretePageSheet = React.memo(
 
         <div className="w-full min-w-0 flex-1 flex flex-col relative z-10">
           <ModernEditorialPageHeader
-            identity={identity}
+            identity={effectiveIdentity}
             palette={palette}
             documentTitle={settings.customDocumentTitle}
             subtitleAr={subtitleAr}
+            customSubtitle={settings.headerCustomSubtitle}
+            durationText={settings.customDurationText}
+            showDuration={settings.headerShowDuration}
+            showGradeBadge={settings.headerShowGradeBadge !== false}
+            showStudentInfoBar={Boolean(settings.headerShowStudentInfoBar)}
+            isFirstPage={page.isFirstPage}
+            compact={settings.compactHeader}
             isSolvedMode={isSolvedMode}
             numeralMode={settings.numeralMode}
           />
@@ -121,16 +130,17 @@ export const ModernEditorialDiscretePageSheet = React.memo(
 
         <div className="relative z-10 w-full">
           <ModernEditorialPageFooter
-            identity={identity}
+            identity={effectiveIdentity}
             palette={palette}
             pageNumber={page.pageNumber}
             numeralMode={settings.numeralMode}
+            showFooter={settings.headerShowFooter !== false}
           />
         </div>
 
         <PdfDecorativeWatermarkLayer
           settings={settings}
-          teacherFallbackName={identity.teacherFullName}
+          teacherFallbackName={effectiveIdentity.teacherFullName}
           palette={palette}
         />
       </section>

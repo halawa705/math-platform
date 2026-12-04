@@ -10,6 +10,7 @@
 
 import React from "react";
 import type { PrintFontFamilySpecification, PDFPrintSettingsStateSSOT } from "../ssot/pdf-print-settings-ssot";
+import { resolveEffectiveHeaderIdentitySSOT } from "../ssot/pdf-print-settings-ssot";
 import type { OwnerTeacherIdentity } from "../ssot/teacher-identity-ssot";
 import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
 import { fullWidthHeightKey, type FlowItem } from "./flow-item-model";
@@ -65,6 +66,9 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
   } = props;
   const numeralMode = settings.numeralMode;
   const dims = resolveFlowPageDimensions(settings.pageOrientation);
+  const effectiveIdentity = resolveEffectiveHeaderIdentitySSOT(identity, settings);
+  const effectiveSubtitle = settings.headerCustomSubtitle?.trim() || props.subtitleAr;
+  const showFooter = settings.headerShowFooter !== false;
   // نسخ رأس/ذيل الأمثلة المحلولة (تقسيم الحل بين صفحتين) تُقاس بعرض الصفحة الكامل عند استقرار الدرجة النهائية.
   const splitVariantItems = React.useMemo(
     () => (skipSplitVariants ? [] : [...buildSolutionSplitVariants(flowItems).values()].flatMap((vs) => vs.flatMap((v) => [v.head, v.tail]))),
@@ -96,20 +100,27 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
           customFirstHeader
         ) : settings.paperTemplateId === "official_school_exam" ? (
           <OfficialSchoolFirstPageHeader
-            identity={identity}
+            identity={effectiveIdentity}
             documentTitle={settings.customDocumentTitle}
-            subtitleAr={props.subtitleAr}
+            subtitleAr={effectiveSubtitle}
             durationText={settings.customDurationText}
             numeralMode={numeralMode}
             isSolvedMode={props.isSolvedMode}
             palette={palette}
+            showStudentInfoBar={settings.headerShowStudentInfoBar ?? true}
+            showGradeBadge={settings.headerShowGradeBadge !== false}
+            showDuration={settings.headerShowDuration !== false}
+            compact={settings.compactHeader}
           />
         ) : (
           <SovereignFirstPageHeader
-            identity={identity} palette={palette} documentTitle={settings.customDocumentTitle} subtitleAr={props.subtitleAr}
+            identity={effectiveIdentity} palette={palette} documentTitle={settings.customDocumentTitle} subtitleAr={effectiveSubtitle}
             isSolvedMode={props.isSolvedMode} totalIdeasCount={props.totalIdeasCount}
             totalQuestionsCount={props.totalQuestionsCount} totalMarks={props.totalMarks} numeralMode={numeralMode}
             compact={settings.compactHeader}
+            showStudentInfoBar={settings.headerShowStudentInfoBar ?? true}
+            durationText={settings.customDurationText}
+            showDuration={Boolean(settings.headerShowDuration)}
           />
         )}
       </div>
@@ -118,9 +129,9 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
           customRunningHeader
         ) : settings.paperTemplateId === "official_school_exam" ? (
           <OfficialSchoolRunningPageHeader
-            identity={identity}
+            identity={effectiveIdentity}
             documentTitle={settings.customDocumentTitle}
-            subtitleAr={props.subtitleAr}
+            subtitleAr={effectiveSubtitle}
             pageNumber={88}
             totalPages={88}
             numeralMode={numeralMode}
@@ -128,18 +139,18 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
           />
         ) : (
           <SovereignRunningPageHeader
-            identity={identity} palette={palette} documentTitle={settings.customDocumentTitle}
-            subtitleAr={props.subtitleAr} pageNumber={88} totalPages={88} numeralMode={numeralMode}
+            identity={effectiveIdentity} palette={palette} documentTitle={settings.customDocumentTitle}
+            subtitleAr={effectiveSubtitle} pageNumber={88} totalPages={88} numeralMode={numeralMode}
           />
         )}
       </div>
       <div data-flow-chrome="footer" style={WRAPPER_BASE_STYLE}>
-        {customFooter ? (
+        {!showFooter ? null : customFooter ? (
           customFooter
         ) : settings.paperTemplateId === "official_school_exam" ? (
-          <OfficialSchoolPageFooterBar identity={identity} pageNumber={88} totalPages={88} numeralMode={numeralMode} palette={palette} />
+          <OfficialSchoolPageFooterBar identity={effectiveIdentity} pageNumber={88} totalPages={88} numeralMode={numeralMode} palette={palette} />
         ) : (
-          <SovereignPageNumberFooterBar identity={identity} palette={palette} pageNumber={88} totalPages={88} numeralMode={numeralMode} />
+          <SovereignPageNumberFooterBar identity={effectiveIdentity} palette={palette} pageNumber={88} totalPages={88} numeralMode={numeralMode} />
         )}
       </div>
 

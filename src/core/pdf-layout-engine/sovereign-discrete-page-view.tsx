@@ -8,6 +8,7 @@
 
 import React from "react";
 import type { PDFPrintSettingsStateSSOT, PrintFontFamilySpecification } from "../ssot/pdf-print-settings-ssot";
+import { resolveEffectiveHeaderIdentitySSOT } from "../ssot/pdf-print-settings-ssot";
 import type { OwnerTeacherIdentity } from "../ssot/teacher-identity-ssot";
 import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
 import type { FlowItem, FlowPage } from "./flow-item-model";
@@ -97,6 +98,9 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
   isSolvedMode, totalIdeasCount, totalQuestionsCount, totalMarks, renderFlowItem,
 }: SovereignDiscretePageViewProps) {
   const isSchoolExam = settings.paperTemplateId === "official_school_exam";
+  const effectiveIdentity = resolveEffectiveHeaderIdentitySSOT(identity, settings);
+  const effectiveSubtitle = settings.headerCustomSubtitle?.trim() || subtitleAr;
+  const showFooter = settings.headerShowFooter !== false;
   const baseOrientation = settings.pageOrientation ?? "portrait";
   const sheetOrientation = page.pageOrientation ?? baseOrientation;
   const pageDims = resolveFlowPageDimensions(sheetOrientation);
@@ -138,19 +142,23 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
         {isSchoolExam ? (
           page.isFirstPage ? (
             <OfficialSchoolFirstPageHeader
-              identity={identity}
+              identity={effectiveIdentity}
               documentTitle={settings.customDocumentTitle}
-              subtitleAr={subtitleAr}
+              subtitleAr={effectiveSubtitle}
               durationText={settings.customDurationText}
               numeralMode={settings.numeralMode}
               isSolvedMode={isSolvedMode}
               palette={palette}
+              showStudentInfoBar={settings.headerShowStudentInfoBar ?? true}
+              showGradeBadge={settings.headerShowGradeBadge !== false}
+              showDuration={settings.headerShowDuration !== false}
+              compact={settings.compactHeader}
             />
           ) : (
             <OfficialSchoolRunningPageHeader
-              identity={identity}
+              identity={effectiveIdentity}
               documentTitle={settings.customDocumentTitle}
-              subtitleAr={subtitleAr}
+              subtitleAr={effectiveSubtitle}
               pageNumber={page.pageNumber}
               totalPages={totalPagesCount}
               numeralMode={settings.numeralMode}
@@ -159,23 +167,26 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
           )
         ) : page.isFirstPage ? (
           <SovereignFirstPageHeader
-            identity={identity}
+            identity={effectiveIdentity}
             palette={palette}
             documentTitle={settings.customDocumentTitle}
-            subtitleAr={subtitleAr}
+            subtitleAr={effectiveSubtitle}
             isSolvedMode={isSolvedMode}
             totalIdeasCount={totalIdeasCount}
             totalQuestionsCount={totalQuestionsCount}
             totalMarks={totalMarks}
             numeralMode={settings.numeralMode}
             compact={page.isHeaderCompact ?? settings.compactHeader}
+            showStudentInfoBar={settings.headerShowStudentInfoBar ?? true}
+            durationText={settings.customDurationText}
+            showDuration={Boolean(settings.headerShowDuration)}
           />
         ) : (
           <SovereignRunningPageHeader
-            identity={identity}
+            identity={effectiveIdentity}
             palette={palette}
             documentTitle={settings.customDocumentTitle}
-            subtitleAr={subtitleAr}
+            subtitleAr={effectiveSubtitle}
             pageNumber={page.pageNumber}
             totalPages={totalPagesCount}
             numeralMode={settings.numeralMode}
@@ -229,29 +240,31 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
         </div>
       </div>
 
-      <div className="relative z-10 w-full">
-        {isSchoolExam ? (
-          <OfficialSchoolPageFooterBar
-            identity={identity}
-            pageNumber={page.pageNumber}
-            totalPages={totalPagesCount}
-            numeralMode={settings.numeralMode}
-            palette={palette}
-          />
-        ) : (
-          <SovereignPageNumberFooterBar
-            identity={identity}
-            palette={palette}
-            pageNumber={page.pageNumber}
-            totalPages={totalPagesCount}
-            numeralMode={settings.numeralMode}
-          />
-        )}
-      </div>
+      {showFooter && (
+        <div className="relative z-10 w-full">
+          {isSchoolExam ? (
+            <OfficialSchoolPageFooterBar
+              identity={effectiveIdentity}
+              pageNumber={page.pageNumber}
+              totalPages={totalPagesCount}
+              numeralMode={settings.numeralMode}
+              palette={palette}
+            />
+          ) : (
+            <SovereignPageNumberFooterBar
+              identity={effectiveIdentity}
+              palette={palette}
+              pageNumber={page.pageNumber}
+              totalPages={totalPagesCount}
+              numeralMode={settings.numeralMode}
+            />
+          )}
+        </div>
+      )}
 
       <PdfDecorativeWatermarkLayer
         settings={settings}
-        teacherFallbackName={identity.teacherFullName}
+        teacherFallbackName={effectiveIdentity.teacherFullName}
         palette={palette}
       />
     </section>

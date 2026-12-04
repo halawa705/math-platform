@@ -27,6 +27,10 @@ export interface OfficialSchoolFirstPageHeaderProps {
   readonly numeralMode?: NumeralDisplayMode;
   readonly isSolvedMode?: boolean;
   readonly palette?: PrintThemePaletteTokens;
+  readonly showStudentInfoBar?: boolean;
+  readonly showGradeBadge?: boolean;
+  readonly showDuration?: boolean;
+  readonly compact?: boolean;
 }
 
 export function OfficialSchoolFirstPageHeader({
@@ -37,6 +41,10 @@ export function OfficialSchoolFirstPageHeader({
   numeralMode = "western",
   isSolvedMode = false,
   palette,
+  showStudentInfoBar = true,
+  showGradeBadge = true,
+  showDuration = true,
+  compact = false,
 }: OfficialSchoolFirstPageHeaderProps) {
   const teacherName = identity.teacherFullName || "أ/ إسلام محمد";
   const teacherPhone = identity.teacherPhone || "";
@@ -55,8 +63,8 @@ export function OfficialSchoolFirstPageHeader({
         backgroundColor: "#ffffff",
         border: `1.6px solid ${primaryHex}`,
         borderRadius: "9px",
-        padding: "6px 10px",
-        marginBottom: "6px",
+        padding: compact ? "4px 10px" : "6px 10px",
+        marginBottom: compact ? "4px" : "6px",
       }}
       className="w-full bg-white text-slate-900 select-none"
     >
@@ -92,7 +100,7 @@ export function OfficialSchoolFirstPageHeader({
           </span>
           <span className="text-slate-300">|</span>
           <span className="text-slate-700 font-extrabold truncate">
-            الرياضيات — {gradeName}
+            {showGradeBadge ? `الرياضيات — ${gradeName}` : "الرياضيات"}
           </span>
         </div>
 
@@ -104,19 +112,21 @@ export function OfficialSchoolFirstPageHeader({
             </strong>
             {teacherPhone ? ` (${formatNumeralsByModeSSOT(teacherPhone, numeralMode)})` : ""}
           </span>
-          <span
-            style={{
-              backgroundColor: isPhotocopy ? "#ffffff" : badgeBgHex,
-              border: `1px solid ${isPhotocopy ? "#334155" : `${borderHex}66`}`,
-              color: primaryHex,
-              borderRadius: "9999px",
-              padding: "0.5px 7px",
-            }}
-            className="font-black text-[10px] whitespace-nowrap inline-flex items-center gap-1"
-          >
-            <PdfClockIcon />
-            <span>الزمن: {formatNumeralsByModeSSOT(duration, numeralMode)}</span>
-          </span>
+          {showDuration && (
+            <span
+              style={{
+                backgroundColor: isPhotocopy ? "#ffffff" : badgeBgHex,
+                border: `1px solid ${isPhotocopy ? "#334155" : `${borderHex}66`}`,
+                color: primaryHex,
+                borderRadius: "9999px",
+                padding: "0.5px 7px",
+              }}
+              className="font-black text-[10px] whitespace-nowrap inline-flex items-center gap-1"
+            >
+              <PdfClockIcon />
+              <span>الزمن: {formatNumeralsByModeSSOT(duration, numeralMode)}</span>
+            </span>
+          )}
         </div>
       </div>
 
@@ -149,34 +159,36 @@ export function OfficialSchoolFirstPageHeader({
       </div>
 
       {/* ٣. الصف الثالث: شريط بيانات الطالب */}
-      <div className="grid grid-cols-12 gap-2.5 pt-0.5 text-[11px] font-bold text-slate-900 items-center">
-        <div className="col-span-6 flex items-center gap-1.5">
-          <span style={{ color: primaryHex }} className="shrink-0 font-black">
-            اسم الطالب:
-          </span>
-          <span style={{ borderBottom: `1.4px dotted ${primaryHex}88` }} className="flex-1 h-3.5 block" />
+      {showStudentInfoBar && (
+        <div className="grid grid-cols-12 gap-2.5 pt-0.5 text-[11px] font-bold text-slate-900 items-center">
+          <div className="col-span-6 flex items-center gap-1.5">
+            <span style={{ color: primaryHex }} className="shrink-0 font-black">
+              اسم الطالب:
+            </span>
+            <span style={{ borderBottom: `1.4px dotted ${primaryHex}88` }} className="flex-1 h-3.5 block" />
+          </div>
+          <div className="col-span-3 flex items-center gap-1.5">
+            <span style={{ color: primaryHex }} className="shrink-0 font-black">
+              المجموعة:
+            </span>
+            <span style={{ borderBottom: `1.4px dotted ${primaryHex}88` }} className="flex-1 h-3.5 block" />
+          </div>
+          <div className="col-span-3 flex items-center gap-1.5">
+            <span style={{ color: primaryHex }} className="shrink-0 font-black">
+              الدرجة:
+            </span>
+            <span
+              style={{
+                backgroundColor: "#ffffff",
+                border: `1.3px solid ${isPhotocopy ? "#334155" : borderHex}`,
+                borderRadius: "6px",
+                height: "18px",
+              }}
+              className="flex-1 block"
+            />
+          </div>
         </div>
-        <div className="col-span-3 flex items-center gap-1.5">
-          <span style={{ color: primaryHex }} className="shrink-0 font-black">
-            المجموعة:
-          </span>
-          <span style={{ borderBottom: `1.4px dotted ${primaryHex}88` }} className="flex-1 h-3.5 block" />
-        </div>
-        <div className="col-span-3 flex items-center gap-1.5">
-          <span style={{ color: primaryHex }} className="shrink-0 font-black">
-            الدرجة:
-          </span>
-          <span
-            style={{
-              backgroundColor: "#ffffff",
-              border: `1.3px solid ${isPhotocopy ? "#334155" : borderHex}`,
-              borderRadius: "6px",
-              height: "18px",
-            }}
-            className="flex-1 block"
-          />
-        </div>
-      </div>
+      )}
     </header>
   );
 }

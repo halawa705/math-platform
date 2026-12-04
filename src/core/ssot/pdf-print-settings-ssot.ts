@@ -15,6 +15,19 @@
  */
 
 import type { MathNotationLanguage, NumeralDisplayMode } from "./numeral-and-unit-ssot";
+import {
+  DEFAULT_PDF_HEADER_BRANDING_OPTIONS_SSOT,
+  resolveEffectiveHeaderIdentitySSOT,
+  sanitizeHeaderBrandingOptionsSSOT,
+  type PDFHeaderBrandingOptionsSSOT,
+} from "./pdf-header-branding-options-ssot";
+
+export {
+  DEFAULT_PDF_HEADER_BRANDING_OPTIONS_SSOT,
+  resolveEffectiveHeaderIdentitySSOT,
+  sanitizeHeaderBrandingOptionsSSOT,
+  type PDFHeaderBrandingOptionsSSOT,
+};
 
 export type PrintFontFamilyId = "almarai" | "cairo" | "ibm_plex" | "readex_pro" | "tajawal";
 
@@ -100,7 +113,7 @@ export const PRINT_FONT_FAMILIES_SSOT: Record<PrintFontFamilyId, PrintFontFamily
   },
 };
 
-export interface PDFPrintSettingsStateSSOT {
+export interface PDFPrintSettingsStateSSOT extends PDFHeaderBrandingOptionsSSOT {
   readonly paperTemplateId?: PrintPaperTemplateId;
   readonly numeralMode: NumeralDisplayMode;
   readonly notationLanguage: MathNotationLanguage;
@@ -167,6 +180,7 @@ export const DEFAULT_PDF_PRINT_SETTINGS_SSOT: PDFPrintSettingsStateSSOT = {
   watermarkShowFrameOrnament: true,
   watermarkMode: "decorative_svg",
   watermarkRotationDeg: 0,
+  ...DEFAULT_PDF_HEADER_BRANDING_OPTIONS_SSOT,
   customDocumentTitle: "مستند رياضيات",
   customDurationText: "ساعة ونصف",
 };
@@ -241,6 +255,10 @@ export function loadPersistedPDFPrintSettingsSSOT(): PDFPrintSettingsStateSSOT {
         ["numbered_badges", "compact_bullets"] as const,
         d.solutionStepsStyle ?? "numbered_badges"
       ),
+      compactHeader: typeof p.compactHeader === "boolean" ? p.compactHeader : d.compactHeader,
+      hideAccreditation:
+        typeof p.hideAccreditation === "boolean" ? p.hideAccreditation : d.hideAccreditation,
+      ...sanitizeHeaderBrandingOptionsSSOT(p),
       watermarkEnabled: typeof p.watermarkEnabled === "boolean" ? p.watermarkEnabled : d.watermarkEnabled,
       watermarkText: typeof p.watermarkText === "string" ? p.watermarkText : d.watermarkText,
       watermarkOpacityPct: clampInt(p.watermarkOpacityPct, 0, 100, d.watermarkOpacityPct ?? 16),
