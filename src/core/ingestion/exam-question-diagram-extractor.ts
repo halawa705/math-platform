@@ -24,6 +24,8 @@ import {
 import { isStudentAskedToConstructStatsChart } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
+import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
+import { stripStructuredFigureTagsFromText } from "../structured-figures/structured-figure-json-extractor";
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
 import {
   hasMeaningfulPromptText,
@@ -111,6 +113,24 @@ export function extractExamQuestionDiagrams(params: {
         isDiscretePointsProjectionLeakPrompt(basePrompt)))
   ) {
     return {};
+  }
+
+  // 0. المسار الرئيسي المهيكل (`[شكل: {...}]` / `[شكل: null]`): أولوية مطلقة بدون تخمين نصي
+  const structuredCandidate = cleanRawDrawing || block;
+  const structured = resolveStructuredFigureFromInput({
+    rawText: structuredCandidate,
+    figureId: `struct_${lessonId}_${orderNumber}`,
+    notationLanguage,
+    numeralMode,
+  });
+  if (structured.handled) {
+    return {
+      attachedGeometryFigure: structured.figure,
+      graphSpec: structured.graphSpec,
+      rawSvgMarkup: structured.rawSvgMarkup,
+      figureDiagnosticsAr: structured.diagnosticsAr,
+      rawDrawingTagArabic: structured.rawTag,
+    };
   }
 
   // ١. نموذج التجزئة للقسمة (خوارزمية التجزئة)
@@ -257,13 +277,14 @@ export function cleanExamStudentPromptArabic(
   basePrompt: string,
   hasRenderedFigure = true
 ): string {
-  const hadLeadingTag = /^`?[ \t]*\[\s*(?:رسم|نموذج\s*بصري)/i.test(basePrompt.trim());
+  const withoutStructured = stripStructuredFigureTagsFromText(basePrompt);
+  const hadLeadingTag = /^`?[ \t]*\[\s*(?:رسم|شكل|نموذج\s*بصري)/i.test(basePrompt.trim());
   const withFallbackTag = hasRenderedFigure
-    ? basePrompt.replace(
+    ? withoutStructured.replace(
         /`?[ \t]*\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*[^\]\n`]+\]\.?[ \t]*`?/gi,
         ""
       )
-    : basePrompt.replace(
+    : withoutStructured.replace(
         /`?[ \t]*\[\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n`]+)\][ \t]*`?/gi,
         (_m, inner: string) =>
           inner

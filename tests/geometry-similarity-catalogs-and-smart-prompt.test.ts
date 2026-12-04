@@ -21,11 +21,11 @@ describe("Smart Geometry Prompt Director & Polygon Similarity Engine", () => {
       lessonTitleArabic: "تشابه المضلعات",
     });
 
-    expect(prompt).toContain("توجيه الإخراج الهندسي للإعدادي");
-    expect(prompt).toContain("[رسم هندسي: ...]");
-    expect(prompt).toContain("ABCD ~ EFGH");
-    expect(prompt).toContain("أطوال الأضلاع ووحداتها");
-    expect(prompt).toContain("الزوايا");
+    expect(prompt).toContain("بطاقة الشكل الهندسي");
+    expect(prompt).toContain("[شكل: {...}]");
+    expect(prompt).toContain("triangle");
+    expect(prompt).toContain("quadrilateral");
+    expect(prompt).toContain("[شكل: null]");
   });
 
   it("dynamically parses custom natural geometry text specs", () => {

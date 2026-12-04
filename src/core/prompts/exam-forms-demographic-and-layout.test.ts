@@ -131,9 +131,9 @@ describe("Exam Forms 5-Point Verification Suite", () => {
       lessonTitleArabic: "اختبار نهاية الترم: الوحدة 1 (الدوال) + الوحدة 2 (المثلثات والهندسة) + الوحدة 3 (الإحصاء)",
     });
 
-    expect(mixedGuidance).toContain("[رسم هندسي: ...]");
-    expect(mixedGuidance).toContain("[رسم إحصائي:");
-    expect(mixedGuidance).toContain("[رسم بياني:");
+    expect(mixedGuidance).toContain("[شكل: {...}]");
+    expect(mixedGuidance).toContain("cartesian_graph");
+    expect(mixedGuidance).toContain("box_plot");
   });
 
   it("4. enforces official_school_exam + targetMaxPages=2 on Exam Forms and packs 9 MCQ + 8 Essay in 2 pages", () => {

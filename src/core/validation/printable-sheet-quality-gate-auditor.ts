@@ -1,0 +1,180 @@
+/**
+ * @file printable-sheet-quality-gate-auditor.ts
+ * @description بوابة فحص الجودة الرياضية والبصرية الشاملة للأسئلة قبل الطباعة وتصدير PDF:
+ * تتحقق من سلامة بدائل الاختيار من متعدد، عدم التكرار، صحة الإجابات، سلامة الرسوم الهندسية،
+ * ومطابقة الإشارات البصرية في متن السؤال مع وجود رسم فعلي.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 175 سطراً).
+ */
+
+import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintableExamFormGroup } from "../pdf-layout-engine/printable-exam-forms-model";
+import { verifyGeometryFigure } from "../geometry-engine/verification/geometry-figure-verification-orchestrator";
+import { validatePieSectorsAndProbability } from "./statistics-metrics-validator";
+import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
+
+export const MODULE_ID_PRINTABLE_SHEET_QUALITY_GATE_AUDITOR =
+  "printable_sheet_quality_gate_auditor" as const;
+
+export type QuestionQualityStatus = "green" | "yellow" | "red";
+
+export interface QualityGateFlaggedItem {
+  readonly questionId: string;
+  readonly questionNumber: number;
+  readonly formIdx?: number;
+  readonly formTitleAr?: string;
+  readonly status: "yellow" | "red";
+  readonly reasonsAr: readonly string[];
+}
+
+export interface SheetQualityGateReport {
+  readonly overallStatus: QuestionQualityStatus;
+  readonly totalQuestions: number;
+  readonly greenCount: number;
+  readonly yellowCount: number;
+  readonly redCount: number;
+  readonly flaggedItems: readonly QualityGateFlaggedItem[];
+}
+
+const VISUAL_REF_CUES_RE =
+  /(?:في|من|بـ)?\s*الشكل\s*(?:المقابل|المجاور|المرسوم|الموضح)|الرسم\s*(?:المقابل|البياني\s*المقابل)|المنحنى\s*المقابل|المخطط\s*المقابل/i;
+
+function normalizeChoiceForComparison(raw: string): string {
+  return toWesternNumeralsSSOT(raw || "")
+    .replace(/[$\\\s]+/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+function auditSinglePrintableQuestion(
+  q: PrintableMathQuestionItem,
+  displayNum: number,
+  formIdx?: number,
+  formTitleAr?: string
+): QualityGateFlaggedItem | null {
+  const redReasons: string[] = [];
+  const yellowReasons: string[] = [];
+
+  if (!q.promptAr || !q.promptAr.trim()) {
+    redReasons.push("نص السؤال فارغ.");
+  }
+
+  // 1. فحص بدائل الاختيار من متعدد (4 اختيارات غير فارغة + غير مكررة + فهرس صحيح)
+  if (q.kind === "mcq") {
+    const choices = q.mcqChoicesAr ?? ["", "", "", ""];
+    const nonEmpty = choices.map((c) => c.trim()).filter(Boolean);
+    if (nonEmpty.length < 4) {
+      redReasons.push(`الاختيارات ناقصة (${nonEmpty.length} من 4 فقط).`);
+    } else {
+      const uniqueNormalized = new Set(nonEmpty.map(normalizeChoiceForComparison));
+      if (uniqueNormalized.size < 4) {
+        redReasons.push("يوجد اختياران متكرران في سؤال الاختيار من متعدد.");
+      }
+    }
+
+    const idx = q.correctMcqIndex;
+    if (idx === undefined || idx < 0 || idx > 3) {
+      redReasons.push("لم تُحدد الإجابة الصحيحة ضمن الاختيارات الأربعة.");
+    } else if (!choices[idx]?.trim()) {
+      redReasons.push("الاختيار المحدد كإجابة صحيحة فارغ.");
+    }
+
+    if (q.synthesizedMcqIndices && q.synthesizedMcqIndices.length > 0) {
+      yellowReasons.push("تم استكمال بعض الاختيارات الفارغة تلقائياً — يُفضّل مراجعتها.");
+    }
+  } else if (!q.isWorkedExample && !q.modelAnswerAr?.trim() && !(q.solutionStepsAr && q.solutionStepsAr.length > 0)) {
+    yellowReasons.push("السؤال المقالي لا يحتوي على إجابة نموذجية أو خطوات حل.");
+  }
+
+  // 2. فحص تشخيصات الرسم وإشارات الشكل المقابل
+  const hasFigure = Boolean(q.geometryFigure || q.graphSpec || q.rawSvgMarkup);
+  if (q.figureDiagnosticsAr && q.figureDiagnosticsAr.length > 0) {
+    if (!hasFigure) {
+      redReasons.push(q.figureDiagnosticsAr[0]);
+    } else {
+      yellowReasons.push(q.figureDiagnosticsAr[0]);
+    }
+  } else if (VISUAL_REF_CUES_RE.test(q.promptAr || "") && !hasFigure) {
+    yellowReasons.push("السؤال يشير إلى «الشكل المقابل» لكن لا يوجد رسم مرفق به.");
+  }
+
+  // 3. فحص هندسي آلي للشكل المرسوم (الأطوال والزوايا والتقاطع)
+  if (q.geometryFigure && q.geometryFigure.vertices.length >= 2) {
+    const report = verifyGeometryFigure(q.geometryFigure);
+    const geomErrors = report.issues.filter((i) => i.severity === "error");
+    if (geomErrors.length > 0) {
+      redReasons.push(geomErrors[0].message);
+    }
+  }
+
+  // 4. فحص احتمالات خارج النطاق [0, 1] في الإجابة الصريحة
+  if (/احتمال/i.test(q.promptAr || "") && q.modelAnswerAr) {
+    const cleanAns = toWesternNumeralsSSOT(q.modelAnswerAr).replace(/[$%]/g, "").trim();
+    if (/^-?\d+(?:\.\d+)?$/.test(cleanAns) && !q.modelAnswerAr.includes("%")) {
+      const p = Number(cleanAns);
+      if (Number.isFinite(p) && !validatePieSectorsAndProbability({ probabilityValue: p }).isProbabilityInRangeZeroToOne) {
+        redReasons.push(`قيمة الاحتمال (${cleanAns}) خارج النطاق الصحيح بين 0 و 1.`);
+      }
+    }
+  }
+
+  if (redReasons.length > 0) {
+    return {
+      questionId: q.id,
+      questionNumber: displayNum,
+      formIdx,
+      formTitleAr,
+      status: "red",
+      reasonsAr: [...redReasons, ...yellowReasons],
+    };
+  }
+  if (yellowReasons.length > 0) {
+    return {
+      questionId: q.id,
+      questionNumber: displayNum,
+      formIdx,
+      formTitleAr,
+      status: "yellow",
+      reasonsAr: yellowReasons,
+    };
+  }
+  return null;
+}
+
+export function auditPrintableSheetQualityGate(params: {
+  readonly questions?: readonly PrintableMathQuestionItem[];
+  readonly forms?: readonly PrintableExamFormGroup[];
+}): SheetQualityGateReport {
+  const flaggedItems: QualityGateFlaggedItem[] = [];
+  let totalQuestions = 0;
+
+  if (params.forms && params.forms.length > 0) {
+    params.forms.forEach((form, formIdx) => {
+      form.questions.forEach((q, qIdx) => {
+        totalQuestions += 1;
+        const flagged = auditSinglePrintableQuestion(q, qIdx + 1, formIdx, form.formTitleAr);
+        if (flagged) flaggedItems.push(flagged);
+      });
+    });
+  } else {
+    (params.questions ?? []).forEach((q, qIdx) => {
+      totalQuestions += 1;
+      const flagged = auditSinglePrintableQuestion(q, qIdx + 1);
+      if (flagged) flaggedItems.push(flagged);
+    });
+  }
+
+  const redCount = flaggedItems.filter((f) => f.status === "red").length;
+  const yellowCount = flaggedItems.filter((f) => f.status === "yellow").length;
+  const greenCount = Math.max(0, totalQuestions - redCount - yellowCount);
+  const overallStatus: QuestionQualityStatus =
+    redCount > 0 ? "red" : yellowCount > 0 ? "yellow" : "green";
+
+  return {
+    overallStatus,
+    totalQuestions,
+    greenCount,
+    yellowCount,
+    redCount,
+    flaggedItems,
+  };
+}

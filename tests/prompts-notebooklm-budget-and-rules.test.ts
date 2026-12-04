@@ -256,7 +256,7 @@ describe("NotebookLM Prompts — Compact Size Budget & Strict Pedagogical Rules"
       expect(text, `${name} should forbid translating vertices to Arabic`).toContain(
         "يُمنع تعريبها إلى أ، ب، جـ، م، س، ص"
       );
-      expect(text, `${name} should use English geometry examples`).toContain("مثلث ABC");
+      expect(text, `${name} should use English geometry examples`).toContain('"A","B","C"');
     }
   });
 });

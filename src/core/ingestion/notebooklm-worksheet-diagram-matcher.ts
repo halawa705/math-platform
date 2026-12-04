@@ -8,6 +8,7 @@ import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
 import { combineProblemAndTagGeometryContext } from "../geometry-engine/description-intake/problem-geometry-context-extractor";
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { parseCartesianGraphDescription } from "../geometry-engine/graph-compositor/graph-fact-parser";
+import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 import {
   isDiagramJustifiedForQuestion,
   shouldTriggerGeometryDiagramForPrompt,
@@ -24,6 +25,17 @@ export function resolveWorksheetItemDiagram(params: {
   readonly stage?: CurriculumStageKind;
   readonly lessonTitleArabic?: string;
 }): { readonly geometryFigure?: CanonicalGeometryFigureIR; readonly graphSpec?: CartesianGraphSpec } {
+  const structured = resolveStructuredFigureFromInput({
+    rawText: params.diagramDesc || params.promptText,
+    figureId: "worksheet_struct_fig",
+  });
+  if (structured.handled) {
+    return {
+      geometryFigure: structured.figure,
+      graphSpec: structured.graphSpec,
+    };
+  }
+
   const hasExplicitTag = Boolean(params.diagramDesc);
   const shouldTryGeo =
     hasExplicitTag ||

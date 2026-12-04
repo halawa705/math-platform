@@ -103,7 +103,7 @@ export function buildSmartGeometryPromptGuidance(
 
   const isComprehensiveExam = /نهاية\s*الترم|كامل\s*(?:وحدات|المنهج)/i.test(combined);
   if (hasStatsCue || hasFunctionsCue || isComprehensiveExam) {
-    return `${primaryOrPrepGeo}\n📊📈 وفي مسائل الإحصاء/الدوال اكتب \`[رسم إحصائي: نوع=... ; ...]\` أو \`[رسم بياني: ...]\` بنفس الصيغة بلا كود.`;
+    return `${primaryOrPrepGeo}\n📊📈 وللدوال/الإحصاء: \`[شكل: {...}]\` لقوالب \`cartesian_graph\` | \`number_line\` | \`box_plot\` | \`bar_chart\` | \`histogram\` | \`pie_chart\` أو \`null\`.`;
   }
 
   return primaryOrPrepGeo;

@@ -176,6 +176,6 @@ describe("Grade 4 Monthly Review — Anti-Random Diagrams, Composite Shapes, Spl
 
     const promptPrimary = buildPrimaryStageFigurePromptGuidance("english");
     expect(promptPrimary.length).toBeLessThan(500);
-    expect(promptPrimary).toContain("المطلوب:");
+    expect(promptPrimary).toContain("[شكل: {...}]");
   });
 });

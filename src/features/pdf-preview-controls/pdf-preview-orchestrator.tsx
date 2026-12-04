@@ -7,8 +7,10 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 275 سطراً).
  */
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { loadPersistedPDFPrintSettingsSSOT, PRINT_FONT_FAMILIES_SSOT, savePersistedPDFPrintSettingsSSOT, type PDFPrintSettingsStateSSOT } from "@/core/ssot/pdf-print-settings-ssot";
+import { auditPrintableSheetQualityGate } from "@/core/validation/printable-sheet-quality-gate-auditor";
+import StudioQualityGateSummaryCard from "@/features/generation-studio-hub/studio-quality-gate-summary-card";
 import { saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
 import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
@@ -66,10 +68,12 @@ export default function PDFPreviewOrchestrator({
   );
   const [isToolsOpen, setIsToolsOpen] = useState<boolean>(false);
   const [driveFeedback, setDriveFeedback] = useState<string | null>(null);
+  const [showPrintRedWarning, setShowPrintRedWarning] = useState<boolean>(false);
   const sheetContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     userChangedOrientationRef.current = false;
+    setShowPrintRedWarning(false);
   }, [customQuestions, customForms]);
 
   useEffect(() => {
@@ -145,8 +149,13 @@ export default function PDFPreviewOrchestrator({
   const activeFont = PRINT_FONT_FAMILIES_SSOT[settings.fontFamilyId];
   const questions = customQuestions ?? [];
   const orientationAdvice = advisePageOrientationForQuestions(questions);
+  const qualityReport = useMemo(
+    () => auditPrintableSheetQualityGate({ questions: customQuestions, forms: customForms }),
+    [customQuestions, customForms]
+  );
 
-  const handlePrintNow = () => {
+  const executePrintNow = () => {
+    setShowPrintRedWarning(false);
     const editionSuffix =
       settings.answerVisibilityMode === "questions_only"
         ? " (نسخة الطالب)"
@@ -158,6 +167,14 @@ export default function PDFPreviewOrchestrator({
       ...settings,
       customDocumentTitle: effectiveTitle,
     });
+  };
+
+  const handlePrintNow = () => {
+    if (qualityReport.redCount > 0 && !showPrintRedWarning) {
+      setShowPrintRedWarning(true);
+      return;
+    }
+    executePrintNow();
   };
 
   const handleSaveToDrive = () => {
@@ -197,6 +214,39 @@ export default function PDFPreviewOrchestrator({
         onSaveToDrive={handleSaveToDrive}
         onToggleTools={() => setIsToolsOpen((v) => !v)}
       />
+
+      {showPrintRedWarning && qualityReport.redCount > 0 && (
+        <div className="print:hidden p-3 rounded-2xl bg-rose-100 dark:bg-rose-950/60 border-2 border-rose-400 dark:border-rose-700 text-rose-950 dark:text-rose-100 space-y-2">
+          <div className="text-xs font-black">
+            ⚠️ تنبيه: يوجد {qualityReport.redCount} سؤالاً به أخطاء رياضية أو اختيارات ناقصة/مكررة. هل تريد تعديلها قبل الطباعة؟
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenQuestionsEditor && (
+              <button
+                type="button"
+                onClick={onOpenQuestionsEditor}
+                className="min-h-[42px] px-4 rounded-xl bg-indigo-800 text-white text-xs font-black cursor-pointer"
+              >
+                ✏️ تعديل الأسئلة المعيبة
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={executePrintNow}
+              className="min-h-[42px] px-4 rounded-xl bg-rose-700 text-white text-xs font-black cursor-pointer"
+            >
+              🖨️ متابعة الطباعة على مسؤوليتي
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(qualityReport.redCount > 0 || qualityReport.yellowCount > 0) && (
+        <StudioQualityGateSummaryCard
+          report={qualityReport}
+          onOpenEditorFromPreview={onOpenQuestionsEditor}
+        />
+      )}
 
       {isToolsOpen && (
         <PDFControlsGroupedToolPanel

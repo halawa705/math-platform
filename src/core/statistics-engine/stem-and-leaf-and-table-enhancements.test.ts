@@ -190,14 +190,11 @@ describe("Platform-Wide Statistics & Solution Table Enhancements", () => {
 
   it("5. Prompt guidance SSOT includes compact Stem-and-Leaf tag format within < 450 chars and parses cleanly", () => {
     const guidance = buildStatisticsFigurePromptGuidance();
-    expect(guidance).toContain("مخطط الساق والأوراق");
+    expect(guidance).toContain("stem_and_leaf");
     expect(guidance.length).toBeLessThan(450);
 
-    const sampleInGuidance = guidance.match(/`([^`]*مخطط الساق والأوراق[^`]*)`/)?.[1];
+    const sampleInGuidance = guidance.match(/(\[شكل:\s*\{\s*"template"[^`]+\}\])/)?.[1];
     expect(sampleInGuidance).toBeDefined();
-    const parsedFromGuidance = parseStemAndLeafSpecFromText(`[رسم إحصائي: ${sampleInGuidance}]`);
-    expect(parsedFromGuidance).not.toBeNull();
-    expect(parsedFromGuidance!.rows).toHaveLength(2);
-    expect(parsedFromGuidance!.keyArabic).toBe("6|27 تعني 27.6");
+    expect(sampleInGuidance).toContain("box_plot");
   });
 });

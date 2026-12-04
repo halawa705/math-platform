@@ -14,5 +14,10 @@ export const MODULE_ID_GEOMETRY_PROMPT_GUIDANCE_PRIMARY =
 export function buildPrimaryStageFigurePromptGuidance(
   _notationLanguage: MathNotationLanguage = "english"
 ): string {
-  return "📐 توجيه الرسوم والنماذج للابتدائي: لا ترفق وسم رسم للمسائل التي تُحل بالقانون مباشرة. اكتب `[نموذج بصري: ...]` أو `[رسم هندسي: ...]` فقط في مسائل النماذج (نموذج مساحة مستطيل الضرب/القسمة، الشريطي، الساعة، الكسور) والأشكال المركبة، مع كتابة متن السؤال و`المطلوب: ...` خارج الوسم بوضوح دائماً، وبلا كود أو علامات `.";
+  return (
+    `📐 بطاقة النماذج والأشكال للابتدائي (بلا كود رسم أو SVG): لا ترفق شكلاً للمسائل المباشرة بالقانون. ` +
+    `عند وجود نموذج أو شكل استخدم سطر \`[شكل: {...}]\` حصراً من القوالب: ` +
+    `\`bar_model\` | \`analog_clock\` | \`fraction_model\` | \`area_grid\` | \`number_sets_venn\` | \`triangle\` | \`quadrilateral\`، وإلا اكتب \`[شكل: null]\`. ` +
+    `مثال معتمد: \`[شكل: {"template":"bar_model","whole":50,"parts":[20,"؟"]}]\`.`
+  );
 }

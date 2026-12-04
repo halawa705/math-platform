@@ -147,9 +147,9 @@ describe("Track 2 — Composite Geometry, SVG Overlay & Parametric Coordinates",
     const en = buildPrepStageFigurePromptGuidance("english");
     expect(ar.length).toBeLessThan(550);
     expect(en.length).toBeLessThan(550);
-    expect(ar).toContain("أطوال الأضلاع ووحداتها");
-    expect(ar).toContain("على استقامة واحدة");
-    expect(en).toContain("المطلوب:");
+    expect(ar).toContain("[شكل:");
+    expect(ar).toContain("[شكل: null]");
+    expect(en).toContain('"template":"triangle"');
 
     const prepRes = matchGeometryWithDiagnostics(
       "في الشكل المقابل ABCD متوازي أضلاع فيه قياس زاوية D = 75°",

@@ -137,9 +137,10 @@ Defining any shared state or reference data in more than one place is **STRICTLY
 
 ## 5. Unbreakable Mathematical & Print Invariants
 
-1. **Zero-DSL Policy in AI Prompts:**
-   - The LLM (NotebookLM) NEVER outputs `[GEOMETRY: ...]` DSL tags, SVG code, HTML, or CSS.
-   - Geometric and statistical figures are described strictly in clear natural Arabic: `[رسم هندسي: مثلث أ ب جـ قائم في ب، د منتصف أ ب، هـ منتصف أ جـ]`, and `geometry-archetype-ssot` deterministically infers and renders them as pure Vector SVG.
+1. **Canonical Structured Figure Spec Policy in AI Prompts:**
+   - The LLM (NotebookLM) NEVER outputs SVG code, HTML, CSS, or drawing scripts.
+   - Instead, NotebookLM outputs a compact, strict JSON data card `[شكل: {"template": "...", ...}]` (or `[شكل: null]` when unsupported) mapped 1-to-1 to the modular registry in `src/core/structured-figures/`, where deterministic math validators and SVG engines compute coordinates and render pure Vector SVG.
+   - *(Transition Note: Legacy natural-Arabic prose fallback remains temporarily isolated in `src/core/geometry-engine/` until Owner confirmation of Phase 4 eradication).*
 2. **A4 PDF Sheet Invariants:**
    - Printed sheet background is ALWAYS pure white (`#ffffff !important`).
    - Minimum body font size for printed questions is **`12pt`** (`fontSizePt >= 12` in standard manual selection), with fine-grained control (`12pt`, `12.5pt`, `13pt`, `14pt`, `15pt`, `16pt`) via the dedicated atomic control.

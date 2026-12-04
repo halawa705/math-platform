@@ -30,8 +30,8 @@ describe("Grade 3 Prep Trigonometry — Golden Rules & Strict Source-Only Prompt
       branchId: "trigonometry",
       lessonTitleArabic: "النسب المثلثية الأساسية للزاوية الحادة",
     });
-    expect(guidance).toContain("توجيه الإخراج الهندسي للإعدادي وحساب المثلثات");
-    expect(guidance).toContain("[رسم هندسي: ...]");
+    expect(guidance).toContain("بطاقة الشكل الهندسي");
+    expect(guidance).toContain("[شكل: {...}]");
   });
 
   it("3. Golden Rule 1: draws parametric right triangles (ABC, XYZ, DEF, LMN, PQR) with 3, 2, 1, or 0 given sides", () => {

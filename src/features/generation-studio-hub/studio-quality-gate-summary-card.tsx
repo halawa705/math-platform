@@ -1,0 +1,116 @@
+"use client";
+
+/**
+ * @file studio-quality-gate-summary-card.tsx
+ * @description بطاقة تقرير الجودة الرياضية الفوري قبل الطباعة (أخضر / أصفر / أحمر)
+ * تعرض عدد الأسئلة السليمة والمنبه عليها مع زر انتقال مباشر لتعديل أي سؤال معيب.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 115 سطراً).
+ */
+
+import { useState } from "react";
+import type { SheetQualityGateReport } from "@/core/validation/printable-sheet-quality-gate-auditor";
+
+export const MODULE_ID_STUDIO_QUALITY_GATE_SUMMARY_CARD =
+  "studio_quality_gate_summary_card" as const;
+
+export interface StudioQualityGateSummaryCardProps {
+  readonly report: SheetQualityGateReport;
+  readonly onJumpToQuestion?: (questionId: string, formIdx?: number) => void;
+  readonly onOpenEditorFromPreview?: () => void;
+}
+
+export default function StudioQualityGateSummaryCard({
+  report,
+  onJumpToQuestion,
+  onOpenEditorFromPreview,
+}: StudioQualityGateSummaryCardProps) {
+  const [expanded, setExpanded] = useState<boolean>(report.redCount > 0);
+
+  if (report.totalQuestions === 0) return null;
+
+  if (report.overallStatus === "green") {
+    return (
+      <div className="print:hidden px-3 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex items-center justify-between gap-2 text-xs font-black text-emerald-900 dark:text-emerald-200">
+        <span>🟢 فحص الجودة الرياضي: جميع الأسئلة ({report.totalQuestions}) جاهزة وسليمة للطباعة</span>
+      </div>
+    );
+  }
+
+  const isRed = report.redCount > 0;
+  const containerStyle = isRed
+    ? "bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-100"
+    : "bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-100";
+
+  return (
+    <div className={`print:hidden p-3 rounded-2xl border space-y-2 ${containerStyle}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-black">
+          <span>{isRed ? "🔴" : "🟡"} فحص الجودة قبل الطباعة:</span>
+          <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-emerald-700 dark:text-emerald-300">
+            🟢 سليم: {report.greenCount}
+          </span>
+          {report.yellowCount > 0 && (
+            <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-amber-700 dark:text-amber-300">
+              🟡 مراجعة: {report.yellowCount}
+            </span>
+          )}
+          {report.redCount > 0 && (
+            <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-rose-700 dark:text-rose-300">
+              🔴 أخطاء: {report.redCount}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {onOpenEditorFromPreview && (
+            <button
+              type="button"
+              onClick={onOpenEditorFromPreview}
+              className="min-h-[38px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-current/20 text-[11px] font-black cursor-pointer"
+            >
+              ✏️ فتح المحرر لإصلاحها
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="min-h-[38px] px-3 rounded-xl bg-white/70 dark:bg-slate-900/60 text-[11px] font-black cursor-pointer"
+          >
+            {expanded ? "إخفاء التفاصيل" : `عرض التفاصيل (${report.flaggedItems.length})`}
+          </button>
+        </div>
+      </div>
+
+      {expanded && (
+        <div className="space-y-1.5 pt-1">
+          {report.flaggedItems.map((item) => (
+            <div
+              key={`${item.formIdx ?? 0}_${item.questionId}`}
+              className="p-2 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold"
+            >
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="font-black">
+                  {item.status === "red" ? "🔴" : "🟡"}{" "}
+                  {item.formTitleAr ? `${item.formTitleAr} — ` : ""}
+                  سؤال {item.questionNumber}
+                </div>
+                <div className="text-slate-700 dark:text-slate-300">
+                  {item.reasonsAr.join(" • ")}
+                </div>
+              </div>
+              {onJumpToQuestion && (
+                <button
+                  type="button"
+                  onClick={() => onJumpToQuestion(item.questionId, item.formIdx)}
+                  className="min-h-[36px] px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-black shrink-0 cursor-pointer"
+                >
+                  ✏️ عدّل السؤال
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

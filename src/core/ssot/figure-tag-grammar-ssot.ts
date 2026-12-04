@@ -10,6 +10,8 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 220 سطراً).
  */
 
+import { stripStructuredFigureTagsFromText } from "../structured-figures/structured-figure-json-extractor";
+
 export const MODULE_ID_FIGURE_TAG_GRAMMAR_SSOT =
   "figure_tag_grammar_ssot" as const;
 
@@ -96,7 +98,7 @@ export function extractFirstFigureTagPayload(rawText: string): ParsedFigureTagPa
  */
 export function stripFigureTagsFromPromptText(promptText: string): string {
   if (!promptText) return "";
-  return promptText
+  return stripStructuredFigureTagsFromText(promptText)
     .replace(GLOBAL_FIGURE_TAG_CLEANUP_REGEX, "")
     .replace(/(?:^|\n)\s*(?:الرسم|رسم|الشكل)(?:\s*(?:المقابل|الهندسي|البياني|التوضيحي|التخطيطي|الإحصائي))?\s*:[^\n]*/gi, "")
     .replace(/(?:^|\n)\s*(?:الرسم|رسم|الشكل)\s*$/gim, "")

@@ -92,8 +92,8 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
 
     expect(arPrompt.length).toBeLessThan(500);
     expect(enPrompt.length).toBeLessThan(500);
-    expect(arPrompt).toContain("[نموذج بصري: ...]");
-    expect(arPrompt).toContain("المطلوب:");
+    expect(arPrompt).toContain("[شكل: {...}]");
+    expect(arPrompt).toContain("[شكل: null]");
     expect(arPrompt).not.toContain("<svg");
     expect(arPrompt).not.toContain("[GEOMETRY");
   });
@@ -104,8 +104,8 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
 
     expect(arPrompt.length).toBeLessThan(550);
     expect(enPrompt.length).toBeLessThan(550);
-    expect(arPrompt).toContain("[رسم هندسي: ...]");
-    expect(arPrompt).toContain("المطلوب:");
+    expect(arPrompt).toContain("[شكل: {...}]");
+    expect(arPrompt).toContain("[شكل: null]");
     expect(arPrompt).not.toContain("<svg");
     expect(arPrompt).not.toContain("[GEOMETRY");
   });
@@ -114,8 +114,8 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
     const statPrompt = buildStatisticsFigurePromptGuidance();
 
     expect(statPrompt.length).toBeLessThan(450);
-    expect(statPrompt).toContain("[رسم إحصائي: نوع=... ; ...]");
-    expect(statPrompt).toContain("مخطط صندوق");
+    expect(statPrompt).toContain("[شكل: {...}]");
+    expect(statPrompt).toContain("box_plot");
     expect(statPrompt).not.toContain("<svg");
   });
 
@@ -125,7 +125,8 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
 
     expect(funcPromptAr.length).toBeLessThan(450);
     expect(funcPromptEn.length).toBeLessThan(450);
-    expect(funcPromptAr).toContain("[رسم بياني: ...]");
+    expect(funcPromptAr).toContain("[شكل: {...}]");
+    expect(funcPromptAr).toContain("cartesian_graph");
     expect(funcPromptAr).not.toContain("<svg");
   });
 
@@ -136,7 +137,7 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
       gradeId: "prim_grade_4",
       branchId: "plane_geometry",
     });
-    expect(primaryGuidance).toContain("توجيه الرسوم والنماذج للابتدائي");
+    expect(primaryGuidance).toContain("بطاقة النماذج والأشكال للابتدائي");
 
     // Prep Stage
     const prepGuidance = buildSmartGeometryPromptGuidance({
@@ -144,19 +145,19 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
       gradeId: "prep_grade_1",
       branchId: "plane_geometry",
     });
-    expect(prepGuidance).toContain("توجيه الإخراج الهندسي للإعدادي");
+    expect(prepGuidance).toContain("بطاقة الشكل الهندسي");
 
     // Statistics Branch
     const statGuidance = buildSmartGeometryPromptGuidance({
       branchId: "statistics_probability",
     });
-    expect(statGuidance).toContain("توجيه الرسوم الإحصائية");
+    expect(statGuidance).toContain("بطاقة الرسم والجدول الإحصائي");
 
     // Functions Branch
     const funcGuidance = buildSmartGeometryPromptGuidance({
       branchId: "functions",
     });
-    expect(funcGuidance).toContain("توجيه الرسوم البيانية للدوال");
+    expect(funcGuidance).toContain("بطاقة الرسم البياني للدوال والفترات");
   });
 });
 

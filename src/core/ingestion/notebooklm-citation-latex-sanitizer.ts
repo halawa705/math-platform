@@ -7,6 +7,10 @@
  */
 
 import { canonicalizeMathText } from "../math-text/math-text-canonicalizer";
+import {
+  findStructuredFigureTagSpan,
+  stripStructuredFigureTagsFromText,
+} from "../structured-figures/structured-figure-json-extractor";
 import { stripNotebookLMStageEnvelope } from "./notebooklm-stage-envelope-cleaner";
 
 export const MODULE_ID_NOTEBOOKLM_CITATION_LATEX_SANITIZER =
@@ -120,8 +124,23 @@ export function sanitizeNotebookLMCitationsAndLatex(
   // 4. تطبيع هلوسة تسميات الأشعة في الزوايا المتجمعة (4 أشعة مع تعامد وهمي بحرف E)
   text = healFourRaysHallucination(text);
 
-  // 5. خط الأنابيب الرياضي الوحيد: توحيد المحددات + الفترات + العربي داخل الرياضيات + التشابه + الوحدات + بوابة التسرب
+  // 5. حماية بطاقات [شكل: {...}] من أي تعديل صيغي ثم توحيد النصوص الرياضية
+  const preservedTags: string[] = [];
+  let guard = 0;
+  while (guard < 60) {
+    const span = findStructuredFigureTagSpan(text);
+    if (!span) break;
+    const token = `__STRUCTURED_FIG_TAG_${preservedTags.length}__`;
+    preservedTags.push(span.rawTag);
+    text = `${text.slice(0, span.start)}${token}${text.slice(span.end)}`;
+    guard += 1;
+  }
+
   text = canonicalizeMathText(text);
+
+  preservedTags.forEach((tag, idx) => {
+    text = text.replace(`__STRUCTURED_FIG_TAG_${idx}__`, tag);
+  });
 
   return {
     cleanedText: text.trim(),
@@ -175,7 +194,7 @@ export function healFourRaysHallucination(text: string): string {
  */
 export function cleanStudentFacingMathPromptSSOT(rawText: string): string {
   if (!rawText) return "";
-  const healed = healFourRaysHallucination(rawText);
+  const healed = stripStructuredFigureTagsFromText(healFourRaysHallucination(rawText));
   const withoutDiagram = healed
     .replace(/`?\s*\[\s*(?:رسم\s*(?:هندسي|بياني|إحصائي|احصائي|توضيحي|تخطيطي)|نموذج\s*بصري)[\s\S]*?\]\.?\s*`?/gi, "")
     .replace(/(?:^|\n)\s*`+\s*$/gm, "")

@@ -122,9 +122,9 @@ describe("Holistic Enhancements — Systems, Inequalities, Interactive Grid & PD
     for (const s of [gPrimaryAr, gPrimaryEn, gFuncAr, gFuncEn, gStats]) {
       expect(s.length).toBeLessThan(500);
     }
-    expect(gFuncAr).toContain("لنظام معادلتين");
-    expect(gFuncAr).toContain("للمتباينات");
-    expect(gStats).toContain("أعمدة مزدوجة");
+    expect(gFuncAr).toContain("cartesian_graph");
+    expect(gFuncAr).toContain("number_line");
+    expect(gStats).toContain("bar_chart");
   });
 
   it("renders Geometry Lab monochrome B&W & Primary stroke boost preview toggles with 44px touch height", () => {

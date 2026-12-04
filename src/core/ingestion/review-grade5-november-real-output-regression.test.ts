@@ -258,7 +258,7 @@ describe("Grade 5 November Real NotebookLM Output Cross-Hub Regression", () => {
       mcqCount: 50,
       essayCount: 40,
     });
-    expect(prompt).toContain("نموذج بصري");
-    expect(prompt).toContain("خارج الوسم");
+    expect(prompt).toContain("bar_model");
+    expect(prompt).toContain("[شكل: null]");
   });
 });
