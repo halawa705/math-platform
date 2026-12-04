@@ -11,9 +11,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
 import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
-import { EmbeddedGeometrySVGDocker } from "@/core/pdf-layout-engine/embedded-geometry-svg-docker";
-import { SolutionCartesianGraphBox } from "@/core/pdf-layout-engine/solution-cartesian-graph-box";
 import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
 import ExamQuestionFigureZoomModal from "@/features/student-learning-portal/exam-session/exam-question-figure-zoom-modal";
 import {
@@ -22,13 +19,13 @@ import {
   renumberPrintableQuestionsList,
 } from "./studio-printable-questions-list-actions";
 import { auditPrintableSheetQualityGate } from "@/core/validation/printable-sheet-quality-gate-auditor";
+import { usePrintableSheetUndoStack } from "./use-printable-sheet-undo-stack";
 import StudioQualityGateSummaryCard from "./studio-quality-gate-summary-card";
+import StudioPrintableQuestionPreviewCard from "./studio-printable-question-preview-card";
 import StudioSingleQuestionNoLatexEditor from "./studio-single-question-no-latex-editor";
 
 export const MODULE_ID_STUDIO_PRINTABLE_QUESTIONS_VISUAL_EDITOR =
   "studio_printable_questions_visual_editor" as const;
-
-const CHOICE_LETTERS_AR = ["أ", "ب", "جـ", "د"] as const;
 
 export interface StudioPrintableQuestionsVisualEditorProps {
   readonly questions?: readonly PrintableMathQuestionItem[];
@@ -66,6 +63,7 @@ export default function StudioPrintableQuestionsVisualEditor({
   const [kindFilter, setKindFilter] = useState<"all" | "mcq" | "essay">("all");
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
   const [zoomModal, setZoomModal] = useState<{ readonly questionNumber: number; readonly svg: string } | null>(null);
+  const { canUndo, undoCount, pushSnapshot, popSnapshot } = usePrintableSheetUndoStack();
 
   const jumpAndOpenQuestion = useCallback((questionId: string, formIdx?: number) => {
     if (typeof formIdx === "number") setSelectedFormIdx(formIdx);
@@ -130,12 +128,18 @@ export default function StudioPrintableQuestionsVisualEditor({
   }, [activeList, kindFilter, searchText]);
 
   const commitListUpdate = (nextRaw: readonly PrintableMathQuestionItem[]) => {
+    pushSnapshot({ questions, forms });
     const renumbered = renumberPrintableQuestionsList(nextRaw);
-    if (hasForms) {
-      onUpdateForms(forms!.map((f, idx) => (idx === safeFormIdx ? { ...f, questions: renumbered } : f)));
-    } else {
-      onUpdateQuestions(renumbered);
-    }
+    if (hasForms) onUpdateForms(forms!.map((f, idx) => (idx === safeFormIdx ? { ...f, questions: renumbered } : f)));
+    else onUpdateQuestions(renumbered);
+  };
+
+  const handleUndo = () => {
+    const prev = popSnapshot();
+    if (!prev) return;
+    if (prev.forms) onUpdateForms(prev.forms);
+    else if (prev.questions) onUpdateQuestions(prev.questions);
+    setEditingQuestionId(null);
   };
 
   const handleSaveQuestion = (updated: PrintableMathQuestionItem) => {
@@ -182,7 +186,12 @@ export default function StudioPrintableQuestionsVisualEditor({
             <span className="text-xs font-black text-indigo-950 dark:text-teal-300">👁️ معاينة وتعديل الأسئلة ({activeList.length} سؤال)</span>
             {hasSavedDraft && <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black text-emerald-700 dark:text-emerald-300">💾 محفوظ تلقائياً</span>}
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {canUndo && (
+              <button type="button" onClick={handleUndo} className="min-h-[40px] px-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-xs font-black text-amber-900 dark:text-amber-200 cursor-pointer">
+                ↩️ تراجع ({undoCount})
+              </button>
+            )}
             {hasSavedDraft && onClearDraft && <button type="button" onClick={onClearDraft} className="min-h-[40px] px-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[11px] font-black text-rose-700 dark:text-rose-300 cursor-pointer">مسح المسودة</button>}
             <button type="button" onClick={onBackToBuilder} className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">⚙️ الإعداد</button>
             <button type="button" onClick={onGoToPreview} className="min-h-[44px] px-4 rounded-xl bg-gradient-to-l from-indigo-900 to-emerald-700 text-white text-xs font-black cursor-pointer shadow-sm">🖨️ طباعة / تصدير PDF</button>
@@ -239,11 +248,16 @@ export default function StudioPrintableQuestionsVisualEditor({
               className={`p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 ${isEditing ? "ring-2 ring-indigo-500 border-indigo-400" : ""}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="px-2.5 py-1 rounded-xl bg-indigo-900 dark:bg-teal-700 text-white text-xs font-black">س{displayNum}</span>
                   <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-black">
                     {q.kind === "mcq" ? "اختر" : q.isWorkedExample ? "مثال محلول" : "مقالي"}
                   </span>
+                  {q.isFigureLocked && (
+                    <span className="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-[10px] font-black">
+                      🔒 مقفول
+                    </span>
+                  )}
                   {flag && (
                     <span
                       title={flag.reasonsAr.join(" • ")}
@@ -283,48 +297,13 @@ export default function StudioPrintableQuestionsVisualEditor({
               {isEditing ? (
                 <StudioSingleQuestionNoLatexEditor question={q} displayNumber={displayNum} notationLanguage={notationLanguage} numeralMode={numeralMode} onSave={handleSaveQuestion} onCancel={() => setEditingQuestionId(null)} />
               ) : (
-                <div className="space-y-2">
-                  <div className="text-sm font-extrabold text-slate-900 dark:text-slate-100 leading-relaxed">
-                    <SafeKaTeXBiDiMathRenderer text={q.promptAr} numeralMode={numeralMode} notationLanguage={notationLanguage} />
-                  </div>
-                  {(q.geometryFigure || q.graphSpec || q.rawSvgMarkup) && (
-                    <div className="flex flex-col items-center gap-1 py-1">
-                      <button type="button" onClick={() => openZoomModal(q, displayNum)} title="انقر لتكبير الشكل" className="rounded-2xl bg-white p-2 border border-slate-200 dark:border-slate-700 shadow-xs inline-flex items-center justify-center cursor-pointer hover:border-indigo-400 transition">
-                        <EmbeddedGeometrySVGDocker geometryFigure={q.geometryFigure} graphSpec={q.graphSpec} rawSvgMarkup={q.rawSvgMarkup} borderHex="#CBD5E1" softSurfaceHex="#F8FAFC" primaryHex="#0F172A" accentHex="#C81E1E" numeralMode={numeralMode} notationLanguage={notationLanguage} columnsCount={1} />
-                      </button>
-                      <button type="button" onClick={() => openZoomModal(q, displayNum)} className="text-[11px] font-black text-indigo-700 dark:text-teal-300 cursor-pointer hover:underline">
-                        🔍 تكبير الشكل
-                      </button>
-                    </div>
-                  )}
-                  {q.mcqChoicesAr && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                      {q.mcqChoicesAr.map((ch, cIdx) => {
-                        const isCorrect = q.correctMcqIndex === cIdx;
-                        return (
-                          <div key={cIdx} className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 ${isCorrect ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-950 dark:text-emerald-200 font-black" : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"}`}>
-                            <span className="font-black">({CHOICE_LETTERS_AR[cIdx]})</span>
-                            <span className="min-w-0 flex-1"><SafeKaTeXBiDiMathRenderer text={ch} numeralMode={numeralMode} notationLanguage={notationLanguage} /></span>
-                            {isCorrect && <span className="text-emerald-600 font-black">✓</span>}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {(q.solutionStepsAr?.length || q.modelAnswerAr || q.solutionRawSvgMarkup) && (
-                    <div className="px-3 py-2 rounded-xl bg-teal-50/70 dark:bg-slate-800/70 border border-teal-200/70 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 space-y-1.5">
-                      <span className="text-[11px] font-black text-teal-800 dark:text-teal-300 block">الإجابة / خطوات الحل:</span>
-                      {(q.modelAnswerAr || q.solutionStepsAr?.length) && (
-                        <SafeKaTeXBiDiMathRenderer text={q.modelAnswerAr || q.solutionStepsAr?.join(" ⇐ ") || ""} numeralMode={numeralMode} notationLanguage={notationLanguage} />
-                      )}
-                      {q.solutionRawSvgMarkup && (
-                        <div className="pt-1 flex justify-center">
-                          <SolutionCartesianGraphBox solutionRawSvgMarkup={q.solutionRawSvgMarkup} numeralMode={numeralMode} notationLanguage={notationLanguage} widthPx={235} />
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                <StudioPrintableQuestionPreviewCard
+                  question={q}
+                  displayNumber={displayNum}
+                  numeralMode={numeralMode}
+                  notationLanguage={notationLanguage}
+                  onZoomFigure={openZoomModal}
+                />
               )}
             </div>
           );

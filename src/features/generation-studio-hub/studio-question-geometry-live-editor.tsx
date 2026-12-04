@@ -10,6 +10,9 @@
 import React, { useState } from "react";
 import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
 import { extractExamQuestionDiagrams } from "@/core/ingestion/exam-question-diagram-extractor";
+import StudioGeometryVisualQuickEditor from "./studio-geometry-visual-quick-editor";
+import StudioCartesianGraphQuickEditor from "./studio-cartesian-graph-quick-editor";
+import StudioSavedFiguresLibraryDrawer from "./studio-saved-figures-library-drawer";
 
 export const MODULE_ID_STUDIO_QUESTION_GEOMETRY_LIVE_EDITOR =
   "studio_question_geometry_live_editor" as const;
@@ -26,8 +29,12 @@ export default function StudioQuestionGeometryLiveEditor({
   onApplyDiagramPatch,
 }: StudioQuestionGeometryLiveEditorProps) {
   const [tagDraft, setTagDraft] = useState<string>(question.rawDrawingTagArabic ?? "");
+  const isLocked = Boolean(question.isFigureLocked);
+  const numeralMode = question.numeralMode ?? "western";
+  const notationLanguage = question.notationLanguage ?? "english";
 
   const handleRebuildFigure = (nextTag: string) => {
+    if (isLocked) return;
     setTagDraft(nextTag);
     const trimmed = nextTag.trim();
     const syntheticBlock = trimmed
@@ -43,8 +50,8 @@ export default function StudioQuestionGeometryLiveEditor({
       lessonTitleArabic: question.lessonTitleArabic,
       orderNumber: question.displayOrderNumber,
       gradeId,
-      notationLanguage: question.notationLanguage,
-      numeralMode: question.numeralMode,
+      notationLanguage,
+      numeralMode,
     });
 
     onApplyDiagramPatch({
@@ -57,31 +64,88 @@ export default function StudioQuestionGeometryLiveEditor({
   };
 
   return (
-    <div className="space-y-1.5 p-2 rounded-xl bg-indigo-50/60 dark:bg-slate-900 border border-indigo-200/70 dark:border-slate-700">
-      <div className="flex items-center justify-between gap-2">
+    <div className="space-y-2 p-2.5 rounded-xl bg-indigo-50/60 dark:bg-slate-900 border border-indigo-200/70 dark:border-slate-700">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-black text-[11px] text-indigo-950 dark:text-teal-300">
-          📐 وصف الرسم الهندسي / البياني (يتحدث فورياً):
+          📐 وصف وتعديل الشكل الهندسي / البياني:
         </span>
-        <button
-          type="button"
-          onClick={() => handleRebuildFigure(tagDraft)}
-          className="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[10px] font-black cursor-pointer"
-        >
-          🔄 إعادة توليد الشكل
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onApplyDiagramPatch({ isFigureLocked: !isLocked })}
+            className={`min-h-[32px] px-2.5 rounded-lg text-[10px] font-black cursor-pointer border ${
+              isLocked
+                ? "bg-emerald-600 border-emerald-700 text-white"
+                : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+            }`}
+          >
+            {isLocked ? "🔒 مقفول (فك القفل)" : "🔓 قفل الرسم المعتمد"}
+          </button>
+          <button
+            type="button"
+            disabled={isLocked}
+            onClick={() => handleRebuildFigure(tagDraft)}
+            className="min-h-[32px] px-2.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[10px] font-black cursor-pointer disabled:opacity-45"
+          >
+            🔄 إعادة توليد الشكل
+          </button>
+        </div>
       </div>
       <input
         type="text"
+        disabled={isLocked}
         value={tagDraft}
         onChange={(e) => handleRebuildFigure(e.target.value)}
-        placeholder="[رسم هندسي: مثلث ABC قائم في B، AB = 6 سم، BC = 8 سم]"
-        className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold"
+        placeholder='[شكل: {"template":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"6 سم","BC":"8 سم"}}]'
+        className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold disabled:opacity-50"
       />
       {question.figureDiagnosticsAr && question.figureDiagnosticsAr.length > 0 && (
         <div className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
           ⚠️ {question.figureDiagnosticsAr[0]}
         </div>
       )}
+      {question.attachedGeometryFigure && question.attachedGeometryFigure.vertices.length > 0 && (
+        <StudioGeometryVisualQuickEditor
+          geometryFigure={question.attachedGeometryFigure}
+          isLocked={isLocked}
+          numeralMode={numeralMode}
+          notationLanguage={notationLanguage}
+          onChangeFigure={(nextFig) => onApplyDiagramPatch({ attachedGeometryFigure: nextFig })}
+        />
+      )}
+      {question.graphSpec && (
+        <StudioCartesianGraphQuickEditor
+          graphSpec={question.graphSpec}
+          isLocked={isLocked}
+          numeralMode={numeralMode}
+          notationLanguage={notationLanguage}
+          onChangeGraphSpec={(nextSpec) => onApplyDiagramPatch({ graphSpec: nextSpec })}
+        />
+      )}
+      <StudioSavedFiguresLibraryDrawer
+        currentFigurePayload={
+          question.attachedGeometryFigure || question.graphSpec || question.rawSvgMarkup
+            ? {
+                geometryFigure: question.attachedGeometryFigure,
+                graphSpec: question.graphSpec,
+                rawSvgMarkup: question.rawSvgMarkup,
+                defaultTitleAr: question.lessonTitleArabic || `سؤال ${question.displayOrderNumber}`,
+              }
+            : undefined
+        }
+        isLocked={isLocked}
+        numeralMode={numeralMode}
+        notationLanguage={notationLanguage}
+        onInsertFigure={(rec) =>
+          !isLocked &&
+          onApplyDiagramPatch({
+            attachedGeometryFigure: rec.geometryFigure,
+            graphSpec: rec.graphSpec,
+            rawSvgMarkup: rec.rawSvgMarkup,
+            figureDiagnosticsAr: undefined,
+          })
+        }
+      />
     </div>
   );
 }

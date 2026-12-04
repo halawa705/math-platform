@@ -66,10 +66,12 @@ export default function StudioSingleQuestionNoLatexEditor({
   const [editedQuestionSvg, setEditedQuestionSvg] = useState<string | undefined>(question.geometryFigure?.rawSvgMarkup ?? question.rawSvgMarkup);
   const [editedSolutionSvg, setEditedSolutionSvg] = useState<string | undefined>(question.solutionRawSvgMarkup);
   const [editedGeometryFigure, setEditedGeometryFigure] = useState(question.geometryFigure);
+  const [editedGraphSpec, setEditedGraphSpec] = useState(question.graphSpec);
+  const [isFigureLocked, setIsFigureLocked] = useState<boolean>(Boolean(question.isFigureLocked));
   const [isFigureHidden, setIsFigureHidden] = useState<boolean>(false);
   const [figureScaleOverride, setFigureScaleOverride] = useState<number | undefined>(question.figureScaleOverride);
   const [activeTarget, setActiveTarget] = useState<EditableTarget>({ kind: "prompt" });
-  const hadOriginalFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
+  const hadOriginalFigure = Boolean(editedGeometryFigure || editedGraphSpec || editedQuestionSvg);
 
   const hasMcq = Boolean(question.kind === "mcq" || question.mcqChoicesAr);
   const previewPromptLatex = humanReadableMathToLatex(promptHuman);
@@ -106,6 +108,8 @@ export default function StudioSingleQuestionNoLatexEditor({
     setEditedQuestionSvg(orig.geometryFigure?.rawSvgMarkup ?? orig.rawSvgMarkup);
     setEditedSolutionSvg(orig.solutionRawSvgMarkup);
     setEditedGeometryFigure(orig.geometryFigure);
+    setEditedGraphSpec(orig.graphSpec);
+    setIsFigureLocked(Boolean(orig.isFigureLocked));
     setIsFigureHidden(false);
     setFigureScaleOverride(orig.figureScaleOverride);
   };
@@ -127,8 +131,9 @@ export default function StudioSingleQuestionNoLatexEditor({
       solutionStepsAr: nextSteps.length > 0 ? nextSteps : question.solutionStepsAr,
       modelAnswerAr: nextAnswer || question.modelAnswerAr,
       geometryFigure: baseGeo && editedQuestionSvg ? { ...baseGeo, rawSvgMarkup: editedQuestionSvg } : baseGeo,
-      graphSpec: isFigureHidden ? undefined : question.graphSpec,
-      rawSvgMarkup: isFigureHidden ? undefined : editedQuestionSvg && !baseGeo ? editedQuestionSvg : question.rawSvgMarkup,
+      graphSpec: isFigureHidden ? undefined : editedGraphSpec,
+      rawSvgMarkup: isFigureHidden ? undefined : editedQuestionSvg && !baseGeo ? editedQuestionSvg : undefined,
+      isFigureLocked,
       figureScaleOverride: isFigureHidden ? undefined : figureScaleOverride,
       solutionRawSvgMarkup: editedSolutionSvg ?? question.solutionRawSvgMarkup,
     });
@@ -236,14 +241,27 @@ export default function StudioSingleQuestionNoLatexEditor({
 
       <StudioQuestionFigureControlsPanel
         geometryFigure={editedGeometryFigure}
+        graphSpec={editedGraphSpec}
+        rawSvgMarkup={editedQuestionSvg}
+        defaultFigureTitleAr={`سؤال ${displayNumber}`}
         hasAnyFigure={hadOriginalFigure}
         isFigureHidden={isFigureHidden}
+        isFigureLocked={isFigureLocked}
         hasRawSvgOverride={Boolean(editedQuestionSvg && !editedGeometryFigure)}
         figureScaleOverride={figureScaleOverride}
         numeralMode={numeralMode}
         notationLanguage={notationLanguage}
-        onToggleHideFigure={() => setIsFigureHidden((prev) => !prev)}
+        onToggleHideFigure={() => !isFigureLocked && setIsFigureHidden((prev) => !prev)}
+        onToggleLockFigure={() => setIsFigureLocked((prev) => !prev)}
         onChangeGeometryFigure={setEditedGeometryFigure}
+        onChangeGraphSpec={setEditedGraphSpec}
+        onInsertSavedFigure={(rec) => {
+          if (isFigureLocked) return;
+          setIsFigureHidden(false);
+          setEditedGeometryFigure(rec.geometryFigure);
+          setEditedGraphSpec(rec.graphSpec);
+          setEditedQuestionSvg(rec.rawSvgMarkup);
+        }}
         onChangeFigureScaleOverride={setFigureScaleOverride}
       />
 

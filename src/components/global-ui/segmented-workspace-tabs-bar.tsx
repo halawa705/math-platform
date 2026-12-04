@@ -56,7 +56,8 @@ export default function SegmentedWorkspaceTabsBar({
   };
 
   return (
-    <div className="relative flex items-center gap-1 w-full">
+    <div className="space-y-1 w-full">
+      <div className="relative flex items-center gap-1 w-full">
       {hasOverflow && (
         <button
           type="button"
@@ -127,6 +128,12 @@ export default function SegmentedWorkspaceTabsBar({
         >
           ‹
         </button>
+      )}
+      </div>
+      {hasOverflow && (
+        <div className="lg:hidden flex items-center justify-center text-[10px] font-bold text-slate-500 dark:text-slate-400">
+          ↔ اسحب التبويبات أو استخدم الأسهم لعرض جميع الأقسام ({tabs.length})
+        </div>
       )}
     </div>
   );
