@@ -50,23 +50,28 @@ export function buildGrade6BarChartSvgMarkup(
   const plotHeight = height - padTop - padBottom;
   const baselineY = height - padBottom;
 
-  const maxDataFreq = Math.max(...spec.bars.map((b) => b.frequency), 1);
+  const yMin =
+    spec.yMin !== undefined && Number.isFinite(spec.yMin) && spec.yMin >= 0 ? spec.yMin : 0;
+  const maxDataFreq = Math.max(...spec.bars.map((b) => b.frequency), yMin + 1);
   const rawYMax =
     spec.yMax ??
-    (maxDataFreq <= 4 ? maxDataFreq + 1 : maxDataFreq <= 6 ? 6 : maxDataFreq <= 10 ? 10 : Math.ceil(maxDataFreq * 1.1));
+    (maxDataFreq - yMin <= 4 ? maxDataFreq + 1 : maxDataFreq - yMin <= 6 ? yMin + 6 : maxDataFreq <= 10 ? 10 : Math.ceil(maxDataFreq * 1.1));
+  const rawSpan = Math.max(rawYMax - yMin, 1);
   const yStep =
     spec.yStep ??
-    (rawYMax <= 6 ? 1 : rawYMax <= 14 ? 2 : rawYMax <= 35 ? 5 : rawYMax <= 70 ? 10 : rawYMax <= 150 ? 20 : Math.ceil(rawYMax / 6 / 5) * 5);
-  const yMax = spec.yMax ?? Math.ceil(rawYMax / yStep) * yStep;
+    (rawSpan <= 6 ? 1 : rawSpan <= 14 ? 2 : rawSpan <= 35 ? 5 : rawSpan <= 70 ? 10 : rawSpan <= 150 ? 20 : Math.ceil(rawSpan / 6 / 5) * 5);
+  const yMax = spec.yMax ?? yMin + Math.max(yStep, Math.ceil(rawSpan / yStep) * yStep);
+  const yRange = Math.max(yMax - yMin, 1);
 
   // خطوط الشبكة الأفقية وتدريجات المحور الرأسي (معزولة LTR لمنع تداخل الأرقام مع المحور)
   const gridAndYTicks: string[] = [];
-  for (let yVal = 0; yVal <= yMax; yVal += yStep) {
-    const yPx = baselineY - (yVal / yMax) * plotHeight;
+  for (let yVal = yMin; yVal <= yMax + 0.001; yVal += yStep) {
+    const valClean = Math.round(yVal * 100) / 100;
+    const yPx = baselineY - ((valClean - yMin) / yRange) * plotHeight;
     gridAndYTicks.push(
       `<line x1="${padLeft}" y1="${yPx.toFixed(1)}" x2="${(width - padRight).toFixed(1)}" y2="${yPx.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.8" />`
     );
-    const label = formatNumeralsByModeSSOT(yVal, numMode);
+    const label = formatNumeralsByModeSSOT(valClean, numMode);
     gridAndYTicks.push(
       `<text data-furniture="1" x="${(padLeft - 8).toFixed(1)}" y="${(yPx + 3.5).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="9.5" font-weight="700" font-family="system-ui, sans-serif" fill="#475569">${label}</text>`
     );
@@ -83,12 +88,14 @@ export function buildGrade6BarChartSvgMarkup(
 
   spec.bars.forEach((bar, idx) => {
     const x = padLeft + idx * slotWidth + barOffset;
-    const barH = (bar.frequency / yMax) * plotHeight;
+    const clampedFreq = Math.max(yMin, bar.frequency);
+    const barH = ((clampedFreq - yMin) / yRange) * plotHeight;
     const y = baselineY - barH;
     const color = bar.barColorHex || DEFAULT_BAR_COLORS[idx % DEFAULT_BAR_COLORS.length];
 
-    if (bar.frequency > 0) {
-      const givenAttr = options.omitDataGivenValues ? "" : ` data-given-values="${bar.frequency}"`;
+    if (bar.frequency > yMin) {
+      const safeLabelAttr = ` data-bar-label="${bar.categoryLabel.replace(/"/g, "&quot;")}"`;
+      const givenAttr = options.omitDataGivenValues ? "" : ` data-given-values="${bar.frequency}"${safeLabelAttr}`;
       barsSvg.push(
         `<rect${givenAttr} x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barH.toFixed(1)}" fill="${color}" stroke="${stroke}" stroke-width="1.2" rx="1.5" opacity="0.9" />`
       );
@@ -130,7 +137,7 @@ export function buildGrade6BarChartSvgMarkup(
     : "";
 
   return `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" direction="ltr" style="background-color: #ffffff;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" direction="ltr"${yMin > 0 ? ` data-y-min="${yMin}"` : ""} style="background-color: #ffffff;">
   ${titleSvg}
   ${yLabelSvg}
   <!-- خطوط الشبكة وتدريجات المحور الرأسي -->

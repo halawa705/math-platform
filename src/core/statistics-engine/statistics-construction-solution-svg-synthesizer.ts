@@ -24,7 +24,11 @@ import {
   inferHistogramFromProse,
   inferPieChartFromProse,
 } from "./statistics-prose-chart-inferrer";
-import { extractPieChartSpecFromMarkdownTable } from "./statistics-chart-table-value-recovery";
+import {
+  extractBarChartSpecFromMarkdownTable,
+  extractHistogramSpecFromMarkdownTable,
+  extractPieChartSpecFromMarkdownTable,
+} from "./statistics-chart-table-value-recovery";
 import {
   parseBarChartSpecFromText,
   parseBoxPlotSpecFromText,
@@ -204,8 +208,10 @@ export function synthesizeStatisticalConstructionSolutionSvg(params: {
 
   if (/مدرج/i.test(cleanPrompt)) {
     const histSpec =
+      extractHistogramSpecFromMarkdownTable(cleanPrompt) ??
       parseHistogramSpecFromText(cleanPrompt) ??
       inferHistogramFromProse(cleanPrompt) ??
+      extractHistogramSpecFromMarkdownTable(combined) ??
       parseHistogramSpecFromText(combined) ??
       inferHistogramFromProse(combined);
     if (histSpec) return buildGrade6HistogramSvgMarkup(histSpec, { numeralMode: numMode });
@@ -220,8 +226,10 @@ export function synthesizeStatisticalConstructionSolutionSvg(params: {
   }
   if (/أعمدة|بالأعمدة/i.test(cleanPrompt)) {
     const barSpec =
+      extractBarChartSpecFromMarkdownTable(cleanPrompt) ??
       inferBarChartFromProse(cleanPrompt) ??
       parseBarChartSpecFromText(cleanPrompt) ??
+      extractBarChartSpecFromMarkdownTable(combined) ??
       inferBarChartFromProse(combined) ??
       parseBarChartSpecFromText(combined);
     if (barSpec) return buildGrade6BarChartSvgMarkup(barSpec, { numeralMode: numMode });

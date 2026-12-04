@@ -70,8 +70,9 @@ export function OfficialMcqAnswerKeySummaryTable({
           const rawChoiceVal = q.mcqChoicesAr?.[idx] || q.modelAnswerAr || "";
           const choiceVal = rawChoiceVal.replace(/[،,.;]+$/g, "").trim();
           const visLen = estimateVisualChoiceLength(choiceVal);
-          const maxLen = gridCols === 5 ? 20 : 28;
+          const maxLen = gridCols === 5 ? 24 : 30;
           const showChoiceValue = choiceVal.length > 0 && visLen <= maxLen;
+          const isLongChoice = visLen > 18;
           const isMediumChoice = visLen > 12;
           return (
             <div key={q.id} className="px-1.5 py-0.5 border-l border-b border-slate-200 flex items-center justify-between gap-1 min-w-0 overflow-hidden">
@@ -82,7 +83,7 @@ export function OfficialMcqAnswerKeySummaryTable({
                 data-no-math-wrap="true"
                 style={{ color: palette.primaryHex }}
                 className={`font-bold inline-flex flex-nowrap items-center justify-end gap-1 min-w-0 whitespace-nowrap ${
-                  isMediumChoice ? "text-[0.65em]" : "text-[0.80em]"
+                  isLongChoice ? "text-[0.60em]" : isMediumChoice ? "text-[0.65em]" : "text-[0.80em]"
                 } leading-tight text-right overflow-hidden`}
               >
                 <bdi dir="ltr" className="font-black text-slate-800 shrink-0">({letter})</bdi>

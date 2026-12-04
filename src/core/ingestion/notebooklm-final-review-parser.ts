@@ -18,6 +18,7 @@ import { healPrintableMathQuestionItem } from "./printable-question-self-healer-
 import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
 import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
+import { buildStemAndLeafPlotSvgMarkup, parseStemAndLeafSpecFromText } from "../statistics-engine/stem-and-leaf-plot-svg-builder";
 
 const STAGE3_HEADER_LINE_PREFIX_REGEX =
   /^(?:(?:حل|إجابة)\s*(?:السؤال|المسألة|التمرين)?\s*[:.-]?\s*(?:\[\d+\]|\(\d+\)|#?\d+)?|(?:السؤال|المسألة|سؤال|س)\s*(?:\[\d+\]|\(\d+\)|#?\d+)?|===\s*\[[^\n\]]+\]|\[\d+\]|\(\d+\)|#\d+(?=\s|\[|:|$))\s*[:.-]?\s*/i;
@@ -260,25 +261,30 @@ export function mergeFinalReviewThreeStagesToPrintableItems(params: {
             ? base.solutionStepsAr.filter((s) => s.trim().length > 0)
             : undefined;
 
-      resultItems.push(
-        healPrintableMathQuestionItem(
-          {
-            ...base,
-            id: `rev-essay-${essayOrder}`,
-            questionNumber: resultItems.length + 1,
-            marks: q.allocatedMarks > 1 ? q.allocatedMarks : 3,
-            modelAnswerAr: finalSteps && finalSteps.length > 0
-              ? finalSteps.join(" ⇐ ")
-              : base.modelAnswerAr,
-            solutionStepsAr: finalSteps,
-            ideaBannerTitleAr:
-              idx === 0
-                ? `ثانياً: الأسئلة المقالية والبرهان (${s2Essays.length} مسألة)`
-                : undefined,
-          },
-          q.rawDrawingTagArabic
-        )
-      );
+      const itemWithSolutions: PrintableMathQuestionItem = {
+        ...base,
+        id: `rev-essay-${essayOrder}`,
+        questionNumber: resultItems.length + 1,
+        marks: q.allocatedMarks > 1 ? q.allocatedMarks : 3,
+        modelAnswerAr: finalSteps && finalSteps.length > 0 ? finalSteps.join(" ⇐ ") : base.modelAnswerAr,
+        solutionStepsAr: finalSteps,
+        ideaBannerTitleAr: idx === 0 ? `ثانياً: الأسئلة المقالية والبرهان (${s2Essays.length} مسألة)` : undefined,
+      };
+      const needsStemRecovery =
+        !itemWithSolutions.rawSvgMarkup &&
+        (itemWithSolutions.partialStatsFigureSpec?.template === "stem_and_leaf" ||
+          (/الساق\s*والأوراق|ساق\s*وأوراق/i.test(itemWithSolutions.promptAr) && /من\s+مخطط|يوضح\s+مخطط/i.test(itemWithSolutions.promptAr)));
+      const recoveredStem = needsStemRecovery && finalSteps?.length ? parseStemAndLeafSpecFromText(finalSteps.join("\n")) : null;
+      const itemFinal: PrintableMathQuestionItem = recoveredStem
+        ? {
+            ...itemWithSolutions,
+            rawSvgMarkup: buildStemAndLeafPlotSvgMarkup({ ...recoveredStem, keyArabic: recoveredStem.keyArabic ?? itemWithSolutions.partialStatsFigureSpec?.keyArabic }),
+            partialStatsFigureSpec: undefined,
+            figureDiagnosticsAr: undefined,
+          }
+        : itemWithSolutions;
+
+      resultItems.push(healPrintableMathQuestionItem(itemFinal, q.rawDrawingTagArabic));
     });
   } else if (cleanS3 && resultItems.length === 0) {
     const s3Fallback = parseNotebookLMExamQuestionsToIR({

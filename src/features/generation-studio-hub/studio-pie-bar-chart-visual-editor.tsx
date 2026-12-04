@@ -160,7 +160,7 @@ export default function StudioPieBarChartVisualEditor({
 
   const [expanded, setExpanded] = useState<boolean>(needsCompletion || Boolean(parsedExisting));
   const [chartKind, setChartKind] = useState<PieOrBarKind>(
-    parsedExisting?.kind ?? partialStatsSpec?.template ?? "pie_chart"
+    parsedExisting?.kind ?? (partialStatsSpec?.template === "bar_chart" ? "bar_chart" : "pie_chart")
   );
   const [titleAr, setTitleAr] = useState<string>(
     parsedExisting?.titleAr ?? partialStatsSpec?.title ?? defaultTitleAr

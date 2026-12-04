@@ -5,6 +5,10 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 210 أسطر).
  */
 
+import type {
+  StatisticalBarChartSpec,
+  StatisticalHistogramSpec,
+} from "../ssot/statistics-archetype-ssot";
 import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
 import type { PartialStatsFigureSpec } from "../structured-figures/structured-figure-json-extractor";
 import type { StructuredFigureSpec } from "../structured-figures/structured-figure-spec-ssot";
@@ -94,7 +98,7 @@ function extractTablePairsFromText(text: string): Array<{
       if (valueRow) {
         const pairs: Array<{ label: string; value: number; isPercent: boolean; isDegree: boolean }> = [];
         for (let c = 1; c < Math.min(headerRow.length, valueRow.length); c++) {
-          const lbl = headerRow[c].replace(/\*\*/g, "").trim();
+          const lbl = headerRow[c].replace(/\*\*|\$|\\\(|\\\)/g, "").trim();
           if (!lbl || SUMMARY_CELL_RE.test(normalizeArMatchKey(lbl))) continue;
           const parsed = parseCellPositiveNumber(valueRow[c]);
           if (parsed) {
@@ -109,7 +113,7 @@ function extractTablePairsFromText(text: string): Array<{
     if (rows.length >= 3) {
       const pairs: Array<{ label: string; value: number; isPercent: boolean; isDegree: boolean }> = [];
       for (let r = 1; r < rows.length; r++) {
-        const lbl = rows[r][0].replace(/\*\*/g, "").trim();
+        const lbl = rows[r][0].replace(/\*\*|\$|\\\(|\\\)/g, "").trim();
         if (!lbl || SUMMARY_CELL_RE.test(normalizeArMatchKey(lbl))) continue;
         let foundNum: { value: number; isPercent: boolean; isDegree: boolean } | null = null;
         for (let c = 1; c < rows[r].length; c++) {
@@ -185,6 +189,43 @@ export function extractPieChartSpecFromMarkdownTable(text: string): ParsedStatis
     titleArabic: "القطاعات الدائرية",
     categories,
     rawText: "",
+  };
+}
+
+const INTERVAL_CELL_RE = /^\d+(?:\.\d+)?\s*[-–]\s*\d*$/;
+
+export function extractBarChartSpecFromMarkdownTable(text: string): StatisticalBarChartSpec | null {
+  const pairs = extractTablePairsFromText(text);
+  if (pairs.length < 2 || pairs.every((p) => INTERVAL_CELL_RE.test(p.label))) return null;
+  return {
+    titleArabic: "التمثيل البياني بالأعمدة",
+    xLabelArabic: "الفئات",
+    yLabelArabic: "التكرار",
+    bars: pairs.map((p) => ({ categoryLabel: p.label, frequency: p.value })),
+  };
+}
+
+export function extractHistogramSpecFromMarkdownTable(text: string): StatisticalHistogramSpec | null {
+  const pairs = extractTablePairsFromText(text);
+  if (pairs.length < 2 || !pairs.every((p) => INTERVAL_CELL_RE.test(p.label))) return null;
+  const parsed = pairs.map((p) => {
+    const clean = toWesternNumeralsSSOT(p.label).replace(/\s+/g, "");
+    const m = clean.match(/^(\d+(?:\.\d+)?)[-–](\d+(?:\.\d+)?)?$/);
+    const lo = m ? Number(m[1]) : 0;
+    const hi = m?.[2] ? Number(m[2]) : undefined;
+    return { label: clean, lo, hi, count: p.value };
+  });
+  const width = parsed.length >= 2 ? Math.max(parsed[1].lo - parsed[0].lo, 1) : 5;
+  return {
+    titleArabic: "المدرج التكراري",
+    xLabelArabic: "الفترات",
+    yLabelArabic: "التكرار",
+    intervals: parsed.map((item, idx) => ({
+      intervalLabel: item.label,
+      frequency: item.count,
+      lowerBound: item.lo,
+      upperBound: item.hi ?? parsed[idx + 1]?.lo ?? item.lo + width,
+    })),
   };
 }
 

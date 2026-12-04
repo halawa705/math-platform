@@ -93,6 +93,7 @@ export interface StatisticalBarChartSpec {
   readonly xLabelArabic: string;
   readonly yLabelArabic: string;
   readonly bars: readonly StatisticalBarItem[];
+  readonly yMin?: number;
   readonly yStep?: number;
   readonly yMax?: number;
 }

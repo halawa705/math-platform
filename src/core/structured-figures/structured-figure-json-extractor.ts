@@ -22,9 +22,12 @@ export interface StructuredFigureTagSpan {
 }
 
 export interface PartialStatsFigureSpec {
-  readonly template: "pie_chart" | "bar_chart";
+  readonly template: "pie_chart" | "bar_chart" | "stem_and_leaf" | "dot_plot" | "box_plot" | "histogram";
   readonly title?: string;
   readonly labels: readonly string[];
+  readonly keyArabic?: string;
+  readonly stems?: readonly string[];
+  readonly yMin?: number;
 }
 
 export interface StructuredFigureExtractionResult {
@@ -109,13 +112,25 @@ function normalizeRawStructuredSpec(record: Record<string, unknown>): Record<str
 }
 
 function extractPartialStatsSpec(record: Record<string, unknown>): PartialStatsFigureSpec | undefined {
-  if (record.template !== "pie_chart" && record.template !== "bar_chart") {
+  const tpl = record.template;
+  if (
+    tpl !== "pie_chart" && tpl !== "bar_chart" && tpl !== "stem_and_leaf" &&
+    tpl !== "dot_plot" && tpl !== "box_plot" && tpl !== "histogram"
+  ) {
     return undefined;
   }
-  const labels = parseStringArrayFlexible(record.labels ?? record.categories);
-  if (labels.length < 2) return undefined;
   const title = typeof record.title === "string" && record.title.trim() ? record.title.trim() : undefined;
-  return { template: record.template, title, labels };
+  if (tpl === "stem_and_leaf") {
+    const stems = Array.isArray(record.stems)
+      ? record.stems.map((s) => String((s as Record<string, unknown>)?.stem ?? s ?? "").trim()).filter(Boolean)
+      : [];
+    const keyArabic = typeof record.key === "string" && record.key.trim() ? record.key.trim() : undefined;
+    return { template: "stem_and_leaf", title, labels: stems, stems, keyArabic };
+  }
+  const labels = parseStringArrayFlexible(record.labels ?? record.categories);
+  const yMin = typeof record.y_min === "number" ? record.y_min : typeof record.yMin === "number" ? record.yMin : undefined;
+  if ((tpl === "pie_chart" || tpl === "bar_chart") && labels.length < 2) return undefined;
+  return { template: tpl, title, labels, ...(yMin !== undefined ? { yMin } : {}) };
 }
 
 function normalizeJsonQuotesAndDigits(rawInner: string): string {
@@ -224,10 +239,10 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
     };
   }
 
-  const strippedArrayFieldRe = /"(values|slices|counts|bins|rows|points)"\s*:\s*([},])/g;
+  const strippedArrayFieldRe = /"(values|slices|counts|bins|rows|points|leaves)"\s*:\s*([},])/g;
   const strippedValuesDetected = strippedArrayFieldRe.test(normalized);
   const repairForParse = strippedValuesDetected
-    ? normalized.replace(/"(values|slices|counts|bins|rows|points)"\s*:\s*([},])/g, '"$1":[]$2')
+    ? normalized.replace(/"(values|slices|counts|bins|rows|points|leaves)"\s*:\s*([},])/g, '"$1":[]$2')
     : normalized;
 
   try {
@@ -265,9 +280,19 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
 
     const record = normalizeRawStructuredSpec(rawRecord);
     const partialStatsSpec = extractPartialStatsSpec(record);
+    const isEmptyStem =
+      record.template === "stem_and_leaf" &&
+      Array.isArray(record.stems) &&
+      record.stems.every((s) => !Array.isArray((s as Record<string, unknown>)?.leaves) || ((s as Record<string, unknown>).leaves as unknown[]).length === 0);
+    const isEmptyDot =
+      record.template === "dot_plot" &&
+      (!Array.isArray(record.values) || record.values.length === 0) &&
+      (!Array.isArray(record.points) || record.points.length === 0);
     if (strippedValuesDetected && (
       (record.template === "pie_chart" && (!Array.isArray(record.slices) || record.slices.length === 0)) ||
-      (record.template === "bar_chart" && (!Array.isArray(record.values) || record.values.length === 0))
+      (record.template === "bar_chart" && (!Array.isArray(record.values) || record.values.length === 0)) ||
+      isEmptyStem ||
+      isEmptyDot
     )) {
       return {
         found: true,

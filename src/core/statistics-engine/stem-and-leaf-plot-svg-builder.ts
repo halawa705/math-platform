@@ -41,22 +41,25 @@ export function parseStemAndLeafSpecFromText(raw: string): StatisticalStemAndLea
   const normalized = toWesternNumeralsSSOT(raw)
     .replace(/^\[?\s*رسم\s*(?:إحصائي|احصائي|بياني)\s*[:：]?\s*/i, "")
     .replace(/\]$/i, "")
-    .replace(/\s+/g, " ")
+    .replace(/[ \t]+/g, " ")
     .trim();
 
   const titleM = normalized.match(/عنوان\s*[:=]\s*([^؛;\n]+)/i);
   const keyM = normalized.match(/(?:ال)?مفتاح\s*[:=]\s*([^؛;\n]+)/i);
 
   const bodyForRows = normalized
-    .replace(/(?:ال)?مفتاح\s*[:=][^؛;\n]+/gi, "")
+    .replace(/(?:ال)?مفتاح\s*[:=][^؛;\n)]+/gi, "")
     .replace(/عنوان\s*[:=][^؛;\n]+/gi, "")
     .replace(/نوع\s*[:=][^؛;\n]+/gi, "");
 
-  const clauses = bodyForRows.split(/[؛;\n]/).map((c) => c.trim()).filter(Boolean);
+  const clauses = bodyForRows
+    .split(/[؛;\n]|(?:\|\s*(?=(?:ال)?ساق\s*\d))/)
+    .map((c) => c.trim())
+    .filter(Boolean);
   const rows: StatisticalStemLeafRow[] = [];
 
   for (const clause of clauses) {
-    const m = clause.match(/(\d+(?:\.\d+)?)\s*[:|]\s*([\d.\s،,]+)$/);
+    const m = clause.match(/(?:الساق\s*)?(\d+(?:\.\d+)?)\s*[:|]\s*([\d.\s،,]+)(?:\))?$/);
     if (!m) continue;
     const stem = m[1].trim();
     const leaves = (m[2].match(/\d+(?:\.\d+)?/g) ?? []).map((x) => x.trim());

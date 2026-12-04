@@ -21,7 +21,8 @@ function normalizeBoxInput(raw: string): string {
     .replace(/\\+\(|\\+\)|\\+\[|\\+\]|\$/g, " ")
     .replace(/Q_?\{([123])\}/gi, "Q$1")
     .replace(/Q_([123])/gi, "Q$1")
-    .replace(/\s+/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{2,}/g, "\n")
     .trim();
 }
 
@@ -62,8 +63,16 @@ function grabBoxSlot(text: string, pattern: string): ParsedBoxSlot | null {
   if (!m || !m[1]) return null;
   const raw = m[1].trim().replace(/[،,.;:]+$/, "");
   if (!raw) return null;
-  const num = /^-?\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : null;
-  return { num, raw };
+  if (/^-?\d+(?:\.\d+)?$/.test(raw)) return { num: Number(raw), raw };
+  const eqNum = text.match(
+    new RegExp(`(?:^|[؛;,،\\n\\s:])(?:${pattern})\\s*[:=]\\s*[^؛;,،\\]\\n]{1,70}?=\\s*(-?\\d+(?:\\.\\d+)?)`, "i")
+  );
+  if (eqNum?.[1]) {
+    const num = Number(eqNum[1]);
+    if (Number.isFinite(num)) return { num, raw: eqNum[1] };
+  }
+  if (/[\\{}]|frac/i.test(raw)) return null;
+  return { num: null, raw };
 }
 
 function grabExplicitOrProseNumber(

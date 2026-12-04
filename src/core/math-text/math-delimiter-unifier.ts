@@ -113,10 +113,12 @@ export function unifyMathDelimiters(raw: string): string {
   const unified = raw
     .replace(/\r\n?/g, "\n")
     .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/`(\$\$?[^`\n]+?\$|\\\([^`\n]+?\\\)|\\\[[^`\n]+?\\\])`/g, "$1")
     .replace(/\\+\$/g, "$")
     .replace(/\$\$([\s\S]*?)\$\$/g, (_m, inner: string) => asInlineMath(inner))
     .replace(/\\+\(([\s\S]*?)\\+\)/g, (_m, inner: string) => asInlineMath(inner))
     .replace(/\\+\[([\s\S]*?)\\+\]/g, (_m, inner: string) => asInlineMath(inner))
+    .replace(/`(\$[^$\n`]+\$)`/g, "$1")
     .replace(/(سم|مم|كم|م)(\s*\})\s*\^\s*\{?2\}?/g, "$1²$2")
     .replace(/(سم|مم|كم|م)(\s*\})\s*\^\s*\{?3\}?/g, "$1³$2")
     .replace(/(سم|مم|كم|م)\s*(?:\$\s*\^\s*\{?2\}?\s*\$|\^\s*\{?2\}?)/g, "$1²")
