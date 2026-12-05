@@ -17,6 +17,7 @@ import {
   transformGeometryFigureOrientation,
 } from "@/core/geometry-engine/geometry-figure-orientation-transformer";
 import StudioGeometryConstructionsVisualPanel from "./studio-geometry-constructions-visual-panel";
+import StudioGeometryInlineGivensAdder from "./studio-geometry-inline-givens-adder";
 
 export const MODULE_ID_STUDIO_GEOMETRY_VISUAL_QUICK_EDITOR =
   "studio_geometry_visual_quick_editor" as const;
@@ -135,7 +136,7 @@ export default function StudioGeometryVisualQuickEditor({
 
       {activeTab === "points" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          {geometryFigure.vertices.slice(0, 10).map((v, idx) => (
+          {geometryFigure.vertices.map((v, idx) => (
             <div key={v.id} className="flex items-center gap-1.5 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
               <input
                 type="text"
@@ -170,7 +171,13 @@ export default function StudioGeometryVisualQuickEditor({
 
       {activeTab === "segments" && (
         <div className="space-y-1.5">
-          {geometryFigure.segments.slice(0, 12).map((seg, idx) => {
+          <StudioGeometryInlineGivensAdder
+            mode="segment"
+            geometryFigure={geometryFigure}
+            isLocked={isLocked}
+            onDispatchAction={dispatchAction}
+          />
+          {geometryFigure.segments.map((seg, idx) => {
             const name = `${vertexLabelById.get(seg.fromVertexId) ?? seg.fromVertexId}${vertexLabelById.get(seg.toVertexId) ?? seg.toVertexId}`;
             const curTick = seg.tickMarks ?? 0;
             const curPar = seg.parallelArrows ?? 0;
@@ -188,7 +195,16 @@ export default function StudioGeometryVisualQuickEditor({
                 <button
                   type="button"
                   disabled={isLocked}
-                  onClick={() => dispatchAction({ kind: "update_segment", index: idx, hasTickPatch: true, tickMarks: curTick === 0 ? 1 : curTick === 1 ? 2 : undefined })}
+                  title="وضع علامة المطلوب ؟"
+                  onClick={() => dispatchAction({ kind: "update_segment", index: idx, labelValue: "؟" })}
+                  className="min-h-[32px] px-2 rounded bg-amber-50 border border-amber-300 text-amber-800 text-[10px] font-black cursor-pointer disabled:opacity-50"
+                >
+                  ؟
+                </button>
+                <button
+                  type="button"
+                  disabled={isLocked}
+                  onClick={() => dispatchAction({ kind: "update_segment", index: idx, hasTickPatch: true, tickMarks: curTick === 0 ? 1 : curTick === 1 ? 2 : curTick === 2 ? 3 : undefined })}
                   className="min-h-[32px] px-2 rounded bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-[10px] font-black cursor-pointer disabled:opacity-50"
                 >
                   تساوي: {curTick === 0 ? "بلا" : "|".repeat(curTick)}
@@ -225,8 +241,14 @@ export default function StudioGeometryVisualQuickEditor({
 
       {activeTab === "angles" && (
         <div className="space-y-1.5">
+          <StudioGeometryInlineGivensAdder
+            mode="angle"
+            geometryFigure={geometryFigure}
+            isLocked={isLocked}
+            onDispatchAction={dispatchAction}
+          />
           {geometryFigure.angles.length === 0 && (
-            <p className="text-[11px] font-bold text-slate-500">لا توجد زوايا معنونة مضافة على هذا الشكل.</p>
+            <p className="text-[11px] font-bold text-slate-500">لا توجد زوايا معنونة مضافة على هذا الشكل بعد — يمكنك إضافتها بالأعلى.</p>
           )}
           {geometryFigure.angles.map((ang, idx) => (
             <div key={ang.id} className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
@@ -241,6 +263,15 @@ export default function StudioGeometryVisualQuickEditor({
                 onChange={(e) => dispatchAction({ kind: "update_angle", index: idx, degreesLabel: e.target.value, isRightAngle: false })}
                 className="w-28 min-h-[32px] px-2 rounded bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-50"
               />
+              <button
+                type="button"
+                disabled={isLocked}
+                title="وضع علامة المطلوب ؟"
+                onClick={() => dispatchAction({ kind: "update_angle", index: idx, degreesLabel: "؟", isRightAngle: false })}
+                className="min-h-[32px] px-2 rounded bg-amber-50 border border-amber-300 text-amber-800 text-[10px] font-black cursor-pointer disabled:opacity-50"
+              >
+                ؟
+              </button>
               <button
                 type="button"
                 disabled={isLocked}

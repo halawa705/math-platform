@@ -168,8 +168,15 @@ export function ModernEditorialPairedGroupRow({
                       )}
                     </div>
                   </div>
-                  <div className="shrink-0 max-w-[268px] flex items-center justify-center">
+                  <div
+                    style={{
+                      maxWidth: `${Math.round(268 * Math.max(1, question.figureScaleOverride ?? 1))}px`,
+                    }}
+                    className="shrink-0 flex items-center justify-center"
+                  >
                     <EmbeddedGeometrySVGDocker
+                      questionId={question.id}
+                      figureScaleOverride={question.figureScaleOverride}
                       geometryFigure={question.geometryFigure}
                       graphSpec={question.graphSpec}
                       rawSvgMarkup={question.rawSvgMarkup}
@@ -218,6 +225,8 @@ export function ModernEditorialPairedGroupRow({
                   </div>
                   <div className="w-full flex items-center justify-center py-0.5">
                     <EmbeddedGeometrySVGDocker
+                      questionId={question.id}
+                      figureScaleOverride={question.figureScaleOverride}
                       geometryFigure={question.geometryFigure} graphSpec={question.graphSpec} rawSvgMarkup={question.rawSvgMarkup}
                       borderHex={palette.borderHex} softSurfaceHex="transparent" primaryHex={palette.primaryHex}
                       accentHex={palette.questionKeywordHex} numeralMode={numeralMode} notationLanguage={notationLanguage}

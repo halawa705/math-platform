@@ -103,11 +103,17 @@ export function applyVisualConstructionToFigureIR(
         segments: figure.segments.map((s, i) => {
           if (i !== action.index) return s;
           const trimmed = action.labelValue?.trim();
+          const cleanRawVal = trimmed?.replace(/\s*(سم|م|مم|كم|وحدة|وحدات)\s*$/g, "").trim() ?? "";
+          const detectedUnit = trimmed?.match(/\s*(سم|م|مم|كم|وحدة|وحدات)\s*$/)?.[1];
           const nextLabel =
             action.labelValue === undefined
               ? s.lengthLabel
-              : trimmed
-                ? { value: trimmed, unit: s.lengthLabel?.unit ?? (trimmed === "؟" ? undefined : "سم"), labelKind: trimmed === "؟" ? ("unknown" as const) : ("given" as const) }
+              : cleanRawVal
+                ? {
+                    value: cleanRawVal,
+                    unit: cleanRawVal === "؟" ? undefined : detectedUnit ?? s.lengthLabel?.unit ?? "سم",
+                    labelKind: cleanRawVal === "؟" ? ("unknown" as const) : ("given" as const),
+                  }
                 : undefined;
           return {
             ...s,
@@ -181,6 +187,8 @@ export function applyVisualConstructionToFigureIR(
   if (action.kind === "add_segment") {
     if (action.fromId === action.toId) return { errorAr: "اختر نقطتين مختلفتين لرسم القطعة." };
     const cleanLbl = action.label?.trim();
+    const cleanVal = cleanLbl?.replace(/\s*(سم|م|مم|كم|وحدة|وحدات)\s*$/g, "").trim() ?? "";
+    const detectedUnit = cleanLbl?.match(/\s*(سم|م|مم|كم|وحدة|وحدات)\s*$/)?.[1];
     const seg: CanonicalSegmentNode = {
       id: `${figure.figureId}_vs_${stamp}`,
       fromVertexId: action.fromId,
@@ -190,7 +198,7 @@ export function applyVisualConstructionToFigureIR(
       arrowAtEnd: action.ray,
       tickMarks: action.ticks,
       parallelArrows: action.parallel,
-      lengthLabel: cleanLbl ? { value: cleanLbl, unit: cleanLbl === "؟" ? undefined : "سم", labelKind: cleanLbl === "؟" ? "unknown" : "given" } : undefined,
+      lengthLabel: cleanVal ? { value: cleanVal, unit: cleanVal === "؟" ? undefined : detectedUnit ?? "سم", labelKind: cleanVal === "؟" ? "unknown" : "given" } : undefined,
     };
     return { figure: withFreshGeometry(figure, { segments: [...figure.segments, seg] }) };
   }

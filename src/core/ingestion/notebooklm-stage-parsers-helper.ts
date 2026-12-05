@@ -22,6 +22,11 @@ import {
 import { cleanExamStudentPromptArabic, extractExamQuestionDiagrams } from "./exam-question-diagram-extractor";
 import { hasTrueSequentialParenthesesNumbering } from "./notebooklm-unnumbered-questions-splitter";
 import {
+  isBareLessonHeaderLine,
+  stripNotebookLMSelfTalkMonologue,
+  stripNotebookLMStageEnvelope,
+} from "./notebooklm-stage-envelope-cleaner";
+import {
   hasMeaningfulPromptText,
   healPrintableMathQuestionItem,
   recoverAskedPromptFromFigureTag,
@@ -46,8 +51,15 @@ export function extractConceptAndRule(block: string): { concept: string; rule: s
   const examplesPart = splitIdx !== -1 ? block.slice(splitIdx) : "";
   const concept = header.match(/(?:\*\*|__)?(?:مفهوم\s*الفكرة|المفهوم_الرياضي|المفهوم\s*الرياضي|الشرح)(?:\*\*|__)?\s*[:：]\s*([\s\S]*?)(?=(?:\n|\s{2,}|\.\s+)(?:\*\*|__)?(?:القاعدة|القانون|صندوق|$))/i);
   const rule = header.match(/(?:\*\*|__)?(?:القاعدة\s*والقانون(?:\s*المعتمد)?|القاعدة\s*الرياضية|القاعدة|القانون_أو_القاعدة|القانون\s*أو\s*القاعدة|صندوق_القاعدة|القانون)(?:\*\*|__)?\s*[:：]\s*([\s\S]*?)(?=(?:\n|\s+)(?:\*\*|__)?(?:المثال|مثال|معرف\s*المثال|نص\s*المسألة)|$)/i);
-  return { concept: cleanBracketedField(concept?.[1] ?? ""), rule: cleanBracketedField(rule?.[1] ?? ""), examplesPart };
+  return {
+    concept: stripNotebookLMSelfTalkMonologue(stripNotebookLMStageEnvelope(cleanBracketedField(concept?.[1] ?? ""))),
+    rule: stripNotebookLMSelfTalkMonologue(stripNotebookLMStageEnvelope(cleanBracketedField(rule?.[1] ?? ""))),
+    examplesPart,
+  };
 }
+
+const cleanEnvelopeAndSelfTalk = (raw: string) =>
+  stripNotebookLMSelfTalkMonologue(stripNotebookLMStageEnvelope(raw));
 
 export function parseStage3SolutionsMap(stage3Cleaned: string): {
   readonly byCode: Map<string, readonly string[]>;
@@ -59,8 +71,9 @@ export function parseStage3SolutionsMap(stage3Cleaned: string): {
 
   const codeSplits = stage3Cleaned.split(/معرف\s*السؤال\s*:\s*((?:practice|homework|drill|try|hw|m|w|q|s)-\d+-\d+)/i);
   for (let i = 1; i < codeSplits.length; i += 2) {
-    const rawBody = stripStructuredFigureTagsFromText((codeSplits[i + 1] || "").split(/نموذج إجابة|معرف الفكرة/i)[0] || "");
-    const steps = mergeLogicalSolutionSteps(rawBody.replace(/^\s*(?:خطوات الحل|الناتج النهائي المعتمد|سلم التصحيح)\s*:\s*/gim, "")).filter((l) => !/^درج/i.test(l));
+    const rawBody = cleanEnvelopeAndSelfTalk(stripStructuredFigureTagsFromText((codeSplits[i + 1] || "").split(/نموذج إجابة|معرف الفكرة/i)[0] || ""));
+    const steps = mergeLogicalSolutionSteps(rawBody.replace(/^\s*(?:خطوات الحل|الناتج النهائي المعتمد|سلم التصحيح)\s*:\s*/gim, ""))
+      .filter((l) => !/^درج/i.test(l) && !isBareLessonHeaderLine(l));
     if (steps.length > 0) byCode.set(codeSplits[i].trim().toLowerCase(), steps);
   }
 
@@ -68,8 +81,9 @@ export function parseStage3SolutionsMap(stage3Cleaned: string): {
   let seq = 1;
   for (let i = 1; i < numSplits.length; i += 3) {
     const qNum = Number(numSplits[i] || numSplits[i + 1]) || seq++;
-    const rawSolutionBody = stripStructuredFigureTagsFromText(numSplits[i + 2] || "");
-    const steps = mergeLogicalSolutionSteps(rawSolutionBody.replace(/^(?:#{1,6}\s*|[-•*]\s*)?(?:خطوات[_\s]الحل|الإجابة[_\s]الصحيحة|الناتج[_\s]النهائي)\s*:\s*/gim, ""));
+    const rawSolutionBody = cleanEnvelopeAndSelfTalk(stripStructuredFigureTagsFromText(numSplits[i + 2] || ""));
+    const steps = mergeLogicalSolutionSteps(rawSolutionBody.replace(/^(?:#{1,6}\s*|[-•*]\s*)?(?:خطوات[_\s]الحل|الإجابة[_\s]الصحيحة|الناتج[_\s]النهائي)\s*:\s*/gim, ""))
+      .filter((l) => !isBareLessonHeaderLine(l));
     if (steps.length > 0) byIndex.set(qNum, steps);
   }
   return { byCode, byIndex };
@@ -222,20 +236,25 @@ export function parseSolvedExamplesFromSection(
     const finalPrompt = rawExampleChoices ? stripInlineChoicesFromPromptText(cleanProblem) : cleanProblem;
     const stepsMatch = exBody.match(/(?:^|\n)\s*(?:[-•*]\s*)?(?:\*\*|__)?(?:خطوات\s*الحل(?:\s*والشرح(?:\s*بالتفصيل)?)?|خطوات_الحل|الحل(?:\s*بالتفصيل)?(?:\*\*|__)?\s*[:：]|البرهان(?:\s*والخطوات)?(?:\*\*|__)?\s*[:：])(?:\*\*|__)?\s*[:：]?\s*([\s\S]*?)(?=(?:^|\n)\s*(?:[-•*]\s*)?(?:\*\*|__)?(?:الناتج\s*النهائي|الإجابة\s*النهائية|نهاية\s*الفكرة|نهاية\s*المثال|المثال|الفكرة|$))/i);
     const rawFinalMatch = exBody.match(/(?:\*\*|__)?(?:الناتج\s*النهائي(?:\s*المعتمد)?|الإجابة\s*النهائية)(?:\*\*|__)?\s*[:：]\s*([\s\S]*?)(?=(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*|__)?(?:نهاية\s*الفكرة|نهاية\s*المثال|المثال\s*(?:[0-9٠-٩]+|الأول|الثاني|الثالث|الرابع|الخامس)|الفكرة\s+|---)|$)/i);
-    const rawFinal = (rawFinalMatch?.[1] || "")
-      .split(/\r?\n/)
-      .map((l) => l.replace(/^\*\*|\*\*$/g, "").trim())
-      .filter((l) => l.length > 0 && !/^`?\[\s*شكل\s*:/i.test(l))
-      .join("\n")
-      .trim();
+    const rawFinal = cleanEnvelopeAndSelfTalk(
+      (rawFinalMatch?.[1] || "")
+        .split(/\r?\n/)
+        .map((l) => l.replace(/^\*\*|\*\*$/g, "").trim())
+        .filter((l) => l.length > 0 && !/^`?\[\s*شكل\s*:/i.test(l) && !isBareLessonHeaderLine(l))
+        .join("\n")
+        .trim()
+    );
     const stepsBoundaryIdx = exBody.search(/(?:\n|\s+)(?:[-•*]\s*)?(?:\*\*|__)?(?:خطوات\s*الحل|خطوات_الحل|الحل(?:\s*بالتفصيل)?\s*[:：]|البرهان(?:\s*والخطوات)?\s*[:：])/i);
     const stepsSearchArea = stepsMatch?.[1] ? "" : stepsBoundaryIdx !== -1 ? exBody.slice(stepsBoundaryIdx) : exBody.slice(rawProblem.length);
     const fallbackStepsLines = !stepsMatch?.[1]
       ? stepsSearchArea.split(/\r?\n/).filter((line) => /^\s*(?:\d+[.\-–)]|\([0-9٠-٩]+\)|(?:الخطوة|خطوة)\s*\S+)\s+/.test(line)).join("\n")
       : "";
-    const cleanedStepsSource = stripStructuredFigureTagsFromText(stepsMatch?.[1] || fallbackStepsLines).replace(/\[\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]*\]/gi, "");
+    const cleanedStepsSource = cleanEnvelopeAndSelfTalk(
+      stripStructuredFigureTagsFromText(stepsMatch?.[1] || fallbackStepsLines).replace(/\[\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]*\]/gi, "")
+    );
     const steps = mergeLogicalSolutionSteps(cleanedStepsSource).filter(
-      (l) => !/^(?:معرف\s*المثال|معرف\s*الفكرة|نص\s*المسألة|نوع\s*المسألة|المثال\s*\d+|مثال\s*\d+|الفكرة\s*\S+|\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني)|شكل|نموذج\s*بصري))/i.test(l) &&
+      (l) => !isBareLessonHeaderLine(l) &&
+        !/^(?:معرف\s*المثال|معرف\s*الفكرة|نص\s*المسألة|نوع\s*المسألة|المثال\s*\d+|مثال\s*\d+|الفكرة\s*\S+|\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني)|شكل|نموذج\s*بصري))/i.test(l) &&
         !/example-\d+-\d+/i.test(l) && !/(?:مفهوم\s*الفكرة|القاعدة\s*الرياضية|حاول\s*بنفسك|الواجب\s*المنزلي)/i.test(l)
     );
     if (rawFinal && !steps.some((s) => s.includes(rawFinal))) steps.push(`الناتج النهائي: ${rawFinal}`);

@@ -159,6 +159,8 @@ export default function SideBySideDiagramDocker({
               {hasEmbeddedDiagram && (
                 <div className="float-left mr-2.5 mb-1.5 clear-left">
                   <EmbeddedGeometrySVGDocker
+                    questionId={question.id}
+                    figureScaleOverride={question.figureScaleOverride}
                     geometryFigure={question.geometryFigure}
                     graphSpec={question.graphSpec}
                     rawSvgMarkup={question.rawSvgMarkup}

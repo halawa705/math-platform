@@ -16,7 +16,10 @@ import { sanitizeNotebookLMCitationsAndLatex } from "./notebooklm-citation-latex
 import { parseNotebookLMExamQuestionsToIR } from "./notebooklm-exam-questions-parser";
 import { healPrintableMathQuestionItem } from "./printable-question-self-healer-ssot";
 import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
-import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
+import {
+  isBareLessonHeaderLine,
+  isNonQuestionMetaBlock,
+} from "./notebooklm-stage-envelope-cleaner";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
 import { buildStemAndLeafPlotSvgMarkup, parseStemAndLeafSpecFromText } from "../statistics-engine/stem-and-leaf-plot-svg-builder";
 
@@ -137,10 +140,10 @@ function extractStage3EssaySolutionsByNumber(
 
     for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
       const rawLine = lines[lineIdx].trim();
-      if (/^#{2,6}\s+(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً|ثامناً|تاسعاً|عاشراً|الدرس|الوحدة)/i.test(rawLine) || /^#{2,6}\s*$/.test(rawLine)) {
+      if (/^#{1,6}\s+(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً|ثامناً|تاسعاً|عاشراً|الدرس|الوحدة)/i.test(rawLine) || /^#{2,6}\s*$/.test(rawLine)) {
         continue;
       }
-      if (/^[•\-*]\s*(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً)\s*:\s*الدرس\b/i.test(rawLine)) {
+      if (isBareLessonHeaderLine(rawLine)) {
         continue;
       }
       let line = lines[lineIdx]

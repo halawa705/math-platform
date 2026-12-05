@@ -14,13 +14,16 @@ import {
   CURRENT_ENGINE_HEAL_VERSION,
   type StudioEditedSheetDraft,
 } from "./studio-edited-sheet-draft-storage";
-import { loadStudioReviewSettingsSSOT } from "./studio-state-persistence-ssot";
+import { buildSavedRepliesFallbackMaps } from "./studio-saved-replies-fallback-loader";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 import { extractExamQuestionDiagrams } from "../ingestion/exam-question-diagram-extractor";
 import { isDiagramJustifiedForQuestion } from "../ingestion/unsolicited-diagram-guard";
-import { mergeFinalReviewThreeStagesToPrintableItems } from "../ingestion/notebooklm-final-review-parser";
 import { canonicalizeMathText } from "../math-text/math-text-canonicalizer";
-import { stripNotebookLMStageEnvelope } from "../ingestion/notebooklm-stage-envelope-cleaner";
+import {
+  isBareLessonHeaderLine,
+  stripNotebookLMSelfTalkMonologue,
+  stripNotebookLMStageEnvelope,
+} from "../ingestion/notebooklm-stage-envelope-cleaner";
 
 export const MODULE_ID_STUDIO_SAVED_DRAFT_ENGINE_REHEALER =
   "studio_saved_draft_engine_rehealer" as const;
@@ -64,10 +67,26 @@ function expandSquashedTriangleVertices(fig: CanonicalGeometryFigureIR): Canonic
 
 const NEEDS_TEXT_HEAL_RE = /📝|💡|إذا\s+أردت\s+الانتقال|المرحلة\s+(?:الثانية|الثالثة|التالية)|\/\/|\\parallel|\\perp/;
 
+function cleanCachedMathText(raw: string): string {
+  return canonicalizeMathText(stripNotebookLMSelfTalkMonologue(stripNotebookLMStageEnvelope(raw)));
+}
+
+function cleanCachedSolutionStep(raw: string): string {
+  const cleaned = cleanCachedMathText(raw);
+  const afterFinal = cleaned
+    .replace(/^(?:الناتج\s*النهائي|الإجابة\s*النهائية)\s*:\s*/i, "")
+    .trim();
+  if (!afterFinal || isBareLessonHeaderLine(afterFinal) || isBareLessonHeaderLine(cleaned)) {
+    return "";
+  }
+  return cleaned;
+}
+
 function rehealQuestionItem(
   q: PrintableMathQuestionItem,
   rawTagMap: Map<number, string>,
   fallbackItemMap: Map<number, PrintableMathQuestionItem>,
+  fallbackById: Map<string, PrintableMathQuestionItem>,
   ctx: {
     readonly branchId: MathBranchId;
     readonly gradeId?: string;
@@ -78,22 +97,59 @@ function rehealQuestionItem(
 ): { readonly item: PrintableMathQuestionItem; readonly changed: boolean } {
   if (q.isFigureLocked) return { item: q, changed: false };
 
-  const cleanIfNeeded = (s: string) =>
-    ctx.needsVersionUpgrade && NEEDS_TEXT_HEAL_RE.test(s)
-      ? canonicalizeMathText(stripNotebookLMStageEnvelope(s))
-      : s;
-  const nextPrompt = cleanIfNeeded(q.promptAr);
-  const nextSteps = ctx.needsVersionUpgrade && q.solutionStepsAr
-    ? q.solutionStepsAr.map(cleanIfNeeded)
-    : q.solutionStepsAr;
-  const nextFinal = q.modelAnswerAr ? cleanIfNeeded(q.modelAnswerAr) : q.modelAnswerAr;
+  const shouldCleanText = ctx.needsVersionUpgrade || NEEDS_TEXT_HEAL_RE.test(q.promptAr);
+  const nextPrompt = shouldCleanText ? cleanCachedMathText(q.promptAr) : q.promptAr;
+  const nextSteps =
+    ctx.needsVersionUpgrade && q.solutionStepsAr
+      ? q.solutionStepsAr.map(cleanCachedSolutionStep).filter((s) => s.length > 0)
+      : q.solutionStepsAr;
+  const nextFinalRaw = q.modelAnswerAr && ctx.needsVersionUpgrade ? cleanCachedSolutionStep(q.modelAnswerAr) : q.modelAnswerAr;
+  const nextFinal =
+    nextFinalRaw && nextSteps && nextSteps.length > 0 && isBareLessonHeaderLine(nextFinalRaw)
+      ? nextSteps[nextSteps.length - 1]
+      : nextFinalRaw;
+
   const textChanged =
     nextPrompt !== q.promptAr ||
     nextFinal !== q.modelAnswerAr ||
-    Boolean(nextSteps && q.solutionStepsAr && nextSteps.some((s, i) => s !== q.solutionStepsAr![i]));
+    Boolean(
+      nextSteps &&
+        q.solutionStepsAr &&
+        (nextSteps.length !== q.solutionStepsAr.length ||
+          nextSteps.some((s, i) => s !== q.solutionStepsAr![i]))
+    );
   const baseQ: PrintableMathQuestionItem = textChanged
-    ? { ...q, promptAr: nextPrompt, solutionStepsAr: nextSteps, modelAnswerAr: nextFinal }
+    ? {
+        ...q,
+        promptAr: nextPrompt || q.promptAr,
+        solutionStepsAr: nextSteps && nextSteps.length > 0 ? nextSteps : undefined,
+        modelAnswerAr: nextFinal ?? q.modelAnswerAr,
+      }
     : q;
+
+  // 0. عند ترقية الإصدار مع وجود الردود الأصلية (مراجعة أو مذكرة)، نعيد بناء الرسم بالكامل بالمحرك الأحدث
+  const freshCandidate = fallbackById.get(baseQ.id) ?? fallbackItemMap.get(baseQ.questionNumber);
+  if (
+    ctx.needsVersionUpgrade &&
+    freshCandidate &&
+    (freshCandidate.kind === "mcq") === (baseQ.kind === "mcq")
+  ) {
+    return {
+      changed: true,
+      item: {
+        ...baseQ,
+        geometryFigure: freshCandidate.geometryFigure,
+        graphSpec: freshCandidate.graphSpec,
+        rawSvgMarkup: freshCandidate.rawSvgMarkup,
+        solutionGraphSpec: freshCandidate.solutionGraphSpec ?? baseQ.solutionGraphSpec,
+        solutionRawSvgMarkup: freshCandidate.solutionRawSvgMarkup ?? baseQ.solutionRawSvgMarkup,
+        blankStudentAxisSvgMarkup: freshCandidate.blankStudentAxisSvgMarkup ?? baseQ.blankStudentAxisSvgMarkup,
+        rawDrawingTagArabic: freshCandidate.rawDrawingTagArabic ?? baseQ.rawDrawingTagArabic,
+        figureDiagnosticsAr: freshCandidate.figureDiagnosticsAr,
+        partialStatsFigureSpec: freshCandidate.partialStatsFigureSpec,
+      },
+    };
+  }
 
   const hasAnyFigure = Boolean(baseQ.geometryFigure || baseQ.rawSvgMarkup || baseQ.graphSpec);
   const hasStaleDiag = Boolean(baseQ.figureDiagnosticsAr?.some((d) => STALE_DIAG_RE.test(d)));
@@ -215,40 +271,24 @@ export function rehealSavedDraftWithLatestEngine(
   const cleanTitle = deduplicateTitleUnitPart(draft.sheetTitle);
   if (cleanTitle !== draft.sheetTitle) healedCount += 1;
 
-  const fallbackItemMap = new Map<number, PrintableMathQuestionItem>();
-  const rawTagMap = new Map<number, string>();
   const allItems = [...(draft.questions ?? []), ...(draft.forms?.flatMap((f) => f.questions) ?? [])];
-  const needsReviewFallback =
-    draft.tabId === "review" &&
+  const needsSavedRepliesRebuild =
+    (draft.tabId === "review" || draft.tabId === "booklet") &&
     (needsVersionUpgrade || allItems.some((q) => !q.isFigureLocked && q.figureDiagnosticsAr?.some((d) => STALE_DIAG_RE.test(d))));
-  if (needsReviewFallback) {
-    const reviewSaved = loadStudioReviewSettingsSSOT().savedReplies;
-    if (reviewSaved?.[1] || reviewSaved?.[2]) {
-      const merged = mergeFinalReviewThreeStagesToPrintableItems({
-        stage1Raw: reviewSaved[1] || "",
-        stage2Raw: reviewSaved[2] || "",
-        stage3Raw: reviewSaved[3] || "",
-        branchId: ctx.branchId,
-        branchNameAr: "الهندسة والقياس",
-        titleArabic: cleanTitle,
-        gradeId: ctx.gradeId,
-      });
-      merged.forEach((it) => {
-        fallbackItemMap.set(it.questionNumber, it);
-        if (it.rawDrawingTagArabic) rawTagMap.set(it.questionNumber, it.rawDrawingTagArabic);
-      });
-    }
-  }
+
+  const { fallbackItemMap, fallbackById, rawTagMap } = needsSavedRepliesRebuild
+    ? buildSavedRepliesFallbackMaps({ tabId: draft.tabId, branchId: ctx.branchId, gradeId: ctx.gradeId, cleanTitle })
+    : { fallbackItemMap: new Map<number, PrintableMathQuestionItem>(), fallbackById: new Map<string, PrintableMathQuestionItem>(), rawTagMap: new Map<number, string>() };
 
   const nextQuestions = draft.questions?.map((q) => {
-    const res = rehealQuestionItem(q, rawTagMap, fallbackItemMap, ctx);
+    const res = rehealQuestionItem(q, rawTagMap, fallbackItemMap, fallbackById, ctx);
     if (res.changed) healedCount += 1;
     return res.item;
   });
   const nextForms = draft.forms?.map((f) => ({
     ...f,
     questions: f.questions.map((q) => {
-      const res = rehealQuestionItem(q, rawTagMap, fallbackItemMap, ctx);
+      const res = rehealQuestionItem(q, rawTagMap, fallbackItemMap, fallbackById, ctx);
       if (res.changed) healedCount += 1;
       return res.item;
     }),

@@ -33,15 +33,28 @@ describe("Prep-2 Unit-3 Geometry Real Output Full Regression & Universal Hardeni
       expect(q.modelAnswerAr, `Q#${q.questionNumber} answer leaked section heading`).not.toMatch(/الدرس\s+(?:الثاني|الثالث|الرابع|الخامس|السادس|السابع)\s+—/);
     }
 
-    // التحقق من تطهير التفكير الذاتي (المقالي #50 و #53)
+    // التحقق من تطهير التفكير الذاتي (المقالي #50 و #53) بما في ذلك تكرار عبارتي المراجعة في #50
     const essay50 = essays[49];
     const essay53 = essays[52];
     expect(essay50.promptAr).not.toContain("في المعاصر");
+    expect(essay50.promptAr).not.toContain("لنلتزم بالمعطى");
+    expect(essay50.promptAr).not.toContain("امتحان المنوفية فهي");
     expect(essay50.promptAr).not.toContain("لنستخدم مسألة");
     expect(essay50.promptAr).toContain("RN = MN");
     expect(essay53.promptAr).not.toContain("في المعاصر");
     expect(essay53.promptAr).not.toContain("لنكتب بالمعطى");
     expect(essay53.promptAr).toContain("CD = 20");
+
+    // التحقق من عدم وجود "سم سم" أو عناوين دروس عارية في أي سؤال أو حل
+    for (const q of items) {
+      for (const st of q.solutionStepsAr ?? []) {
+        expect(st, `Q#${q.questionNumber} step leaked bare lesson header`).not.toMatch(/^(?:الناتج النهائي:\s*)?(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً)\s*:\s*الدرس(?=\s|$)/);
+      }
+      if (q.geometryFigure) {
+        const renderedSvg = renderQuestionFigureSvg(q) ?? "";
+        expect(renderedSvg, `Q#${q.questionNumber} duplicated سم سم`).not.toMatch(/سم\s+سم/);
+      }
+    }
   });
 
   it("renders 100% of all 76 [شكل: {...}] cards (including #64-#69 above tag #60) into valid SVG without drops", () => {

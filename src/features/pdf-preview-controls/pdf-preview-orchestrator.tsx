@@ -24,6 +24,8 @@ import { triggerIsolatedA4Print } from "./pdf-isolated-print-trigger";
 import { saveDocumentToOvermathDriveVault } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 import type { GeometryFigureOrientationAction } from "@/core/geometry-engine/geometry-figure-orientation-transformer";
 import { GeometryFigureInteractiveTransformProvider } from "@/core/pdf-layout-engine/geometry-figure-interactive-transform-context";
+import { findEditableFigureTargetInPreview, type PreviewFigureScaleMode } from "@/core/pdf-layout-engine/preview-figure-live-mutation-helpers";
+import PDFPreviewFigureQuickEditModal from "./pdf-preview-figure-quick-edit-modal";
 
 export interface PDFPreviewOrchestratorProps {
   readonly customTitle?: string;
@@ -39,6 +41,8 @@ export interface PDFPreviewOrchestratorProps {
   readonly onOpenQuestionsEditor?: () => void;
   readonly onJumpToQuestionInEditor?: (questionId: string, formIdx?: number) => void;
   readonly onTransformGeometryFigure?: (figureId: string, action: GeometryFigureOrientationAction) => void;
+  readonly onScaleQuestionFigure?: (targetId: string, mode: PreviewFigureScaleMode) => void;
+  readonly onPatchQuestionFigure?: (questionId: string, patch: Partial<PrintableMathQuestionItem>) => void;
   readonly children?: React.ReactNode;
 }
 
@@ -56,6 +60,8 @@ export default function PDFPreviewOrchestrator({
   onOpenQuestionsEditor,
   onJumpToQuestionInEditor,
   onTransformGeometryFigure,
+  onScaleQuestionFigure,
+  onPatchQuestionFigure,
   children,
 }: PDFPreviewOrchestratorProps) {
   const userChangedAutoFitRef = useRef<boolean>(false);
@@ -75,7 +81,13 @@ export default function PDFPreviewOrchestrator({
   const [isToolsOpen, setIsToolsOpen] = useState<boolean>(false);
   const [driveFeedback, setDriveFeedback] = useState<string | null>(null);
   const [showPrintRedWarning, setShowPrintRedWarning] = useState<boolean>(false);
+  const [editingFigureQuestionId, setEditingFigureQuestionId] = useState<string | null>(null);
   const sheetContainerRef = useRef<HTMLDivElement>(null);
+
+  const editingTarget = useMemo(
+    () => findEditableFigureTargetInPreview(editingFigureQuestionId, customQuestions, customForms),
+    [editingFigureQuestionId, customQuestions, customForms]
+  );
 
   useEffect(() => {
     userChangedOrientationRef.current = false;
@@ -301,7 +313,11 @@ export default function PDFPreviewOrchestrator({
         </div>
       )}
 
-      <GeometryFigureInteractiveTransformProvider onTransformFigure={onTransformGeometryFigure}>
+      <GeometryFigureInteractiveTransformProvider
+        onTransformFigure={onTransformGeometryFigure}
+        onScaleFigure={onScaleQuestionFigure}
+        onEditFigure={onPatchQuestionFigure ? setEditingFigureQuestionId : undefined}
+      >
         <PDFTemplateIsolatedRouter
           settings={settings}
           questions={questions}
@@ -316,6 +332,15 @@ export default function PDFPreviewOrchestrator({
           {children}
         </PDFTemplateIsolatedRouter>
       </GeometryFigureInteractiveTransformProvider>
+
+      {editingTarget && onPatchQuestionFigure && (
+        <PDFPreviewFigureQuickEditModal
+          question={editingTarget.question} numeralMode={settings.numeralMode} notationLanguage={settings.notationLanguage}
+          onScaleFigure={onScaleQuestionFigure} onPatchQuestion={onPatchQuestionFigure}
+          onOpenFullQuestionEditor={onJumpToQuestionInEditor ? (qId) => onJumpToQuestionInEditor(qId, editingTarget.formIdx) : undefined}
+          onClose={() => setEditingFigureQuestionId(null)}
+        />
+      )}
     </div>
   );
 }

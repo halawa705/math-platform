@@ -109,7 +109,9 @@ export function applyOrientationTransformToQuestions(
   action: GeometryFigureOrientationAction
 ): readonly PrintableMathQuestionItem[] {
   return questions.map((q) => {
-    if (!q.geometryFigure || q.geometryFigure.figureId !== figureId) return q;
+    if (!q.geometryFigure || (q.id !== figureId && q.geometryFigure.figureId !== figureId)) {
+      return q;
+    }
     return {
       ...q,
       isFigureLocked: true,

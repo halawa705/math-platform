@@ -242,8 +242,15 @@ export function CompactTextbookMcqRow({
         </div>
 
         {hasFigure && (
-          <div className="shrink-0 max-w-[185px] flex flex-col items-center justify-start self-start pt-0.5">
+          <div
+            style={{
+              maxWidth: `${Math.round(185 * Math.max(1, question.figureScaleOverride ?? 1))}px`,
+            }}
+            className="shrink-0 flex flex-col items-center justify-start self-start pt-0.5"
+          >
             <EmbeddedGeometrySVGDocker
+              questionId={question.id}
+              figureScaleOverride={question.figureScaleOverride}
               geometryFigure={question.geometryFigure}
               graphSpec={question.graphSpec}
               rawSvgMarkup={question.rawSvgMarkup}

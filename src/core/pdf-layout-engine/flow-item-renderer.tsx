@@ -20,6 +20,7 @@ import { OfficialSchoolExamSectionBanner } from "./official-school-exam-section-
 import { OfficialSchoolEndWishBanner } from "./official-school-exam-frame-and-footer";
 import { AnswerSectionBanner } from "./answer-section-banner";
 import { CompactTextbookMcqRow, isCompactTextbookMcqQuestion } from "./compact-textbook-mcq-row";
+import { resolveLiveQuestionById } from "./preview-figure-live-mutation-helpers";
 
 export const MODULE_ID_FLOW_ITEM_RENDERER = "flow_item_renderer" as const;
 
@@ -66,7 +67,7 @@ export function FlowItemRenderer({
     case "idea_capsule":
       return (
         <PedagogicalIdeaAndRuleCapsule
-          item={item.anchorQuestion}
+          item={resolveLiveQuestionById(item.anchorQuestion, questions)}
           palette={palette}
           numeralMode={settings.numeralMode}
           notationLanguage={settings.notationLanguage}
@@ -79,21 +80,22 @@ export function FlowItemRenderer({
         />
       );
     case "question": {
+      const liveQuestion = resolveLiveQuestionById(item.question, questions);
       const effectiveSolved = item.forceHideSolution ? false : item.isAnswerCard ? true : isSolvedMode;
-      const isCompactMcq = isCompactTextbookMcqQuestion(item.question, item.isAnswerCard);
+      const isCompactMcq = isCompactTextbookMcqQuestion(liveQuestion, item.isAnswerCard);
       return (
         <div className="w-full min-w-0 flex-1 flex flex-col">
           {isCompactMcq ? (
             <CompactTextbookMcqRow
-              question={item.question}
-              displayQuestionNumber={item.sectionLocalNumber ?? item.question.questionNumber}
+              question={liveQuestion}
+              displayQuestionNumber={item.sectionLocalNumber ?? liveQuestion.questionNumber}
               settings={settings}
               palette={palette}
               isSolvedMode={effectiveSolved}
             />
           ) : isSchoolExam ? (
             <OfficialSchoolExamQuestionRow
-              question={item.question}
+              question={liveQuestion}
               sectionLocalNumber={item.sectionLocalNumber}
               settings={settings}
               palette={palette}
@@ -101,8 +103,8 @@ export function FlowItemRenderer({
             />
           ) : (
             <SideBySideDiagramDocker
-              question={item.question}
-              displayQuestionNumber={item.sectionLocalNumber ?? item.question.questionNumber}
+              question={liveQuestion}
+              displayQuestionNumber={item.sectionLocalNumber ?? liveQuestion.questionNumber}
               settings={settings}
               solutionSlice={item.solutionSlice}
               forceHideSolution={item.forceHideSolution}

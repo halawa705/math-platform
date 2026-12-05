@@ -23,6 +23,7 @@ import { ModernEditorialMcqRow } from "./modern-editorial-mcq-row";
 import { ModernEditorialPairedGroupRow } from "./modern-editorial-paired-group-row";
 import { ModernEditorialPairedMcqRow } from "./modern-editorial-paired-mcq-row";
 import { SovereignDocumentAccreditationBox } from "./sovereign-a4-page-chrome-elements";
+import { resolveLiveQuestionById } from "./preview-figure-live-mutation-helpers";
 
 export const MODULE_ID_MODERN_EDITORIAL_ITEM_RENDERER =
   "modern_editorial_item_renderer" as const;
@@ -66,7 +67,10 @@ export function ModernEditorialItemRenderer({
     case "editorial_mcq_group":
       return (
         <ModernEditorialPairedMcqRow
-          slots={item.slots}
+          slots={item.slots.map((s) => ({
+            ...s,
+            question: resolveLiveQuestionById(s.question, questions),
+          }))}
           settings={settings}
           palette={palette}
         />
@@ -75,7 +79,10 @@ export function ModernEditorialItemRenderer({
     case "editorial_question_group":
       return (
         <ModernEditorialPairedGroupRow
-          slots={item.slots}
+          slots={item.slots.map((s) => ({
+            ...s,
+            question: resolveLiveQuestionById(s.question, questions),
+          }))}
           settings={settings}
           palette={palette}
           isContinuationTail={item.isContinuationTail}
@@ -88,7 +95,7 @@ export function ModernEditorialItemRenderer({
     case "idea_capsule":
       return (
         <PedagogicalIdeaAndRuleCapsule
-          item={item.anchorQuestion}
+          item={resolveLiveQuestionById(item.anchorQuestion, questions)}
           palette={palette}
           numeralMode={settings.numeralMode}
           notationLanguage={settings.notationLanguage}
@@ -102,6 +109,7 @@ export function ModernEditorialItemRenderer({
       );
 
     case "question": {
+      const liveQuestion = resolveLiveQuestionById(item.question, questions);
       const effectiveSolved = item.forceHideSolution
         ? false
         : item.isWorkedExample || item.isAnswerCard
@@ -110,8 +118,8 @@ export function ModernEditorialItemRenderer({
       return (
         <div className="w-full min-w-0 flex-1 flex flex-col">
           <ModernEditorialMcqRow
-            question={item.question}
-            displayQuestionNumber={item.sectionLocalNumber ?? item.question.questionNumber}
+            question={liveQuestion}
+            displayQuestionNumber={item.sectionLocalNumber ?? liveQuestion.questionNumber}
             settings={settings}
             palette={palette}
             isSolvedMode={effectiveSolved}

@@ -15,6 +15,7 @@ import { formatSelectedCurriculumScopeArabic } from "./studio-curriculum-units-c
 import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
 import { applyOrientationTransformToForms, applyOrientationTransformToQuestions, type GeometryFigureOrientationAction } from "@/core/geometry-engine/geometry-figure-orientation-transformer";
+import { applyFigureScaleDeltaToForms, applyFigureScaleDeltaToQuestions, applyPreviewFigureMutationToSheet, applyQuestionFigurePatchToForms, applyQuestionFigurePatchToQuestions } from "@/core/pdf-layout-engine/preview-figure-live-mutation-helpers";
 import PDFPreviewOrchestrator from "@/features/pdf-preview-controls/pdf-preview-orchestrator";
 import { loadStudioGlobalContextSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
 import { CURRENT_ENGINE_HEAL_VERSION, clearStudioEditedSheetDraft, loadStudioEditedSheetDraft, loadStudioEditedSheetDraftAsync, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
@@ -327,11 +328,9 @@ export default function TeacherGenerationStudioView() {
             onAutoFitResolvedLines={handleAutoFitResolvedLines} questionsCount={totalEditableQuestions}
             onOpenQuestionsEditor={() => updatePane("inspect")}
             onJumpToQuestionInEditor={(questionId, formIdx) => { setEditorFocusTarget({ questionId, formIdx, nonce: Date.now() }); updatePane("inspect"); }}
-            onTransformGeometryFigure={(figId: string, act: GeometryFigureOrientationAction) => {
-              const nq = sheetQuestions ? applyOrientationTransformToQuestions(sheetQuestions, figId, act) : undefined;
-              const nf = sheetForms ? applyOrientationTransformToForms(sheetForms, figId, act) : undefined;
-              if (nq) setSheetQuestions(nq); if (nf) setSheetForms(nf); persistDraftForTab(nq, nf);
-            }}
+            onTransformGeometryFigure={(figId, act) => applyPreviewFigureMutationToSheet({ questions: sheetQuestions, forms: sheetForms, setQuestions: setSheetQuestions, setForms: setSheetForms, persist: persistDraftForTab, mutateQuestions: (qs) => applyOrientationTransformToQuestions(qs, figId, act), mutateForms: (fs) => applyOrientationTransformToForms(fs, figId, act) })}
+            onScaleQuestionFigure={(tId, mode) => applyPreviewFigureMutationToSheet({ questions: sheetQuestions, forms: sheetForms, setQuestions: setSheetQuestions, setForms: setSheetForms, persist: persistDraftForTab, mutateQuestions: (qs) => applyFigureScaleDeltaToQuestions(qs, tId, mode), mutateForms: (fs) => applyFigureScaleDeltaToForms(fs, tId, mode) })}
+            onPatchQuestionFigure={(qId, patch) => applyPreviewFigureMutationToSheet({ questions: sheetQuestions, forms: sheetForms, setQuestions: setSheetQuestions, setForms: setSheetForms, persist: persistDraftForTab, mutateQuestions: (qs) => applyQuestionFigurePatchToQuestions(qs, qId, patch), mutateForms: (fs) => applyQuestionFigurePatchToForms(fs, qId, patch) })}
             onClosePreview={() => updatePane("builder")}
           />
         )}

@@ -60,27 +60,41 @@ function isEnvelopeHeaderOrMetaLine(line: string): boolean {
 const SECTION_HEADING_LINE_RE =
   /^\s*#{1,6}\s+(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً|ثامناً|تاسعاً|عاشراً|الدرس\s+(?:الأول|الاول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر)|الوحدة\s+(?:الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة)|القسم|الجزء)(?=\s|:|$)[^\n]*$/gim;
 
+const BARE_LESSON_HEADER_LINE_RE =
+  /^\s*(?:[•\-*–—]\s*)?(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً|ثامناً|تاسعاً|عاشراً)\s*:\s*الدرس(?=\s|$)[^\n]*$/gim;
+
+const BARE_LESSON_HEADER_SINGLE_TEST_RE =
+  /^\s*(?:[•\-*–—]\s*)?(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً|ثامناً|تاسعاً|عاشراً)\s*:\s*الدرس(?=\s|$)/i;
+
 const ORPHAN_HASH_LINE_RE = /^\s*#{2,6}\s*$/gim;
 
-const SELF_TALK_RESET_PIVOT_RE =
-  /(?:^|\s|\)|\.|؟)(?:لنستخدم|لنكتب|لنلتزم|دعنا\s+نستخدم|الأدق\s+أن\s+نكتب)[^\n:!.؟]{3,90}?(?:الدقيقة|الدقيق|الصحيح|الصحيحة|المضبوط|المعتمد|المعتمدة|التقييمات)[^\n:!.؟]*?[:!]\s*/i;
+const SELF_TALK_RESET_PIVOT_GLOBAL_RE =
+  /(?:^|\s|\)|\.|؟)(?:لنستخدم|لنكتب|لنلتزم|دعنا\s+نستخدم|الأدق\s+أن\s+نكتب)[^\n:!.؟]{3,90}?(?:الدقيقة|الدقيق|الصحيح|الصحيحة|المضبوط|المعتمد|المعتمدة|التقييمات)[^\n:!.؟]*?[:!]\s*/gi;
+
+export function isBareLessonHeaderLine(line: string): boolean {
+  return BARE_LESSON_HEADER_SINGLE_TEST_RE.test((line || "").trim());
+}
 
 /** يزيل استطرادات التفكير الذاتي ومراجعة المصادر من داخل نص السؤال مع الإبقاء على الصيغة النهائية الدقيقة. */
 export function stripNotebookLMSelfTalkMonologue(promptText: string): string {
   if (!promptText) return "";
   let cleaned = promptText
     .replace(SECTION_HEADING_LINE_RE, "")
+    .replace(BARE_LESSON_HEADER_LINE_RE, "")
     .replace(ORPHAN_HASH_LINE_RE, "")
     .trim();
 
-  const pivotMatch = cleaned.match(SELF_TALK_RESET_PIVOT_RE);
-  if (pivotMatch && pivotMatch.index !== undefined) {
+  const matches = Array.from(cleaned.matchAll(SELF_TALK_RESET_PIVOT_GLOBAL_RE));
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const pivotMatch = matches[i];
+    if (pivotMatch.index === undefined) continue;
     const afterPivot = cleaned.slice(pivotMatch.index + pivotMatch[0].length).trim();
     const meaningfulAfter = afterPivot.replace(/[\s.,،؛:!؟?\-*•#$()[\]{}]+/g, "");
     if (meaningfulAfter.length >= 16) {
       const hadFigPrefix = /^\s*في\s+الشكل\s+المقابل\s*[:،]?/.test(cleaned);
       const afterHasFigPrefix = /^\s*في\s+الشكل\s+المقابل\b/.test(afterPivot);
       cleaned = hadFigPrefix && !afterHasFigPrefix ? `في الشكل المقابل: ${afterPivot}` : afterPivot;
+      break;
     }
   }
 
@@ -95,6 +109,7 @@ export function stripNotebookLMStageEnvelope(raw: string): string {
   let text = raw
     .replace(/\r\n?/g, "\n")
     .replace(SECTION_HEADING_LINE_RE, "")
+    .replace(BARE_LESSON_HEADER_LINE_RE, "")
     .replace(ORPHAN_HASH_LINE_RE, "")
     .trim();
   text = text.replace(/^[\s"“«]+|[\s"”»]+$/g, "").trim();
@@ -129,7 +144,8 @@ export function stripNotebookLMStageEnvelope(raw: string): string {
     if (
       HEADER_TITLE_LINE_RE.test(trimmed) ||
       METADATA_LINE_RE.test(trimmed) ||
-      TRANSITION_CHATTER_LINE_RE.test(trimmed)
+      TRANSITION_CHATTER_LINE_RE.test(trimmed) ||
+      isBareLessonHeaderLine(trimmed)
     ) {
       sawEnvelopeHeader = true;
       startIdx++;
@@ -147,7 +163,9 @@ export function stripNotebookLMStageEnvelope(raw: string): string {
     const t = ln.trim();
     if (!t) return true;
     if (TRANSITION_CHATTER_LINE_RE.test(t)) return false;
-    if (ORPHAN_HASH_LINE_RE.test(t) || SECTION_HEADING_LINE_RE.test(t)) return false;
+    if (isBareLessonHeaderLine(t)) return false;
+    if (/^\s*#{2,6}\s*$/.test(t)) return false;
+    if (/^\s*#{1,6}\s+(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً|ثامناً|تاسعاً|عاشراً|الدرس|الوحدة|القسم|الجزء)(?=\s|:|$)/i.test(t)) return false;
     if (/^["“”«»]+$/.test(t)) return false;
     return true;
   });

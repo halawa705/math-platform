@@ -24,14 +24,18 @@ export function computeFigureBoxSizePx(params: {
   readonly columnsCount: 1 | 2;
   readonly editorialTextbook?: boolean;
   readonly isCoordinateGrid?: boolean;
+  readonly allowZoomBoost?: boolean;
 }): FigureBoxSizePx {
   const aspect = Math.min(2.6, Math.max(0.6, Number.isFinite(params.aspect) ? params.aspect : 1.4));
-  const scale = Math.min(1.6, Math.max(0.6, params.figureScale));
+  const scale = Math.min(1.85, Math.max(0.55, params.figureScale));
+  const zoomBoost = params.allowZoomBoost && scale > 1 ? Math.min(1.42, scale) : 1;
   const isEd = Boolean(params.editorialTextbook);
-  const maxW = isEd ? (params.columnsCount === 2 ? 235 : 265) : params.columnsCount === 2 ? 190 : 260;
-  const maxH = params.isCoordinateGrid
-    ? (isEd ? (params.columnsCount === 2 ? 176 : 196) : 192)
-    : (isEd ? (params.columnsCount === 2 ? 152 : 165) : 170);
+  const maxW = Math.round((isEd ? (params.columnsCount === 2 ? 235 : 265) : params.columnsCount === 2 ? 190 : 260) * zoomBoost);
+  const maxH = Math.round(
+    (params.isCoordinateGrid
+      ? (isEd ? (params.columnsCount === 2 ? 176 : 196) : 192)
+      : (isEd ? (params.columnsCount === 2 ? 152 : 165) : 170)) * zoomBoost
+  );
   const area = (isEd ? EDITORIAL_BASE_AREA_PX2 : BASE_AREA_PX2) * scale * scale;
   let w = Math.sqrt(area * aspect);
   let h = w / aspect;

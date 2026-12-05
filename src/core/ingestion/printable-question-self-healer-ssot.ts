@@ -114,10 +114,26 @@ export function healPrintableMathQuestionItem(
     }
   }
 
-  const cleanModelAnswer = stripNotebookLMStageEnvelope(item.modelAnswerAr || "");
+  const cleanLine = (raw: string) =>
+    stripNotebookLMSelfTalkMonologue(stripNotebookLMStageEnvelope(raw || ""));
+  const cleanModelAnswer = cleanLine(item.modelAnswerAr || "");
   const cleanSteps = item.solutionStepsAr
     ? item.solutionStepsAr
-        .map((s) => stripNotebookLMStageEnvelope(s))
+        .map((s) => {
+          const cleaned = cleanLine(s);
+          const afterFinalPrefix = cleaned
+            .replace(/^(?:الناتج\s*النهائي|الإجابة\s*النهائية)\s*:\s*/i, "")
+            .trim();
+          if (
+            !cleaned ||
+            /^(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً|ثامناً|تاسعاً|عاشراً)\s*:\s*الدرس(?=\s|$)/i.test(
+              afterFinalPrefix
+            )
+          ) {
+            return "";
+          }
+          return cleaned;
+        })
         .filter((s) => s.length > 0)
     : undefined;
 

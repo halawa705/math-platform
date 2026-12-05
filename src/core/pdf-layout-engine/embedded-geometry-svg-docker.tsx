@@ -2,8 +2,9 @@
 
 /**
  * @file embedded-geometry-svg-docker.tsx
- * @description مصير وتضمين الشكل الهندسي المتجهي أو الرسم البياني (Vector SVG) داخل بطاقة السؤال الرياضي.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 70 سطراً).
+ * @description مصير وتضمين الشكل الهندسي المتجهي أو الرسم البياني (Vector SVG) داخل بطاقة السؤال الرياضي،
+ * مع دعم التفاعل الكامل في المعاينة (تدوير، عكس، تكبير/تصغير، وتعديل فوري).
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 150 سطراً).
  */
 
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
@@ -18,6 +19,7 @@ import {
 } from "./geometry-figure-interactive-transform-context";
 
 export interface EmbeddedGeometrySVGDockerProps {
+  readonly questionId?: string;
   readonly geometryFigure?: CanonicalGeometryFigureIR;
   readonly graphSpec?: CartesianGraphSpec;
   readonly rawSvgMarkup?: string;
@@ -28,6 +30,7 @@ export interface EmbeddedGeometrySVGDockerProps {
   readonly numeralMode: NumeralDisplayMode;
   readonly notationLanguage?: MathNotationLanguage;
   readonly figureScale?: number;
+  readonly figureScaleOverride?: number;
   readonly columnsCount?: 1 | 2;
   readonly monochromePrintSafe?: boolean;
   readonly strokeWidthMultiplier?: number;
@@ -35,6 +38,7 @@ export interface EmbeddedGeometrySVGDockerProps {
 }
 
 export function EmbeddedGeometrySVGDocker({
+  questionId,
   geometryFigure,
   graphSpec,
   rawSvgMarkup,
@@ -45,6 +49,7 @@ export function EmbeddedGeometrySVGDocker({
   numeralMode,
   notationLanguage,
   figureScale = 1,
+  figureScaleOverride,
   columnsCount = 2,
   monochromePrintSafe = false,
   strokeWidthMultiplier = 1,
@@ -59,6 +64,7 @@ export function EmbeddedGeometrySVGDocker({
     columnsCount,
     editorialTextbook: editorialFrameless,
     isCoordinateGrid: Boolean(geometryFigure?.coordinateGrid?.enabled || graphSpec),
+    allowZoomBoost: Boolean(figureScaleOverride && figureScaleOverride > 1),
   });
   const svgMarkup = renderQuestionFigureSvg(
     { geometryFigure, graphSpec, rawSvgMarkup },
@@ -77,13 +83,28 @@ export function EmbeddedGeometrySVGDocker({
   );
   if (!svgMarkup) return null;
 
-  const { activeFigureId, setActiveFigureId, onTransformFigure } = useGeometryFigureInteractiveTransform();
-  const isInteractive = Boolean(onTransformFigure && geometryFigure && canTransformGeometryFigureOrientation(geometryFigure));
-  const isBarOpen = Boolean(isInteractive && geometryFigure && activeFigureId === geometryFigure.figureId);
-  const handleToggleBar = isInteractive && geometryFigure
+  const {
+    activeFigureId,
+    setActiveFigureId,
+    onTransformFigure,
+    onScaleFigure,
+    onEditFigure,
+  } = useGeometryFigureInteractiveTransform();
+
+  const targetId = questionId || geometryFigure?.figureId || (graphSpec ? "graph_fig" : rawSvgMarkup ? "raw_fig" : "");
+  const transformTargetId = questionId || geometryFigure?.figureId || targetId;
+  const canRotateFlip = Boolean(
+    onTransformFigure && geometryFigure && canTransformGeometryFigureOrientation(geometryFigure)
+  );
+  const canScaleOrEdit = Boolean(targetId && (onScaleFigure || (questionId && onEditFigure)));
+  const isInteractive = Boolean(canRotateFlip || canScaleOrEdit);
+  const isBarOpen = Boolean(isInteractive && targetId && activeFigureId === targetId);
+  const currentScalePct = Math.round((figureScaleOverride ?? 1) * 100);
+
+  const handleToggleBar = isInteractive && targetId
     ? (e: React.MouseEvent) => {
         e.stopPropagation();
-        setActiveFigureId(isBarOpen ? null : geometryFigure.figureId);
+        setActiveFigureId(isBarOpen ? null : targetId);
       }
     : undefined;
 
@@ -91,11 +112,24 @@ export function EmbeddedGeometrySVGDocker({
     ? "relative cursor-pointer transition hover:ring-2 hover:ring-indigo-400/70 print:ring-0"
     : "";
 
+  const floatingBar = isBarOpen ? (
+    <GeometryFigureOrientationFloatingBar
+      figureId={transformTargetId}
+      questionId={questionId}
+      canRotateFlip={canRotateFlip}
+      currentScalePct={currentScalePct}
+      onTransform={onTransformFigure}
+      onScale={onScaleFigure}
+      onEdit={onEditFigure}
+      onClose={() => setActiveFigureId(null)}
+    />
+  ) : null;
+
   if (editorialFrameless) {
     return (
       <div
         onClick={handleToggleBar}
-        title={isInteractive ? "اضغط لتدوير الشكل 90° يمين/يسار أو عكسه" : undefined}
+        title={isInteractive ? "اضغط لتدوير أو عكس أو تكبير/تصغير أو تعديل الشكل" : undefined}
         style={{
           width: `${box.boxWidthPx}px`,
           minWidth: `${box.boxWidthPx}px`,
@@ -104,13 +138,7 @@ export function EmbeddedGeometrySVGDocker({
         }}
         className={`flex items-center justify-center shrink-0 overflow-visible rounded-lg ${interactiveCls}`}
       >
-        {isBarOpen && geometryFigure && onTransformFigure && (
-          <GeometryFigureOrientationFloatingBar
-            figureId={geometryFigure.figureId}
-            onTransform={onTransformFigure}
-            onClose={() => setActiveFigureId(null)}
-          />
-        )}
+        {floatingBar}
         <div className="w-full flex items-center justify-center" dangerouslySetInnerHTML={{ __html: svgMarkup }} />
       </div>
     );
@@ -119,7 +147,7 @@ export function EmbeddedGeometrySVGDocker({
   return (
     <div
       onClick={handleToggleBar}
-      title={isInteractive ? "اضغط لتدوير الشكل 90° يمين/يسار أو عكسه" : undefined}
+      title={isInteractive ? "اضغط لتدوير أو عكس أو تكبير/تصغير أو تعديل الشكل" : undefined}
       style={{
         width: `${box.boxWidthPx}px`,
         minWidth: `${box.boxWidthPx}px`,
@@ -130,13 +158,7 @@ export function EmbeddedGeometrySVGDocker({
       }}
       className={`border rounded-lg p-1 bg-white flex items-center justify-center shrink-0 overflow-visible ${interactiveCls}`}
     >
-      {isBarOpen && geometryFigure && onTransformFigure && (
-        <GeometryFigureOrientationFloatingBar
-          figureId={geometryFigure.figureId}
-          onTransform={onTransformFigure}
-          onClose={() => setActiveFigureId(null)}
-        />
-      )}
+      {floatingBar}
       <div className="w-full flex items-center justify-center overflow-hidden rounded" dangerouslySetInnerHTML={{ __html: svgMarkup }} />
     </div>
   );

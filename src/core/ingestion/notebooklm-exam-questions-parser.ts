@@ -26,7 +26,12 @@ import {
   synthesizeCoordinateTaskSolutionSvg,
 } from "../geometry-engine/analytic-function-family/blank-coordinate-grid-and-solution-synthesizer";
 import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
-import { isNonQuestionMetaBlock } from "./notebooklm-stage-envelope-cleaner";
+import {
+  isBareLessonHeaderLine,
+  isNonQuestionMetaBlock,
+  stripNotebookLMSelfTalkMonologue,
+  stripNotebookLMStageEnvelope,
+} from "./notebooklm-stage-envelope-cleaner";
 import { classifyMathQuestionDifficulty, stripDifficultyMarkerFromPrompt } from "./math-question-difficulty-classifier";
 import { hasTrueSequentialDotNumbering, hasTrueSequentialParenthesesNumbering, splitUnnumberedQuestionParagraphs } from "./notebooklm-unnumbered-questions-splitter";
 import { parseFreeformExamMarkdownToIR } from "./notebooklm-freeform-exam-markdown-fallback";
@@ -196,8 +201,13 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       numeralMode: params.numeralMode,
     });
 
-    const modelSolutionStepsArabic = rawSteps ? mergeLogicalSolutionSteps(rawSteps) : rawCorrect ? [rawCorrect] : [];
-    const finalCanonicalAnswerArabic = rawFinalAnswer || rawCorrect || modelSolutionStepsArabic[modelSolutionStepsArabic.length - 1] || "";
+    const modelSolutionStepsArabic = (
+      rawSteps ? mergeLogicalSolutionSteps(stripNotebookLMSelfTalkMonologue(stripNotebookLMStageEnvelope(rawSteps))) : rawCorrect ? [stripNotebookLMSelfTalkMonologue(stripNotebookLMStageEnvelope(rawCorrect))] : []
+    ).filter((l) => l.length > 0 && !isBareLessonHeaderLine(l));
+    const finalCanonicalAnswerArabic =
+      stripNotebookLMSelfTalkMonologue(stripNotebookLMStageEnvelope(rawFinalAnswer || rawCorrect)) ||
+      modelSolutionStepsArabic[modelSolutionStepsArabic.length - 1] ||
+      "";
     const synthResult = rawChoices
       ? synthesizeEmptyMcqChoices({ choices: rawChoices, solutionText: `${rawCorrect} ${finalCanonicalAnswerArabic}` })
       : undefined;

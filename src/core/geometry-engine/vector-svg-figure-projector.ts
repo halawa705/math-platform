@@ -248,7 +248,11 @@ export function projectGeometryFigureToSVGMarkup(
     const rawVal = seg.lengthLabel.value;
     const isUnknown = seg.lengthLabel.labelKind === "unknown" || String(rawVal).trim() === "؟" || String(rawVal).trim() === "?";
     const formattedVal = localizeFigureLabelText(String(rawVal), notation, numeralMode);
-    const unitText = !isUnknown && seg.lengthLabel.unit ? ` ${seg.lengthLabel.unit}` : "";
+    const segUnit = seg.lengthLabel.unit;
+    const alreadyHasUnit = segUnit
+      ? formattedVal.includes(segUnit) || /(?:سم|مم|كم|وحدة|وحدات|قدماً?)\s*$/.test(formattedVal)
+      : false;
+    const unitText = !isUnknown && segUnit && !alreadyHasUnit ? ` ${segUnit}` : "";
     const textStr = `${formattedVal}${unitText}`;
     const displayInnerSvg = `${wrapLtrMath(formattedVal)}${unitText}`;
     const placement = solveSegmentPillOrBracketPlacement({

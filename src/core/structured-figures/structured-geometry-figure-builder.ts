@@ -28,6 +28,7 @@ import {
 } from "./structured-geometry-shapes-helper";
 import { buildStructuredGeometrySceneIR } from "./structured-geometry-scene-builder";
 import { buildStructuredSolid3DFigureIR } from "./structured-solid3d-figure-builder";
+import { parseEdgeLengthLabel } from "./structured-geometry-segment-splitter-helper";
 import {
   appendExtraSceneSegmentsAndAngles,
   applySolvedConstructionsToVertices,
@@ -63,7 +64,7 @@ function buildStructuredCircleIR(
       id: `${figureId}_rad`,
       fromVertexId: centerId,
       toVertexId: rimId,
-      lengthLabel: { value: spec.radiusLabel ?? String(spec.radius), unit: "سم", labelKind: "given" },
+      lengthLabel: parseEdgeLengthLabel(spec.radiusLabel ?? spec.radius) ?? { value: String(spec.radius ?? ""), unit: "سم", labelKind: "given" },
     });
   }
 
@@ -73,7 +74,7 @@ function buildStructuredCircleIR(
         id: `${figureId}_ch_${a}${b}`,
         fromVertexId: a,
         toVertexId: b,
-        lengthLabel: lbl !== undefined ? { value: String(lbl), unit: "سم", labelKind: "given" } : undefined,
+        lengthLabel: lbl !== undefined ? parseEdgeLengthLabel(lbl) : undefined,
       });
     }
   }
@@ -93,7 +94,7 @@ function buildStructuredCircleIR(
         id: `${figureId}_tan_${tan.from}${tan.to}`,
         fromVertexId: tan.from,
         toVertexId: tan.to,
-        lengthLabel: tan.length !== undefined ? { value: String(tan.length), unit: "سم", labelKind: "given" } : undefined,
+        lengthLabel: tan.length !== undefined ? parseEdgeLengthLabel(tan.length) : undefined,
       });
     }
   }
