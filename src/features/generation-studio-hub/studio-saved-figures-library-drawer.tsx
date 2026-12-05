@@ -30,9 +30,11 @@ export interface StudioSavedFiguresLibraryDrawerProps {
     readonly geometryFigure?: CanonicalGeometryFigureIR;
     readonly graphSpec?: CartesianGraphSpec;
     readonly rawSvgMarkup?: string;
+    readonly rawCardTag?: string;
     readonly defaultTitleAr?: string;
   };
   readonly isLocked?: boolean;
+  readonly insertButtonLabelAr?: string;
   readonly numeralMode: NumeralDisplayMode;
   readonly notationLanguage: MathNotationLanguage;
   readonly onInsertFigure: (record: SavedFigureLibraryRecord) => void;
@@ -49,6 +51,7 @@ const CATEGORY_TABS: readonly { readonly id: SavedFigureCategoryId | "all"; read
 export default function StudioSavedFiguresLibraryDrawer({
   currentFigurePayload,
   isLocked = false,
+  insertButtonLabelAr = "✓ إدراج بالسؤال",
   numeralMode,
   notationLanguage,
   onInsertFigure,
@@ -97,6 +100,7 @@ export default function StudioSavedFiguresLibraryDrawer({
       geometryFigure: currentFigurePayload.geometryFigure,
       graphSpec: currentFigurePayload.graphSpec,
       rawSvgMarkup: currentFigurePayload.rawSvgMarkup,
+      rawCardTag: currentFigurePayload.rawCardTag,
     });
     setRecords(loadSavedFiguresLibrarySSOT());
     setIsSaveOpen(false);
@@ -203,7 +207,7 @@ export default function StudioSavedFiguresLibraryDrawer({
                         }}
                         className="flex-1 min-h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer disabled:opacity-40"
                       >
-                        ✓ إدراج بالسؤال
+                        {insertButtonLabelAr}
                       </button>
                       <button
                         type="button"

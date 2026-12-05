@@ -31,6 +31,7 @@ import {
 } from "@/core/ssot/pdf-print-settings-ssot";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
+import StudioSavedFiguresLibraryDrawer from "./studio-saved-figures-library-drawer";
 import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
 import StudioWorksheetPageTargetControl from "./studio-worksheet-page-target-control";
 import StudioWorksheetQuestionsCountCard from "./studio-worksheet-questions-count-card";
@@ -256,6 +257,24 @@ export default function StudioWorksheetGeneratorTab({
         }}
         replyPlaceholderAr="الصق رد ورقة العمل هنا..."
       />
+
+      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <StudioSavedFiguresLibraryDrawer
+          insertButtonLabelAr="➕ إدراج في ورقة العمل"
+          numeralMode={notationLanguage === "arabic" ? "eastern" : "western"}
+          notationLanguage={notationLanguage}
+          onInsertFigure={(rec) => {
+            if (rec.rawCardTag) {
+              const nextReply = reply.trim() ? `${reply.trimEnd()}\n${rec.rawCardTag}` : rec.rawCardTag;
+              setReply(nextReply);
+              persist({ savedReply: nextReply });
+              setNotice("✓ تم إدراج بطاقة الرسم في نص ورقة العمل — ويمكنك تعديل رسم أي سؤال بعد التصيير.");
+            } else {
+              setNotice("💡 هذا الرسم قديم بدون بطاقة نصية؛ صيّر ورقة العمل ثم افتح «تعديل الأسئلة» لإدراجه مباشرةً في أي سؤال.");
+            }
+          }}
+        />
+      </div>
 
       <StudioStickyPrimaryActionBar
         primaryLabelAr="⚡ تصيير ورقة العمل ومعاينتها"

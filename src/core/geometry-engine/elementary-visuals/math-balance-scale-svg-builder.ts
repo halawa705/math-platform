@@ -14,12 +14,14 @@ import {
 export const MODULE_ID_MATH_BALANCE_SCALE_SVG_BUILDER =
   "math_balance_scale_svg_builder" as const;
 
-interface PanContent {
+export interface BalanceScalePanSpec {
   readonly varCount: number;
   readonly varSymbol: string;
   readonly unitSquareCount?: number;
   readonly constLabel?: string;
 }
+
+type PanContent = BalanceScalePanSpec;
 
 function stripLatexInlineDelimiters(raw: string): string {
   return (raw || "")
@@ -196,6 +198,32 @@ function renderPanItemsSvg(pan: PanContent, cx: number, panY: number, fmt: (s: s
   return markup;
 }
 
+export function renderMathBalanceScaleSvg(
+  leftPan: BalanceScalePanSpec,
+  rightPan: BalanceScalePanSpec,
+  numeralMode: NumeralDisplayMode = "western"
+): string {
+  const fmt = (s: string) => formatNumeralsByModeSSOT(s, numeralMode);
+  const leftCx = 66;
+  const rightCx = 214;
+  const panY = 82;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 128" width="100%" height="100%" style="display:block;margin:auto;background:transparent;">
+    <line x1="104" y1="118" x2="176" y2="118" stroke="#0F172A" stroke-width="3" stroke-linecap="round" />
+    <line x1="140" y1="24" x2="140" y2="118" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" />
+    <polygon points="140,19 133,31 147,31" fill="#0F172A" />
+    <line x1="${leftCx}" y1="28" x2="${rightCx}" y2="28" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" />
+    <line x1="${leftCx}" y1="28" x2="${leftCx - 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
+    <line x1="${leftCx}" y1="28" x2="${leftCx + 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
+    <line x1="${rightCx}" y1="28" x2="${rightCx - 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
+    <line x1="${rightCx}" y1="28" x2="${rightCx + 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
+    <path d="M ${leftCx - 46} ${panY} Q ${leftCx} ${panY + 13} ${leftCx + 46} ${panY} Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.6" />
+    <path d="M ${rightCx - 46} ${panY} Q ${rightCx} ${panY + 13} ${rightCx + 46} ${panY} Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.6" />
+    ${renderPanItemsSvg(leftPan, leftCx, panY, fmt)}
+    ${renderPanItemsSvg(rightPan, rightCx, panY, fmt)}
+  </svg>`;
+}
+
 /** يبني SVG لميزان ذي كفتين متزن إذا كان الوصف يصف مسألة ميزان معادلات. */
 export function tryBuildMathBalanceScaleSvg(
   description: string,
@@ -222,23 +250,5 @@ export function tryBuildMathBalanceScaleSvg(
     return null;
   }
 
-  const fmt = (s: string) => formatNumeralsByModeSSOT(s, numeralMode);
-  const leftCx = 66;
-  const rightCx = 214;
-  const panY = 82;
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 128" width="100%" height="100%" style="display:block;margin:auto;background:transparent;">
-    <line x1="104" y1="118" x2="176" y2="118" stroke="#0F172A" stroke-width="3" stroke-linecap="round" />
-    <line x1="140" y1="24" x2="140" y2="118" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" />
-    <polygon points="140,19 133,31 147,31" fill="#0F172A" />
-    <line x1="${leftCx}" y1="28" x2="${rightCx}" y2="28" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" />
-    <line x1="${leftCx}" y1="28" x2="${leftCx - 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
-    <line x1="${leftCx}" y1="28" x2="${leftCx + 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
-    <line x1="${rightCx}" y1="28" x2="${rightCx - 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
-    <line x1="${rightCx}" y1="28" x2="${rightCx + 34}" y2="${panY}" stroke="#475569" stroke-width="1.2" />
-    <path d="M ${leftCx - 46} ${panY} Q ${leftCx} ${panY + 13} ${leftCx + 46} ${panY} Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.6" />
-    <path d="M ${rightCx - 46} ${panY} Q ${rightCx} ${panY + 13} ${rightCx + 46} ${panY} Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.6" />
-    ${renderPanItemsSvg(leftPan, leftCx, panY, fmt)}
-    ${renderPanItemsSvg(rightPan, rightCx, panY, fmt)}
-  </svg>`;
+  return renderMathBalanceScaleSvg(leftPan, rightPan, numeralMode);
 }

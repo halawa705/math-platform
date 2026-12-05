@@ -14,7 +14,8 @@ import {
   buildMathFractionStripSvgMarkup,
 } from "../geometry-engine/elementary-visuals/math-fraction-models-svg-builder";
 import { buildMathGridAreaSvgMarkup } from "../geometry-engine/elementary-visuals/math-grid-area-perimeter-svg-builder";
-import { renderMathVennDiagramSVG } from "../geometry-engine/elementary-visuals/math-venn-diagram-svg-builder";
+import { renderMathVennDiagramSVG, renderNestedNumberSetsVennSVG } from "../geometry-engine/elementary-visuals/math-venn-diagram-svg-builder";
+import { buildExtendedStructuredPrimaryFigure } from "./structured-primary-extended-builder";
 import type { StructuredFigureSpec } from "./structured-figure-spec-ssot";
 
 export const MODULE_ID_STRUCTURED_PRIMARY_FIGURE_BUILDER =
@@ -104,18 +105,28 @@ export function buildStructuredPrimaryFigure(
     }
 
     case "number_sets_venn": {
+      if (spec.nested && spec.layers?.length) {
+        const inferSymbol = (name: string) =>
+          name.includes("العد") ? "C" : name.includes("الطبيعية") ? "N" : name.includes("الصحيحة") ? "Z" : name.includes("النسبية") ? "Q" : "R";
+        const svg = renderNestedNumberSetsVennSVG({
+          isNestedSets: true,
+          nestedLayers: spec.layers.map((name) => ({ name, symbol: inferSymbol(name), elements: [] })),
+          numeralMode,
+        });
+        return wrapPrimaryIR(figureId, "primary_bar_model", spec.title || "مخطط مجموعات الأعداد", svg, notationLanguage);
+      }
       const svg = renderMathVennDiagramSVG({
-        labelA: spec.leftLabel,
-        labelB: spec.rightLabel,
-        setA: spec.leftOnly,
-        intersection: spec.both,
-        setB: spec.rightOnly,
+        labelA: spec.leftLabel ?? "A",
+        labelB: spec.rightLabel ?? "B",
+        setA: spec.leftOnly ?? [],
+        intersection: spec.both ?? [],
+        setB: spec.rightOnly ?? [],
         numeralMode,
       });
       return wrapPrimaryIR(figureId, "primary_bar_model", spec.title || "مخطط فن", svg, notationLanguage);
     }
 
     default:
-      return undefined;
+      return buildExtendedStructuredPrimaryFigure(spec, figureId, notationLanguage, numeralMode);
   }
 }

@@ -21,6 +21,7 @@ export interface SavedFigureLibraryRecord {
   readonly geometryFigure?: CanonicalGeometryFigureIR;
   readonly graphSpec?: CartesianGraphSpec;
   readonly rawSvgMarkup?: string;
+  readonly rawCardTag?: string;
   readonly savedAtIso: string;
 }
 
@@ -45,12 +46,21 @@ export function detectSavedFigureCategory(payload: {
   readonly geometryFigure?: CanonicalGeometryFigureIR;
   readonly graphSpec?: CartesianGraphSpec;
   readonly rawSvgMarkup?: string;
+  readonly rawCardTag?: string;
 }): SavedFigureCategoryId {
   if (payload.graphSpec) return "graph";
   const fam = payload.geometryFigure?.familyId;
   if (fam === "statistics_family") return "statistics";
   if (fam === "primary_visual_models_family") return "primary";
   if (fam === "analytic_coordinate_family") return "graph";
+  if (
+    payload.rawCardTag &&
+    /(?:bar_model|analog_clock|fraction_model|area_grid|number_sets_venn|balance_scale|value_table|factor_tree|place_value_table|decimal_grid|dot_array|midpoint_rounding|elapsed_time_line|area_model|partial_quotients|protractor_angle|ruler_measurement|solid_net)/i.test(
+      payload.rawCardTag
+    )
+  ) {
+    return "primary";
+  }
   if (payload.geometryFigure) return "geometry";
   if (payload.rawSvgMarkup && /صندوق|تكرار|قطاع|أعمدة|ساق|نقاط/i.test(payload.rawSvgMarkup)) {
     return "statistics";
@@ -109,6 +119,7 @@ export function saveFigureToLibrarySSOT(input: {
   readonly geometryFigure?: CanonicalGeometryFigureIR;
   readonly graphSpec?: CartesianGraphSpec;
   readonly rawSvgMarkup?: string;
+  readonly rawCardTag?: string;
 }): SavedFigureLibraryRecord {
   const existing = loadSavedFiguresLibrarySSOT();
   const record: SavedFigureLibraryRecord = {
@@ -118,6 +129,7 @@ export function saveFigureToLibrarySSOT(input: {
     geometryFigure: input.geometryFigure,
     graphSpec: input.graphSpec,
     rawSvgMarkup: input.rawSvgMarkup,
+    rawCardTag: input.rawCardTag?.trim() || undefined,
     savedAtIso: new Date().toISOString(),
   };
   const next = [record, ...existing].slice(0, 80);

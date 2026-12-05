@@ -2,9 +2,9 @@
 
 /**
  * @file studio-visual-geometry-lab-tab.tsx
- * @description معمل الأشكال الهندسية التفاعلي المربوط بالكامل بمحرك البطاقات المهيكلة (`[شكل: {...}]`):
- * يبني الأشكال البسيطة والمركبة والمجسمات ثلاثية الأبعاد، ويتيح تعديلها بصرياً وحفظها في مكتبة الرسومات.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 195 سطراً).
+ * @description معمل الأشكال والنماذج التفاعلي المربوط بالكامل بمحرك البطاقات المهيكلة (`[شكل: {...}]`):
+ * يشمل 18 قالباً للمرحلة الابتدائية + 8 للهندسة والمجسمات + 7 للإحصاء، مع التعديل الفوري والحفظ بالمكتبة.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 250 سطراً).
  */
 
 import { useMemo, useState } from "react";
@@ -17,47 +17,13 @@ import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
 import StudioGeometryLabPrintPreviewToggles from "./studio-geometry-lab-print-preview-toggles";
 import StudioGeometryVisualQuickEditor from "./studio-geometry-visual-quick-editor";
 import StudioSavedFiguresLibraryDrawer from "./studio-saved-figures-library-drawer";
+import {
+  LAB_TEMPLATE_CATEGORIES,
+  STRUCTURED_LAB_TEMPLATES_CATALOG,
+  type LabTemplateCategoryId,
+} from "./studio-geometry-lab-templates-catalog";
 
 export const MODULE_ID_STUDIO_VISUAL_GEOMETRY_LAB_TAB = "studio_visual_geometry_lab_tab" as const;
-
-interface LabCardSample {
-  readonly id: string;
-  readonly labelAr: string;
-  readonly cardText: string;
-}
-
-const STRUCTURED_LAB_SAMPLES: readonly LabCardSample[] = [
-  {
-    id: "right_tri",
-    labelAr: "مثلث قائم",
-    cardText: `[شكل: {"template":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"6 سم","BC":"8 سم"},"asked":"AC"}]`,
-  },
-  {
-    id: "composite_thales",
-    labelAr: "مركب (طاليس)",
-    cardText: `[شكل: {"template":"geometry_scene","points":{"A":[3,6],"B":[0,0],"C":[6,0]},"constructions":[{"op":"midpoint","id":"D","from":"A","to":"B"},{"op":"midpoint","id":"E","from":"A","to":"C"}],"segments":[{"from":"A","to":"B"},{"from":"B","to":"C","label":"12","parallel":1},{"from":"A","to":"C"},{"from":"D","to":"E","label":"؟","parallel":1}],"polygons":[["A","B","C"]]}]`,
-  },
-  {
-    id: "circle_tangents",
-    labelAr: "دائرة ومماسان",
-    cardText: `[شكل: {"template":"geometry_scene","points":{"M":[0,0],"P":[8,0]},"constructions":[{"op":"tangent_points","ids":["A","B"],"from":"P","center":"M","radius":4}],"circles":[{"center":"M","radius":4}],"segments":[{"from":"P","to":"A","label":"؟"},{"from":"P","to":"B","label":"8"},{"from":"M","to":"A"}],"angles":[{"vertex":"A","arm1":"M","arm2":"P","right":true}]}]`,
-  },
-  {
-    id: "parallel",
-    labelAr: "توازٍ وقاطع",
-    cardText: `[شكل: {"template":"parallel_transversal","givenAngleDeg":65}]`,
-  },
-  {
-    id: "grid_poly",
-    labelAr: "شبكة إحداثية",
-    cardText: `[شكل: {"template":"geometry_scene","points":{"A":[1,1],"B":[4,1],"C":[2,4]},"grid":true,"polygons":[["A","B","C"]]}]`,
-  },
-  {
-    id: "solid_3d",
-    labelAr: "مجسم 3D",
-    cardText: `[شكل: {"template":"solid_3d","solid":"cuboid","dimensions":{"length":"8 سم","width":"4 سم","height":"5 سم"}}]`,
-  },
-];
 
 export interface StudioVisualGeometryLabTabProps {
   readonly gradeId: string;
@@ -65,12 +31,22 @@ export interface StudioVisualGeometryLabTabProps {
 }
 
 export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeometryLabTabProps) {
-  const [cardText, setCardText] = useState<string>(STRUCTURED_LAB_SAMPLES[0].cardText);
+  const defaultCat: LabTemplateCategoryId = /^prim/i.test(gradeId) ? "primary" : "geometry";
+  const [activeCategory, setActiveCategory] = useState<LabTemplateCategoryId>(defaultCat);
+  const [cardText, setCardText] = useState<string>(() => {
+    const first = STRUCTURED_LAB_TEMPLATES_CATALOG.find((s) => s.category === defaultCat);
+    return first?.cardText ?? STRUCTURED_LAB_TEMPLATES_CATALOG[0].cardText;
+  });
   const [editedFigure, setEditedFigure] = useState<CanonicalGeometryFigureIR | undefined>(undefined);
   const [notation, setNotation] = useState<MathNotationLanguage>("english");
   const [monochromePrintSafe, setMonochromePrintSafe] = useState(false);
-  const [primaryStrokeBoost, setPrimaryStrokeBoost] = useState(() => gradeId.startsWith("prim_"));
+  const [primaryStrokeBoost, setPrimaryStrokeBoost] = useState(() => /^prim/i.test(gradeId));
   const [copied, setCopied] = useState(false);
+
+  const visibleSamples = useMemo(
+    () => STRUCTURED_LAB_TEMPLATES_CATALOG.filter((s) => s.category === activeCategory),
+    [activeCategory]
+  );
 
   const resolved = useMemo(
     () =>
@@ -107,10 +83,10 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
   const hasError = !svgMarkup || Boolean(resolved.diagnosticsAr?.length);
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
       <div className="flex items-center justify-between px-1">
         <span className="text-[11px] font-black text-slate-700 dark:text-slate-300">
-          معمل بطاقة هوية الشكل الهندسي (SVG حتمي مباشر)
+          معمل القوالب والرسوم التعليمية (SVG حتمي مباشر)
         </span>
         <span className="text-xs font-black text-indigo-700 dark:text-indigo-400">
           {!svgMarkup ? "🔴 بانتظار بطاقة [شكل: {...}] صالحة" : hasError ? "🟡 تم الرسم مع تنبيه" : "🟢 شكل مطابق 100%"}
@@ -138,8 +114,25 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
         onTogglePrimaryStroke={() => setPrimaryStrokeBoost((v) => !v)}
       />
 
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap">
+        {LAB_TEMPLATE_CATEGORIES.map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => setActiveCategory(cat.id)}
+            className={`min-h-[38px] px-3 rounded-xl border text-xs font-black shrink-0 cursor-pointer transition ${
+              activeCategory === cat.id
+                ? "bg-teal-700 border-teal-700 text-white"
+                : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+            }`}
+          >
+            {cat.labelAr}
+          </button>
+        ))}
+      </div>
+
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-1">
-        {STRUCTURED_LAB_SAMPLES.map((s) => (
+        {visibleSamples.map((s) => (
           <button
             key={s.id}
             type="button"
@@ -209,11 +202,21 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
       )}
 
       <StudioSavedFiguresLibraryDrawer
-        currentFigurePayload={{ geometryFigure: activeFigure, rawSvgMarkup: svgMarkup || undefined, defaultTitleAr: activeFigure?.titleArabic }}
+        currentFigurePayload={{
+          geometryFigure: activeFigure,
+          rawSvgMarkup: svgMarkup || undefined,
+          rawCardTag: cardText.trim(),
+          defaultTitleAr: activeFigure?.titleArabic,
+        }}
         numeralMode={notation === "arabic" ? "eastern" : "western"}
         notationLanguage={notation}
         onInsertFigure={(rec) => {
-          setEditedFigure(rec.geometryFigure);
+          if (rec.rawCardTag) {
+            setCardText(rec.rawCardTag);
+            setEditedFigure(undefined);
+          } else {
+            setEditedFigure(rec.geometryFigure);
+          }
         }}
       />
     </div>

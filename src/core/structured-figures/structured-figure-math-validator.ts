@@ -10,6 +10,7 @@ import { validateTriangleSideLengthsInequality } from "../validation/euclidean-g
 import { validatePieSectorsAndProbability } from "../validation/statistics-metrics-validator";
 import type { StructuredFigureSpec } from "./structured-figure-spec-ssot";
 import { solveGeometryConstructions } from "./structured-geometry-constructions-solver";
+import { validatePrimaryStructuredFigureSpec } from "./structured-primary-math-validator";
 
 export const MODULE_ID_STRUCTURED_FIGURE_MATH_VALIDATOR =
   "structured_figure_math_validator" as const;
@@ -39,6 +40,11 @@ export function validateStructuredFigureMath(
 
   if (spec.template === null) {
     return { isValid: false, errorsAr: [spec.reason || "الشكل محدد كـ null للمراجعة اليدوية."], warningsAr };
+  }
+
+  const primaryErrors = validatePrimaryStructuredFigureSpec(spec);
+  if (primaryErrors !== null) {
+    return { isValid: primaryErrors.length === 0, errorsAr: primaryErrors, warningsAr };
   }
 
   switch (spec.template) {
@@ -267,29 +273,6 @@ export function validateStructuredFigureMath(
       const hasCounts = Boolean(spec.counts && Object.keys(spec.counts).length >= 2);
       if (!hasValues && !hasCounts) {
         errorsAr.push("مخطط التمثيل بالنقاط يتطلب قيمتين أو أكثر.");
-      }
-      break;
-    }
-
-    case "fraction_model": {
-      if (!Number.isInteger(spec.denominator) || spec.denominator < 2 || spec.denominator > 12) {
-        errorsAr.push("مقام نموذج الكسر يجب أن يكون عدداً صحيحاً بين 2 و 12.");
-      } else if (!Number.isFinite(spec.numerator) || spec.numerator < 0 || spec.numerator > spec.denominator) {
-        errorsAr.push("بسط نموذج الكسر يجب أن يقع بين 0 والمقام.");
-      }
-      break;
-    }
-
-    case "analog_clock": {
-      if (spec.hour < 0 || spec.hour > 23 || spec.minute < 0 || spec.minute > 59) {
-        errorsAr.push("توقيت الساعة التناظرية غير صالح.");
-      }
-      break;
-    }
-
-    case "area_grid": {
-      if (spec.rows < 1 || spec.cols < 1 || spec.rows > 20 || spec.cols > 20) {
-        errorsAr.push("أبعاد شبكة المساحة يجب أن تكون بين 1 و 20.");
       }
       break;
     }

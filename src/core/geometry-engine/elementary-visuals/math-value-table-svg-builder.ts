@@ -14,12 +14,14 @@ import {
 export const MODULE_ID_MATH_VALUE_TABLE_SVG_BUILDER =
   "math_value_table_svg_builder" as const;
 
-interface ParsedValueTable {
+export interface MathValueTableSpec {
   readonly xLabel: string;
   readonly yLabel: string;
   readonly xValues: readonly string[];
   readonly yValues: readonly string[];
 }
+
+type ParsedValueTable = MathValueTableSpec;
 
 const TABLE_CELL_TOKEN_RE = /(?:[+-]?\d+(?:\.\d+)?|؟|\?|\.{2,3}|…)/g;
 
@@ -98,14 +100,10 @@ function parseValueTableSpec(description: string): ParsedValueTable | null {
   return null;
 }
 
-/** يبني SVG لجدول قيم يربط بين المتغيرين x و y إذا كان الوصف يصف جدول قيم صريحاً. */
-export function tryBuildMathValueTableSvg(
-  description: string,
+export function renderMathValueTableSvg(
+  spec: MathValueTableSpec,
   numeralMode: NumeralDisplayMode = "western"
-): string | null {
-  const spec = parseValueTableSpec(description);
-  if (!spec) return null;
-
+): string {
   const fmt = (s: string) => formatTableCellText(s, numeralMode);
   const cols = spec.xValues.length;
   const maxValLen = Math.max(
@@ -123,7 +121,6 @@ export function tryBuildMathValueTableSvg(
   const totalH = tableH + pad * 2;
 
   const cells: string[] = [];
-  // عمود الترويسة (x في الصف الأول و y في الصف الثاني)
   cells.push(
     `<rect x="${pad}" y="${pad}" width="${headerW}" height="${rowH}" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.2" />`,
     `<text x="${pad + headerW / 2}" y="${pad + 16}" text-anchor="middle" font-size="12" font-weight="900" font-family="system-ui, sans-serif" fill="#312E81">${fmt(spec.xLabel)}</text>`,
@@ -148,4 +145,14 @@ export function tryBuildMathValueTableSvg(
     ${cells.join("")}
     <rect x="${pad}" y="${pad}" width="${tableW}" height="${tableH}" rx="4" fill="none" stroke="#312E81" stroke-width="1.5" />
   </svg>`;
+}
+
+/** يبني SVG لجدول قيم يربط بين المتغيرين x و y إذا كان الوصف يصف جدول قيم صريحاً. */
+export function tryBuildMathValueTableSvg(
+  description: string,
+  numeralMode: NumeralDisplayMode = "western"
+): string | null {
+  const spec = parseValueTableSpec(description);
+  if (!spec) return null;
+  return renderMathValueTableSvg(spec, numeralMode);
 }

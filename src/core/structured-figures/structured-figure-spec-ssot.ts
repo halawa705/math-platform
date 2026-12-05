@@ -13,12 +13,35 @@ import type {
   Solid3DFigureSpec,
 } from "./structured-geometry-scene-spec-types";
 
+import {
+  APPROVED_PRIMARY_STRUCTURED_TEMPLATE_IDS,
+  type AnalogClockFigureSpec,
+  type AreaGridFigureSpec,
+  type AreaModelFigureSpec,
+  type BalanceScaleFigureSpec,
+  type BarModelFigureSpec,
+  type DecimalGridFigureSpec,
+  type DotArrayFigureSpec,
+  type ElapsedTimeLineFigureSpec,
+  type FactorTreeFigureSpec,
+  type FractionModelFigureSpec,
+  type MidpointRoundingFigureSpec,
+  type NumberSetsVennFigureSpec,
+  type PartialQuotientsFigureSpec,
+  type PlaceValueTableFigureSpec,
+  type PrimaryStructuredFigureSpec,
+  type ProtractorAngleFigureSpec,
+  type RulerMeasurementFigureSpec,
+  type SolidNetFigureSpec,
+  type ValueTableFigureSpec,
+} from "./structured-primary-spec-types";
+
 export type {
-  GeometrySceneAngleSpec,
-  GeometrySceneConstructionNode,
-  GeometrySceneFigureSpec,
-  GeometrySceneSegmentSpec,
-  Solid3DFigureSpec,
+  GeometrySceneAngleSpec, GeometrySceneConstructionNode, GeometrySceneFigureSpec, GeometrySceneSegmentSpec, Solid3DFigureSpec,
+  AnalogClockFigureSpec, AreaGridFigureSpec, AreaModelFigureSpec, BalanceScaleFigureSpec, BarModelFigureSpec,
+  DecimalGridFigureSpec, DotArrayFigureSpec, ElapsedTimeLineFigureSpec, FactorTreeFigureSpec, FractionModelFigureSpec,
+  MidpointRoundingFigureSpec, NumberSetsVennFigureSpec, PartialQuotientsFigureSpec, PlaceValueTableFigureSpec,
+  PrimaryStructuredFigureSpec, ProtractorAngleFigureSpec, RulerMeasurementFigureSpec, SolidNetFigureSpec, ValueTableFigureSpec,
 };
 
 export const MODULE_ID_STRUCTURED_FIGURE_SPEC_SSOT =
@@ -43,11 +66,7 @@ export const APPROVED_STRUCTURED_TEMPLATE_IDS = [
   "frequency_polygon",
   "stem_and_leaf",
   "frequency_table",
-  "bar_model",
-  "analog_clock",
-  "fraction_model",
-  "area_grid",
-  "number_sets_venn",
+  ...APPROVED_PRIMARY_STRUCTURED_TEMPLATE_IDS,
 ] as const;
 
 export type StructuredFigureTemplateId = (typeof APPROVED_STRUCTURED_TEMPLATE_IDS)[number];
@@ -232,45 +251,6 @@ export interface FrequencyTableFigureSpec {
   readonly title?: string;
 }
 
-export interface BarModelFigureSpec {
-  readonly template: "bar_model";
-  readonly whole: string | number;
-  readonly parts: readonly (string | number)[];
-  readonly title?: string;
-}
-
-export interface AnalogClockFigureSpec {
-  readonly template: "analog_clock";
-  readonly hour: number;
-  readonly minute: number;
-  readonly title?: string;
-}
-
-export interface FractionModelFigureSpec {
-  readonly template: "fraction_model";
-  readonly shape?: "strip" | "circle";
-  readonly numerator: number;
-  readonly denominator: number;
-  readonly title?: string;
-}
-
-export interface AreaGridFigureSpec {
-  readonly template: "area_grid";
-  readonly rows: number;
-  readonly cols: number;
-  readonly title?: string;
-}
-
-export interface NumberSetsVennFigureSpec {
-  readonly template: "number_sets_venn";
-  readonly leftLabel: string;
-  readonly rightLabel: string;
-  readonly leftOnly: readonly (string | number)[];
-  readonly both: readonly (string | number)[];
-  readonly rightOnly: readonly (string | number)[];
-  readonly title?: string;
-}
-
 export interface NullStructuredFigureSpec {
   readonly template: null;
   readonly reason?: string;
@@ -295,9 +275,5 @@ export type StructuredFigureSpec =
   | FrequencyPolygonFigureSpec
   | StemAndLeafFigureSpec
   | FrequencyTableFigureSpec
-  | BarModelFigureSpec
-  | AnalogClockFigureSpec
-  | FractionModelFigureSpec
-  | AreaGridFigureSpec
-  | NumberSetsVennFigureSpec
+  | PrimaryStructuredFigureSpec
   | NullStructuredFigureSpec;

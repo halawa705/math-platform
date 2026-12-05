@@ -47,6 +47,7 @@ export default function SavedFiguresLibraryHubTab() {
   const [category, setCategory] = useState<SavedFigureCategoryId | "all">("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [zoomState, setZoomState] = useState<{ readonly svg: string } | null>(null);
 
   useEffect(() => {
@@ -182,6 +183,19 @@ export default function SavedFiguresLibraryHubTab() {
                   </button>
                   {svg && (
                     <button type="button" onClick={() => handleDownloadSvg(rec)} className="min-h-[36px] px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 text-xs font-black cursor-pointer">⬇️ SVG</button>
+                  )}
+                  {rec.rawCardTag && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(rec.rawCardTag!);
+                        setCopiedId(rec.id);
+                        window.setTimeout(() => setCopiedId(null), 1800);
+                      }}
+                      className="min-h-[36px] px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 text-xs font-black cursor-pointer"
+                    >
+                      {copiedId === rec.id ? "✓ نُسخت" : "📋 نسخ البطاقة"}
+                    </button>
                   )}
                   <button
                     type="button"

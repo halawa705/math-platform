@@ -9,6 +9,7 @@
 
 import { useState } from "react";
 import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
+import StudioSavedFiguresLibraryDrawer from "@/features/generation-studio-hub/studio-saved-figures-library-drawer";
 import {
   loadLocalExamAnswerKeySSOT,
   saveLocalExamAnswerKeySSOT,
@@ -146,23 +147,53 @@ export default function PublishedExamSettingsEditorModal({
                       <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                         <textarea rows={2} value={q.promptArabic} onChange={(e) => updateQuestionItem(idx, { promptArabic: e.target.value })} className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold" />
                         {(q.attachedGeometryFigure || q.graphSpec || q.rawSvgMarkup) && (
-                          <div className="p-2 rounded-xl bg-white text-slate-900 border border-slate-300 dark:border-teal-400/60 flex justify-center overflow-x-auto">
-                            <div
-                              dangerouslySetInnerHTML={{
-                                __html:
-                                  renderQuestionFigureSvg(q, {
-                                    widthPx: 240,
-                                    heightPx: 155,
-                                    backgroundColorHex: "#FFFFFF",
-                                    strokeColorHex: "#0F172A",
-                                    accentColorHex: "#0D9488",
-                                    numeralMode: q.numeralMode,
-                                    notationLanguage: q.notationLanguage,
-                                  }) || "",
-                              }}
-                            />
+                          <div className="space-y-1.5">
+                            <div className="p-2 rounded-xl bg-white text-slate-900 border border-slate-300 dark:border-teal-400/60 flex justify-center overflow-x-auto">
+                              <div
+                                dangerouslySetInnerHTML={{
+                                  __html:
+                                    renderQuestionFigureSvg(q, {
+                                      widthPx: 240,
+                                      heightPx: 155,
+                                      backgroundColorHex: "#FFFFFF",
+                                      strokeColorHex: "#0F172A",
+                                      accentColorHex: "#0D9488",
+                                      numeralMode: q.numeralMode,
+                                      notationLanguage: q.notationLanguage,
+                                    }) || "",
+                                }}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => updateQuestionItem(idx, { attachedGeometryFigure: undefined, graphSpec: undefined, rawSvgMarkup: undefined })}
+                              className="min-h-[34px] px-3 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-[11px] font-black text-rose-700 dark:text-rose-300 cursor-pointer"
+                            >
+                              🗑️ إزالة الرسم من السؤال
+                            </button>
                           </div>
                         )}
+                        <StudioSavedFiguresLibraryDrawer
+                          currentFigurePayload={
+                            q.attachedGeometryFigure || q.graphSpec || q.rawSvgMarkup
+                              ? {
+                                  geometryFigure: q.attachedGeometryFigure,
+                                  graphSpec: q.graphSpec,
+                                  rawSvgMarkup: q.rawSvgMarkup,
+                                  defaultTitleAr: `رسم س${idx + 1}`,
+                                }
+                              : undefined
+                          }
+                          numeralMode={q.numeralMode ?? "western"}
+                          notationLanguage={q.notationLanguage ?? "english"}
+                          onInsertFigure={(rec) =>
+                            updateQuestionItem(idx, {
+                              attachedGeometryFigure: rec.geometryFigure,
+                              graphSpec: rec.graphSpec,
+                              rawSvgMarkup: rec.rawSvgMarkup,
+                            })
+                          }
+                        />
                         {q.mcqChoicesArabic && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                             {([0, 1, 2, 3] as const).map((cIdx) => {

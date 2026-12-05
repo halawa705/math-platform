@@ -15,8 +15,7 @@ export function buildPrimaryStageFigurePromptGuidance(
   _notationLanguage: MathNotationLanguage = "english"
 ): string {
   return (
-    `📐 بطاقة النماذج والأشكال للابتدائي (بلا SVG/وصف حر): لا ترفق شكلاً لمسألة مباشرة، وممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` كاملة الأرقام من: ` +
-    `\`bar_model\`|\`analog_clock\`|\`fraction_model\`|\`area_grid\`|\`number_sets_venn\`|\`triangle\`|\`quadrilateral\`|\`solid_3d\`|\`geometry_scene\` (إحداثيات \`"A":"-3,0"\` بلا \`[3,0]\`) أو \`[شكل: null]\`. ` +
-    `مثال: \`[شكل: {"template":"bar_model","whole":50,"parts":[20,"؟"]}]\`.`
+    `📐 بطاقة النماذج والأشكال للابتدائي (بلا SVG): ممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` كاملة الأرقام من: ` +
+    `bar_model|analog_clock|fraction_model|area_grid|number_sets_venn|balance_scale|value_table|factor_tree|place_value_table|decimal_grid|dot_array|midpoint_rounding|elapsed_time_line|area_model|partial_quotients|protractor_angle|ruler_measurement|solid_net|triangle|quadrilateral|solid_3d|geometry_scene أو \`[شكل: null]\`.`
   );
 }
