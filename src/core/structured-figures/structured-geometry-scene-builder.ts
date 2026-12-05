@@ -24,6 +24,7 @@ import {
   mapSceneSegmentsToIR,
 } from "./structured-triangle-extensions-helper";
 import { applyGeometrySceneRichAnnotations } from "./structured-geometry-scene-annotations-helper";
+import { refineGeometrySceneCoordinates } from "./structured-geometry-scene-coordinate-refiner";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_BUILDER =
   "structured_geometry_scene_builder" as const;
@@ -125,6 +126,14 @@ export function buildStructuredGeometrySceneIR(
       shadedRegions,
       interiorBadges,
     });
+    if (!("grid" in spec && spec.grid)) {
+      refineGeometrySceneCoordinates({
+        vertices,
+        segments,
+        angles,
+        polygons: spec.polygons,
+      });
+    }
   }
 
   let coordinateGrid: CanonicalGeometryFigureIR["coordinateGrid"] | undefined;

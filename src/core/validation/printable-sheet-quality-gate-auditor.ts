@@ -121,13 +121,14 @@ function auditSinglePrintableQuestion(
 
   // 2. فحص تشخيصات الرسم وإشارات الشكل المقابل
   const hasFigure = Boolean(q.geometryFigure || q.graphSpec || q.rawSvgMarkup);
+  const firstDiag = q.figureDiagnosticsAr?.[0];
   let category: QualityGateIssueCategory | undefined;
-  if (q.figureDiagnosticsAr && q.figureDiagnosticsAr.length > 0) {
+  if (firstDiag) {
     if (!hasFigure) {
-      redReasons.push(q.figureDiagnosticsAr[0]);
+      redReasons.push(firstDiag);
       category = "missing_figure";
     } else {
-      yellowReasons.push(q.figureDiagnosticsAr[0]);
+      yellowReasons.push(firstDiag);
       category = "figure_warning";
     }
   } else if (VISUAL_REF_CUES_RE.test(q.promptAr || "") && !hasFigure) {
@@ -135,12 +136,15 @@ function auditSinglePrintableQuestion(
     category = "missing_figure";
   }
 
-  // 3. فحص هندسي آلي للشكل المرسوم (الأطوال والزوايا والتقاطع)
+  // 3. فحص هندسي آلي للشكل المرسوم (الأطوال والزوايا والتقاطع) مع منع تكرار نفس السبب
   if (q.geometryFigure && q.geometryFigure.vertices.length >= 2) {
     const report = verifyGeometryFigure(q.geometryFigure);
     const geomErrors = report.issues.filter((i) => i.severity === "error");
     if (geomErrors.length > 0) {
-      redReasons.push(geomErrors[0].message);
+      const errMsg = geomErrors[0].message;
+      redReasons.push(errMsg);
+      const dupIdx = yellowReasons.findIndex((yr) => yr === errMsg || yr.endsWith(errMsg));
+      if (dupIdx !== -1) yellowReasons.splice(dupIdx, 1);
       category = category ?? "figure_warning";
     }
   }

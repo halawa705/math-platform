@@ -10,6 +10,7 @@ import {
   resolveLiveQuestionById,
 } from "./preview-figure-live-mutation-helpers";
 import { rehealSavedDraftWithLatestEngine } from "../ssot/studio-saved-draft-engine-rehealer";
+import { CURRENT_ENGINE_HEAL_VERSION } from "../ssot/studio-edited-sheet-draft-storage";
 import { saveStudioReviewSettingsSSOT, DEFAULT_STUDIO_REVIEW_SETTINGS } from "../ssot/studio-state-persistence-ssot";
 import { PREP2_UNIT3_STAGE1_RAW } from "../ingestion/prep2-unit3-real-notebooklm-fixtures";
 import { PREP2_UNIT3_STAGE2_RAW } from "../ingestion/prep2-unit3-real-stage2-fixtures";
@@ -176,7 +177,7 @@ describe("Preview Live Figure Transform, Scale, Quick Edit, Booklet Sync & Draft
     });
 
     expect(healedCount).toBeGreaterThan(0);
-    expect(healed.engineHealVersion).toBe(3);
+    expect(healed.engineHealVersion).toBe(CURRENT_ENGINE_HEAL_VERSION);
     expect(healed.questions![0].geometryFigure).toBeUndefined();
     expect(healed.questions![1].geometryFigure).toBeDefined();
     expect(healed.questions![1].solutionStepsAr).toEqual(["خطوة ١"]);

@@ -148,7 +148,7 @@ export function applyRichTriangleConstructions(params: {
       if (!posMap.has(ptId)) {
         const gLen = parseTriNumLen(getTriEdgeVal(spec.sides, edge[0], ptId));
         const bLen = parseTriNumLen(getTriEdgeVal(spec.sides, edge[0], edge[1]));
-        const rawT = gLen && bLen && gLen < bLen ? Math.max(0.18, Math.min(0.82, gLen / bLen)) : (i + 1) / (pts.length + 1);
+        const rawT = gLen && bLen && gLen < bLen ? Math.max(0.12, Math.min(0.88, gLen / bLen)) : (i + 1) / (pts.length + 1);
         addVert(ptId, { x: p1.x + (p2.x - p1.x) * rawT, y: p1.y + (p2.y - p1.y) * rawT });
       }
     });

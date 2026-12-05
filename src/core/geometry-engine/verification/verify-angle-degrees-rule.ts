@@ -27,9 +27,13 @@ export function verifyAngleDegreesRule(fig: CanonicalGeometryFigureIR): Verifica
   const issues: VerificationIssue[] = [];
   for (const ang of fig.angles) {
     const expected = ang.isRightAngle ? 90 : ang.degrees;
+    const angName =
+      ang.arm1VertexId.startsWith("__") || ang.arm2VertexId.startsWith("__")
+        ? `∠${ang.vertexId}`
+        : `∠${ang.arm1VertexId}${ang.vertexId}${ang.arm2VertexId}`;
     const v = pos.get(ang.vertexId); const p = pos.get(ang.arm1VertexId); const q = pos.get(ang.arm2VertexId);
     if (!v || !p || !q) {
-      issues.push({ rule: "angle-refs", severity: "error", message: `الزاوية ${ang.id} تشير إلى رأس غير موجود.` });
+      issues.push({ rule: "angle-refs", severity: "error", message: `الزاوية ${angName} تشير إلى رأس غير موجود.` });
       continue;
     }
     if (typeof expected !== "number") continue;
@@ -39,14 +43,14 @@ export function verifyAngleDegreesRule(fig: CanonicalGeometryFigureIR): Verifica
       const minR = Math.max(182, expected - tol);
       const maxR = Math.min(355, expected + tol);
       if (drawnReflex < minR || drawnReflex > maxR) {
-        issues.push({ rule: "angle-degrees", severity: "error", message: `الزاوية المنعكسة ${ang.id} معطاة ${expected}° لكنها مرسومة ${drawnReflex.toFixed(1)}° (المقبول ${minR.toFixed(0)}–${maxR.toFixed(0)}°).` });
+        issues.push({ rule: "angle-degrees", severity: "error", message: `الزاوية المنعكسة ${angName} معطاة ${expected}° لكنها مرسومة ${drawnReflex.toFixed(1)}° (المقبول ${minR.toFixed(0)}–${maxR.toFixed(0)}°).` });
       }
       continue;
     }
     const drawn = measureAngleDegrees(v, p, q);
     const range = acceptableAngleRangeDegrees(expected);
     if (drawn < range.min || drawn > range.max) {
-      issues.push({ rule: "angle-degrees", severity: "error", message: `الزاوية ${ang.id} معطاة ${expected}° لكنها مرسومة ${drawn.toFixed(1)}° (المقبول ${range.min.toFixed(0)}–${range.max.toFixed(0)}°).` });
+      issues.push({ rule: "angle-degrees", severity: "error", message: `الزاوية ${angName} معطاة ${expected}° لكنها مرسومة ${drawn.toFixed(1)}° (المقبول ${range.min.toFixed(0)}–${range.max.toFixed(0)}°).` });
     }
   }
   return issues;

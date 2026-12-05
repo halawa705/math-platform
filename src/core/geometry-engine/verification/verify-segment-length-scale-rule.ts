@@ -18,13 +18,14 @@ export function verifySegmentLengthScaleRule(fig: CanonicalGeometryFigureIR): Ve
     return [];
   }
   const pos = buildVertexPositionMap(fig);
-  const rows: { id: string; ratio: number; value: number }[] = [];
+  const rows: { id: string; label: string; ratio: number; value: number }[] = [];
   for (const s of fig.segments) {
     const value = parseNumericLabel(s.lengthLabel?.value);
     const a = pos.get(s.fromVertexId); const b = pos.get(s.toVertexId);
     if (value === null || value <= 0 || !a || !b) continue;
     const drawn = measureDistance(a, b);
-    if (drawn > 0) rows.push({ id: s.id, ratio: drawn / value, value });
+    const label = `${s.fromVertexId}${s.toVertexId}`;
+    if (drawn > 0) rows.push({ id: s.id, label, ratio: drawn / value, value });
   }
   if (rows.length < 2) return [];
 
@@ -41,7 +42,7 @@ export function verifySegmentLengthScaleRule(fig: CanonicalGeometryFigureIR): Ve
       orderIssues.push({
         rule: "length-order",
         severity: scaleSeverity,
-        message: `الضلع ${x.id} (${x.value}) أطول من ${y.id} (${y.value}) لكنه لا يبدو أطول في الرسم.`,
+        message: `الضلع ${x.label} (${x.value}) أطول من ${y.label} (${y.value}) لكنه لا يبدو أطول في الرسم.`,
       });
     }
   }
@@ -51,8 +52,8 @@ export function verifySegmentLengthScaleRule(fig: CanonicalGeometryFigureIR): Ve
       rule: "length-scale",
       severity: scaleSeverity,
       message: isExtremeRatio
-        ? `تفاوت شديد في الأطوال (${maxVal}:${minVal}) — غير مرسوم بمقياس رسم للضلع ${r.id}.`
-        : `الضلع ${r.id} مكتوب عليه ${r.value} لكن طوله المرسوم لا يتناسب مع باقي الأضلاع (انحراف ${(Math.abs(r.ratio / scale - 1) * 100).toFixed(0)}٪).`,
+        ? `تفاوت شديد في الأطوال (${maxVal}:${minVal}) — غير مرسوم بمقياس رسم للضلع ${r.label}.`
+        : `الضلع ${r.label} مكتوب عليه ${r.value} لكن طوله المرسوم لا يتناسب مع باقي الأضلاع (انحراف ${(Math.abs(r.ratio / scale - 1) * 100).toFixed(0)}٪).`,
     })),
   ];
 }

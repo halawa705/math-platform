@@ -13,7 +13,7 @@ export function verifyStructuralAndVisualQualityRule(fig: CanonicalGeometryFigur
   const pos = buildVertexPositionMap(fig);
   const issues: VerificationIssue[] = [];
   for (const s of fig.segments) {
-    if (!pos.has(s.fromVertexId) || !pos.has(s.toVertexId)) issues.push({ rule: "segment-refs", severity: "error", message: `الضلع ${s.id} يشير إلى رأس غير موجود.` });
+    if (!pos.has(s.fromVertexId) || !pos.has(s.toVertexId)) issues.push({ rule: "segment-refs", severity: "error", message: `الضلع ${s.fromVertexId}${s.toVertexId} يشير إلى رأس غير موجود.` });
   }
   for (const poly of fig.polygons ?? []) {
     if (poly.some((id) => !pos.has(id))) issues.push({ rule: "polygon-refs", severity: "error", message: "مضلع يشير إلى رأس غير موجود." });

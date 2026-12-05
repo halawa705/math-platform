@@ -6,6 +6,8 @@ import { PREP2_UNIT3_STAGE3_RAW } from "./prep2-unit3-real-stage3-fixtures";
 import { renderQuestionFigureSvg } from "../pdf-layout-engine/question-figure-svg-renderer";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 import { projectGeometryFigureToSVGMarkup } from "../geometry-engine/vector-svg-figure-projector";
+import { auditPrintableSheetQualityGate } from "../validation/printable-sheet-quality-gate-auditor";
+import { verifyGeometryFigure } from "../geometry-engine/verification/geometry-figure-verification-orchestrator";
 
 describe("Prep-2 Unit-3 Geometry Real Output Full Regression & Universal Hardening", () => {
   const items = mergeFinalReviewThreeStagesToPrintableItems({
@@ -149,6 +151,53 @@ describe("Prep-2 Unit-3 Geometry Real Output Full Regression & Universal Hardeni
       expect(res.figure, `Unseen case ${idx} failed: ${res.diagnosticsAr?.join("; ")}`).toBeDefined();
       const svg = projectGeometryFigureToSVGMarkup(res.figure!);
       expect(svg).toContain("<svg");
+    });
+  });
+
+  it("passes Printable Sheet Quality Gate with 0 red errors and 0 figure warnings across all 110 Prep-2 Unit-3 questions", () => {
+    const withFullStage3 = items.map((q) => ({
+      ...q,
+      modelAnswerAr: q.modelAnswerAr?.trim() ? q.modelAnswerAr : "إجابة نموذجية للتحقق",
+    }));
+    const report = auditPrintableSheetQualityGate({ questions: withFullStage3 });
+    const summary = report.flaggedItems.map((f) => `#${f.questionNumber}(${f.status}): ${f.reasonsAr.join(" | ")}`).join("\n");
+    expect(report.redCount, `Flagged red items:\n${summary}`).toBe(0);
+    expect(report.yellowCount, `Flagged yellow items:\n${summary}`).toBe(0);
+    expect(report.overallStatus).toBe("green");
+    expect(report.flaggedItems).toEqual([]);
+  });
+
+  it("separates midpoint bridge GH away from BC (Essay #25 / PDF #29) and fixes composite lengths (Essay #16 / PDF #21)", () => {
+    // المقالي #25 (رقم 29 في نسخة الطالب): إبعاد الغطاء GH عن الضلع BC مع بقاء G و H منتصفي DF و EF
+    const q25Fig = essays[24].geometryFigure!;
+    expect(q25Fig).toBeDefined();
+    const pos = new Map(q25Fig.vertices.map((v) => [v.id, v.position]));
+    const pD = pos.get("D")!, pE = pos.get("E")!, pF = pos.get("F")!;
+    const pG = pos.get("G")!, pH = pos.get("H")!, pB = pos.get("B")!;
+    expect(Math.abs(pG.x - (pD.x + pF.x) / 2)).toBeLessThan(0.05);
+    expect(Math.abs(pG.y - (pD.y + pF.y) / 2)).toBeLessThan(0.05);
+    expect(Math.abs(pH.x - (pE.x + pF.x) / 2)).toBeLessThan(0.05);
+    expect(Math.abs(pH.y - (pE.y + pF.y) / 2)).toBeLessThan(0.05);
+    expect(Math.abs(pG.y - pB.y)).toBeGreaterThanOrEqual(1.2);
+
+    // المقالي #16 (رقم 21 في نسخة الطالب): جميع الأطوال 3، 4، 6، 2.5، 6.5 مضبوطة بلا أي خطأ مقياس
+    const q16Fig = essays[15].geometryFigure!;
+    expect(q16Fig).toBeDefined();
+    expect(verifyGeometryFigure(q16Fig).passed).toBe(true);
+  });
+
+  it("refines unseen distorted geometry_scene figures across grades into verified accurate figures", () => {
+    const unseenDistortedScenes = [
+      // مشهد مركب عشوائي بمقاييس خاطئة (مثلث قائم مع عمود وقياسات حقيقية 6-8-10 و 8-15-17)
+      `[شكل: {"template":"geometry_scene","points":{"A":[0,4],"B":[0,0],"C":[3,0],"D":[7,0]},"segments":[["A","B"],["B","C"],["A","C"],["C","D"],["A","D"]],"right_angles":["B"],"labels":{"AB":"6 سم","BC":"8 سم","AD":"17 سم"},"unknown":"CD = ؟"}]`,
+      // شكل رباعي محدب بزوايا حقيقية 70° و 115° و 85° مرسوم بإحداثيات 90° خاطئة
+      `[شكل: {"template":"geometry_scene","points":{"P":[0,3],"Q":[0,0],"R":[4,0],"S":[3.5,3.5]},"polygons":[["P","Q","R","S"]],"labels":{"∠P":"70°","∠Q":"115°","∠R":"85°"},"unknown":"∠S = ؟"}]`,
+    ];
+    unseenDistortedScenes.forEach((tag, idx) => {
+      const res = resolveStructuredFigureFromInput({ rawText: tag, figureId: `unseen_refined_${idx}` });
+      expect(res.figure, `Unseen distorted scene ${idx} failed to resolve`).toBeDefined();
+      const check = verifyGeometryFigure(res.figure!);
+      expect(check.passed, `Unseen refined ${idx} still has errors: ${check.issues.map((i) => i.message).join("; ")}`).toBe(true);
     });
   });
 });

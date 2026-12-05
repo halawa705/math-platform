@@ -53,8 +53,15 @@ export function validateStructuredFigureMath(
       if (verts.length !== 3 || new Set(verts).size !== 3) {
         errorsAr.push("يجب أن يحتوي المثلث على 3 رؤوس مختلفة.");
       }
+      const [v0, v1, v2] = verts.map((v) => String(v).trim().toUpperCase());
+      const triEdgeKeys = new Set([
+        `${v0}${v1}`, `${v1}${v0}`,
+        `${v1}${v2}`, `${v2}${v1}`,
+        `${v2}${v0}`, `${v0}${v2}`,
+      ]);
       const sidesEntries = Object.entries(spec.sides ?? {});
       const numericSides = sidesEntries
+        .filter(([k]) => triEdgeKeys.has(k.trim().toUpperCase()))
         .map(([k, v]) => ({ k, n: parsePurePositiveNumber(v) }))
         .filter((x): x is { k: string; n: number } => x.n !== null);
 
