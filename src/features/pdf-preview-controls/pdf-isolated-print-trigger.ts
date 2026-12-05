@@ -57,7 +57,9 @@ export function triggerIsolatedA4Print(
   <meta charset="utf-8" />
   <title>${settings.customDocumentTitle}</title>
   ${headStylesHtml}
-  <style>${printCss}</style>
+  <style>${printCss}
+    [data-no-print="true"], .print\\:hidden { display: none !important; }
+  </style>
 </head>
 <body>
   <div class="a4-ministerial-sheet">

@@ -14,6 +14,7 @@ import { EGYPTIAN_MATH_GRADES_SSOT, loadActiveCurriculumUnitsSSOT } from "@/core
 import { formatSelectedCurriculumScopeArabic } from "./studio-curriculum-units-checklist";
 import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
+import { applyOrientationTransformToForms, applyOrientationTransformToQuestions, type GeometryFigureOrientationAction } from "@/core/geometry-engine/geometry-figure-orientation-transformer";
 import PDFPreviewOrchestrator from "@/features/pdf-preview-controls/pdf-preview-orchestrator";
 import { loadStudioGlobalContextSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
 import { CURRENT_ENGINE_HEAL_VERSION, clearStudioEditedSheetDraft, loadStudioEditedSheetDraft, loadStudioEditedSheetDraftAsync, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
@@ -325,14 +326,14 @@ export default function TeacherGenerationStudioView() {
           <PDFPreviewOrchestrator
             key={sheetTitle} customTitle={sheetTitle} customQuestions={sheetQuestions}
             customForms={sheetForms} gradeNameAr={grade.nameArabic} branchNameAr={branch.nameArabic}
-            essayAnswerLinesCount={essayAnswerLinesCount}
-            hasManualEssayLinesLock={hasManualLinesLock}
-            onAutoFitResolvedLines={handleAutoFitResolvedLines}
-            questionsCount={totalEditableQuestions}
+            essayAnswerLinesCount={essayAnswerLinesCount} hasManualEssayLinesLock={hasManualLinesLock}
+            onAutoFitResolvedLines={handleAutoFitResolvedLines} questionsCount={totalEditableQuestions}
             onOpenQuestionsEditor={() => updatePane("inspect")}
-            onJumpToQuestionInEditor={(questionId, formIdx) => {
-              setEditorFocusTarget({ questionId, formIdx, nonce: Date.now() });
-              updatePane("inspect");
+            onJumpToQuestionInEditor={(questionId, formIdx) => { setEditorFocusTarget({ questionId, formIdx, nonce: Date.now() }); updatePane("inspect"); }}
+            onTransformGeometryFigure={(figId: string, act: GeometryFigureOrientationAction) => {
+              const nq = sheetQuestions ? applyOrientationTransformToQuestions(sheetQuestions, figId, act) : undefined;
+              const nf = sheetForms ? applyOrientationTransformToForms(sheetForms, figId, act) : undefined;
+              if (nq) setSheetQuestions(nq); if (nf) setSheetForms(nf); persistDraftForTab(nq, nf);
             }}
             onClosePreview={() => updatePane("builder")}
           />

@@ -38,6 +38,21 @@ export default function StudioQualityGateSummaryCard({
 
   if (report.totalQuestions === 0) return null;
 
+  const topicStrip = report.topicCoverage.length > 0 && (
+    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pt-1 w-full">
+      <span className="text-[10px] font-black opacity-80 shrink-0">📊 تغطية الدروس:</span>
+      {report.topicCoverage.map((t) => (
+        <span
+          key={t.topicAr}
+          className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/75 border border-current/15 text-[10px] font-black shrink-0"
+        >
+          {t.topicAr}: {t.count}
+          {t.withFigureCount > 0 ? ` (📐${t.withFigureCount})` : ""}
+        </span>
+      ))}
+    </div>
+  );
+
   if (report.overallStatus === "green") {
     return (
       <div className="print:hidden px-3 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-emerald-900 dark:text-emerald-200">
@@ -47,6 +62,7 @@ export default function StudioQualityGateSummaryCard({
             🛡️ محمي بلا رسم (نظري/يدوي): {report.protectedTheoryCount}
           </span>
         )}
+        {topicStrip}
       </div>
     );
   }
@@ -100,6 +116,8 @@ export default function StudioQualityGateSummaryCard({
           </button>
         </div>
       </div>
+
+      {topicStrip}
 
       {expanded && (
         <div className="space-y-1.5 pt-1">

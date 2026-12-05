@@ -22,6 +22,8 @@ import PDFOrientationRecommendationBanner from "./pdf-orientation-recommendation
 import PDFTemplateIsolatedRouter from "./pdf-template-isolated-router";
 import { triggerIsolatedA4Print } from "./pdf-isolated-print-trigger";
 import { saveDocumentToOvermathDriveVault } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
+import type { GeometryFigureOrientationAction } from "@/core/geometry-engine/geometry-figure-orientation-transformer";
+import { GeometryFigureInteractiveTransformProvider } from "@/core/pdf-layout-engine/geometry-figure-interactive-transform-context";
 
 export interface PDFPreviewOrchestratorProps {
   readonly customTitle?: string;
@@ -36,6 +38,7 @@ export interface PDFPreviewOrchestratorProps {
   readonly questionsCount?: number;
   readonly onOpenQuestionsEditor?: () => void;
   readonly onJumpToQuestionInEditor?: (questionId: string, formIdx?: number) => void;
+  readonly onTransformGeometryFigure?: (figureId: string, action: GeometryFigureOrientationAction) => void;
   readonly children?: React.ReactNode;
 }
 
@@ -52,6 +55,7 @@ export default function PDFPreviewOrchestrator({
   questionsCount,
   onOpenQuestionsEditor,
   onJumpToQuestionInEditor,
+  onTransformGeometryFigure,
   children,
 }: PDFPreviewOrchestratorProps) {
   const userChangedAutoFitRef = useRef<boolean>(false);
@@ -243,7 +247,7 @@ export default function PDFPreviewOrchestrator({
         </div>
       )}
 
-      {(qualityReport.redCount > 0 || qualityReport.yellowCount > 0) && (
+      {qualityReport.totalQuestions > 0 && (
         <StudioQualityGateSummaryCard
           report={qualityReport}
           onJumpToQuestion={onJumpToQuestionInEditor}
@@ -297,19 +301,21 @@ export default function PDFPreviewOrchestrator({
         </div>
       )}
 
-      <PDFTemplateIsolatedRouter
-        settings={settings}
-        questions={questions}
-        customForms={customForms}
-        selectedFormId={selectedFormId}
-        gradeNameAr={gradeNameAr}
-        sheetContainerRef={sheetContainerRef}
-        onPagesCountChange={setPagesCount}
-        onAutoFitResolvedLines={handleAutoFitResolvedLines}
-        onAutoFitResolvedFontPt={setAutoFitResolvedFontPt}
-      >
-        {children}
-      </PDFTemplateIsolatedRouter>
+      <GeometryFigureInteractiveTransformProvider onTransformFigure={onTransformGeometryFigure}>
+        <PDFTemplateIsolatedRouter
+          settings={settings}
+          questions={questions}
+          customForms={customForms}
+          selectedFormId={selectedFormId}
+          gradeNameAr={gradeNameAr}
+          sheetContainerRef={sheetContainerRef}
+          onPagesCountChange={setPagesCount}
+          onAutoFitResolvedLines={handleAutoFitResolvedLines}
+          onAutoFitResolvedFontPt={setAutoFitResolvedFontPt}
+        >
+          {children}
+        </PDFTemplateIsolatedRouter>
+      </GeometryFigureInteractiveTransformProvider>
     </div>
   );
 }

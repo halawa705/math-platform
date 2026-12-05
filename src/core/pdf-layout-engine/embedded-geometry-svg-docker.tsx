@@ -11,6 +11,11 @@ import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
 import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
 import { computeFigureBoxSizePx, computeGeometryFigureAspect } from "./question-figure-box-size";
 import { renderQuestionFigureSvg } from "./question-figure-svg-renderer";
+import { canTransformGeometryFigureOrientation } from "../geometry-engine/geometry-figure-orientation-transformer";
+import {
+  GeometryFigureOrientationFloatingBar,
+  useGeometryFigureInteractiveTransform,
+} from "./geometry-figure-interactive-transform-context";
 
 export interface EmbeddedGeometrySVGDockerProps {
   readonly geometryFigure?: CanonicalGeometryFigureIR;
@@ -72,23 +77,49 @@ export function EmbeddedGeometrySVGDocker({
   );
   if (!svgMarkup) return null;
 
+  const { activeFigureId, setActiveFigureId, onTransformFigure } = useGeometryFigureInteractiveTransform();
+  const isInteractive = Boolean(onTransformFigure && geometryFigure && canTransformGeometryFigureOrientation(geometryFigure));
+  const isBarOpen = Boolean(isInteractive && geometryFigure && activeFigureId === geometryFigure.figureId);
+  const handleToggleBar = isInteractive && geometryFigure
+    ? (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setActiveFigureId(isBarOpen ? null : geometryFigure.figureId);
+      }
+    : undefined;
+
+  const interactiveCls = isInteractive
+    ? "relative cursor-pointer transition hover:ring-2 hover:ring-indigo-400/70 print:ring-0"
+    : "";
+
   if (editorialFrameless) {
     return (
       <div
+        onClick={handleToggleBar}
+        title={isInteractive ? "اضغط لتدوير الشكل 90° يمين/يسار أو عكسه" : undefined}
         style={{
           width: `${box.boxWidthPx}px`,
           minWidth: `${box.boxWidthPx}px`,
           maxHeight: `${Math.round(box.boxHeightPx * 1.28)}px`,
           backgroundColor: "transparent",
         }}
-        className="flex items-center justify-center shrink-0 overflow-visible"
-        dangerouslySetInnerHTML={{ __html: svgMarkup }}
-      />
+        className={`flex items-center justify-center shrink-0 overflow-visible rounded-lg ${interactiveCls}`}
+      >
+        {isBarOpen && geometryFigure && onTransformFigure && (
+          <GeometryFigureOrientationFloatingBar
+            figureId={geometryFigure.figureId}
+            onTransform={onTransformFigure}
+            onClose={() => setActiveFigureId(null)}
+          />
+        )}
+        <div className="w-full flex items-center justify-center" dangerouslySetInnerHTML={{ __html: svgMarkup }} />
+      </div>
     );
   }
 
   return (
     <div
+      onClick={handleToggleBar}
+      title={isInteractive ? "اضغط لتدوير الشكل 90° يمين/يسار أو عكسه" : undefined}
       style={{
         width: `${box.boxWidthPx}px`,
         minWidth: `${box.boxWidthPx}px`,
@@ -97,8 +128,16 @@ export function EmbeddedGeometrySVGDocker({
         backgroundColor: "#ffffff",
         boxShadow: "0 1px 3px rgba(15, 23, 42, 0.05)",
       }}
-      className="border rounded-lg p-1 bg-white flex items-center justify-center shrink-0 overflow-hidden"
-      dangerouslySetInnerHTML={{ __html: svgMarkup }}
-    />
+      className={`border rounded-lg p-1 bg-white flex items-center justify-center shrink-0 overflow-visible ${interactiveCls}`}
+    >
+      {isBarOpen && geometryFigure && onTransformFigure && (
+        <GeometryFigureOrientationFloatingBar
+          figureId={geometryFigure.figureId}
+          onTransform={onTransformFigure}
+          onClose={() => setActiveFigureId(null)}
+        />
+      )}
+      <div className="w-full flex items-center justify-center overflow-hidden rounded" dangerouslySetInnerHTML={{ __html: svgMarkup }} />
+    </div>
   );
 }

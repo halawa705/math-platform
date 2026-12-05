@@ -12,6 +12,10 @@ import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-s
 import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
 import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
 import { applyVisualConstructionToFigureIR } from "@/core/structured-figures/geometry-ir-visual-construction-mutator";
+import {
+  canTransformGeometryFigureOrientation,
+  transformGeometryFigureOrientation,
+} from "@/core/geometry-engine/geometry-figure-orientation-transformer";
 import StudioGeometryConstructionsVisualPanel from "./studio-geometry-constructions-visual-panel";
 
 export const MODULE_ID_STUDIO_GEOMETRY_VISUAL_QUICK_EDITOR =
@@ -78,6 +82,25 @@ export default function StudioGeometryVisualQuickEditor({
           className="max-w-[270px] mx-auto rounded-xl bg-white p-1.5 border border-slate-200 flex justify-center"
           dangerouslySetInnerHTML={{ __html: previewSvg }}
         />
+      )}
+
+      {canTransformGeometryFigureOrientation(geometryFigure) && !isLocked && (
+        <div className="flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap">
+          {([
+            ["rotate_cw", "↻ تدوير 90° يمين"],
+            ["rotate_ccw", "↺ تدوير 90° يسار"],
+            ["flip_h", "⇄ عكس الاتجاه"],
+          ] as const).map(([act, lbl]) => (
+            <button
+              key={act}
+              type="button"
+              onClick={() => commitFigure(transformGeometryFigureOrientation(geometryFigure, act))}
+              className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-950 border border-slate-300 dark:border-slate-700 text-[11px] font-black text-slate-800 dark:text-slate-100 cursor-pointer shrink-0"
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-1.5">

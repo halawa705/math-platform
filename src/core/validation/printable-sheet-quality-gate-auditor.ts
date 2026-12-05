@@ -11,6 +11,10 @@ import type { PrintableExamFormGroup } from "../pdf-layout-engine/printable-exam
 import { verifyGeometryFigure } from "../geometry-engine/verification/geometry-figure-verification-orchestrator";
 import { validatePieSectorsAndProbability } from "./statistics-metrics-validator";
 import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
+import {
+  analyzePrintableSheetTopicCoverage,
+  type TopicCoverageBucket,
+} from "./printable-sheet-topic-coverage-analyzer";
 
 export const MODULE_ID_PRINTABLE_SHEET_QUALITY_GATE_AUDITOR =
   "printable_sheet_quality_gate_auditor" as const;
@@ -40,6 +44,7 @@ export interface SheetQualityGateReport {
   readonly redCount: number;
   readonly protectedTheoryCount: number;
   readonly flaggedItems: readonly QualityGateFlaggedItem[];
+  readonly topicCoverage: readonly TopicCoverageBucket[];
 }
 
 export type QualityAuditMode = "print_sheet" | "online_exam";
@@ -218,6 +223,12 @@ export function auditPrintableSheetQualityGate(params: {
   const overallStatus: QuestionQualityStatus =
     redCount > 0 ? "red" : yellowCount > 0 ? "yellow" : "green";
 
+  const flatAllQuestions =
+    params.forms && params.forms.length > 0
+      ? params.forms.flatMap((f) => f.questions)
+      : (params.questions ?? []);
+  const topicCoverage = analyzePrintableSheetTopicCoverage(flatAllQuestions);
+
   return {
     overallStatus,
     totalQuestions,
@@ -226,5 +237,6 @@ export function auditPrintableSheetQualityGate(params: {
     redCount,
     protectedTheoryCount,
     flaggedItems,
+    topicCoverage,
   };
 }
