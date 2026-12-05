@@ -184,6 +184,7 @@ export interface BarChartFigureSpec {
   readonly series2Values?: readonly number[];
   readonly series1Label?: string;
   readonly series2Label?: string;
+  readonly yMin?: number;
   readonly title?: string;
   readonly yLabel?: string;
 }

@@ -31,7 +31,8 @@ const GEOMETRY_CONTEXT_CUES_REGEX =
 const EXPLICIT_GEOMETRY_SHAPE_CUES_REGEX =
   /هندسة|تشابه|مضلع|مثلث|مثلثية|حساب\s*المثلثات|دائرة|شبه\s*منحرف|متوازي|معين|مستطيل|مربع|محيط|مساحة|أشكال\s*مركبة|تركيب\s*شكل|تطبيقات\s*الوحدات|زوايا|زاوية|توازي|فيثاغورس|إقليدس|طاليس|حجوم|مساحات|نهاية\s*الترم|كامل\s*(?:وحدات|المنهج)/i;
 
-const STATS_CUES_REGEX = /إحصاء|بيانات|مدرج|صندوق|أعمدة|قطاع|تكرار/i;
+const STATS_CUES_REGEX =
+  /إحصاء|بيانات|مدرج|صندوق|أعمدة|قطاع|تكرار|ساق|أوراق|نقاط|وسيط|منوال|ربيع|وسط\s*حسابي|تطبيقات\s*الوحدات|الوحدة\s*(?:الرابعة|4)/i;
 const FUNCTIONS_CUES_REGEX = /دالة|تربيعية|خطية|مقياس|منحنى|رسم\s*بياني/i;
 
 function isPrimaryStageContext(params: GeometryPromptDetectionParams): boolean {
@@ -103,8 +104,12 @@ export function buildSmartGeometryPromptGuidance(
     ? buildPrimaryStageFigurePromptGuidance(notation)
     : buildPrepStageFigurePromptGuidance(notation);
 
-  if (hasStatsCue || hasFunctionsCue || isComprehensiveExam) {
-    return `${primaryOrPrepGeo}\n📊📈 وللدوال/الإحصاء: \`[شكل: {...}]\` (cartesian_graph/number_line/box_plot/bar_chart/pie_chart) أو \`null\`.`;
+  if (hasStatsCue) {
+    return `${primaryOrPrepGeo}\n📊📈 وللدوال/الإحصاء: \`[شكل: {...}]\` (cartesian_graph/box_plot/dot_plot/stem_and_leaf/bar_chart/pie_chart|null)، والقوائم نصاً \`"values":"1,2,3"\` \`"leaves":"0,1,4"\`.`;
+  }
+
+  if (hasFunctionsCue || isComprehensiveExam) {
+    return `${primaryOrPrepGeo}\n📊📈 دالة/إحصاء: \`[شكل:{...}]\` (cartesian_graph/box_plot/stem_and_leaf/bar_chart) القوائم \`"1,2"\`.`;
   }
 
   return primaryOrPrepGeo;

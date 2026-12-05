@@ -10,8 +10,6 @@ export const MODULE_ID_GEOMETRY_PROMPT_GUIDANCE_STATISTICS =
 
 export function buildStatisticsFigurePromptGuidance(): string {
   return (
-    `📊 بطاقة الرسم والجدول الإحصائي: جدول Markdown بـ \`|\`؛ ممنوع «من الرسم المقابل» بلا \`[شكل: {...}]\` بقيم كاملة (\`box_plot\`|\`dot_plot\`|\`bar_chart\`|\`histogram\`|\`pie_chart\`|\`frequency_polygon\`|\`stem_and_leaf\`|\`frequency_table\` أو \`[شكل: null]\`). ` +
-    `للقطاعات: \`[رسم إحصائي: نوع=قطاعات دائرية ; الفئات=أ، ب ; القيم=40، 60]\`. ` +
-    `مثال: \`[شكل: {"template":"box_plot","min":10,"q1":15,"median":25,"q3":32,"max":40}]\`.`
+    `📊 بطاقة الرسم والجدول الإحصائي (بلا \`[1,2,3]\`؛ اكتب القوائم \`"values":"1,2,3"\` و\`"leaves":"0,1,4"\`): جدول \`|\`، أو \`[رسم إحصائي: نوع=قطاعات دائرية ; الفئات=أ، ب ; القيم=40، 60]\`، أو \`[شكل: {...}]\` كاملة (\`box_plot\`|\`dot_plot\`|\`bar_chart\`|\`histogram\`|\`pie_chart\`|\`frequency_polygon\`|\`stem_and_leaf\`|\`frequency_table\`|\`null\`). مثل: \`[شكل: {"template":"box_plot","min":10,"q1":15,"median":25,"q3":32,"max":40}]\`.`
   );
 }

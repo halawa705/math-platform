@@ -7,6 +7,9 @@ import { canonicalizeMathText } from "../math-text/math-text-canonicalizer";
 import { mergeFinalReviewThreeStagesToPrintableItems } from "./notebooklm-final-review-parser";
 import { synthesizeStatisticalConstructionSolutionSvg } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
 import { extractStructuredFigurePayload } from "../structured-figures/structured-figure-json-extractor";
+import { validateStructuredFigureMath } from "../structured-figures/structured-figure-math-validator";
+import { buildStructuredStatisticsFigure } from "../structured-figures/structured-statistics-figure-builder";
+import { buildFinalReviewNotebookLMPrompt } from "../prompts/final-review-prompt-builder";
 import { DEFAULT_PDF_PRINT_SETTINGS_SSOT } from "../ssot/pdf-print-settings-ssot";
 import { buildIsolatedA4PrintCss } from "../../features/pdf-preview-controls/pdf-print-stylesheet-builder";
 import { OfficialMcqAnswerKeySummaryTable } from "../pdf-layout-engine/official-mcq-answer-key-summary-table";
@@ -179,5 +182,62 @@ describe("Prep-1 Units 2 & 4 Review Hardening & Universal Stats Editor", () => {
       })
     );
     expect(html).toContain("مخطط الأعمدة البيانية");
+  });
+
+  it("8. Extracts, validates, and renders SVG from bracket-free quoted numeric stats payloads (immune to NotebookLM copy stripping)", () => {
+    const payloads = [
+      {
+        raw: '[شكل: {"template":"stem_and_leaf","key":"1|7 = 17","stems":[{"stem":1,"leaves":"7,9"},{"stem":2,"leaves":"1,3,4,5,8"}]}]',
+        expectedSnippet: "1,3,4,5,8",
+      },
+      {
+        raw: '[شكل: {"template":"dot_plot","values":"1,2,2,3,3,3,4"}]',
+        expectedSnippet: 'data-given-values="3,3"',
+      },
+      {
+        raw: '[شكل: {"template":"bar_chart","labels":["مريم","زياد","عبد الرحمن"],"values":"5,7,9","y_min":3}]',
+        expectedSnippet: 'data-y-min="3"',
+      },
+      {
+        raw: '[شكل: {"template":"histogram","labels":"10-,20-,30-","values":"9,10,15"}]',
+        expectedSnippet: "<!-- الأعمدة المتلاصقة للمدرج التكراري -->",
+      },
+      {
+        raw: '[شكل: {"template":"pie_chart","labels":["أ","ب"],"values":"40,60"}]',
+        expectedSnippet: "<path data-given-values=",
+      },
+    ];
+
+    for (const p of payloads) {
+      const ext = extractStructuredFigurePayload(p.raw);
+      expect(ext.found).toBe(true);
+      expect(ext.parseErrorAr).toBeUndefined();
+      expect(ext.spec).toBeTruthy();
+      const val = validateStructuredFigureMath(ext.spec!);
+      expect(val.isValid).toBe(true);
+      const fig = buildStructuredStatisticsFigure(ext.spec!, "test-fig", "english", "western");
+      expect(fig?.rawSvgMarkup).toContain(p.expectedSnippet);
+    }
+  });
+
+  it("9. Ensures Prep-1 Units 2 & 4 review prompts mandate stem_and_leaf, dot_plot, and quoted numeric strings within budget", () => {
+    const s1Prompt = buildFinalReviewNotebookLMPrompt({
+      reviewScope: "monthly_revision",
+      stageNumber: 1,
+      gradeId: "prep-1",
+      gradeNameArabic: "الصف الأول الإعدادي",
+      termNumber: 1,
+      branchId: "algebra",
+      coveredUnitsTitlesArabic: ["الوحدة الثانية: الجبر", "الوحدة الرابعة: الإحصاء"],
+      targetedScopeArabic: "الوحدة الثانية: الجبر - تطبيقات الوحدات (2، 4)",
+      totalReviewQuestionsCount: 40,
+      mcqCount: 40,
+      essayCount: 30,
+    });
+    expect(s1Prompt.length).toBeLessThanOrEqual(2400);
+    expect(s1Prompt).toContain("stem_and_leaf");
+    expect(s1Prompt).toContain("dot_plot");
+    expect(s1Prompt).toContain('"values":"1,2,3"');
+    expect(s1Prompt).toContain('"leaves":"0,1,4"');
   });
 });

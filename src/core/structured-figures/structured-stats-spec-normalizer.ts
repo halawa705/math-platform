@@ -1,0 +1,128 @@
+/**
+ * @file structured-stats-spec-normalizer.ts
+ * @description مطبّع ذري لبيانات القوالب الإحصائية القادمة من NotebookLM (`[شكل: {...}]`):
+ * يدعم الصيغة المحمية بالتنصيص (`"values":"1,2,3"`, `"leaves":"0,1,4"`) لحمايتها من حذف زر النسخ في NotebookLM،
+ * بالإضافة إلى المصفوفات التقليدية `[1,2,3]` وتوحيد أسماء الحقول البديلة (`stems`/`rows`، `y_min`/`yMin`).
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 115 سطراً).
+ */
+
+import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
+
+export const MODULE_ID_STRUCTURED_STATS_SPEC_NORMALIZER =
+  "structured_stats_spec_normalizer" as const;
+
+export function parseNumericArrayFlexible(raw: unknown): number[] {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        if (typeof item === "number") return item;
+        if (typeof item === "string") {
+          const cleaned = toWesternNumeralsSSOT(item).replace(/[%٪°\s]/g, "");
+          const n = Number(cleaned);
+          return cleaned.length > 0 && Number.isFinite(n) ? n : NaN;
+        }
+        return NaN;
+      })
+      .filter((n) => Number.isFinite(n));
+  }
+  if (typeof raw === "string") {
+    return toWesternNumeralsSSOT(raw)
+      .split(/[,،;؛\s]+/)
+      .map((part) => part.replace(/[%٪°\s]/g, ""))
+      .filter((part) => part.length > 0)
+      .map((part) => Number(part))
+      .filter((n) => Number.isFinite(n));
+  }
+  return [];
+}
+
+export function parseStringArrayFlexible(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item ?? "").trim()).filter(Boolean);
+  }
+  if (typeof raw === "string") {
+    return raw
+      .split(/[,،;؛]+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function parseCountsRecord(raw: unknown): Record<string, number> | undefined {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n >= 0) out[k] = n;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+  }
+  if (typeof raw === "string") {
+    const out: Record<string, number> = {};
+    for (const part of raw.split(/[,،;؛]+/)) {
+      const [k, v] = part.split(/[:=]/).map((s) => toWesternNumeralsSSOT(s ?? "").trim());
+      const n = Number(v);
+      if (k && Number.isFinite(n) && n >= 0) out[k] = n;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+  }
+  return undefined;
+}
+
+export function normalizeRawStructuredStatsSpec(record: Record<string, unknown>): Record<string, unknown> {
+  if (record.template === "pie_chart" && (!Array.isArray(record.slices) || record.slices.length === 0)) {
+    const labels = parseStringArrayFlexible(record.labels ?? record.categories);
+    const values = parseNumericArrayFlexible(record.values);
+    if (labels.length > 0 && values.length === labels.length) {
+      return { ...record, slices: labels.map((label, idx) => ({ label, value: values[idx] })) };
+    }
+  }
+
+  if (record.template === "bar_chart") {
+    const categories = parseStringArrayFlexible(record.categories ?? record.labels);
+    const values = parseNumericArrayFlexible(record.values);
+    const series2Values = record.series2Values !== undefined ? parseNumericArrayFlexible(record.series2Values) : undefined;
+    const rawYMin = record.yMin ?? record.y_min;
+    const yMin = typeof rawYMin === "number" && Number.isFinite(rawYMin) ? rawYMin : undefined;
+    return {
+      ...record,
+      ...(categories.length > 0 ? { categories } : {}),
+      ...(values.length > 0 || Array.isArray(record.values) ? { values } : {}),
+      ...(series2Values && series2Values.length > 0 ? { series2Values } : {}),
+      ...(yMin !== undefined ? { yMin } : {}),
+    };
+  }
+
+  if (record.template === "dot_plot") {
+    const values = parseNumericArrayFlexible(record.values);
+    const counts = parseCountsRecord(record.counts);
+    return {
+      ...record,
+      ...(values.length > 0 || Array.isArray(record.values) ? { values } : {}),
+      ...(counts ? { counts } : {}),
+    };
+  }
+
+  if (record.template === "stem_and_leaf") {
+    const rawRows = Array.isArray(record.rows) ? record.rows : Array.isArray(record.stems) ? record.stems : [];
+    const rows = rawRows
+      .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === "object"))
+      .map((r) => ({
+        stem: toWesternNumeralsSSOT(String(r.stem ?? "")).trim(),
+        leaves: parseStringArrayFlexible(r.leaves).map((lv) => toWesternNumeralsSSOT(lv)),
+      }))
+      .filter((r) => r.stem.length > 0);
+    return { ...record, rows };
+  }
+
+  if ((record.template === "histogram" || record.template === "frequency_polygon") && (!Array.isArray(record.bins) || record.bins.length === 0)) {
+    const labels = parseStringArrayFlexible(record.labels ?? record.categories);
+    const values = parseNumericArrayFlexible(record.values ?? record.frequencies ?? record.counts);
+    if (labels.length > 0 && values.length === labels.length) {
+      return { ...record, bins: labels.map((label, idx) => ({ label, frequency: values[idx] })) };
+    }
+  }
+
+  return record;
+}

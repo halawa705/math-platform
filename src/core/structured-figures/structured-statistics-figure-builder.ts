@@ -118,6 +118,7 @@ export function buildStructuredStatisticsFigure(
           titleArabic: spec.title || "التمثيل بالأعمدة",
           xLabelArabic: "الفئات",
           yLabelArabic: spec.yLabel || "التكرار",
+          ...(spec.yMin !== undefined ? { yMin: spec.yMin } : {}),
           bars: spec.categories.map((cat, idx) => ({ categoryLabel: cat, frequency: spec.values[idx] ?? 0 })),
         },
         { numeralMode }

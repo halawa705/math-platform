@@ -10,6 +10,10 @@ import {
   APPROVED_STRUCTURED_TEMPLATE_IDS,
   type StructuredFigureSpec,
 } from "./structured-figure-spec-ssot";
+import {
+  normalizeRawStructuredStatsSpec,
+  parseStringArrayFlexible,
+} from "./structured-stats-spec-normalizer";
 
 export const MODULE_ID_STRUCTURED_FIGURE_JSON_EXTRACTOR =
   "structured_figure_json_extractor" as const;
@@ -42,75 +46,6 @@ export interface StructuredFigureExtractionResult {
 
 const APPROVED_TEMPLATE_SET = new Set<string>(APPROVED_STRUCTURED_TEMPLATE_IDS);
 
-function parseNumericArrayFlexible(raw: unknown): number[] {
-  if (Array.isArray(raw)) {
-    return raw
-      .map((item) => {
-        if (typeof item === "number") return item;
-        if (typeof item === "string") {
-          const cleaned = toWesternNumeralsSSOT(item).replace(/[%٪°\s]/g, "");
-          const n = Number(cleaned);
-          return cleaned.length > 0 && Number.isFinite(n) ? n : NaN;
-        }
-        return NaN;
-      })
-      .filter((n) => Number.isFinite(n));
-  }
-  if (typeof raw === "string") {
-    return toWesternNumeralsSSOT(raw)
-      .split(/[,،;؛]+/)
-      .map((part) => part.replace(/[%٪°\s]/g, ""))
-      .filter((part) => part.length > 0)
-      .map((part) => Number(part))
-      .filter((n) => Number.isFinite(n));
-  }
-  return [];
-}
-
-function parseStringArrayFlexible(raw: unknown): string[] {
-  if (Array.isArray(raw)) {
-    return raw.map((item) => String(item ?? "").trim()).filter(Boolean);
-  }
-  if (typeof raw === "string") {
-    return raw
-      .split(/[,،;؛]+/)
-      .map((part) => part.trim())
-      .filter(Boolean);
-  }
-  return [];
-}
-
-function normalizeRawStructuredSpec(record: Record<string, unknown>): Record<string, unknown> {
-  if (record.template === "pie_chart") {
-    if (!Array.isArray(record.slices) || record.slices.length === 0) {
-      const labels = parseStringArrayFlexible(record.labels ?? record.categories);
-      const values = parseNumericArrayFlexible(record.values);
-      if (labels.length > 0 && values.length === labels.length) {
-        return {
-          ...record,
-          slices: labels.map((label, idx) => ({ label, value: values[idx] })),
-        };
-      }
-    }
-  }
-
-  if (record.template === "bar_chart") {
-    const categories = parseStringArrayFlexible(record.categories ?? record.labels);
-    const values = parseNumericArrayFlexible(record.values);
-    const series2Values = record.series2Values !== undefined
-      ? parseNumericArrayFlexible(record.series2Values)
-      : undefined;
-    return {
-      ...record,
-      ...(categories.length > 0 ? { categories } : {}),
-      ...(values.length > 0 || Array.isArray(record.values) ? { values } : {}),
-      ...(series2Values && series2Values.length > 0 ? { series2Values } : {}),
-    };
-  }
-
-  return record;
-}
-
 function extractPartialStatsSpec(record: Record<string, unknown>): PartialStatsFigureSpec | undefined {
   const tpl = record.template;
   if (
@@ -121,9 +56,10 @@ function extractPartialStatsSpec(record: Record<string, unknown>): PartialStatsF
   }
   const title = typeof record.title === "string" && record.title.trim() ? record.title.trim() : undefined;
   if (tpl === "stem_and_leaf") {
-    const stems = Array.isArray(record.stems)
-      ? record.stems.map((s) => String((s as Record<string, unknown>)?.stem ?? s ?? "").trim()).filter(Boolean)
-      : [];
+    const rawStems = Array.isArray(record.rows) ? record.rows : Array.isArray(record.stems) ? record.stems : [];
+    const stems = rawStems
+      .map((s) => String((s as Record<string, unknown>)?.stem ?? s ?? "").trim())
+      .filter(Boolean);
     const keyArabic = typeof record.key === "string" && record.key.trim() ? record.key.trim() : undefined;
     return { template: "stem_and_leaf", title, labels: stems, stems, keyArabic };
   }
@@ -278,16 +214,17 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
       };
     }
 
-    const record = normalizeRawStructuredSpec(rawRecord);
+    const record = normalizeRawStructuredStatsSpec(rawRecord);
     const partialStatsSpec = extractPartialStatsSpec(record);
+    const stemRows = Array.isArray(record.rows) ? record.rows : Array.isArray(record.stems) ? record.stems : null;
     const isEmptyStem =
       record.template === "stem_and_leaf" &&
-      Array.isArray(record.stems) &&
-      record.stems.every((s) => !Array.isArray((s as Record<string, unknown>)?.leaves) || ((s as Record<string, unknown>).leaves as unknown[]).length === 0);
+      Boolean(stemRows) &&
+      stemRows!.every((s) => !Array.isArray((s as Record<string, unknown>)?.leaves) || ((s as Record<string, unknown>).leaves as unknown[]).length === 0);
     const isEmptyDot =
       record.template === "dot_plot" &&
       (!Array.isArray(record.values) || record.values.length === 0) &&
-      (!Array.isArray(record.points) || record.points.length === 0);
+      (!record.counts || Object.keys(record.counts as Record<string, unknown>).length === 0);
     if (strippedValuesDetected && (
       (record.template === "pie_chart" && (!Array.isArray(record.slices) || record.slices.length === 0)) ||
       (record.template === "bar_chart" && (!Array.isArray(record.values) || record.values.length === 0)) ||

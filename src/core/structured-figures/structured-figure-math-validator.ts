@@ -252,6 +252,22 @@ export function validateStructuredFigureMath(
       break;
     }
 
+    case "stem_and_leaf": {
+      if (!spec.rows || spec.rows.length < 2 || spec.rows.some((r) => !r.leaves || r.leaves.length === 0)) {
+        errorsAr.push("مخطط الساق والأوراق يتطلب صفين مكتملين بالأوراق على الأقل.");
+      }
+      break;
+    }
+
+    case "dot_plot": {
+      const hasValues = Boolean(spec.values && spec.values.length >= 2);
+      const hasCounts = Boolean(spec.counts && Object.keys(spec.counts).length >= 2);
+      if (!hasValues && !hasCounts) {
+        errorsAr.push("مخطط التمثيل بالنقاط يتطلب قيمتين أو أكثر.");
+      }
+      break;
+    }
+
     case "fraction_model": {
       if (!Number.isInteger(spec.denominator) || spec.denominator < 2 || spec.denominator > 12) {
         errorsAr.push("مقام نموذج الكسر يجب أن يكون عدداً صحيحاً بين 2 و 12.");
