@@ -19,7 +19,7 @@ import {
   movePrintableQuestionInList,
 } from "../../features/generation-studio-hub/studio-printable-questions-list-actions";
 import StudioQuestionFigureControlsPanel from "../../features/generation-studio-hub/studio-question-figure-controls-panel";
-import StudioStatsChartQuickEditor from "../../features/generation-studio-hub/studio-stats-chart-quick-editor";
+import StudioUniversalStatsChartEditor from "../../features/generation-studio-hub/studio-universal-stats-chart-editor";
 import { enrichStandardDeviationSolutionWithTable } from "./standard-deviation-solution-table-synthesizer";
 
 describe("Grade 6 & Prep 3 Statistics Solution-Only Construction & Std-Dev Formula Upgrades", () => {
@@ -198,23 +198,24 @@ describe("Grade 6 & Prep 3 Statistics Solution-Only Construction & Std-Dev Formu
     expect(editorHtml).toContain("حذف");
 
     const boxQuickHtml = renderToStaticMarkup(
-      React.createElement(StudioStatsChartQuickEditor, {
+      React.createElement(StudioUniversalStatsChartEditor, {
         solutionSvg: printableItems[0].solutionRawSvgMarkup,
         numeralMode: "western",
         onChangeSvg: () => {},
       })
     );
-    expect(boxQuickHtml).toContain("تعديل أرقام مخطط الصندوق");
+    expect(boxQuickHtml).toContain("محرر جميع الأشكال الإحصائية");
     expect(boxQuickHtml).toContain("الوسيط");
+    expect(boxQuickHtml).toContain("الربيع الأول");
 
     const dotQuickHtml = renderToStaticMarkup(
-      React.createElement(StudioStatsChartQuickEditor, {
+      React.createElement(StudioUniversalStatsChartEditor, {
         solutionSvg: printableItems[1].solutionRawSvgMarkup,
         numeralMode: "western",
         onChangeSvg: () => {},
       })
     );
-    expect(dotQuickHtml).toContain("تعديل أرقام مخطط النقاط");
+    expect(dotQuickHtml).toContain("أدخل جميع القيم مفصولة بفواصل");
 
     // تأكد من ظهور الأشكال داخل محرر الأسئلة على خلفية بيضاء صريحة (لا تتلاشى في الوضع الداكن)
     const figEditorHtml = renderToStaticMarkup(
