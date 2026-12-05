@@ -17,6 +17,8 @@ import type {
   PolygonRegularFigureSpec,
 } from "./structured-figure-spec-ssot";
 import { solveGeometryConstructions } from "./structured-geometry-constructions-solver";
+import { parseEdgeLengthLabel } from "./structured-geometry-segment-splitter-helper";
+import { buildStructuredThalesParallelLinesIR } from "./structured-thales-parallel-lines-builder";
 
 export const MODULE_ID_STRUCTURED_PARALLEL_POLYGON_BUILDER =
   "structured_parallel_polygon_builder" as const;
@@ -49,6 +51,12 @@ export function buildStructuredParallelTransversalIR(
   figureId: string,
   notationLanguage: MathNotationLanguage
 ): CanonicalGeometryFigureIR {
+  if (
+    (spec.transversals && Object.keys(spec.transversals).length > 0) ||
+    (spec.parallelLineLabels && spec.parallelLineLabels.length >= 3)
+  ) {
+    return buildStructuredThalesParallelLinesIR(spec, figureId, notationLanguage);
+  }
   const [l1a, l1b] = spec.line1Labels ?? ["A", "B"];
   const [l2a, l2b] = spec.line2Labels ?? ["C", "D"];
   const [t1, t2] = spec.transversalLabels ?? ["E", "F"];
@@ -137,14 +145,15 @@ export function buildStructuredPolygonRegularIR(
   }
 
   const posMap = new Map(vertices.map((v) => [v.id, v.position]));
+  const parsedSideLen = spec.sideLength !== undefined ? parseEdgeLengthLabel(spec.sideLength) : undefined;
   const segments: CanonicalSegmentNode[] = polyIds.map((id, idx) => ({
     id: `${figureId}_e${idx}`,
     fromVertexId: id,
     toVertexId: polyIds[(idx + 1) % n],
     tickMarks: 1,
     lengthLabel:
-      idx === 0 && spec.sideLength !== undefined
-        ? { value: String(spec.sideLength), unit: "سم", labelKind: "given" }
+      idx === 0 && parsedSideLen
+        ? { value: parsedSideLen.value, unit: parsedSideLen.unit ?? "سم", labelKind: parsedSideLen.labelKind }
         : undefined,
   }));
   const angles: CanonicalAngleNode[] = [];

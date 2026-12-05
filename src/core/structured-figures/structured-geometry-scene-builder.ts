@@ -23,6 +23,7 @@ import {
   mapSceneAnglesToIR,
   mapSceneSegmentsToIR,
 } from "./structured-triangle-extensions-helper";
+import { applyGeometrySceneRichAnnotations } from "./structured-geometry-scene-annotations-helper";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_BUILDER =
   "structured_geometry_scene_builder" as const;
@@ -111,6 +112,18 @@ export function buildStructuredGeometrySceneIR(
           labelKind: b.text.includes("؟") ? "unknown" : "given",
         });
       }
+    });
+  }
+
+  if (spec.template === "geometry_scene") {
+    applyGeometrySceneRichAnnotations({
+      spec,
+      figureId,
+      vertices,
+      segments,
+      angles,
+      shadedRegions,
+      interiorBadges,
     });
   }
 

@@ -11,7 +11,10 @@ import {
   findStructuredFigureTagSpan,
   stripStructuredFigureTagsFromText,
 } from "../structured-figures/structured-figure-json-extractor";
-import { stripNotebookLMStageEnvelope } from "./notebooklm-stage-envelope-cleaner";
+import {
+  stripNotebookLMStageEnvelope,
+  stripNotebookLMSelfTalkMonologue,
+} from "./notebooklm-stage-envelope-cleaner";
 
 export const MODULE_ID_NOTEBOOKLM_CITATION_LATEX_SANITIZER =
   "notebooklm_citation_latex_sanitizer" as const;
@@ -124,10 +127,10 @@ export function sanitizeNotebookLMCitationsAndLatex(
   // 4. تطبيع هلوسة تسميات الأشعة في الزوايا المتجمعة (4 أشعة مع تعامد وهمي بحرف E)
   text = healFourRaysHallucination(text);
 
-  // 5. حماية بطاقات [شكل: {...}] من أي تعديل صيغي ثم توحيد النصوص الرياضية
+  // 5. حماية بطاقات [شكل: {...}] من أي تعديل صيغي ثم توحيد النصوص الرياضية (رفع السقف إلى 500 لدعم المراجعات الكبرى)
   const preservedTags: string[] = [];
   let guard = 0;
-  while (guard < 60) {
+  while (guard < 500) {
     const span = findStructuredFigureTagSpan(text);
     if (!span) break;
     const token = `__STRUCTURED_FIG_TAG_${preservedTags.length}__`;
@@ -195,7 +198,7 @@ export function healFourRaysHallucination(text: string): string {
 export function cleanStudentFacingMathPromptSSOT(rawText: string): string {
   if (!rawText) return "";
   const healed = stripStructuredFigureTagsFromText(healFourRaysHallucination(rawText));
-  const withoutDiagram = healed
+  const rawWithoutDiagram = healed
     .replace(/`?\s*\[\s*(?:رسم\s*(?:هندسي|بياني|إحصائي|احصائي|توضيحي|تخطيطي)|نموذج\s*بصري)[\s\S]*?\]\.?\s*`?/gi, "")
     .replace(/(?:^|\n)\s*`+\s*$/gm, "")
     .replace(/(?:^|\n)\s*(?:الرسم|رسم|الشكل)(?:\s*(?:المقابل|الهندسي|البياني|الإحصائي|الاحصائي|التوضيحي|التخطيطي))?\s*:[^\n]*/gi, "")
@@ -217,9 +220,11 @@ export function cleanStudentFacingMathPromptSSOT(rawText: string): string {
     .replace(/[*\s\-•—]+$/gm, "")
     .replace(/(?:اكتب|أعد\s*كتابة)\s+التوجيه\s+البرمجي\s+للرسم\s+الإحصائي(?:\s+المعتمد)?/gi, "ارسم المخطط الإحصائي")
     .replace(/بصيغة\s+الرسم\s+الإحصائي\s+المعتمدة/gi, "بصورة منظمة")
-    .replace(/التوجيه\s+البرمجي\s+للرسم(?:\s+الإحصائي)?/gi, "الرسم الإحصائي")
+    .replace(/التوجيه\s+البرمجي\s+للرسم(?:\s+الإحصائي)?/gi, "الرسم الإحصائي");
+
+  const withoutDiagram = stripNotebookLMSelfTalkMonologue(rawWithoutDiagram)
     .replace(/([\u0600-\u06FF]):([\u0600-\u06FF])/g, "$1: $2")
-    .replace(/(?<=[^\n])\s*(?=(?:أولاً|ثانياً|ثالثاً|رابعاً)\s*:)/g, "\n\n• ")
+    .replace(/(?<=[^\n#])\s*(?=(?:أولاً|ثانياً|ثالثاً|رابعاً)\s*:(?!\s*الدرس))/g, "\n\n• ")
     .trim();
 
   const meaningfulChars = withoutDiagram.replace(/[-*#_\s:.\(\)\/\\|]+/g, "");

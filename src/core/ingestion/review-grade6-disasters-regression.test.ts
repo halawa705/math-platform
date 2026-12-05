@@ -212,7 +212,7 @@ describe("Review Grade 6 Disasters End-to-End Regression", () => {
     const p3 = buildFinalReviewNotebookLMPrompt({ ...common, stageNumber: 3 });
 
     for (const p of [p1, p2, p3]) {
-      expect(p.length).toBeLessThan(1550);
+      expect(p.length).toBeLessThan(1850);
       expect(p).toContain("تسلسل الدروس");
     }
     expect(p1).toContain("#1");

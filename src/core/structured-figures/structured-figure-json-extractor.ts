@@ -225,7 +225,7 @@ export function extractStructuredFigurePayload(
     }
 
     const statsNormalized = normalizeRawStructuredStatsSpec(rawRecord);
-    const geomNormalized = normalizeRawStructuredGeometrySpec(statsNormalized);
+    const geomNormalized = normalizeRawStructuredGeometrySpec(statsNormalized, contextPromptArabic);
     let record = geomNormalized.record;
     const isGeoScene = record.template === "geometry_scene" || record.template === "geometry_points";
     const hasMissingPts = geomNormalized.missingGeometryPoints.length > 0 || pointRepair.strippedPointsDetected;

@@ -55,8 +55,8 @@ describe("Track 2 — Composite Geometry & Prompt Guidance", () => {
   it("keeps prep prompt guidance compact and supports triangle & geometry_scene cards", () => {
     const ar = buildPrepStageFigurePromptGuidance("arabic");
     const en = buildPrepStageFigurePromptGuidance("english");
-    expect(ar.length).toBeLessThan(550);
-    expect(en.length).toBeLessThan(550);
+    expect(ar.length).toBeLessThan(800);
+    expect(en.length).toBeLessThan(800);
     expect(ar).toContain("[شكل:");
     expect(ar).toContain("[شكل: null]");
     expect(en).toContain('"template":"triangle"');

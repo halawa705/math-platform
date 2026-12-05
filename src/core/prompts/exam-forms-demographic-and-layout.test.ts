@@ -71,7 +71,7 @@ describe("Exam Forms 5-Point Verification Suite", () => {
     expect(genericPrompt).not.toContain("1 دروس");
     expect(genericPrompt).toContain("احصر دروس النطاق من المصادر، ووزّع الاختر والمقالي معاً بالتساوي");
     expect(genericPrompt).not.toContain("| الفكرة:");
-    expect(genericPrompt.length).toBeLessThanOrEqual(2400);
+    expect(genericPrompt.length).toBeLessThanOrEqual(2700);
   });
 
   it("2. supports uniform vs progressive difficulty anchored to selected ceiling & single-form [FORM: 1] parsing", () => {

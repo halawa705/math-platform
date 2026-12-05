@@ -136,6 +136,13 @@ function extractStage3EssaySolutionsByNumber(
     const steps: string[] = [];
 
     for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+      const rawLine = lines[lineIdx].trim();
+      if (/^#{2,6}\s+(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً|ثامناً|تاسعاً|عاشراً|الدرس|الوحدة)/i.test(rawLine) || /^#{2,6}\s*$/.test(rawLine)) {
+        continue;
+      }
+      if (/^[•\-*]\s*(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً)\s*:\s*الدرس\b/i.test(rawLine)) {
+        continue;
+      }
       let line = lines[lineIdx]
         .replace(/^(?:#{1,6}\s+|[-•*]\s+)/, "")
         .replace(

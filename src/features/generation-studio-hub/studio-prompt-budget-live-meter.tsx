@@ -2,7 +2,7 @@
 
 /**
  * @file studio-prompt-budget-live-meter.tsx
- * @description عداد أحرف حي ومؤشر قياس فوري لميزانية برومبت NotebookLM (سقف 2,400 حرف)
+ * @description عداد أحرف حي ومؤشر قياس فوري لميزانية برومبت NotebookLM (سقف 2,700 حرف)
  * يظهر أسفل خانة توجيهات المعلم لتحذير المعلم فورياً عند الاقتراب من السقف أو تجاوزه.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 90 سطراً).
  */
@@ -10,8 +10,8 @@
 export const MODULE_ID_STUDIO_PROMPT_BUDGET_LIVE_METER =
   "studio_prompt_budget_live_meter" as const;
 
-export const NOTEBOOKLM_PROMPT_CHAR_BUDGET = 2400 as const;
-export const NOTEBOOKLM_PROMPT_WARNING_THRESHOLD = 2150 as const;
+export const NOTEBOOKLM_PROMPT_CHAR_BUDGET = 2700 as const;
+export const NOTEBOOKLM_PROMPT_WARNING_THRESHOLD = 2450 as const;
 
 export type PromptBudgetSeverity = "safe" | "near_limit" | "exceeded";
 

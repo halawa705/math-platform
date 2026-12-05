@@ -7,6 +7,18 @@
  */
 
 import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
+import {
+  normalizeEqualGroups,
+  normalizeParallelPairs,
+  normalizePointsOnMap,
+  normalizeRightAnglesList,
+  normalizeStringRecord,
+} from "./structured-geometry-aliases-normalizer";
+import {
+  normalizePolygonRegularSpecRecord,
+  normalizeQuadrilateralSpecRecord,
+  normalizeTriangleSpecRecord,
+} from "./structured-geometry-template-normalizers";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SPEC_NORMALIZER =
   "structured_geometry_spec_normalizer" as const;
@@ -130,16 +142,6 @@ function splitLinePairLabel(raw: string): readonly [string, string] {
   return [s, ""];
 }
 
-function normalizeQuadSubtype(raw: unknown): "rectangle" | "square" | "rhombus" | "parallelogram" | "trapezoid" | "general" {
-  const s = String(raw ?? "").trim().toLowerCase();
-  if (s === "square" || /مربع/.test(s)) return "square";
-  if (s === "rectangle" || /مستطيل/.test(s)) return "rectangle";
-  if (s === "rhombus" || /معين/.test(s)) return "rhombus";
-  if (s === "parallelogram" || /متوازي/.test(s)) return "parallelogram";
-  if (s === "trapezoid" || /شبه\s*منحرف/.test(s)) return "trapezoid";
-  return "general";
-}
-
 function inferParallelGivenDeg(angleLabels: Record<string, string>): number {
   for (const val of Object.values(angleLabels)) {
     const clean = toWesternNumeralsSSOT(String(val)).replace(/[°\s]/g, "");
@@ -151,7 +153,10 @@ function inferParallelGivenDeg(angleLabels: Record<string, string>): number {
   return 60;
 }
 
-export function normalizeRawStructuredGeometrySpec(rawRecord: Record<string, unknown>): {
+export function normalizeRawStructuredGeometrySpec(
+  rawRecord: Record<string, unknown>,
+  contextPromptArabic?: string
+): {
   readonly record: Record<string, unknown>;
   readonly missingGeometryPoints: readonly string[];
 } {
@@ -169,12 +174,27 @@ export function normalizeRawStructuredGeometrySpec(rawRecord: Record<string, unk
     }
     const segments = normalizeSegmentList(rawRecord.segments);
     const angles = normalizeSceneAngles(rawRecord.angles);
+    const labels = normalizeStringRecord(rawRecord.labels);
+    const rightAngles = normalizeRightAnglesList(rawRecord.right_angle, rawRecord.right_angles, undefined);
+    const equalSegmentGroups = normalizeEqualGroups(rawRecord.equal_sides, rawRecord.equal_segments);
+    const parallelGroups = normalizeParallelPairs(rawRecord.parallel);
+    const interiorAngles = normalizeStringRecord(rawRecord.interior_angles, true);
+    const exteriorAngles = normalizeStringRecord(rawRecord.exterior_angles, true);
+    const asked = typeof (rawRecord.asked ?? rawRecord.unknown) === "string" ? String(rawRecord.asked ?? rawRecord.unknown).trim() : undefined;
     return {
       record: {
         ...rawRecord,
         points,
         ...(segments ? { segments } : {}),
         ...(angles ? { angles } : {}),
+        ...(labels ? { labels } : {}),
+        ...(rightAngles.length > 0 ? { rightAngles } : {}),
+        ...(equalSegmentGroups.length > 0 ? { equalSegmentGroups } : {}),
+        ...(parallelGroups.length > 0 ? { parallelGroups } : {}),
+        ...(interiorAngles ? { interiorAngles } : {}),
+        ...(exteriorAngles ? { exteriorAngles } : {}),
+        ...(asked ? { asked } : {}),
+        ...(Object.keys(points).length >= 2 ? { isSchematicInput: true } : {}),
       },
       missingGeometryPoints,
     };
@@ -182,6 +202,25 @@ export function normalizeRawStructuredGeometrySpec(rawRecord: Record<string, unk
 
   if (tpl === "parallel_transversal") {
     const lines = Array.isArray(rawRecord.lines) ? rawRecord.lines.map((x) => String(x ?? "").trim()).filter(Boolean) : [];
+    const transversals = normalizePointsOnMap(rawRecord.transversals);
+    const equalSegmentGroups = normalizeEqualGroups(rawRecord.equal_sides, rawRecord.equal_segments);
+    const segmentLabels = normalizeStringRecord(rawRecord.labels);
+    const asked = typeof (rawRecord.asked ?? rawRecord.unknown) === "string" ? String(rawRecord.asked ?? rawRecord.unknown).trim() : undefined;
+    const isMultiThales = Boolean(transversals && Object.keys(transversals).length > 0) || lines.length >= 3;
+    if (isMultiThales) {
+      return {
+        record: {
+          ...rawRecord,
+          givenAngleDeg: 60,
+          parallelLineLabels: lines,
+          ...(transversals ? { transversals } : {}),
+          ...(equalSegmentGroups.length > 0 ? { equalSegmentGroups } : {}),
+          ...(segmentLabels ? { segmentLabels } : {}),
+          ...(asked ? { asked } : {}),
+        },
+        missingGeometryPoints,
+      };
+    }
     const line1Labels = rawRecord.line1Labels ?? (lines[0] ? splitLinePairLabel(lines[0]) : undefined);
     const line2Labels = rawRecord.line2Labels ?? (lines[1] ? splitLinePairLabel(lines[1]) : undefined);
     const transversalLabels =
@@ -213,84 +252,13 @@ export function normalizeRawStructuredGeometrySpec(rawRecord: Record<string, unk
   }
 
   if (tpl === "quadrilateral") {
-    const subtype = normalizeQuadSubtype(rawRecord.subtype ?? rawRecord.type);
-    const mergedSides: Record<string, number | string> = {
-      ...(rawRecord.lengths && typeof rawRecord.lengths === "object" ? (rawRecord.lengths as Record<string, number | string>) : {}),
-      ...(rawRecord.sides && typeof rawRecord.sides === "object" ? (rawRecord.sides as Record<string, number | string>) : {}),
-    };
-    const rawDiags = rawRecord.diagonals;
-    const diagonalPairs = Array.isArray(rawDiags) ? rawDiags.map((d) => String(d ?? "").trim()).filter(Boolean) : undefined;
-    const diagonals = Array.isArray(rawDiags) ? rawDiags.length > 0 : Boolean(rawDiags);
-    const extraSegmentPairs: [string, string][] = [];
-    const extraSegments: Record<string, unknown>[] = Array.isArray(rawRecord.extraSegments) ? [...(rawRecord.extraSegments as Record<string, unknown>[])] : [];
-    if (Array.isArray(rawRecord.segments)) {
-      for (const item of rawRecord.segments) {
-        if (Array.isArray(item) && item.length >= 2) {
-          extraSegmentPairs.push([String(item[0]).trim(), String(item[1]).trim()]);
-        } else if (item && typeof item === "object") {
-          extraSegments.push(item as Record<string, unknown>);
-        }
-      }
-    }
-    return {
-      record: {
-        ...rawRecord,
-        subtype,
-        diagonals,
-        ...(Object.keys(mergedSides).length > 0 ? { sides: mergedSides } : {}),
-        ...(diagonalPairs && diagonalPairs.length > 0 ? { diagonalPairs } : {}),
-        ...(typeof rawRecord.intersection === "string" ? { intersection: rawRecord.intersection.trim() } : {}),
-        ...(extraSegmentPairs.length > 0 ? { extraSegmentPairs } : {}),
-        ...(extraSegments.length > 0 ? { extraSegments } : {}),
-      },
-      missingGeometryPoints,
-    };
+    return { record: normalizeQuadrilateralSpecRecord(rawRecord, contextPromptArabic), missingGeometryPoints };
   }
-
   if (tpl === "triangle") {
-    const extRaw = typeof rawRecord.exterior_ray === "string" ? rawRecord.exterior_ray.trim() : "";
-    const exteriorAt = rawRecord.exteriorAt ?? (extRaw.length >= 1 ? extRaw[0] : undefined);
-    const exteriorRayTip = rawRecord.exteriorRayTip ?? (extRaw.length >= 2 ? extRaw[1] : undefined);
-    const triVertSet = new Set(Array.isArray(rawRecord.vertices) ? rawRecord.vertices.map((v) => String(v)) : ["A", "B", "C"]);
-    let parallelCut = rawRecord.parallelCut;
-    const extraSegments = Array.isArray(rawRecord.extraSegments) ? [...(rawRecord.extraSegments as Record<string, unknown>[])] : [];
-    if (Array.isArray(rawRecord.segments)) {
-      if (rawRecord.segments.length === 1 && Array.isArray(rawRecord.segments[0]) && rawRecord.segments[0].length === 2) {
-        const [p1, p2] = [String(rawRecord.segments[0][0]).trim(), String(rawRecord.segments[0][1]).trim()];
-        if (p1 && p2 && !triVertSet.has(p1) && !triVertSet.has(p2) && !parallelCut) {
-          parallelCut = [p1, p2];
-        } else if (p1 && p2) {
-          extraSegments.push({ from: p1, to: p2 });
-        }
-      } else {
-        extraSegments.push(...(normalizeSegmentList(rawRecord.segments) ?? []));
-      }
-    }
-    return {
-      record: {
-        ...rawRecord,
-        ...(exteriorAt ? { exteriorAt } : {}),
-        ...(exteriorRayTip ? { exteriorRayTip } : {}),
-        ...(parallelCut ? { parallelCut } : {}),
-        ...(extraSegments.length > 0 ? { extraSegments } : {}),
-      },
-      missingGeometryPoints,
-    };
+    return { record: normalizeTriangleSpecRecord(rawRecord, normalizeSegmentList, contextPromptArabic), missingGeometryPoints };
   }
-
   if (tpl === "polygon_regular") {
-    const rawCount = rawRecord.sidesCount ?? rawRecord.sides;
-    const sidesCount = Number(toWesternNumeralsSSOT(String(rawCount ?? "")).trim());
-    return {
-      record: {
-        ...rawRecord,
-        ...(Number.isInteger(sidesCount) ? { sidesCount } : {}),
-        ...(typeof rawRecord.exterior_ray === "string" ? { exteriorRay: rawRecord.exterior_ray.trim() } : {}),
-        ...(Array.isArray(rawRecord.attached_square) ? { attachedSquare: rawRecord.attached_square.map((x) => String(x).trim()) } : {}),
-        ...(Array.isArray(rawRecord.extensions) ? { extensions: rawRecord.extensions } : {}),
-      },
-      missingGeometryPoints,
-    };
+    return { record: normalizePolygonRegularSpecRecord(rawRecord), missingGeometryPoints };
   }
 
   return { record: rawRecord, missingGeometryPoints };

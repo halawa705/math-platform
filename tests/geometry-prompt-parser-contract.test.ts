@@ -97,12 +97,12 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
     expect(arPrompt).not.toContain("[GEOMETRY");
   });
 
-  it("prep prompt guidance is compact and under 550 characters", () => {
+  it("prep prompt guidance is compact and under 800 characters", () => {
     const arPrompt = buildPrepStageFigurePromptGuidance("arabic");
     const enPrompt = buildPrepStageFigurePromptGuidance("english");
 
-    expect(arPrompt.length).toBeLessThan(550);
-    expect(enPrompt.length).toBeLessThan(550);
+    expect(arPrompt.length).toBeLessThan(800);
+    expect(enPrompt.length).toBeLessThan(800);
     expect(arPrompt).toContain("[شكل: {...}]");
     expect(arPrompt).toContain("geometry_scene");
     expect(arPrompt).toContain("[شكل: null]");

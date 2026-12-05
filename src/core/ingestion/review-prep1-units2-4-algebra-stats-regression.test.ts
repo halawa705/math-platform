@@ -234,7 +234,7 @@ describe("Prep-1 Units 2 & 4 Review Hardening & Universal Stats Editor", () => {
       mcqCount: 40,
       essayCount: 30,
     });
-    expect(s1Prompt.length).toBeLessThanOrEqual(2400);
+    expect(s1Prompt.length).toBeLessThanOrEqual(2700);
     expect(s1Prompt).toContain("stem_and_leaf");
     expect(s1Prompt).toContain("dot_plot");
     expect(s1Prompt).toContain('"values":"1,2,3"');

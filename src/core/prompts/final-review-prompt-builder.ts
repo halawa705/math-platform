@@ -119,7 +119,7 @@ export function buildFinalReviewNotebookLMPrompt(
       `${scopeLabel} (المرحلة ٢: المقالي والبرهان بلا حلول): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,
       `🎯 النطاق: [${unitsList}] | العدد الإلزامي: (${essayCount}) مسائل مقالية وبراهين (الحلول في المرحلة ٣ فقط).`,
       lessonCoverageRule,
-      `🔢 الترقيم والترتيب: #1 ثم #2 ... حتى #${essayCount} (يُمنع [1])، مرتبةً بتسلسل الوحدات وتدرج الصعوبة.`,
+      `🔢 الترقيم والترتيب: #1 ثم #2 ... حتى #${essayCount} (يُمنع [1] ويُمنع وضع عناوين #### بين الأسئلة)، مرتبةً بتسلسل الوحدات وتدرج الصعوبة.`,
       ...(customRule ? [customRule] : []),
       sharedRules,
       `📐 قالب الإخراج (من #1 حتى #${essayCount}):`,

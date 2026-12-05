@@ -13,6 +13,10 @@ import type {
 } from "../ssot/geometry-archetype-ssot";
 import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
 import type { QuadrilateralFigureSpec } from "./structured-figure-spec-ssot";
+import {
+  applyRichQuadrilateralConstructions,
+  solveAdvancedQuadrilateralCoordinates,
+} from "./structured-quadrilateral-constructions-builder";
 
 export const MODULE_ID_STRUCTURED_QUADRILATERAL_DETAILS_HELPER =
   "structured_quadrilateral_details_helper" as const;
@@ -164,8 +168,11 @@ export function applyQuadrilateralDetailsAndAngles(params: {
     }
   }
 
-  // 2. القطع الداخلية مثل DE/EC داخل مستطيل أو EBFD داخل مربع
-  if (spec.extraSegmentPairs && spec.extraSegmentPairs.length > 0) {
+  // 2. القطع الداخلية البديلة (تُستخدم فقط إذا لم تكن قد رُسمت بالإنشاءات الهندسية الدقيقة)
+  const hasExplicitConstructions = Boolean(
+    spec.midpoints || spec.pointsOnSides || spec.pointsOnDiagonals || spec.pointsOnSegments || spec.innerQuad
+  );
+  if (!hasExplicitConstructions && spec.extraSegmentPairs && spec.extraSegmentPairs.length > 0) {
     const missingPts = Array.from(new Set(spec.extraSegmentPairs.flat().filter((id) => !posMap.has(id))));
     if (missingPts.length === 1) {
       const pA = posMap.get(vA)!;
@@ -217,6 +224,15 @@ export function applyQuadrilateralDetailsAndAngles(params: {
       }
     });
   }
+
+  applyRichQuadrilateralConstructions({
+    spec,
+    figureId,
+    quadVerts: [vA, vB, vC, vD],
+    vertices,
+    segments,
+    angles,
+  });
 
   // 3. رسم جميع زوايا الشكل الرباعي (حرف واحد أو ثلاثة حروف)
   const neighborsOf = (v: string): readonly [string, string] | null => {

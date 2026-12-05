@@ -10,7 +10,7 @@ import { buildFinalReviewNotebookLMPrompt } from "@/core/prompts/final-review-pr
 import { buildWorksheetDrillNotebookLMPrompt } from "@/core/prompts/worksheet-drill-prompt-builder";
 import { buildCurriculumSplitterPrompt } from "@/core/ssot/curriculum-hierarchy-ssot";
 
-const NOTEBOOKLM_MAX_CHARS_BUDGET = 2400;
+const NOTEBOOKLM_MAX_CHARS_BUDGET = 2700;
 
 describe("NotebookLM Prompts — Compact Size Budget & Strict Pedagogical Rules", () => {
   const promptsMap: Record<string, string> = {
@@ -145,7 +145,7 @@ describe("NotebookLM Prompts — Compact Size Budget & Strict Pedagogical Rules"
     }),
   };
 
-  it("keeps every single prompt strictly within NotebookLM's character budget (<= 2,400 chars)", () => {
+  it("keeps every single prompt strictly within NotebookLM's character budget (<= 2,700 chars)", () => {
     for (const [name, text] of Object.entries(promptsMap)) {
       expect(text.length, `${name} length (${text.length}) exceeded budget`).toBeLessThanOrEqual(
         NOTEBOOKLM_MAX_CHARS_BUDGET

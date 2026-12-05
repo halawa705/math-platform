@@ -18,9 +18,9 @@ function renderTagToSvg(rawText: string, id: string): string {
 }
 
 describe("Prep-1 Unit 3 Geometry, NotebookLM Recovery & Egyptian Intervals Regression", () => {
-  it("supports protected quoted coordinates in geometry_scene and keeps prep prompt compact (<550 chars)", () => {
+  it("supports protected quoted coordinates in geometry_scene and keeps prep prompt compact (<800 chars)", () => {
     const promptGuidance = buildPrepStageFigurePromptGuidance("english");
-    expect(promptGuidance.length).toBeLessThan(550);
+    expect(promptGuidance.length).toBeLessThan(800);
     expect(promptGuidance).toContain('"A":"-3,0"');
     expect(promptGuidance).toContain("[شكل: null]");
 

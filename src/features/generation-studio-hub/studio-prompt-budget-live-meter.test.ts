@@ -18,7 +18,7 @@ describe("studio-prompt-budget-live-meter", () => {
     expect(res.statusMessageAr).toContain("ضمن النطاق الآمن");
   });
 
-  it("reports near_limit warning when prompt reaches warning threshold (>= 2150)", () => {
+  it("reports near_limit warning when prompt reaches warning threshold (>= 2450)", () => {
     const res = evaluatePromptCharBudgetStatus({
       directiveText: "توجيه طويل نسبياً",
       totalPromptLength: NOTEBOOKLM_PROMPT_WARNING_THRESHOLD,
@@ -28,10 +28,10 @@ describe("studio-prompt-budget-live-meter", () => {
     expect(res.statusMessageAr).toContain("اقترب البرومبت");
   });
 
-  it("reports exceeded alert with exact excess char count when over 2400", () => {
+  it("reports exceeded alert with exact excess char count when over 2700", () => {
     const res = evaluatePromptCharBudgetStatus({
       directiveText: "توجيه طويل جداً",
-      totalPromptLength: 2475,
+      totalPromptLength: 2775,
     });
     expect(res.severity).toBe("exceeded");
     expect(res.usagePct).toBe(100);

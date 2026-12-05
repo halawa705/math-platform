@@ -149,10 +149,16 @@ export function buildStructuredGeometryFigure(
     return { figure };
   }
   const report = verifyGeometryFigure(figure);
-  const errors = report.issues.filter((i) => i.severity === "error").map((i) => i.message);
-  if (errors.length > 0) {
-    return { diagnosticsAr: errors };
+  const nonFatalSchematicRules = new Set(["length-scale", "length-order", "angle-degrees", "tick-equality", "parallel-marks"]);
+  const isSchematicScene = spec.template === "geometry_scene" && Boolean(spec.isSchematicInput);
+  const fatalErrors = report.issues
+    .filter((i) => i.severity === "error" && (!isSchematicScene || !nonFatalSchematicRules.has(i.rule)))
+    .map((i) => i.message);
+  if (fatalErrors.length > 0) {
+    return { diagnosticsAr: fatalErrors };
   }
-  const warnings = report.issues.filter((i) => i.severity === "warning").map((i) => i.message);
+  const warnings = report.issues
+    .filter((i) => i.severity === "warning" || (isSchematicScene && i.severity === "error" && nonFatalSchematicRules.has(i.rule)))
+    .map((i) => (i.severity === "error" ? `تحذير تخطيطي: ${i.message}` : i.message));
   return { figure, diagnosticsAr: warnings.length > 0 ? warnings : undefined };
 }

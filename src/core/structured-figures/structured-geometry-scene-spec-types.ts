@@ -89,6 +89,14 @@ export interface GeometrySceneFigureSpec {
   readonly polygons?: readonly (readonly string[])[];
   readonly shaded?: readonly GeometrySceneShadedSpec[];
   readonly badges?: readonly GeometrySceneBadgeSpec[];
+  readonly labels?: Readonly<Record<string, string>>;
+  readonly rightAngles?: readonly string[];
+  readonly equalSegmentGroups?: readonly (readonly string[])[];
+  readonly parallelGroups?: readonly (readonly [string, string])[];
+  readonly interiorAngles?: Readonly<Record<string, string>>;
+  readonly exteriorAngles?: Readonly<Record<string, string>>;
+  readonly asked?: string;
+  readonly isSchematicInput?: boolean;
   readonly grid?: boolean;
   readonly hidePoints?: readonly string[];
   readonly title?: string;

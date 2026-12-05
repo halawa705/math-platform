@@ -16,9 +16,12 @@ export function buildPrepStageFigurePromptGuidance(
 ): string {
   const poly = notationLanguage === "arabic" ? '["أ","ب","جـ"]' : '["A","B","C"]';
   return (
-    `📐 بطاقة الشكل الهندسي (الهوية الكاملة، بلا SVG/وصف حر): ممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` مكتمل الرؤوس والأطوال والزوايا والمجهول \`؟\`. ` +
-    `في \`geometry_scene\` اكتب الإحداثيات نصاً \`"A":"-3,0"\` (ممنوع \`[3,0]\` لأنه يُحذف). ` +
-    `قوالب: \`triangle\`|\`quadrilateral\`|\`circle\`|\`parallel_transversal\`|\`polygon_regular\`|\`solid_3d\`|\`geometry_scene\` أو \`[شكل: null]\`. ` +
-    `مثال: \`[شكل: {"template":"triangle","vertices":${poly}}]\`.`
+    `📐 بطاقة الشكل الهندسي: ممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` كاملة بمجهول \`؟\`. \`geometry_scene\` نقاطه نصاً \`"A":"-3,0"\`. ` +
+    `قوالب: triangle(vertices,rightAt,sides,angles,equalSides,medians,centroid,midpoints,altitude,bisector,points_on_sides,parallel,exterior_angles)|` +
+    `quadrilateral(subtype:rectangle|square|rhombus|parallelogram|trapezoid|general,vertices,sides,angles,diagonals,right_angles)|` +
+    `parallel_transversal(lines,transversals,equal_segments,labels)|` +
+    `polygon_regular(sidesCount,sideLength)|circle(center,radius,pointsOnCircle,chords)|` +
+    `geometry_scene(points,polygons,segments,angles,labels,right_angles,equal_segments,parallel) أو \`[شكل: null]\`. ` +
+    `مثال:\`[شكل: {"template":"triangle","vertices":${poly}}]\`.`
   );
 }

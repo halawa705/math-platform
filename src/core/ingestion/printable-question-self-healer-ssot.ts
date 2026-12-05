@@ -7,7 +7,10 @@
  */
 
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
-import { stripNotebookLMStageEnvelope } from "./notebooklm-stage-envelope-cleaner";
+import {
+  stripNotebookLMStageEnvelope,
+  stripNotebookLMSelfTalkMonologue,
+} from "./notebooklm-stage-envelope-cleaner";
 import { enrichGraphingQuestionWithTableAndSolutionGraph } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
 import {
   isStudentAskedToPlotCoordinateTask,
@@ -96,7 +99,7 @@ export function healPrintableMathQuestionItem(
   item: PrintableMathQuestionItem,
   rawSourceWithTag?: string
 ): PrintableMathQuestionItem {
-  let promptAr = stripNotebookLMStageEnvelope(item.promptAr || "");
+  let promptAr = stripNotebookLMSelfTalkMonologue(stripNotebookLMStageEnvelope(item.promptAr || ""));
 
   if (item.kind === "mcq" && item.mcqChoicesAr && item.mcqChoicesAr.length >= 4) {
     promptAr = stripLeakedMcqOptionsBlock(promptAr);

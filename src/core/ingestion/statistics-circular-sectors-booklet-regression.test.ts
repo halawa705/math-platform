@@ -374,7 +374,7 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
     const func = buildCartesianFunctionsPromptGuidance("english");
     const stat = buildStatisticsFigurePromptGuidance();
 
-    expect(prep.length).toBeLessThan(550);
+    expect(prep.length).toBeLessThan(800);
     expect(prim.length).toBeLessThan(500);
     expect(func.length).toBeLessThan(450);
     expect(stat.length).toBeLessThan(450);

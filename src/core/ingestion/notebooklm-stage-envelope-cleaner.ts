@@ -57,10 +57,46 @@ function isEnvelopeHeaderOrMetaLine(line: string): boolean {
   return false;
 }
 
+const SECTION_HEADING_LINE_RE =
+  /^\s*#{1,6}\s+(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً|ثامناً|تاسعاً|عاشراً|الدرس\s+(?:الأول|الاول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر)|الوحدة\s+(?:الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة)|القسم|الجزء)(?=\s|:|$)[^\n]*$/gim;
+
+const ORPHAN_HASH_LINE_RE = /^\s*#{2,6}\s*$/gim;
+
+const SELF_TALK_RESET_PIVOT_RE =
+  /(?:^|\s|\)|\.|؟)(?:لنستخدم|لنكتب|لنلتزم|دعنا\s+نستخدم|الأدق\s+أن\s+نكتب)[^\n:!.؟]{3,90}?(?:الدقيقة|الدقيق|الصحيح|الصحيحة|المضبوط|المعتمد|المعتمدة|التقييمات)[^\n:!.؟]*?[:!]\s*/i;
+
+/** يزيل استطرادات التفكير الذاتي ومراجعة المصادر من داخل نص السؤال مع الإبقاء على الصيغة النهائية الدقيقة. */
+export function stripNotebookLMSelfTalkMonologue(promptText: string): string {
+  if (!promptText) return "";
+  let cleaned = promptText
+    .replace(SECTION_HEADING_LINE_RE, "")
+    .replace(ORPHAN_HASH_LINE_RE, "")
+    .trim();
+
+  const pivotMatch = cleaned.match(SELF_TALK_RESET_PIVOT_RE);
+  if (pivotMatch && pivotMatch.index !== undefined) {
+    const afterPivot = cleaned.slice(pivotMatch.index + pivotMatch[0].length).trim();
+    const meaningfulAfter = afterPivot.replace(/[\s.,،؛:!؟?\-*•#$()[\]{}]+/g, "");
+    if (meaningfulAfter.length >= 16) {
+      const hadFigPrefix = /^\s*في\s+الشكل\s+المقابل\s*[:،]?/.test(cleaned);
+      const afterHasFigPrefix = /^\s*في\s+الشكل\s+المقابل\b/.test(afterPivot);
+      cleaned = hadFigPrefix && !afterHasFigPrefix ? `في الشكل المقابل: ${afterPivot}` : afterPivot;
+    }
+  }
+
+  return cleaned
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 /** يطهر أعلى وأسفل وداخل رد NotebookLM من عناوين المراحل وإحصاءات البدائل وعبارات الانتقال الحوارية. */
 export function stripNotebookLMStageEnvelope(raw: string): string {
   if (!raw) return "";
-  let text = raw.replace(/\r\n?/g, "\n").trim();
+  let text = raw
+    .replace(/\r\n?/g, "\n")
+    .replace(SECTION_HEADING_LINE_RE, "")
+    .replace(ORPHAN_HASH_LINE_RE, "")
+    .trim();
   text = text.replace(/^[\s"“«]+|[\s"”»]+$/g, "").trim();
 
   // إزالة ترويسة المرحلة والبيانات الوصفية وعبارات الانتقال والجداول المرجعية التمهيدية من بداية الرد
@@ -111,6 +147,7 @@ export function stripNotebookLMStageEnvelope(raw: string): string {
     const t = ln.trim();
     if (!t) return true;
     if (TRANSITION_CHATTER_LINE_RE.test(t)) return false;
+    if (ORPHAN_HASH_LINE_RE.test(t) || SECTION_HEADING_LINE_RE.test(t)) return false;
     if (/^["“”«»]+$/.test(t)) return false;
     return true;
   });
