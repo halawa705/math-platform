@@ -12,7 +12,7 @@ import {
   parseHistogramSpecFromText,
 } from "@/core/statistics-engine/statistics-natural-arabic-fact-parser";
 import { buildGrade6BoxPlotSvgMarkup } from "@/core/statistics-engine/primary-grade6-box-plot-svg-builder";
-import { matchGeometryWithDiagnostics } from "@/core/geometry-engine/natural-arabic-geometry-matcher";
+import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
 import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
 
 describe("Grade 6 & Core Statistics Engine (Zero Legacy Catalogs)", () => {
@@ -60,13 +60,12 @@ describe("Grade 6 & Core Statistics Engine (Zero Legacy Catalogs)", () => {
     expect(conceptualFig?.rawSvgMarkup).not.toContain("data-given-values");
   });
 
-  it("يتكامل بسلاسة مع بوابة التشخيص المركزية عبر compositor", () => {
-    const res = matchGeometryWithDiagnostics(
-      "مخطط الصندوق: البيانات: 10 ، 15 ، 20 ، 25 ، 30",
-      "test_stat_fig"
-    );
-    expect(res.source).toBe("compositor");
-    expect(res.decision).toBe("green");
+  it("يتكامل بسلاسة مع بوابة البطاقات المهيكلة لـ box_plot", () => {
+    const res = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"box_plot","min":10,"q1":15,"median":20,"q3":25,"max":30}]`,
+      figureId: "test_stat_fig",
+    });
+    expect(res.handled).toBe(true);
     expect(res.figure?.familyId).toBe("statistics_family");
   });
 

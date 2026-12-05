@@ -205,7 +205,7 @@ describe("Prep-1 Unit 3 Geometry, NotebookLM Recovery & Egyptian Intervals Regre
     expect(cleanedEssay50).not.toContain("إذا أردت الانتقال للمرحلة الثالثة");
   });
 
-  it("falls back safely via diagram extractor if a figure fails geometry_scene extraction", () => {
+  it("reports clean diagnostic without prose fallback when geometry_scene JSON is malformed", () => {
     const ex = extractExamQuestionDiagrams({
       block: 'في الشكل المقابل ABC مثلث قائم الزاوية في B فيه AB = 3 سم، BC = 4 سم، أوجد AC.',
       basePrompt: 'في الشكل المقابل ABC مثلث قائم الزاوية في B فيه AB = 3 سم، BC = 4 سم، أوجد AC.',
@@ -216,6 +216,7 @@ describe("Prep-1 Unit 3 Geometry, NotebookLM Recovery & Egyptian Intervals Regre
       orderNumber: 99,
       gradeId: "prep-1",
     });
-    expect(ex.attachedGeometryFigure).toBeDefined();
+    expect(ex.attachedGeometryFigure).toBeUndefined();
+    expect(ex.figureDiagnosticsAr?.length).toBeGreaterThan(0);
   });
 });

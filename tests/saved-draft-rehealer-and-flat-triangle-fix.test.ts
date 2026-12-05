@@ -11,7 +11,7 @@ describe("Saved-Draft Auto-Rehealer & Q20 Flat Triangle Regression", () => {
     const res = extractExamQuestionDiagrams({
       block: prompt,
       basePrompt: prompt,
-      rawDrawing: "",
+      rawDrawing: '[شكل: {"template":"triangle","vertices":["A","B","C"],"sides":{"AB":"8","AC":"8","BC":"3"}}]',
       branchId: "plane_geometry",
       lessonId: "rev",
       lessonTitleArabic: "المثلث",

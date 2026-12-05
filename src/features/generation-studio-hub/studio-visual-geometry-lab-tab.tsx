@@ -2,45 +2,91 @@
 
 /**
  * @file studio-visual-geometry-lab-tab.tsx
- * @description معمل الأشكال الهندسية التفاعلي المربوط بسجلات النظام وحلقة التحسين والمراجعة (المرحلة 7):
- * - الرموز اللاتينية (A B C D) هي الافتراضية القياسية.
- * - يقرأ فورياً من نص أي مسألة أو وصف ويكتشف ويرسم الشكل الهندسي المسجل بالنظام بدقة متناهية.
- * - مزود بمحرر قائمة الحقائق للأصفر (7.1)، وتوجيه تربوي بالصياغة المحسنة للأحمر (7.2)، وحفظ الحالة الذهبية (7.3)، ولوحة مراقبة الجودة (7.4).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 220 سطراً).
+ * @description معمل الأشكال الهندسية التفاعلي المربوط بالكامل بمحرك البطاقات المهيكلة (`[شكل: {...}]`):
+ * يبني الأشكال البسيطة والمركبة والمجسمات ثلاثية الأبعاد، ويتيح تعديلها بصرياً وحفظها في مكتبة الرسومات.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 195 سطراً).
  */
 
-import { useState } from "react";
-import { matchGeometryWithDiagnostics } from "@/core/geometry-engine/natural-arabic-geometry-matcher";
+import { useMemo, useState } from "react";
+import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
 import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
 import { enhanceQuestionFigureSvgForPrint } from "@/core/pdf-layout-engine/svg-monochrome-and-primary-print-enhancer";
+import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
 import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
 import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
-import { CURRICULUM_QUICK_SAMPLES } from "./studio-geometry-lab-quick-samples-data";
-import StudioGeometryUnderstoodFactsEditor from "./studio-geometry-understood-facts-editor";
-import StudioGeometryRedAdviceCard from "./studio-geometry-red-advice-card";
-import StudioGeometryGoldenCaseExporter from "./studio-geometry-golden-case-exporter";
-import StudioGeometryQualityDashboardCard from "./studio-geometry-quality-dashboard-card";
 import StudioGeometryLabPrintPreviewToggles from "./studio-geometry-lab-print-preview-toggles";
+import StudioGeometryVisualQuickEditor from "./studio-geometry-visual-quick-editor";
+import StudioSavedFiguresLibraryDrawer from "./studio-saved-figures-library-drawer";
 
-export const MODULE_ID_STUDIO_VISUAL_GEOMETRY_LAB_TAB =
-  "studio_visual_geometry_lab_tab" as const;
+export const MODULE_ID_STUDIO_VISUAL_GEOMETRY_LAB_TAB = "studio_visual_geometry_lab_tab" as const;
+
+interface LabCardSample {
+  readonly id: string;
+  readonly labelAr: string;
+  readonly cardText: string;
+}
+
+const STRUCTURED_LAB_SAMPLES: readonly LabCardSample[] = [
+  {
+    id: "right_tri",
+    labelAr: "مثلث قائم",
+    cardText: `[شكل: {"template":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"6 سم","BC":"8 سم"},"asked":"AC"}]`,
+  },
+  {
+    id: "composite_thales",
+    labelAr: "مركب (طاليس)",
+    cardText: `[شكل: {"template":"geometry_scene","points":{"A":[3,6],"B":[0,0],"C":[6,0]},"constructions":[{"op":"midpoint","id":"D","from":"A","to":"B"},{"op":"midpoint","id":"E","from":"A","to":"C"}],"segments":[{"from":"A","to":"B"},{"from":"B","to":"C","label":"12","parallel":1},{"from":"A","to":"C"},{"from":"D","to":"E","label":"؟","parallel":1}],"polygons":[["A","B","C"]]}]`,
+  },
+  {
+    id: "circle_tangents",
+    labelAr: "دائرة ومماسان",
+    cardText: `[شكل: {"template":"geometry_scene","points":{"M":[0,0],"P":[8,0]},"constructions":[{"op":"tangent_points","ids":["A","B"],"from":"P","center":"M","radius":4}],"circles":[{"center":"M","radius":4}],"segments":[{"from":"P","to":"A","label":"؟"},{"from":"P","to":"B","label":"8"},{"from":"M","to":"A"}],"angles":[{"vertex":"A","arm1":"M","arm2":"P","right":true}]}]`,
+  },
+  {
+    id: "parallel",
+    labelAr: "توازٍ وقاطع",
+    cardText: `[شكل: {"template":"parallel_transversal","givenAngleDeg":65}]`,
+  },
+  {
+    id: "grid_poly",
+    labelAr: "شبكة إحداثية",
+    cardText: `[شكل: {"template":"geometry_scene","points":{"A":[1,1],"B":[4,1],"C":[2,4]},"grid":true,"polygons":[["A","B","C"]]}]`,
+  },
+  {
+    id: "solid_3d",
+    labelAr: "مجسم 3D",
+    cardText: `[شكل: {"template":"solid_3d","solid":"cuboid","dimensions":{"length":"8 سم","width":"4 سم","height":"5 سم"}}]`,
+  },
+];
 
 export interface StudioVisualGeometryLabTabProps {
   readonly gradeId: string;
   readonly branchId: MathBranchId;
 }
 
-export default function StudioVisualGeometryLabTab({ gradeId, branchId }: StudioVisualGeometryLabTabProps) {
-  const [desc, setDesc] = useState<string>(CURRICULUM_QUICK_SAMPLES[0].sampleText);
+export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeometryLabTabProps) {
+  const [cardText, setCardText] = useState<string>(STRUCTURED_LAB_SAMPLES[0].cardText);
+  const [editedFigure, setEditedFigure] = useState<CanonicalGeometryFigureIR | undefined>(undefined);
   const [notation, setNotation] = useState<MathNotationLanguage>("english");
   const [monochromePrintSafe, setMonochromePrintSafe] = useState(false);
   const [primaryStrokeBoost, setPrimaryStrokeBoost] = useState(() => gradeId.startsWith("prim_"));
   const [copied, setCopied] = useState(false);
 
-  const diag = matchGeometryWithDiagnostics(desc, "lab_geom_live", notation);
-  const matchedFigure = diag.figure;
-  const rawSvg = matchedFigure
-    ? projectGeometryFigureToSVGMarkup(matchedFigure, {
+  const resolved = useMemo(
+    () =>
+      resolveStructuredFigureFromInput({
+        rawText: cardText,
+        figureId: "lab_struct_live",
+        notationLanguage: notation,
+        numeralMode: notation === "arabic" ? "eastern" : "western",
+      }),
+    [cardText, notation]
+  );
+
+  const activeFigure = editedFigure ?? resolved.figure;
+  const rawSvg = activeFigure
+    ? activeFigure.rawSvgMarkup ||
+      projectGeometryFigureToSVGMarkup(activeFigure, {
         widthPx: 380,
         heightPx: 220,
         strokeColorHex: monochromePrintSafe ? "#0F172A" : "#1E1B4B",
@@ -48,7 +94,8 @@ export default function StudioVisualGeometryLabTab({ gradeId, branchId }: Studio
         numeralMode: notation === "arabic" ? "eastern" : "western",
         notationLanguage: notation,
       })
-    : "";
+    : resolved.rawSvgMarkup || "";
+
   const svgMarkup =
     rawSvg && (monochromePrintSafe || primaryStrokeBoost)
       ? enhanceQuestionFigureSvgForPrint(rawSvg, {
@@ -57,31 +104,32 @@ export default function StudioVisualGeometryLabTab({ gradeId, branchId }: Studio
         })
       : rawSvg;
 
-  const readyTag = `[رسم هندسي: ${desc.trim()}]`;
+  const hasError = !svgMarkup || Boolean(resolved.diagnosticsAr?.length);
 
   return (
     <div className="space-y-3.5">
-      {/* لوحة مراقبة الجودة العامة ونسب التغطية (7.4) */}
-      <StudioGeometryQualityDashboardCard />
-
-      {/* شريط حالة الشكل والمعاينة البصرية */}
       <div className="flex items-center justify-between px-1">
         <span className="text-[11px] font-black text-slate-700 dark:text-slate-300">
-          المعاينة الهندسية اللحظية من النظام (SVG Vector حتمي)
+          معمل بطاقة هوية الشكل الهندسي (SVG حتمي مباشر)
         </span>
-        <span className="text-[10.5pt] font-black text-indigo-700 dark:text-indigo-400">
-          {!matchedFigure
-            ? "🔴 لم يُتعرَّف على الشكل"
-            : diag.warnings.length
-            ? "🟡 شكل بحاجة إلى مراجعة وتدقيق"
-            : "🟢 شكل مطابق ومُتحقَّق منه 100%"}
+        <span className="text-xs font-black text-indigo-700 dark:text-indigo-400">
+          {!svgMarkup ? "🔴 بانتظار بطاقة [شكل: {...}] صالحة" : hasError ? "🟡 تم الرسم مع تنبيه" : "🟢 شكل مطابق 100%"}
         </span>
       </div>
 
-      <div
-        className="p-3 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shadow-xs [&_svg]:max-w-full [&_svg]:h-auto min-h-[220px]"
-        dangerouslySetInnerHTML={{ __html: svgMarkup }}
-      />
+      <div className="p-3 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shadow-xs [&_svg]:max-w-full [&_svg]:h-auto min-h-[210px]">
+        {svgMarkup ? (
+          <div className="w-full flex justify-center" dangerouslySetInnerHTML={{ __html: svgMarkup }} />
+        ) : (
+          <p className="text-xs font-bold text-slate-400">اختر نموذجاً جاهزاً أو الصق بطاقة [شكل: {"{...}"}] بالأسفل</p>
+        )}
+      </div>
+
+      {resolved.diagnosticsAr && resolved.diagnosticsAr.length > 0 && (
+        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">
+          ⚠️ {resolved.diagnosticsAr[0]}
+        </div>
+      )}
 
       <StudioGeometryLabPrintPreviewToggles
         monochromePrintSafe={monochromePrintSafe}
@@ -90,101 +138,84 @@ export default function StudioVisualGeometryLabTab({ gradeId, branchId }: Studio
         onTogglePrimaryStroke={() => setPrimaryStrokeBoost((v) => !v)}
       />
 
-      {/* محرر الحقائق التفاعلي للأصفر (المهمة 7.1) */}
-      <StudioGeometryUnderstoodFactsEditor
-        description={desc}
-        onChangeDescription={(nextDesc) => setDesc(nextDesc)}
-      />
-
-      {/* التوجيه التربوي الذكي عند الرفض أو وجود تحذيرات (المهمة 7.2) */}
-      {diag.warnings.length > 0 && (
-        <StudioGeometryRedAdviceCard rawPrompt={desc} reasons={diag.warnings} />
-      )}
-
-      {/* حفظ الحالة وتصديرها كحالة مرجعية ذهبية (المهمة 7.3) */}
-      {matchedFigure && (
-        <StudioGeometryGoldenCaseExporter
-          problemText={desc}
-          description={desc}
-          gradeId={gradeId}
-          branchId={branchId}
-        />
-      )}
-
-      {/* شريط نماذج سريعة من المنهج المدرسي للاختبار */}
-      <div className="space-y-1">
-        <div className="text-[10px] font-extrabold text-slate-500">
-          نماذج فحص سريعة من المنهج (ابتدائي وإعدادي):
-        </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-1">
-          {CURRICULUM_QUICK_SAMPLES.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setDesc(s.sampleText)}
-              className={`shrink-0 min-h-[38px] px-3 rounded-xl text-xs font-black cursor-pointer transition-colors ${
-                desc === s.sampleText
-                  ? "bg-indigo-900 text-white shadow-xs"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-1">
+        {STRUCTURED_LAB_SAMPLES.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => {
+              setEditedFigure(undefined);
+              setCardText(s.cardText);
+            }}
+            className={`min-h-[38px] px-3 rounded-xl border text-xs font-black shrink-0 cursor-pointer transition ${
+              cardText.trim() === s.cardText
+                ? "bg-indigo-900 border-indigo-900 text-white"
+                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+            }`}
+          >
+            {s.labelAr}
+          </button>
+        ))}
       </div>
 
-      {/* حقل إدخال نص السؤال واختيار لغة الرموز */}
-      <div className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5">
-        <label className="block text-[11px] font-black text-slate-700 dark:text-slate-300">
-          اكتب أو الصق نص السؤال / وصف الشكل للتعرف عليه فوراً:
-        </label>
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-black text-slate-600 dark:text-slate-300">بطاقة الشكل [شكل: {"{...}"}]:</span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setEditedFigure(undefined);
+                setNotation((n) => (n === "english" ? "arabic" : "english"));
+              }}
+              className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black cursor-pointer"
+            >
+              الرموز: {notation === "english" ? "A, B, C" : "أ، ب، جـ"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(cardText.trim());
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1800);
+              }}
+              className="min-h-[34px] px-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 text-[11px] font-black text-indigo-900 dark:text-teal-300 cursor-pointer"
+            >
+              {copied ? "✓ تم النسخ" : "📋 نسخ البطاقة"}
+            </button>
+          </div>
+        </div>
         <textarea
           rows={3}
-          value={desc}
-          onChange={(e) => setDesc(e.target.value)}
-          placeholder="مثال: مضلعان رباعيان متشابهان ABCD و PQRS..."
-          className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold leading-relaxed focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-        />
-
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900">
-          {(
-            [
-              { id: "english", label: "رموز لاتينية قياسية (A B C) [الافتراضي]" },
-              { id: "arabic", label: "رموز عربية (أ ب جـ)" },
-            ] as const
-          ).map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => setNotation(o.id)}
-              className={`min-h-[40px] rounded-lg text-xs font-black cursor-pointer transition-colors ${
-                notation === o.id
-                  ? "bg-white dark:bg-slate-800 text-indigo-900 dark:text-teal-300 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400"
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            navigator.clipboard?.writeText(readyTag);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
+          dir="ltr"
+          value={cardText}
+          onChange={(e) => {
+            setEditedFigure(undefined);
+            setCardText(e.target.value);
           }}
-          className="w-full min-h-[44px] rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black cursor-pointer flex items-center justify-center gap-2 shadow-xs transition-colors"
-        >
-          {copied ? "✓ تم نسخ الوسم إلى الحافظة بنجاح" : "📋 نسخ وسم الرسم الهندسي الجاهز"}
-        </button>
-
-        <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-900 text-[10.5px] font-mono text-indigo-900 dark:text-indigo-200 break-all select-all">
-          {readyTag}
-        </div>
+          className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono leading-relaxed"
+        />
       </div>
+
+      {activeFigure && activeFigure.vertices.length > 0 && !activeFigure.rawSvgMarkup && (
+        <div className="p-2.5 rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <StudioGeometryVisualQuickEditor
+            geometryFigure={activeFigure}
+            numeralMode={notation === "arabic" ? "eastern" : "western"}
+            notationLanguage={notation}
+            onChangeFigure={(next) => setEditedFigure(next)}
+          />
+        </div>
+      )}
+
+      <StudioSavedFiguresLibraryDrawer
+        currentFigurePayload={{ geometryFigure: activeFigure, rawSvgMarkup: svgMarkup || undefined, defaultTitleAr: activeFigure?.titleArabic }}
+        numeralMode={notation === "arabic" ? "eastern" : "western"}
+        notationLanguage={notation}
+        onInsertFigure={(rec) => {
+          setEditedFigure(rec.geometryFigure);
+        }}
+      />
     </div>
   );
 }

@@ -8,6 +8,7 @@
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
 import { synthesizeEmptyMcqChoices } from "./mcq-empty-choice-synthesizer";
 import { normalizeArabicDigitsToWestern } from "./notebooklm-worksheet-laws-table-parser";
+import { findStructuredFigureTagSpan } from "../structured-figures/structured-figure-json-extractor";
 import {
   hasMeaningfulPromptText,
   recoverAskedPromptFromFigureTag,
@@ -67,6 +68,7 @@ export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuest
     let promptText = (promptMatch?.[1] || body)
       .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
       .trim();
+    const structuredSpan = findStructuredFigureTagSpan(body);
     const diagMatch =
       body.match(
         /الرسم\s*:\s*`?[ \t]*(\[(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]+\])[ \t]*`?/i
@@ -110,7 +112,7 @@ export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuest
       kind: isMcq ? "mcq" : "essay",
       marks,
       promptText,
-      diagramDesc: diagMatch?.[1],
+      diagramDesc: structuredSpan?.rawTag ?? diagMatch?.[1],
       choices,
       synthesizedMcqIndices,
       correctIndex,

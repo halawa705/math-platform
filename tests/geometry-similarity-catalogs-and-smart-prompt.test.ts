@@ -1,13 +1,13 @@
 /**
  * @file geometry-similarity-catalogs-and-smart-prompt.test.ts
- * @description اختبارات شاملة للموجه الذكي للبرومبت ومحرك تشابه المضلعات البارامتري.
+ * @description اختبارات شاملة للموجه الذكي للبرومبت ومحرك تشابه المضلعات التركيبي.
  */
 
 import { describe, it, expect } from "vitest";
 import { isGeometryContext, buildSmartGeometryPromptGuidance } from "../src/core/prompts/smart-geometry-prompt-director";
-import { parseNaturalGeometryTextSpecs, composeParametricSimilarQuadsFigure } from "../src/core/geometry-engine/parametric-similarity-description-parser";
+import { resolveStructuredFigureFromInput } from "../src/core/structured-figures/structured-figure-registry-orchestrator";
 
-describe("Smart Geometry Prompt Director & Polygon Similarity Engine", () => {
+describe("Smart Geometry Prompt Director & Structured Similarity Cards", () => {
   it("detects geometry context from lesson or unit titles", () => {
     expect(isGeometryContext({ branchId: "plane_geometry" })).toBe(true);
     expect(isGeometryContext({ lessonTitleArabic: "تشابه المضلعات" })).toBe(true);
@@ -15,7 +15,7 @@ describe("Smart Geometry Prompt Director & Polygon Similarity Engine", () => {
     expect(isGeometryContext({ lessonTitleArabic: "حل المعادلات في ح", branchId: "algebra" })).toBe(false);
   });
 
-  it("builds detailed geometry prompt guidance for NotebookLM with polygon similarity specs", () => {
+  it("builds detailed geometry prompt guidance for NotebookLM with polygon & scene specs", () => {
     const prompt = buildSmartGeometryPromptGuidance({
       branchId: "plane_geometry",
       lessonTitleArabic: "تشابه المضلعات",
@@ -25,21 +25,16 @@ describe("Smart Geometry Prompt Director & Polygon Similarity Engine", () => {
     expect(prompt).toContain("[شكل: {...}]");
     expect(prompt).toContain("triangle");
     expect(prompt).toContain("quadrilateral");
+    expect(prompt).toContain("geometry_scene");
     expect(prompt).toContain("[شكل: null]");
   });
 
-  it("dynamically parses custom natural geometry text specs", () => {
-    const text = "مضلعان رباعيان متشابهان ABCD ~ EFGH ، AB = 7 سم ، BC = 9 سم ، ق(∠A) = 90° ، ق(∠B) = 40°";
-    const specs = parseNaturalGeometryTextSpecs(text);
-
-    expect(specs.sideLengths.get("AB")).toBe("7");
-    expect(specs.sideLengths.get("BC")).toBe("9");
-    expect(specs.angles.get("A")?.isRight).toBe(true);
-    expect(specs.angles.get("B")?.degrees).toBe(40);
-
-    const composed = composeParametricSimilarQuadsFigure(text);
-    expect(composed).toBeDefined();
-    expect(composed?.segments.some((s) => s.lengthLabel?.value === "7")).toBe(true);
-    expect(composed?.angles.some((a) => a.degrees === 40)).toBe(true);
+  it("renders similar quads via structured quadrilateral card", () => {
+    const res = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"quadrilateral","subtype":"rectangle","vertices":["A","B","C","D"],"sides":{"AB":"7","BC":"9"}}]`,
+      figureId: "sim_quad",
+    });
+    expect(res.handled).toBe(true);
+    expect(res.figure?.segments.some((s) => s.lengthLabel?.value === "7")).toBe(true);
   });
 });

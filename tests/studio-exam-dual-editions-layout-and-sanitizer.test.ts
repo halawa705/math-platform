@@ -36,7 +36,7 @@ describe("Studio Exam Dual Editions, Figure Docking & Question Sanitizer", () =>
 النوع: مقالي
 الدرجة: 3
 النص: في الشكل المقابل: أ ب جـ مثلث، د منتصف أ ب ، هـ منتصف أ جـ . أثبت أن د هـ // ب جـ
-الرسم: [رسم هندسي: مثلث أ ب جـ قائم في ب، د منتصف أ ب، هـ منتصف أ جـ]
+الرسم: [شكل: {"template":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"6","BC":"8"}}]
 خطوات_الحل: بما أن د منتصف أ ب ، وهـ منتصف أ جـ إذن د هـ // ب جـ وطول د هـ = نصف ب جـ
 `;
     const irs = parseNotebookLMExamQuestionsToIR({
@@ -50,7 +50,7 @@ describe("Studio Exam Dual Editions, Figure Docking & Question Sanitizer", () =>
     expect(irs).toHaveLength(1);
     const q = irs[0];
     expect(q.promptArabic).not.toContain("الرسم:");
-    expect(q.promptArabic).not.toContain("[رسم هندسي:");
+    expect(q.promptArabic).not.toContain("[شكل:");
     expect(cleanStudentFacingMathPromptSSOT(q.promptArabic)).not.toContain("الرسم:");
     expect(q.attachedGeometryFigure).toBeDefined();
   });

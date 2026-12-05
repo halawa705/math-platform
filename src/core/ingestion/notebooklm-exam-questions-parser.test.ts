@@ -148,7 +148,7 @@ describe("parseNotebookLMExamQuestionsToIR — English bracketed tags & governor
   it("heals 4-ray concurrent angles hallucination (ME -> MD) and attaches flawless geometry figure with givens", () => {
     const rawQ7Block = `=== [سؤال: 7] | النوع: مقالي | الدرجة: 3 ===
 النص: في الشكل المقابل، أربعة أشعة تخرج من النقطة M. إذا كان \\vec{MA} \\perp \\vec{ME}. وكان m(\\angle BMC) = 100^\\circ و m(\\angle AMB) = 130^\\circ، فأوجد بالبرهان الهندسي m(\\angle CMD).
-الرسم:
+الرسم: [شكل: {"template":"geometry_scene","points":{"M":[0,0],"A":[4,0],"B":[-2.571,3.064],"C":[-2.571,-3.064],"D":[0,-4]},"segments":[{"from":"M","to":"A","ray":true},{"from":"M","to":"B","ray":true},{"from":"M","to":"C","ray":true},{"from":"M","to":"D","ray":true}],"angles":[{"vertex":"M","arm1":"A","arm2":"D","right":true},{"vertex":"M","arm1":"A","arm2":"B","label":"130°"},{"vertex":"M","arm1":"B","arm2":"C","label":"100°"}]}]
 البرهان_والخطوات: مجموع الزوايا المتجمعة حول نقطة = 360° | m(∠CMD) = 360 - (90 + 100 + 130) = 40°
 الإجابة_الصحيحة: 40°
 `;

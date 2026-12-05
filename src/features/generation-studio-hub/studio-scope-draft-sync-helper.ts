@@ -22,7 +22,7 @@ export function buildExpectedStudioTabDocumentTitle(
   params: ExpectedStudioTabTitleParams
 ): string {
   const { activeTabId, gradeId, unitTitle, lessonTitle, lessonOrder, targetedScopeText } = params;
-  if (activeTabId === "geometry_lab" || activeTabId === "figure_review") return "";
+  if (activeTabId === "geometry_lab") return "";
 
   if (activeTabId === "review") {
     const std = buildStandardDocumentTitleSSOT({

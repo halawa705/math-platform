@@ -20,8 +20,7 @@ import {
   classifyFigureTagKind,
   extractAskedClauseFromTagContent,
 } from "../src/core/ssot/figure-tag-grammar-ssot";
-import { matchGeometryWithDiagnostics } from "../src/core/geometry-engine/natural-arabic-geometry-matcher";
-import { parseCartesianGraphDescription } from "../src/core/geometry-engine/graph-compositor/graph-fact-parser";
+import { resolveStructuredFigureFromInput } from "../src/core/structured-figures/structured-figure-registry-orchestrator";
 import { isDiagramJustifiedForQuestion } from "../src/core/ingestion/unsolicited-diagram-guard";
 
 describe("Phase 1 Contract: Figure Tag Grammar SSOT", () => {
@@ -162,45 +161,51 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
   });
 });
 
-describe("Phase 1 Contract: Parsers Consume Prompt Syntax Cleanly", () => {
-  it("consumes right triangle geometry tag with asked segment", () => {
-    const tagText = "مثلث أ ب جـ قائم في ب ؛ أ ب = 6 سم ؛ ب جـ = 8 سم ؛ المطلوب: طول أ جـ";
-    const result = matchGeometryWithDiagnostics(tagText, "prep_test");
-
-    expect(result).toBeDefined();
-    expect(result.figure).toBeDefined();
-    expect(result.figure?.familyId).toBe("triangle_family");
-    expect(result.figure?.vertices.length).toBe(3);
+describe("Phase 1 Contract: Parsers Consume Structured Card Syntax Cleanly", () => {
+  it("consumes right triangle structured card with asked segment", () => {
+    const res = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"triangle","vertices":["أ","ب","جـ"],"rightAt":"ب","sides":{"أب":"6 سم","بجـ":"8 سم"},"asked":"أجـ"}]`,
+      figureId: "prep_test",
+      notationLanguage: "arabic",
+    });
+    expect(res.handled).toBe(true);
+    expect(res.figure).toBeDefined();
+    expect(res.figure?.familyId).toBe("triangle_family");
+    expect(res.figure?.vertices.length).toBe(3);
   });
 
-  it("consumes rectangle geometry tag with lengths", () => {
-    const tagText = "مستطيل أ ب جـ د ؛ أ ب = 6 سم ؛ ب جـ = 4 سم ؛ المطلوب: محيط المستطيل";
-    const result = matchGeometryWithDiagnostics(tagText, "primary_test");
-
-    expect(result).toBeDefined();
-    expect(result.figure).toBeDefined();
-    expect(result.figure?.vertices.length).toBe(4);
+  it("consumes rectangle structured card with lengths", () => {
+    const res = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"quadrilateral","subtype":"rectangle","vertices":["أ","ب","جـ","د"],"sides":{"أب":"6 سم","بجـ":"4 سم"}}]`,
+      figureId: "primary_test",
+      notationLanguage: "arabic",
+    });
+    expect(res.handled).toBe(true);
+    expect(res.figure).toBeDefined();
+    expect(res.figure?.vertices.length).toBe(4);
   });
 
-  it("consumes circle geometry tag with radius and chord", () => {
-    const tagText = "دائرة مركزها م ; نق = 5 ; أ ب وتر ; م د ⊥ أ ب";
-    const result = matchGeometryWithDiagnostics(tagText, "prep_grade_3", "arabic");
-
-    expect(result).toBeDefined();
-    expect(result.figure).toBeDefined();
-    expect(result.figure?.familyId).toBe("circle_family");
-    expect(result.figure?.vertices.length).toBe(4);
+  it("consumes circle structured card with radius and chord", () => {
+    const res = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"circle","center":"م","radius":5,"pointsOnCircle":[{"label":"أ","angleDeg":30},{"label":"ب","angleDeg":150}],"chords":[["أ","ب"]]}]`,
+      figureId: "prep_grade_3",
+      notationLanguage: "arabic",
+    });
+    expect(res.handled).toBe(true);
+    expect(res.figure).toBeDefined();
+    expect(res.figure?.familyId).toBe("circle_family");
+    expect(res.figure?.vertices.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("consumes cartesian function tag with range", () => {
-    const tagText = "ص = 2س + 1 ; المدى س من -3 إلى 3";
-    const spec = parseCartesianGraphDescription(tagText);
-
-    expect(spec).not.toBeNull();
-    expect(spec?.functions.length).toBeGreaterThan(0);
-    expect(spec?.functions[0].kind).toBe("linear");
-    expect(spec?.xMin).toBe(-3);
-    expect(spec?.xMax).toBe(3);
+  it("consumes cartesian function structured card with range", () => {
+    const res = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"cartesian_graph","xMin":-3,"xMax":3,"yMin":-6,"yMax":8,"functions":[{"kind":"linear","a":2,"b":1}]}]`,
+      figureId: "graph_test",
+    });
+    expect(res.graphSpec).toBeDefined();
+    expect(res.graphSpec?.functions[0].kind).toBe("linear");
+    expect(res.graphSpec?.xMin).toBe(-3);
+    expect(res.graphSpec?.xMax).toBe(3);
   });
 
   it("diagram guard protects arithmetic questions from unsolicited diagrams", () => {

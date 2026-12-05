@@ -198,7 +198,7 @@ describe("Exam Forms 5-Point Verification Suite", () => {
 === [FORM: 1] | النموذج: (أ) ===
 === [QUESTION: 1] | النوع: [PROOF] | الدرس: [توازي وتقاطع المستقيمات] | الدرجة: [3] ===
 النص: في الشكل المقابل، أربعة أشعة تخرج من النقطة $M$. إذا كان $MA \\perp MD$، وكان $m(\\angle BMC) = 100^\\circ$ و $m(\\angle AMB) = 130^\\circ$، فأوجد بالبرهان $m(\\angle CMD)$.
-الرسم: [رسم هندسي: أربعة أشعة MA و MB و MC و MD تخرج من النقطة M حيث MA عمودي على MD وقياس زاوية AMB يساوي 130 درجة وقياس زاوية BMC يساوي 100 درجة]
+الرسم: [شكل: {"template":"geometry_scene","points":{"M":[0,0],"A":[4,0],"B":[-2.571,3.064],"C":[-2.571,-3.064],"D":[0,-4]},"segments":[{"from":"M","to":"A","ray":true},{"from":"M","to":"B","ray":true},{"from":"M","to":"C","ray":true},{"from":"M","to":"D","ray":true}],"angles":[{"vertex":"M","arm1":"A","arm2":"D","right":true},{"vertex":"M","arm1":"A","arm2":"B","label":"130°"},{"vertex":"M","arm1":"B","arm2":"C","label":"100°"}]}]
 الإجابة_الصحيحة: $40^\\circ$
 البرهان_والخطوات: مجموع قياسات الزوايا المتجمعة حول نقطة = 360° | إذن قياس زاوية CMD = 40°
 `;

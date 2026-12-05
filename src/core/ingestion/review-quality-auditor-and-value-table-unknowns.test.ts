@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { auditFinalReviewStagesQuality } from "./review-stages-quality-auditor";
-import { tryBuildMathValueTableSvg } from "../geometry-engine/elementary-visuals/math-value-table-svg-builder";
 import { parseFreeformExamMarkdownToIR } from "./notebooklm-freeform-exam-markdown-fallback";
 
 const SAMPLE_STAGE1 = `
@@ -78,24 +77,6 @@ describe("Review quality auditor, completion value tables & freeform fallback ha
     expect(report.warningsAr.some((w) => w.includes("(1)") && w.includes("(5)"))).toBe(true);
     expect(report.warningsAr.some((w) => w.includes("(2)") && w.includes("(4)"))).toBe(true);
     expect(report.warningsAr.some((w) => w.includes("#2"))).toBe(true);
-  });
-
-  it("renders highlighted unknown cells (؟ / ?) in completion value tables", () => {
-    const clauseSvg = tryBuildMathValueTableSvg(
-      "جدول قيم يوضح العلاقة: عندما x = 1 فإن y = 4، وعندما x = 2 فإن y = ؟، وعندما x = 3 فإن y = 6",
-      "western"
-    );
-    expect(clauseSvg).toContain("<svg");
-    expect(clauseSvg).toContain("#FEF3C7");
-    expect(clauseSvg).toContain("؟");
-
-    const listSvg = tryBuildMathValueTableSvg(
-      "جدول قيم حيث قيم x هي: 1، 2، 3 وقيم y هي: 4، ...، 6",
-      "western"
-    );
-    expect(listSvg).toContain("<svg");
-    expect(listSvg).toContain("#FEF3C7");
-    expect(listSvg).toContain("?");
   });
 
   it("ignores colloquial NotebookLM footers and rejects duplicate-letter choices in freeform fallback", () => {

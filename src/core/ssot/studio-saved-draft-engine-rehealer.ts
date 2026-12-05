@@ -6,6 +6,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 160 سطراً).
  */
 
+import type { CanonicalGeometryFigureIR } from "./geometry-archetype-ssot";
 import type { MathBranchId } from "./math-branches-ssot";
 import type { MathNotationLanguage, NumeralDisplayMode } from "./numeral-and-unit-ssot";
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
@@ -15,7 +16,6 @@ import {
 } from "./studio-edited-sheet-draft-storage";
 import { loadStudioReviewSettingsSSOT } from "./studio-state-persistence-ssot";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
-import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { extractExamQuestionDiagrams } from "../ingestion/exam-question-diagram-extractor";
 import { isDiagramJustifiedForQuestion } from "../ingestion/unsolicited-diagram-guard";
 import { mergeFinalReviewThreeStagesToPrintableItems } from "../ingestion/notebooklm-final-review-parser";
@@ -46,6 +46,20 @@ function isFlatSquashedTriangle(q: PrintableMathQuestionItem): boolean {
   const spanX = Math.max(...xs) - Math.min(...xs);
   const spanY = Math.max(...ys) - Math.min(...ys);
   return spanX > 1 && spanY / spanX < 0.16;
+}
+
+function expandSquashedTriangleVertices(fig: CanonicalGeometryFigureIR): CanonicalGeometryFigureIR {
+  const xs = fig.vertices.map((v) => v.position.x);
+  const ys = fig.vertices.map((v) => v.position.y);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const spanX = Math.max(...xs) - Math.min(...xs);
+  const apexIdx = fig.vertices.reduce((best, v, idx) => (v.position.y >= fig.vertices[best].position.y ? idx : best), 0);
+  const targetY = minY + Math.max(spanX * 0.62, maxY - minY);
+  return {
+    ...fig,
+    vertices: fig.vertices.map((v, i) => (i === apexIdx ? { ...v, position: { ...v.position, y: targetY } } : v)),
+  };
 }
 
 const NEEDS_TEXT_HEAL_RE = /📝|💡|إذا\s+أردت\s+الانتقال|المرحلة\s+(?:الثانية|الثالثة|التالية)|\/\/|\\parallel|\\perp/;
@@ -110,13 +124,6 @@ function rehealQuestionItem(
         },
       };
     }
-    const fb = matchGeometryWithDiagnostics({ problemPrompt: nextPrompt }, `reheal_fb_${baseQ.id}`, ctx.notationLanguage);
-    if (fb.figure) {
-      return {
-        changed: true,
-        item: { ...baseQ, geometryFigure: fb.figure, rawDrawingTagArabic: rawTag, figureDiagnosticsAr: undefined },
-      };
-    }
   }
 
   // 2. إزالة الرسوم أو التشخيصات القديمة في الأسئلة النظرية المحمية (بلا وسم [شكل:])
@@ -154,6 +161,12 @@ function rehealQuestionItem(
       return {
         changed: true,
         item: { ...baseQ, geometryFigure: rebuilt.attachedGeometryFigure, figureDiagnosticsAr: rebuilt.figureDiagnosticsAr },
+      };
+    }
+    if (isFlatSquashedTriangle(baseQ) && baseQ.geometryFigure) {
+      return {
+        changed: true,
+        item: { ...baseQ, geometryFigure: expandSquashedTriangleVertices(baseQ.geometryFigure) },
       };
     }
   }

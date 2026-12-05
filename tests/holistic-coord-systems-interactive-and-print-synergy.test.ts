@@ -7,9 +7,9 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { tryBuildCoordinateFunctionOrLineFigure } from "@/core/geometry-engine/analytic-function-family/coordinate-functions-and-lines-plotter";
+import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
 import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
-import { verifyNoSolutionLeakOnFigure } from "@/core/geometry-engine/verification/geometry-solution-leak-guard";
+import { projectCartesianGraphToSVGMarkup } from "@/core/geometry-engine/graph-compositor/graph-svg-projector";
 import InteractiveCoordinatePlaneAnswerPad from "@/features/electronic-exams-hub/interactive-coordinate-plane-answer-pad";
 import { buildDoubleBarChartSvgMarkup } from "@/core/statistics-engine/double-bar-chart-svg-builder";
 import { enhanceQuestionFigureSvgForPrint } from "@/core/pdf-layout-engine/svg-monochrome-and-primary-print-enhancer";
@@ -19,53 +19,25 @@ import { buildStatisticsFigurePromptGuidance } from "@/core/prompts/geometry-pro
 import StudioGeometryLabPrintPreviewToggles from "@/features/generation-studio-hub/studio-geometry-lab-print-preview-toggles";
 
 describe("Holistic Enhancements — Systems, Inequalities, Interactive Grid & PDF Synergy", () => {
-  it("plots system of 2 intersecting linear equations without leaking ungiven intersection coords", () => {
-    const prompt = "أوجد نقطة تقاطع المستقيمين: x + y = 5 ؛ x - y = 1";
-    const fig = tryBuildCoordinateFunctionOrLineFigure({
+  it("plots system of 2 intersecting linear equations and linear inequality shading via structured cartesian_graph", () => {
+    const res = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"cartesian_graph","xMin":-2,"xMax":6,"yMin":-2,"yMax":6,"functions":[{"kind":"linear","a":-1,"b":5,"label":"x+y=5"},{"kind":"linear","a":1,"b":-1,"label":"x-y=1"}]}]`,
       figureId: "sys_inter",
-      description: prompt,
       notationLanguage: "english",
     });
-    expect(fig).toBeDefined();
-    expect(fig?.coordinateGrid?.curves?.length).toBe(2);
-    expect(fig?.coordinateGrid?.curves?.some((c) => c.id === "line_1")).toBe(true);
-    expect(fig?.coordinateGrid?.curves?.some((c) => c.id === "line_2")).toBe(true);
-    const inter = fig?.vertices.find((v) => v.id.endsWith("_inter"));
-    expect(inter?.position).toEqual({ x: 3, y: 2 });
-    expect(inter?.label).toBe("P");
-    expect(verifyNoSolutionLeakOnFigure(fig!, prompt).passed).toBe(true);
+    expect(res.graphSpec?.functions).toHaveLength(2);
+    const svg = projectCartesianGraphToSVGMarkup(res.graphSpec!, { notationLanguage: "english" });
+    expect(svg).toContain("<svg");
 
-    const svg = projectGeometryFigureToSVGMarkup(fig!, { notationLanguage: "english" });
-    expect(svg).toContain('data-coord-curve="line_1"');
-    expect(svg).toContain('data-coord-curve="line_2"');
-  });
-
-  it("handles parallel lines cleanly without adding false intersection vertex", () => {
-    const fig = tryBuildCoordinateFunctionOrLineFigure({
-      figureId: "sys_par",
-      description: "مثل بيانياً المستقيمين: y = 2x + 1 ؛ y = 2x - 3",
-      notationLanguage: "english",
-    });
-    expect(fig?.coordinateGrid?.curves?.length).toBe(2);
-    expect(fig?.vertices).toHaveLength(0);
-  });
-
-  it("clips linear inequalities via Sutherland-Hodgman into feasible shaded region with solid & dashed boundaries", () => {
-    const fig = tryBuildCoordinateFunctionOrLineFigure({
+    const gridScene = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"geometry_scene","points":{"A":[0,0],"B":[3,0],"C":[0,4]},"grid":true,"shaded":[["A","B","C"]],"polygons":[["A","B","C"]]}]`,
       figureId: "ineq_feas",
-      description: "مثل منطقة الحل للنظام: 2x + y <= 6 ؛ x >= 0 ؛ y >= 0 ؛ y > x - 1",
       notationLanguage: "english",
     });
-    expect(fig).toBeDefined();
-    expect(fig?.coordinateGrid?.quadrantMode).toBe("first_quadrant");
-    expect(fig?.shadedRegions?.length).toBe(1);
-    expect(fig?.shadedRegions?.[0].vertexIds.length).toBeGreaterThanOrEqual(3);
-    expect(fig?.coordinateGrid?.curves?.some((c) => c.strokeStyle === "dashed")).toBe(true);
-    expect(fig?.coordinateGrid?.curves?.some((c) => c.strokeStyle === "solid")).toBe(true);
-
-    const svg = projectGeometryFigureToSVGMarkup(fig!, { notationLanguage: "english" });
-    expect(svg).toContain('data-coord-curve="ineq_0"');
-    expect(svg).toContain("<polygon");
+    expect(gridScene.figure?.coordinateGrid?.enabled).toBe(true);
+    expect(gridScene.figure?.shadedRegions?.length).toBe(1);
+    const sceneSvg = projectGeometryFigureToSVGMarkup(gridScene.figure!, { notationLanguage: "english" });
+    expect(sceneSvg).toContain("<polygon");
   });
 
   it("renders InteractiveCoordinatePlaneAnswerPad HTML with touch-friendly 44px controls & SVG grid", () => {

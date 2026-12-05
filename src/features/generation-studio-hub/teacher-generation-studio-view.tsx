@@ -31,7 +31,6 @@ import StudioBookletGeneratorTab from "./studio-booklet-generator-tab";
 import StudioFinalReviewGeneratorTab from "./studio-final-review-generator-tab";
 import StudioWorksheetGeneratorTab from "./studio-worksheet-generator-tab";
 import StudioVisualGeometryLabTab from "./studio-visual-geometry-lab-tab";
-import StudioFigureHumanReviewTab from "./studio-figure-human-review-tab";
 import { buildExpectedStudioTabDocumentTitle } from "./studio-scope-draft-sync-helper";
 import StudioDraftScopeMismatchBanner from "./studio-draft-scope-mismatch-banner";
 import StudioSavedDraftResumeBar from "./studio-saved-draft-resume-bar";
@@ -45,12 +44,11 @@ const STUDIO_TABS: readonly SegmentedTabItem[] = [
   { id: "review", labelAr: "مراجعة", icon: "🏆" },
   { id: "worksheet", labelAr: "ورقة عمل", icon: "⚡" },
   { id: "geometry_lab", labelAr: "معمل الأشكال", icon: "📐" },
-  { id: "figure_review", labelAr: "مراجعة الأشكال", icon: "✅" },
 ];
 
 export default function TeacherGenerationStudioView() {
   const [initial] = useState(() => loadStudioGlobalContextSSOT());
-  const [activeTabId, setActiveTabId] = useState<string>(initial.activeTabId);
+  const [activeTabId, setActiveTabId] = useState<string>(initial.activeTabId === "figure_review" ? "exam" : initial.activeTabId);
   const [gradeId, setGradeId] = useState<string>(initial.gradeId);
   const [branchId, setBranchId] = useState<MathBranchId>(initial.branchId);
   const [lessonOrder, setLessonOrder] = useState<number>(initial.lessonOrder);
@@ -112,7 +110,7 @@ export default function TeacherGenerationStudioView() {
   // مزامنة الحالة المحفوظة فوراً عند تحميل الصفحة في المتصفح (لتفادي ضياع التبويب والشاشة بعد SSR أو Refresh)
   useEffect(() => {
     const p = loadStudioGlobalContextSSOT();
-    setActiveTabId(p.activeTabId); setGradeId(p.gradeId); setBranchId(p.branchId);
+    setActiveTabId(p.activeTabId === "figure_review" ? "exam" : p.activeTabId); setGradeId(p.gradeId); setBranchId(p.branchId);
     setLessonOrder(p.lessonOrder); setUnitTitle(p.unitTitle); setLessonTitle(p.lessonTitle);
     setSheetTitle(p.sheetTitle); setSelectedUnitIds(p.selectedUnitIds || []); setSelectedLessonIds(p.selectedLessonIds || []);
     if (p.essayAnswerLinesCount !== undefined) setEssayAnswerLinesCount(p.essayAnswerLinesCount);
@@ -216,7 +214,7 @@ export default function TeacherGenerationStudioView() {
             <h1 className="text-lg font-black">استوديو التوليد والطباعة</h1>
             <p className="text-[11px] font-bold text-slate-500">اختر النوع ← جهّز المحتوى ← عاين وعدّل الأسئلة واطبعها</p>
           </div>
-          {totalEditableQuestions > 0 && activeTabId !== "geometry_lab" && activeTabId !== "figure_review" && (
+          {totalEditableQuestions > 0 && activeTabId !== "geometry_lab" && (
             <button
               type="button"
               onClick={() => updatePane(pane === "inspect" ? "preview" : "inspect")}
@@ -229,7 +227,7 @@ export default function TeacherGenerationStudioView() {
 
         <SegmentedWorkspaceTabsBar tabs={STUDIO_TABS} activeTabId={activeTabId} onSelectTab={updateTab} />
 
-        {pane === "builder" && hasSavedDraft && totalEditableQuestions > 0 && activeTabId !== "geometry_lab" && activeTabId !== "figure_review" && (
+        {pane === "builder" && hasSavedDraft && totalEditableQuestions > 0 && activeTabId !== "geometry_lab" && (
           <StudioSavedDraftResumeBar questionsCount={totalEditableQuestions} onOpenInspect={() => updatePane("inspect")} onOpenPreview={() => updatePane("preview")} />
         )}
 
@@ -302,7 +300,6 @@ export default function TeacherGenerationStudioView() {
             />
           )}
           {activeTabId === "geometry_lab" && <StudioVisualGeometryLabTab gradeId={gradeId} branchId={branchId} />}
-          {activeTabId === "figure_review" && <StudioFigureHumanReviewTab />}
         </div>
 
         {pane === "inspect" && (
@@ -340,7 +337,7 @@ export default function TeacherGenerationStudioView() {
         )}
       </main>
 
-      {activeTabId !== "geometry_lab" && activeTabId !== "figure_review" && (
+      {activeTabId !== "geometry_lab" && (
         <StudioMobilePaneFloatingSwitch activePane={pane} questionsCount={totalEditableQuestions} onChangePane={updatePane} />
       )}
     </div>

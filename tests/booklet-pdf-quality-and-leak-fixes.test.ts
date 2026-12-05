@@ -6,7 +6,7 @@ import {
   extractConceptAndRule,
   parseSolvedExamplesFromSection,
 } from "../src/core/ingestion/notebooklm-stage-parsers-helper";
-import { matchParallelTransversalParametricFigure } from "../src/core/geometry-engine/parallel-transversal-family/parallel-transversal-parametric-orchestrator";
+import { resolveStructuredFigureFromInput } from "../src/core/structured-figures/structured-figure-registry-orchestrator";
 import { projectGeometryFigureToSVGMarkup } from "../src/core/geometry-engine/vector-svg-figure-projector";
 
 const NBSP = "\u00A0";
@@ -77,21 +77,21 @@ AB/XY = BC/YZ = k
   });
 
   it("Purifies geometry SVG: never draws thin 0.8px connecting lines or fake polygons on parallel transversal figures", () => {
-    const zFig = matchParallelTransversalParametricFigure(
-      "في الشكل المقابل، إذا كان AB // CD والقطعة AC قاطعة لهما، وكان m(∠BAC) = 55° فأوجد بالبرهان m(∠ACD)",
-      "test_z_fig",
-      "english"
-    );
+    const zFig = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"parallel_transversal","givenAngleDeg":55}]`,
+      figureId: "test_z_fig",
+      notationLanguage: "english",
+    }).figure;
     expect(zFig).toBeDefined();
     const zSvg = projectGeometryFigureToSVGMarkup(zFig!);
     expect(zSvg).not.toContain("geometry-surface-tints");
     expect(zSvg).not.toContain('stroke-width="0.8"');
 
-    const efFig = matchParallelTransversalParametricFigure(
-      "في الشكل المقابل، إذا كان AB // CD والمستقيم EF يقطع AB في G ويقطع CD في H، وكان m(∠EGB) = 75° فأوجد قياس ∠GHD",
-      "test_ef_fig",
-      "english"
-    );
+    const efFig = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"parallel_transversal","givenAngleDeg":75}]`,
+      figureId: "test_ef_fig",
+      notationLanguage: "english",
+    }).figure;
     expect(efFig).toBeDefined();
     const efSvg = projectGeometryFigureToSVGMarkup(efFig!);
     expect(efSvg).not.toContain("geometry-surface-tints");

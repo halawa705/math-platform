@@ -18,7 +18,7 @@ import { buildPieChartSvgMarkup } from "@/core/statistics-engine/pie-chart-svg-b
 import { buildFrequencyPolygonOrCurveSvgMarkup } from "@/core/statistics-engine/frequency-polygon-curve-svg-builder";
 import { buildProbabilityTreeSvgMarkup } from "@/core/statistics-engine/probability-tree-svg-builder";
 import { matchAndRenderStatisticsFigure } from "@/core/statistics-engine/statistics-orchestrator";
-import { matchOptionalGeometryFigureFromArabicDescription } from "@/core/geometry-engine/natural-arabic-geometry-matcher";
+import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
 
 describe("Statistics and Probability Engine v2 (Phase 4)", () => {
   describe("Task 4.1: Tag Parser", () => {
@@ -159,14 +159,14 @@ describe("Statistics and Probability Engine v2 (Phase 4)", () => {
       expect(fig?.rawSvgMarkup).toContain("<svg");
     });
 
-    it("natural matcher integrates statistics seamlessly", () => {
-      const fig = matchOptionalGeometryFigureFromArabicDescription(
-        "[رسم إحصائي: نوع = جدول تكراري ؛ المجموعات = 10- ، 20- ، 30- ؛ التكرار = 5 ، 15 ، 10]",
-        "fig_stats_test"
-      );
-      expect(fig).toBeDefined();
-      expect(fig?.familyId).toBe("statistics_family");
-      expect(fig?.rawSvgMarkup).toContain("<svg");
+    it("structured figure orchestrator integrates frequency table seamlessly", () => {
+      const res = resolveStructuredFigureFromInput({
+        rawText: `[شكل: {"template":"frequency_table","headers":["المجموعات","التكرار"],"rows":[["10-",5],["20-",15],["30-",10]]}]`,
+        figureId: "fig_stats_test",
+      });
+      expect(res.figure).toBeDefined();
+      expect(res.figure?.familyId).toBe("statistics_family");
+      expect(res.rawSvgMarkup).toContain("<svg");
     });
   });
 });

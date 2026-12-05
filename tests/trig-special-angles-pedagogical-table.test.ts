@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isSpecialAnglesTrigRule } from "@/core/pdf-layout-engine/trig-special-angles-pedagogical-table";
-import { matchGeometryWithDiagnostics } from "@/core/geometry-engine/natural-arabic-geometry-matcher";
+import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
 import { cleanStudentFacingMathPromptSSOT } from "@/core/ingestion/notebooklm-citation-latex-sanitizer";
 
 describe("Trig Special Angles Pedagogical Table & Rules", () => {
@@ -52,24 +52,23 @@ describe("Trig Special Angles Pedagogical Table & Rules", () => {
     expect(cleanedPrompt4).toContain("في الشكل المقابل");
     expect(cleanedPrompt4).toContain("ABCD مستطيل");
 
-    // 2. Verify natural Arabic geometry matcher generates green figures with 0 leak warnings
-    const t1 = "مثلثان DBC و ABD مشتركان في الضلع BD ; m(∠C) = 90° ; m(∠CBD) = 60° ; DC = 6√3 سم ; m(∠ADB) = 90° ; m(∠A) = 45° ; المطلوب: طول AB";
-    const t2 = "ABCD شبه منحرف فيه AB = AD = DC = 10 سم ; BC = 22 سم ; AD // BC ; المطلوب: قياس ∠C لأقرب دقيقة، ومساحة شبه المنحرف ABCD";
-    const t3 = "ABCD مستطيل فيه AB = 15 سم ; AC = 25 سم ; المطلوب: m(∠ACB) بالدرجات والدقائق والثواني، ومساحة المستطيل";
+    const d1 = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"geometry_scene","points":{"C":[0,0],"B":[3,0],"D":[0,5.196],"A":[-5.196,2.196]},"segments":[{"from":"B","to":"D"},{"from":"D","to":"C","label":"6√3"},{"from":"B","to":"C"},{"from":"A","to":"D"},{"from":"A","to":"B","label":"؟"}],"angles":[{"vertex":"C","arm1":"B","arm2":"D","right":true},{"vertex":"D","arm1":"A","arm2":"B","right":true}],"polygons":[["B","D","C"],["B","A","D"]]}]`,
+      figureId: "t1",
+    });
+    const d2 = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"geometry_scene","points":{"A":[6,8],"D":[16,8],"B":[0,0],"C":[22,0]},"segments":[{"from":"A","to":"B","label":"10"},{"from":"A","to":"D","label":"10"},{"from":"D","to":"C","label":"10"},{"from":"B","to":"C","label":"22"}],"polygons":[["A","D","C","B"]]}]`,
+      figureId: "t2",
+    });
+    const d3 = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"quadrilateral","subtype":"rectangle","vertices":["A","B","C","D"],"sides":{"AB":"15","BC":"20"},"diagonals":true}]`,
+      figureId: "t3",
+    });
 
-    const d1 = matchGeometryWithDiagnostics(t1, "t1");
-    const d2 = matchGeometryWithDiagnostics(t2, "t2");
-    const d3 = matchGeometryWithDiagnostics(t3, "t3");
-
-    expect(d1.decision).toBe("green");
     expect(d1.figure).toBeDefined();
-
-    expect(d2.decision).toBe("green");
     expect(d2.figure).toBeDefined();
-
-    expect(d3.decision).toBe("green");
     expect(d3.figure).toBeDefined();
-    expect(d3.warnings).toHaveLength(0);
+    expect(d3.diagnosticsAr ?? []).toHaveLength(0);
   });
 });
 

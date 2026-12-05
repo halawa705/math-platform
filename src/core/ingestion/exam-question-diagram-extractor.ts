@@ -11,8 +11,6 @@ import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-a
 import { detectAndBuildAreaModelSvg } from "../geometry-engine/arithmetic-area-model/area-model-arithmetic-svg-builder";
 import { isStudentAskedToConstructAreaModel } from "../geometry-engine/arithmetic-area-model/area-model-decomposer-ssot";
 import { detectAndBuildPartialQuotientsDivisionSvg } from "../geometry-engine/arithmetic-area-model/partial-quotients-division-svg-builder";
-import { combineProblemAndTagGeometryContext } from "../geometry-engine/description-intake/problem-geometry-context-extractor";
-import { parseCartesianGraphDescription } from "../geometry-engine/graph-compositor/graph-fact-parser";
 import { synthesizeQuadraticCurveFromPrompt } from "../geometry-engine/graph-compositor/quadratic-curve-prompt-synthesizer";
 import { synthesizeLinearIntersectionFromPrompt } from "../geometry-engine/graph-compositor/linear-intersection-prompt-synthesizer";
 import { isFunctionGraphingQuestionPrompt } from "../geometry-engine/graph-compositor/function-graphing-solution-synthesizer";
@@ -22,8 +20,8 @@ import {
   isQuadrantOrAxisIdentificationLeakPrompt,
 } from "../geometry-engine/analytic-function-family/coordinate-quadrant-and-projection-leak-guard";
 import { isStudentAskedToConstructStatsChart } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
-import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
+import { detectAndBuildMathElementaryVisualFigure } from "../geometry-engine/elementary-visuals/math-elementary-visuals-dispatcher";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 import { buildStructuredStatisticsFigure } from "../structured-figures/structured-statistics-figure-builder";
 import { recoverStrippedStatsFigureFromContext } from "../statistics-engine/statistics-chart-table-value-recovery";
@@ -31,16 +29,11 @@ import {
   stripStructuredFigureTagsFromText,
   type PartialStatsFigureSpec,
 } from "../structured-figures/structured-figure-json-extractor";
-import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
 import {
-  hasMeaningfulPromptText,
-  recoverAskedPromptFromFigureTag,
-} from "./printable-question-self-healer-ssot";
-import {
-  isDiagramJustifiedForQuestion,
-  shouldTriggerGeometryDiagramForPrompt,
-  type CurriculumStageKind,
-} from "./unsolicited-diagram-guard";
+  cleanStudentFacingMathPromptSSOT,
+} from "./notebooklm-citation-latex-sanitizer";
+import { hasMeaningfulPromptText, recoverAskedPromptFromFigureTag } from "./printable-question-self-healer-ssot";
+import { isDiagramJustifiedForQuestion, type CurriculumStageKind } from "./unsolicited-diagram-guard";
 
 export const MODULE_ID_EXAM_QUESTION_DIAGRAM_EXTRACTOR =
   "exam_question_diagram_extractor" as const;
@@ -79,18 +72,8 @@ export function extractExamQuestionDiagrams(params: {
   readonly isWorkedExample?: boolean;
 }): ExtractedExamQuestionDiagrams {
   const {
-    block,
-    basePrompt,
-    rawDrawing,
-    branchId,
-    lessonId,
-    lessonTitleArabic,
-    orderNumber,
-    gradeId,
-    stage,
-    notationLanguage = "english",
-    numeralMode = "western",
-    isWorkedExample,
+    block, basePrompt, rawDrawing, branchId, lessonId, lessonTitleArabic,
+    orderNumber, gradeId, stage, notationLanguage = "english", numeralMode = "western", isWorkedExample,
   } = params;
   const effectiveWorkedExample = Boolean(isWorkedExample || /_ex_\d+$/i.test(lessonId));
 
@@ -148,10 +131,6 @@ export function extractExamQuestionDiagrams(params: {
         }
       }
     }
-    if (!structured.rawSvgMarkup && !structured.figure && !structured.graphSpec && !structured.isExplicitNull && !structured.partialStatsSpec) {
-      const fb = matchGeometryWithDiagnostics({ problemPrompt: basePrompt }, `geom_fb_${lessonId}_${orderNumber}`, notationLanguage, { isWorkedExample: effectiveWorkedExample });
-      if (fb?.figure) return { attachedGeometryFigure: fb.figure, rawDrawingTagArabic: structured.rawTag };
-    }
     return {
       attachedGeometryFigure: structured.figure,
       graphSpec: structured.graphSpec,
@@ -164,15 +143,9 @@ export function extractExamQuestionDiagrams(params: {
 
   // ١. نموذج التجزئة للقسمة (خوارزمية التجزئة)
   if (hasExplicitTag || /المقابل|المقابلة/i.test(basePrompt)) {
-    const partialQuotientsSvg = detectAndBuildPartialQuotientsDivisionSvg(
-      fullDrawingContext,
-      { numeralMode, notationLanguage }
-    );
+    const partialQuotientsSvg = detectAndBuildPartialQuotientsDivisionSvg(fullDrawingContext, { numeralMode, notationLanguage });
     if (partialQuotientsSvg) {
-      return {
-        rawSvgMarkup: partialQuotientsSvg,
-        rawDrawingTagArabic: explicitTagText || undefined,
-      };
+      return { rawSvgMarkup: partialQuotientsSvg, rawDrawingTagArabic: explicitTagText || undefined };
     }
   }
 
@@ -181,18 +154,11 @@ export function extractExamQuestionDiagrams(params: {
     const areaModelSource = hasExplicitTag ? explicitTagText : fullDrawingContext;
     const areaModelSvg =
       detectAndBuildAreaModelSvg(areaModelSource, { numeralMode, notationLanguage }) ??
-      (hasExplicitTag
-        ? detectAndBuildAreaModelSvg(fullDrawingContext, { numeralMode, notationLanguage })
-        : null);
+      (hasExplicitTag ? detectAndBuildAreaModelSvg(fullDrawingContext, { numeralMode, notationLanguage }) : null);
     if (areaModelSvg) {
-      return {
-        rawSvgMarkup: areaModelSvg,
-        rawDrawingTagArabic: explicitTagText || undefined,
-      };
+      return { rawSvgMarkup: areaModelSvg, rawDrawingTagArabic: explicitTagText || undefined };
     }
   }
-
-  // ٣. الرسوم والجداول الإحصائية الصريحة: توجه مباشرةً للمحرك الإحصائي دون المرور بالمعالج الهندسي الإقليدي
   const isExplicitStatsTag =
     /\[\s*رسم\s*(?:إحصائي|احصائي)/i.test(block) ||
     /(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|الساق\s*والأوراق|ساق\s*وأوراق|مدرج\s*تكراري|أعمدة\s*(?:بيانية|مزدوجة)|قطاع(?:ات)?\s*(?:ال)?دائري|مضلع\s*تكراري|منحنى\s*تكراري|منحنى\s*(?:متجمع\s*)?(?:صاعد|نازل|هابط)|شجر(?:ة)?\s*(?:ال)?احتمال|جدول\s*(?:توزيع\s*)?تكراري|نوع\s*=\s*(?:مخطط|أعمدة|مدرج|صندوق|نقاط|ساق|قطاعات))/i.test(
@@ -207,48 +173,18 @@ export function extractExamQuestionDiagrams(params: {
         : matchAndRenderStatisticsFigure(explicitTagText, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage)) ??
       matchAndRenderStatisticsFigure(fullDrawingContext, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage);
     if (statsFig) {
-      return {
-        attachedGeometryFigure: statsFig,
-        rawDrawingTagArabic: explicitTagText || undefined,
-      };
+      return { attachedGeometryFigure: statsFig, rawDrawingTagArabic: explicitTagText || undefined };
     }
     return {};
   }
-
-  const rawGraphInput =
-    graphMatch?.[1] ??
-    (/دالة|منحنى|تمثيل\s*بياني|مستوى\s*إحداثي|شبكة\s*تربيعية|محور(?:ي)?\s*الإحداثيات/i.test(explicitTagText)
-      ? explicitTagText
-      : undefined);
   const graphSpec =
-    (rawGraphInput ? parseCartesianGraphDescription(rawGraphInput) ?? undefined : undefined) ??
     synthesizeQuadraticCurveFromPrompt(basePrompt, explicitTagText) ??
     synthesizeLinearIntersectionFromPrompt(basePrompt, explicitTagText);
-
-  const shouldTryGeo =
-    !graphSpec &&
-    (hasExplicitTag ||
-      shouldTriggerGeometryDiagramForPrompt({
-        promptArabic: basePrompt,
-        hasExplicitTag: false,
-        branchId,
-        gradeId,
-        stage,
-        lessonTitleArabic,
-      }));
-
-  const combinedGeo = shouldTryGeo
-    ? combineProblemAndTagGeometryContext(explicitTagText, basePrompt)
-    : "";
-
   const diagramAllowed = isDiagramJustifiedForQuestion({
     promptArabic: basePrompt,
-    rawDiagramTagText: combinedGeo || explicitTagText || (graphSpec ? basePrompt : ""),
+    rawDiagramTagText: explicitTagText || (graphSpec ? basePrompt : ""),
     hasExplicitTag: hasExplicitTag || Boolean(graphSpec),
-    branchId,
-    gradeId,
-    stage,
-    lessonTitleArabic,
+    branchId, gradeId, stage, lessonTitleArabic,
   });
 
   if (!diagramAllowed) {
@@ -262,7 +198,27 @@ export function extractExamQuestionDiagrams(params: {
     };
   }
 
-  // أسئلة الإحصاء أو المسائل الإحصائية النصية الصريحة في أي فرع: تُمرر للمحرك الإحصائي قبل الهندسي
+  // ٤. النماذج البصرية للمرحلة الابتدائية (ميزان الكفتين، جدول القيم، فن، الساعة، خط أعداد المتباينات والوقت المنقضي)
+  const elementaryVisualFig =
+    (explicitTagText
+      ? detectAndBuildMathElementaryVisualFigure(
+          explicitTagText,
+          `elem_${lessonId}_${orderNumber}`,
+          notationLanguage,
+          numeralMode
+        )
+      : undefined) ??
+    detectAndBuildMathElementaryVisualFigure(
+      fullDrawingContext,
+      `elem_${lessonId}_${orderNumber}`,
+      notationLanguage,
+      numeralMode
+    );
+  if (elementaryVisualFig) {
+    return {
+      attachedGeometryFigure: elementaryVisualFig, rawSvgMarkup: elementaryVisualFig.rawSvgMarkup, rawDrawingTagArabic: explicitTagText || undefined,
+    };
+  }
   const hasProseStatsCue =
     /(?:مخطط\s*(?:ال)?(?:أعمدة|نقاط|صندوق)|مدرج\s*تكراري|الساق\s*والأوراق|قطاع(?:ات)?\s*(?:ال)?دائري|التكرار\s*=|تكرارها\s*\d|يرتفع\s*إلى\s*التكرار|فوق\s*القيمة\s*\d)/i.test(
       fullDrawingContext
@@ -272,34 +228,11 @@ export function extractExamQuestionDiagrams(params: {
       matchAndRenderStatisticsFigure(explicitTagText || basePrompt, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage) ??
       matchAndRenderStatisticsFigure(fullDrawingContext, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage);
     if (implicitStats) {
-      return {
-        attachedGeometryFigure: implicitStats,
-        rawDrawingTagArabic: explicitTagText || undefined,
-      };
+      return { attachedGeometryFigure: implicitStats, rawDrawingTagArabic: explicitTagText || undefined };
     }
     if (branchId === "statistics_probability") return {};
   }
-
-  const geoDiag = combinedGeo
-    ? matchGeometryWithDiagnostics(
-        {
-          geometryTag: explicitTagText || undefined,
-          problemPrompt: basePrompt,
-        },
-        `geom_${lessonId}_${orderNumber}`,
-        notationLanguage,
-        { isWorkedExample: effectiveWorkedExample }
-      )
-    : undefined;
-
-  return {
-    attachedGeometryFigure: geoDiag?.figure,
-    figureDiagnosticsAr:
-      geoDiag && (!geoDiag.figure || geoDiag.warnings.length > 0)
-        ? geoDiag.warnings
-        : undefined,
-    rawDrawingTagArabic: explicitTagText || undefined,
-  };
+  return explicitTagText ? { rawDrawingTagArabic: explicitTagText } : {};
 }
 
 export function cleanExamStudentPromptArabic(

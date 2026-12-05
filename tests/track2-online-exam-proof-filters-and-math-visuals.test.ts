@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { detectAndBuildMathElementaryVisualFigure } from "@/core/geometry-engine/elementary-visuals/math-elementary-visuals-dispatcher";
+import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
 import { splitExamIntoPublicAndKey } from "@/core/exam-grading/online-exam-public-key-splitter";
 import { gradeOnlineExam } from "@/core/exam-grading/online-exam-grader";
 import { applyManualGradesAndWipePhotos } from "@/core/exam-grading/manual-essay-grading-and-wipe";
@@ -14,28 +14,24 @@ import {
 import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
 
 describe("Track 2: Math Platform — Proof Photo, Review Filters & Math-Only Elementary Visuals", () => {
-  it("1. يرسم جميع النماذج البصرية الرياضية الـ 8 (الساعة، فن، شجرة العوامل، النموذج الشريطي، المصفوفة، القيمة المكانية، شبكة العشري، خط المنتصف) بأرقام SSOT ويمنع الخرائط الجغرافية", () => {
-    const cases: Array<[string, string]> = [
-      ["ساعة حائط دائرية يشير فيها عقرب الساعات إلى ما بين 3 و 4 وعقرب الدقائق يشير إلى 9", "analog_clock"],
-      ["مخطط فن للعوامل الأولية للعددين 12 و 18", "venn_prime"],
-      ["شجرة العوامل الأولية للعددين 24 و 36", "factor_tree"],
-      ["نموذج شريطي يمثل الكل = 100 والجزء الأول = 35 والجزء الثاني = ؟", "tape_model"],
-      ["مصفوفة نقاط 6 × 7 مقسمة إلى 2 + 5", "dot_array"],
-      ["جدول القيمة المكانية للعدد 5423.72", "place_value"],
-      ["شبكة المائة العشرية لتمثيل 0.35", "decimal_grid"],
-      ["استراتيجية نقطة المنتصف لتقريب العدد 37 بين 30 و 40", "midpoint"],
+  it("1. يرسم النماذج البصرية المهيكلة (الساعة، فن، النموذج الشريطي، الكسور، الشبكة) عبر البطاقة ويحمي من غير المعتمد", () => {
+    const cards: readonly string[] = [
+      `[شكل: {"template":"analog_clock","hour":3,"minute":45}]`,
+      `[شكل: {"template":"number_sets_venn","leftLabel":"أ","rightLabel":"ب","leftOnly":[2],"both":[3],"rightOnly":[5]}]`,
+      `[شكل: {"template":"bar_model","whole":100,"parts":[35,"؟"]}]`,
+      `[شكل: {"template":"fraction_model","numerator":3,"denominator":4}]`,
+      `[شكل: {"template":"area_grid","rows":3,"cols":4}]`,
     ];
 
-    for (const [prompt, tag] of cases) {
-      const fig = detectAndBuildMathElementaryVisualFigure(prompt, `fig_${tag}`, "arabic", "eastern");
-      expect(fig, `Missing visual for ${tag}`).toBeDefined();
-      expect(fig?.rawSvgMarkup).toContain("<svg");
-      expect(fig?.familyId).toBe("primary_visual_models_family");
+    for (const card of cards) {
+      const res = resolveStructuredFigureFromInput({ rawText: card, figureId: "prim_vis", notationLanguage: "arabic", numeralMode: "eastern" });
+      expect(res.figure).toBeDefined();
+      expect(res.rawSvgMarkup).toContain("<svg");
+      expect(res.figure?.familyId).toBe("primary_visual_models_family");
     }
 
-    // 100% Mathematics only — block social studies / geography maps strictly
-    const geoMapAttempt = detectAndBuildMathElementaryVisualFigure("خريطة قارة أفريقيا والأنهار", "map_blocked");
-    expect(geoMapAttempt).toBeUndefined();
+    const blocked = resolveStructuredFigureFromInput({ rawText: "خريطة قارة أفريقيا والأنهار", figureId: "map_blocked" });
+    expect(blocked.handled).toBe(false);
   });
 
   it("2. يضغط ويدور صور الحل بدون تشويه الأبعاد وبحد أقصى 1400px", () => {

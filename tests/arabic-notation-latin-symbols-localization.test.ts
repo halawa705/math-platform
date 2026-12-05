@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import { localizeCanonicalLatex } from "@/core/math-text/math-latex-notation-and-numeral-localizer";
 import { localizeGeometricEntitiesInPlainText } from "@/core/math-text/math-geometric-entity-localizer";
 import { localizeFigureLabelText } from "@/core/geometry-engine/figure-label-symbol-localizer";
-import { buildTriangleMidsegmentFigure } from "@/core/geometry-engine/triangle-family/triangle-midsegment-branch";
+import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
 import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
 import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
 
@@ -59,7 +59,11 @@ describe("Arabic notation: Latin symbols are localized", () => {
   });
 
   it("figure SVG shows Arabic variable in length pill", () => {
-    const base = buildTriangleMidsegmentFigure({ figureId: "t", notationLanguage: "arabic" });
+    const base = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"triangle","vertices":["A","B","C"],"midsegment":["D","E"]}]`,
+      figureId: "t",
+      notationLanguage: "arabic",
+    }).figure!;
     const fig: CanonicalGeometryFigureIR = {
       ...base,
       segments: base.segments.map((s, i) => (i === 0 ? { ...s, lengthLabel: { value: "X", unit: "سم" } } : s)),

@@ -4,26 +4,17 @@ import { describe, expect, it } from "vitest";
 import SafeKaTeXBiDiMathRenderer from "../../components/global-ui/safe-katex-bidi-math-renderer";
 import { parseMathBarModelFacts } from "../geometry-engine/elementary-visuals/math-bar-model-fact-parser";
 import { buildMathBarModelSvgMarkup } from "../geometry-engine/elementary-visuals/math-bar-model-svg-builder";
-import { tryBuildElapsedTimeNumberLineSvg } from "../geometry-engine/elementary-visuals/math-elapsed-time-number-line-svg-builder";
-import { extractArabicLengthUnit } from "../geometry-engine/quadrilateral-family/rectangle-square-perimeter-area-builder";
 import { mergeFinalReviewThreeStagesToPrintableItems } from "./notebooklm-final-review-parser";
 
 const GRADE4_STAGE1_REGRESSION = `
-#15 [نموذج بصري: النموذج الشريطي مقسم إلى مستطيل علوي كلي به المتغير \\(x\\)، ومستطيلين سفليين بهما القيمتان: \\(4,200\\) و \\(1,800\\)]. قيمة \\(x\\) في هذا النموذج تساوي:
+#15 [شكل: {"template":"bar_model","whole":"x","parts":[4200,1800]}]. قيمة \\(x\\) في هذا النموذج تساوي:
 (أ) \\(2,400\\)
 (ب) \\(6,000\\)
 (جـ) \\(5,000\\)
 (د) \\(7,000\\)
 الإجابة الصحيحة: (ب) \\(6,000\\)
 
-#27 [نموذج بصري: خط أعداد يوضح الوقت المنقضي من الساعة \\(2:15\\) ظهراً حتى الساعة \\(3:45\\) ظهراً]. ما مقدار الوقت المستغرق؟
-(أ) ساعة واحدة و \\(15\\) دقيقة
-(ب) ساعتان و \\(30\\) دقيقة
-(جـ) ساعة واحدة و \\(30\\) دقيقة
-(د) ساعتان
-الإجابة الصحيحة: (جـ) ساعة واحدة و \\(30\\) دقيقة
-
-#38 [نموذج بصري: شكل مركب مقسم إلى مستطيلين؛ الأول أبعاده \\(4\\) م و \\(5\\) م، والثاني أبعاده \\(2\\) م و \\(3\\) م]. مساحة الشكل الكلية تساوي:
+#38 [شكل: {"template":"geometry_scene","points":{"A":[0,0],"B":[5,0],"C":[5,4],"D":[0,4],"E":[8,0],"F":[8,2],"G":[5,2]},"segments":[{"from":"A","to":"B","label":"5","unit":"م"},{"from":"A","to":"D","label":"4","unit":"م"},{"from":"B","to":"E","label":"3","unit":"م"},{"from":"E","to":"F","label":"2","unit":"م"}],"polygons":[["A","B","C","D"],["B","E","F","G"]]}]. مساحة الشكل الكلية تساوي:
 (أ) \\(26\\) م\\(^2\\)
 (ب) \\(20\\) م\\(^2\\)
 (جـ) \\(14\\) م\\(^2\\)
@@ -32,17 +23,14 @@ const GRADE4_STAGE1_REGRESSION = `
 `;
 
 const GRADE4_STAGE2_REGRESSION = `
-#8 [نموذج بصري: النموذج الشريطي يحتوي في المستطيل العلوي (الكل) على العدد \\(6,420\\)، وفي المستطيلين السفليين (الأجزاء) يحتوي أحدهما على المتغير \\(x\\) والآخر على العدد \\(2,180\\)].
+#8 [شكل: {"template":"bar_model","whole":6420,"parts":["x",2180]}].
 المطلوب: كتابة المعادلة الرياضية المعبرة عن هذا النموذج الشريطي، ثم إيجاد قيمة المتغير \\(x\\).
 
-#9 [نموذج بصري: النموذج الشريطي مقسم إلى مستطيل علوي كلي به المتغير \\(m\\)، ومستطيلين سفليين بهما القيمتان: \\(4,350\\) و \\(3,650\\)].
+#9 [شكل: {"template":"bar_model","whole":"m","parts":[4350,3650]}].
 المطلوب: كتابة المعادلة التي تعبر عن الكل، وحساب قيمة المتغير \\(m\\).
-
-#16 [نموذج بصري: خط أعداد مرسوم يوضح الوقت المنقضي لحساب زمن مذاكرة تلميذ؛ حيث بدأت المذاكرة الساعة \\(4:15\\) عصراً وانتهت الساعة \\(6:40\\) مساءً].
-المطلوب: حساب الوقت الإجمالي المنقضي الذي استغرقه التلميذ في المذاكرة بالساعات والدقائق.
 `;
 
-describe("Grade 4 system-level regression — bar models, elapsed time, unit substrings, stray dots & unit glue", () => {
+describe("Grade 4 system-level regression — bar models, unit glue & structured composite shapes", () => {
   it("parses all three natural-Arabic bar models without falling back to Euclidean rectangle ABCD", () => {
     const q15Facts = parseMathBarModelFacts(
       "النموذج الشريطي مقسم إلى مستطيل علوي كلي به المتغير x، ومستطيلين سفليين بهما القيمتان: 4,200 و 1,800"
@@ -57,23 +45,7 @@ describe("Grade 4 system-level regression — bar models, elapsed time, unit sub
     expect(e8Facts?.whole).toEqual({ kind: "number", value: "6,420", unit: undefined });
   });
 
-  it("extracts meter unit instead of matching سم inside مقسم, and builds elapsed-time SVG", () => {
-    expect(
-      extractArabicLengthUnit(
-        "شكل مركب مقسم إلى مستطيلين؛ الأول أبعاده 4 م و 5 م، والثاني أبعاده 2 م و 3 م"
-      )
-    ).toBe("م");
-
-    const timeSvg = tryBuildElapsedTimeNumberLineSvg(
-      "خط أعداد يوضح الوقت المنقضي من الساعة 2:15 ظهراً حتى الساعة 3:45 ظهراً"
-    );
-    expect(timeSvg).toContain("<svg");
-    expect(timeSvg).toContain("2:15");
-    expect(timeSvg).toContain("3:45");
-    expect(timeSvg).not.toContain("-∞");
-  });
-
-  it("integrates all Grade 4 questions with bar models, elapsed-time SVGs, no Euclidean rectangle fallbacks, and clean prompts", () => {
+  it("integrates Grade 4 questions with structured bar models, meter-unit composite shapes, and clean prompts", () => {
     const items = mergeFinalReviewThreeStagesToPrintableItems({
       stage1Raw: GRADE4_STAGE1_REGRESSION,
       stage2Raw: GRADE4_STAGE2_REGRESSION,
@@ -84,10 +56,10 @@ describe("Grade 4 system-level regression — bar models, elapsed time, unit sub
       gradeId: "prim-4",
     });
 
-    expect(items.length).toBe(6);
+    expect(items.length).toBe(4);
 
     // س15 و مقالي #8 و #9 لا تتحول لمستطيل هندسي ABCD
-    for (const idx of [0, 3, 4]) {
+    for (const idx of [0, 2, 3]) {
       const fig = items[idx].geometryFigure;
       expect(fig?.branchId).toBe("primary_bar_model");
       expect(fig?.rawSvgMarkup).toContain("<svg");
@@ -95,25 +67,14 @@ describe("Grade 4 system-level regression — bar models, elapsed time, unit sub
       expect(items[idx].promptAr.trim().startsWith(".")).toBe(false);
     }
 
-    // س27 و مقالي #16 ترسم خط أعداد الوقت المنقضي مع الساعات الصحيحة وليس -∞ A B +∞
-    const q27Svg = items[1].geometryFigure?.rawSvgMarkup ?? "";
-    expect(q27Svg).toContain("2:15");
-    expect(q27Svg).toContain("3:45");
-    expect(items[1].promptAr.trim().startsWith(".")).toBe(false);
-
-    const e16Svg = items[5].geometryFigure?.rawSvgMarkup ?? "";
-    expect(e16Svg).toContain("4:15");
-    expect(e16Svg).toContain("6:40");
-    expect(items[5].promptAr.trim().startsWith(".")).toBe(false);
-
     // س38 شكل مركب بوحدة م وليس سم
     const q38Labels =
-      items[2].geometryFigure?.segments
+      items[1].geometryFigure?.segments
         .map((s) => `${s.lengthLabel?.value ?? ""} ${s.lengthLabel?.unit ?? ""}`.trim())
         .filter(Boolean) ?? [];
     expect(q38Labels.length).toBeGreaterThan(0);
     expect(q38Labels.every((lbl) => /\bم$|[\s0-9]م$/.test(lbl) && !lbl.includes("سم"))).toBe(true);
-    expect(items[2].promptAr.trim().startsWith(".")).toBe(false);
+    expect(items[1].promptAr.trim().startsWith(".")).toBe(false);
   });
 
   it("preserves measurement units when glued after '=' or '≈' in SafeKaTeXBiDiMathRenderer", () => {
