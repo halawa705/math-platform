@@ -68,8 +68,9 @@ export function validateStructuredFigureMath(
         }
       }
 
-      const angleNums = Object.values(spec.angles ?? {})
-        .map(parsePurePositiveNumber)
+      const interiorAngleEntries = Object.entries(spec.angles ?? {}).filter(([k]) => k.trim().length === 1);
+      const angleNums = interiorAngleEntries
+        .map(([, v]) => parsePurePositiveNumber(v))
         .filter((n): n is number => n !== null);
       if (angleNums.length >= 2) {
         const sum = angleNums.reduce((a, b) => a + b, 0);
@@ -87,8 +88,9 @@ export function validateStructuredFigureMath(
       if (verts.length !== 4 || new Set(verts).size !== 4) {
         errorsAr.push("يجب أن يحتوي الشكل الرباعي على 4 رؤوس مختلفة.");
       }
-      const angleNums = Object.values(spec.angles ?? {})
-        .map(parsePurePositiveNumber)
+      const interiorAngleEntries = Object.entries(spec.angles ?? {}).filter(([k]) => k.trim().length === 1);
+      const angleNums = interiorAngleEntries
+        .map(([, v]) => parsePurePositiveNumber(v))
         .filter((n): n is number => n !== null);
       if (angleNums.length === 4) {
         const sum = angleNums.reduce((a, b) => a + b, 0);
@@ -100,7 +102,8 @@ export function validateStructuredFigureMath(
     }
 
     case "parallel_transversal": {
-      if (!Number.isFinite(spec.givenAngleDeg) || spec.givenAngleDeg <= 5 || spec.givenAngleDeg >= 175) {
+      const hasAngleLabels = Boolean(spec.angleLabels && Object.keys(spec.angleLabels).length > 0);
+      if (!hasAngleLabels && (!Number.isFinite(spec.givenAngleDeg) || spec.givenAngleDeg <= 5 || spec.givenAngleDeg >= 175)) {
         errorsAr.push("زاوية القاطع مع المستقيمين المتوازيين يجب أن تكون بين 5° و 175°.");
       }
       break;

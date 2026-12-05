@@ -45,6 +45,7 @@ export function applyTriangleCompositeExtensions(params: {
   readonly parallelCut?: readonly [string, string];
   readonly bisectorFrom?: string;
   readonly exteriorAt?: string;
+  readonly exteriorRayTip?: string;
   readonly constructions?: readonly GeometrySceneConstructionNode[];
   readonly extraSegments?: readonly GeometrySceneSegmentSpec[];
   readonly extraAngles?: readonly GeometrySceneAngleSpec[];
@@ -113,8 +114,11 @@ export function applyTriangleCompositeExtensions(params: {
   if (params.exteriorAt) {
     const opp = oppositePair(params.exteriorAt);
     if (opp) {
-      const ext = nextFreeLabel(used, ["D", "X", "E", "K"]);
-      extraConstructions.push({ op: "extend_ray", id: ext, from: opp[0], through: params.exteriorAt, distance: 3.2 });
+      const preferred = params.exteriorRayTip?.trim();
+      const ext = preferred && !used.has(preferred) ? preferred : nextFreeLabel(used, ["D", "X", "E", "K"]);
+      used.add(ext);
+      const fromArm = params.exteriorAt === vB ? vA : opp[0];
+      extraConstructions.push({ op: "extend_ray", id: ext, from: fromArm, through: params.exteriorAt, distance: 3.2 });
       segments.push({ id: `${figureId}_ext`, fromVertexId: params.exteriorAt, toVertexId: ext, isRay: true, arrowAtEnd: true });
     }
   }

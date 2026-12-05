@@ -16,10 +16,12 @@ import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import { verifyGeometryFigure } from "../geometry-engine/verification/geometry-figure-verification-orchestrator";
 import type {
   CircleFigureSpec,
-  ParallelTransversalFigureSpec,
-  PolygonRegularFigureSpec,
   StructuredFigureSpec,
 } from "./structured-figure-spec-ssot";
+import {
+  buildStructuredParallelTransversalIR,
+  buildStructuredPolygonRegularIR,
+} from "./structured-parallel-polygon-builder";
 import {
   buildStructuredQuadrilateralIR,
   buildStructuredTriangleIR,
@@ -119,87 +121,6 @@ function buildStructuredCircleIR(
     extraAngles: spec.extraAngles,
   });
   return { figureId, familyId: "circle_family", branchId: "circle_base_radius_chord", titleArabic: spec.title || `الدائرة ${centerId}`, notationLanguage, vertices, segments, angles, circles };
-}
-
-function buildStructuredParallelTransversalIR(
-  spec: ParallelTransversalFigureSpec,
-  figureId: string,
-  notationLanguage: MathNotationLanguage
-): CanonicalGeometryFigureIR {
-  const [l1a, l1b] = spec.line1Labels ?? ["A", "B"];
-  const [l2a, l2b] = spec.line2Labels ?? ["C", "D"];
-  const [t1, t2] = spec.transversalLabels ?? ["E", "F"];
-  const [i1, i2] = spec.intersectionLabels ?? ["M", "N"];
-
-  const rad = (spec.givenAngleDeg * Math.PI) / 180;
-  const dy = 3.6;
-  const dxShift = Math.abs(Math.cos(rad)) < 0.08 ? 0 : dy / Math.tan(rad);
-  const halfShift = dxShift / 2;
-
-  const vertices: CanonicalVertexNode[] = [
-    { id: l1a, label: l1a, position: { x: -4.5, y: dy / 2 }, hideVertexDot: true },
-    { id: l1b, label: l1b, position: { x: 4.5, y: dy / 2 }, hideVertexDot: true },
-    { id: l2a, label: l2a, position: { x: -4.5, y: -dy / 2 }, hideVertexDot: true },
-    { id: l2b, label: l2b, position: { x: 4.5, y: -dy / 2 }, hideVertexDot: true },
-    { id: i1, label: i1, position: { x: Number(halfShift.toFixed(3)), y: dy / 2 } },
-    { id: i2, label: i2, position: { x: Number((-halfShift).toFixed(3)), y: -dy / 2 } },
-    { id: t1, label: t1, position: { x: Number((halfShift + dxShift * 0.45).toFixed(3)), y: dy * 0.95 }, hideVertexDot: true },
-    { id: t2, label: t2, position: { x: Number((-halfShift - dxShift * 0.45).toFixed(3)), y: -dy * 0.95 }, hideVertexDot: true },
-  ];
-
-  const segments: CanonicalSegmentNode[] = [
-    { id: `${figureId}_l1`, fromVertexId: l1a, toVertexId: l1b, isLine: true, arrowAtStart: true, arrowAtEnd: true, parallelArrows: 1 },
-    { id: `${figureId}_l2`, fromVertexId: l2a, toVertexId: l2b, isLine: true, arrowAtStart: true, arrowAtEnd: true, parallelArrows: 1 },
-    { id: `${figureId}_tr`, fromVertexId: t2, toVertexId: t1, isLine: true, arrowAtStart: true, arrowAtEnd: true },
-  ];
-
-  const angles: CanonicalAngleNode[] = [
-    { id: `${figureId}_ang_given`, vertexId: i1, arm1VertexId: l1b, arm2VertexId: t1, degrees: spec.givenAngleDeg, degreesLabel: `${spec.givenAngleDeg}°`, labelKind: "given" },
-    { id: `${figureId}_ang_asked`, vertexId: i2, arm1VertexId: l2b, arm2VertexId: i1, degreesLabel: "؟", labelKind: "unknown" },
-  ];
-
-  return {
-    figureId, familyId: "quadrilateral_family", branchId: "quad_parallelogram_diagonals",
-    titleArabic: spec.title || "مستقيمان متوازيان وقاطع", notationLanguage, vertices, segments, angles,
-  };
-}
-
-function buildStructuredPolygonRegularIR(
-  spec: PolygonRegularFigureSpec,
-  figureId: string,
-  notationLanguage: MathNotationLanguage
-): CanonicalGeometryFigureIR {
-  const n = Math.max(3, Math.min(12, spec.sidesCount));
-  const defaultNames = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
-  const r = 4;
-  const vertices: CanonicalVertexNode[] = [];
-  const polyIds: string[] = [];
-
-  for (let i = 0; i < n; i++) {
-    const label = spec.vertices?.[i] ?? defaultNames[i];
-    const angle = Math.PI / 2 - (2 * Math.PI * i) / n;
-    vertices.push({
-      id: label,
-      label,
-      position: { x: Number((r * Math.cos(angle)).toFixed(3)), y: Number((r * Math.sin(angle)).toFixed(3)) },
-    });
-    polyIds.push(label);
-  }
-
-  const segments: CanonicalSegmentNode[] = polyIds.map((id, idx) => ({
-    id: `${figureId}_e${idx}`,
-    fromVertexId: id,
-    toVertexId: polyIds[(idx + 1) % n],
-    tickMarks: 1,
-    lengthLabel: idx === 0 && spec.sideLength !== undefined
-      ? { value: String(spec.sideLength), unit: "سم", labelKind: "given" }
-      : undefined,
-  }));
-
-  return {
-    figureId, familyId: "quadrilateral_family", branchId: "quad_rectangle_square_rhombus",
-    titleArabic: spec.title || `مضلع منتظم ذو ${n} أضلاع`, notationLanguage, vertices, segments, angles: [], polygons: [polyIds],
-  };
 }
 
 export function buildStructuredGeometryFigure(

@@ -21,6 +21,10 @@ import {
   applySolvedConstructionsToVertices,
   applyTriangleCompositeExtensions,
 } from "./structured-triangle-extensions-helper";
+import {
+  applyQuadrilateralDetailsAndAngles,
+  solveQuadrilateralCoordinates,
+} from "./structured-quadrilateral-details-helper";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SHAPES_HELPER =
   "structured_geometry_shapes_helper" as const;
@@ -107,15 +111,21 @@ export function buildStructuredTriangleIR(
       pA = { x: leg1, y: 0 };
       pB = { x: 0, y: leg2 };
     }
-  } else if (aA.deg && aB.deg && aA.deg + aB.deg < 178) {
-    const base = sAB.num ?? 6;
-    pA = { x: 0, y: 0 };
-    pB = { x: base, y: 0 };
-    const radA = (aA.deg * Math.PI) / 180;
-    const radB = (aB.deg * Math.PI) / 180;
-    const sinC = Math.sin(Math.PI - radA - radB) || 0.5;
-    const sideAC = (base * Math.sin(radB)) / sinC;
-    pC = { x: Number((sideAC * Math.cos(radA)).toFixed(3)), y: Number((sideAC * Math.sin(radA)).toFixed(3)) };
+  } else if (
+    ((aA.deg ? 1 : 0) + (aB.deg ? 1 : 0) + (aC.deg ? 1 : 0)) >= 2
+  ) {
+    const solvedA = aA.deg ?? (180 - (aB.deg! + aC.deg!));
+    const solvedB = aB.deg ?? (180 - (solvedA + aC.deg!));
+    if (solvedA > 5 && solvedB > 5 && solvedA + solvedB < 175) {
+      const base = sAB.num ?? 6;
+      pA = { x: 0, y: 0 };
+      pB = { x: base, y: 0 };
+      const radA = (solvedA * Math.PI) / 180;
+      const radB = (solvedB * Math.PI) / 180;
+      const sinC = Math.sin(Math.PI - radA - radB) || 0.5;
+      const sideAC = (base * Math.sin(radB)) / sinC;
+      pC = { x: Number((sideAC * Math.cos(radA)).toFixed(3)), y: Number((sideAC * Math.sin(radA)).toFixed(3)) };
+    }
   } else if (sAB.num && sBC.num) {
     const angleB = aB.deg ?? 65;
     const rad = (angleB * Math.PI) / 180;
@@ -198,10 +208,31 @@ export function buildStructuredTriangleIR(
     parallelCut: spec.parallelCut,
     bisectorFrom: spec.bisectorFrom,
     exteriorAt: spec.exteriorAt,
+    exteriorRayTip: spec.exteriorRayTip,
     constructions: spec.constructions,
     extraSegments: spec.extraSegments,
     extraAngles: spec.extraAngles,
   });
+
+  const triPosSet = new Set(vertices.map((v) => v.id));
+  for (const [k, rawVal] of Object.entries(spec.angles ?? {})) {
+    const key = k.trim();
+    if (key.length === 3 && triPosSet.has(key[0]) && triPosSet.has(key[1]) && triPosSet.has(key[2])) {
+      const parsed = parseAngleDeg(rawVal);
+      if (parsed.label) {
+        const isUnknown = parsed.label.includes("؟") || parsed.label.includes("?");
+        angles.push({
+          id: `${figureId}_ang_${key}`,
+          vertexId: key[1],
+          arm1VertexId: key[0],
+          arm2VertexId: key[2],
+          degrees: parsed.deg,
+          degreesLabel: parsed.label,
+          labelKind: isUnknown ? "unknown" : "given",
+        });
+      }
+    }
+  }
 
   return {
     figureId,
@@ -229,20 +260,23 @@ export function buildStructuredQuadrilateralIR(
 
   const w = sAB.num ?? sCD.num ?? 6;
   const h = spec.subtype === "square" ? w : (sBC.num ?? sDA.num ?? 4);
-  let coords: readonly [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }, { x: number; y: number }];
-
-  if (spec.subtype === "parallelogram") {
-    coords = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w + 1.4, y: h }, { x: 1.4, y: h }];
-  } else if (spec.subtype === "rhombus") {
-    const s = sAB.num ?? 5;
-    coords = [{ x: 0, y: 0 }, { x: s, y: 0 }, { x: s + 1.5, y: s * 0.85 }, { x: 1.5, y: s * 0.85 }];
-  } else if (spec.subtype === "trapezoid") {
-    const topW = sCD.num ?? w * 0.6;
-    const inset = (w - topW) / 2;
-    coords = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w - inset, y: h }, { x: inset, y: h }];
-  } else {
-    coords = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
-  }
+  const aA = parseAngleDeg(spec.angles?.[vA]);
+  const aB = parseAngleDeg(spec.angles?.[vB]);
+  const aC = parseAngleDeg(spec.angles?.[vC]);
+  const aD = parseAngleDeg(spec.angles?.[vD]);
+  const coords = solveQuadrilateralCoordinates({
+    subtype: spec.subtype,
+    w,
+    h,
+    sAB: sAB.num,
+    sBC: sBC.num,
+    sCD: sCD.num,
+    sDA: sDA.num,
+    aADeg: aA.deg,
+    aBDeg: aB.deg,
+    aCDeg: aC.deg,
+    aDDeg: aD.deg,
+  });
 
   const vertices: CanonicalVertexNode[] = [
     { id: vA, label: vA, position: coords[0] },
@@ -269,16 +303,18 @@ export function buildStructuredQuadrilateralIR(
     edge(vD, vA, sDA, isParallel ? 2 : undefined),
   ];
 
-  if (spec.diagonals) {
-    segments.push(
-      { id: `${figureId}_diag1`, fromVertexId: vA, toVertexId: vC, strokeStyle: "dashed" },
-      { id: `${figureId}_diag2`, fromVertexId: vB, toVertexId: vD, strokeStyle: "dashed" }
-    );
-  }
-
   const angles: CanonicalAngleNode[] = isRectOrSquare
     ? [{ id: `${figureId}_right_A`, vertexId: vA, arm1VertexId: vB, arm2VertexId: vD, degrees: 90, isRightAngle: true }]
     : [];
+
+  applyQuadrilateralDetailsAndAngles({
+    spec,
+    figureId,
+    quadVerts: [vA, vB, vC, vD],
+    vertices,
+    segments,
+    angles,
+  });
 
   applySolvedConstructionsToVertices({ vertices, constructions: spec.constructions });
   appendExtraSceneSegmentsAndAngles({

@@ -16,7 +16,7 @@ export function buildPrimaryStageFigurePromptGuidance(
 ): string {
   return (
     `📐 بطاقة النماذج والأشكال للابتدائي (بلا SVG/وصف حر): لا ترفق شكلاً لمسألة مباشرة، وممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` كاملة الأرقام من: ` +
-    `\`bar_model\`|\`analog_clock\`|\`fraction_model\`|\`area_grid\`|\`number_sets_venn\`|\`triangle\`|\`quadrilateral\`|\`solid_3d\`|\`geometry_scene\` أو \`[شكل: null]\`. ` +
+    `\`bar_model\`|\`analog_clock\`|\`fraction_model\`|\`area_grid\`|\`number_sets_venn\`|\`triangle\`|\`quadrilateral\`|\`solid_3d\`|\`geometry_scene\` (إحداثيات \`"A":"-3,0"\` بلا \`[3,0]\`) أو \`[شكل: null]\`. ` +
     `مثال: \`[شكل: {"template":"bar_model","whole":50,"parts":[20,"؟"]}]\`.`
   );
 }

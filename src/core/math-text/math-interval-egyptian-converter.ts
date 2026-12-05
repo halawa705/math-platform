@@ -11,7 +11,7 @@ export const MODULE_ID_MATH_INTERVAL_EGYPTIAN_CONVERTER =
 
 const BODY = "[^\\[\\]()$\\n]{1,30}?";
 const INFINITY = "(?:\\\\infty|∞)";
-const PLAIN_ENDPOINT = `-?\\s*(?:\\d+(?:\\.\\d+)?|${INFINITY}|[A-Za-z]|[أبجسص])`;
+const PLAIN_ENDPOINT = `[+-]?\\s*(?:\\d+(?:\\.\\d+)?|${INFINITY}|[A-Za-z]|[أبجسص])`;
 const INTERVAL_KEYWORDS =
   /(?:الفترة(?:\s+المفتوحة)?|فترة|تنتمي(?:\s+إلى)?|ينتمي(?:\s+إلى)?|مجال(?:\s+الدالة)?|المدى|مدى(?:\s+الدالة)?|\\in|∈)\s*$/;
 
@@ -37,11 +37,11 @@ export function convertEgyptianIntervals(line: string): string {
   }
   return replaceOutsideMath(
     segs.join(""),
-    new RegExp(`([\\[(])\\s*(${PLAIN_ENDPOINT})\\s*[,،]\\s*(${PLAIN_ENDPOINT})\\s*([\\])])`, "g"),
+    new RegExp(`([\\[\\](])\\s*(${PLAIN_ENDPOINT})\\s*[,،]\\s*(${PLAIN_ENDPOINT})\\s*([\\])\\[])`, "g"),
     (m, left: string, a: string, b: string, right: string) => {
       if (left === "(" && right === ")") return m;
-      const open = left === "(" ? "]" : "[";
-      const close = right === ")" ? "[" : "]";
+      const open = left === "(" ? "]" : left;
+      const close = right === ")" ? "[" : right;
       return ` $${open}${a.replace(/\s/g, "")}, ${b.replace(/\s/g, "")}${close}$ `;
     }
   );

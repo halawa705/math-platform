@@ -14,6 +14,11 @@ import {
   normalizeRawStructuredStatsSpec,
   parseStringArrayFlexible,
 } from "./structured-stats-spec-normalizer";
+import {
+  normalizeRawStructuredGeometrySpec,
+  repairStrippedGeometryPointFields,
+} from "./structured-geometry-spec-normalizer";
+import { tryRecoverStrippedGeometryScene } from "./structured-geometry-scene-recovery";
 
 export const MODULE_ID_STRUCTURED_FIGURE_JSON_EXTRACTOR =
   "structured_figure_json_extractor" as const;
@@ -177,9 +182,11 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
 
   const strippedArrayFieldRe = /"(values|slices|counts|bins|rows|points|leaves)"\s*:\s*([},])/g;
   const strippedValuesDetected = strippedArrayFieldRe.test(normalized);
-  const repairForParse = strippedValuesDetected
+  const arrayRepaired = strippedValuesDetected
     ? normalized.replace(/"(values|slices|counts|bins|rows|points|leaves)"\s*:\s*([},])/g, '"$1":[]$2')
     : normalized;
+  const pointRepair = repairStrippedGeometryPointFields(arrayRepaired);
+  const repairForParse = pointRepair.repaired;
 
   try {
     const parsed: unknown = JSON.parse(repairForParse);
@@ -214,7 +221,27 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
       };
     }
 
-    const record = normalizeRawStructuredStatsSpec(rawRecord);
+    const statsNormalized = normalizeRawStructuredStatsSpec(rawRecord);
+    const geomNormalized = normalizeRawStructuredGeometrySpec(statsNormalized);
+    let record = geomNormalized.record;
+    if (
+      (record.template === "geometry_scene" || record.template === "geometry_points") &&
+      (geomNormalized.missingGeometryPoints.length > 0 || pointRepair.strippedPointsDetected)
+    ) {
+      const recovered = tryRecoverStrippedGeometryScene(
+        record,
+        geomNormalized.missingGeometryPoints.length > 0 ? geomNormalized.missingGeometryPoints : ["_stripped"]
+      );
+      if (!recovered.recovered) {
+        return {
+          found: true,
+          isExplicitNull: false,
+          parseErrorAr: "إحداثيات بعض نقاط الشكل الهندسي محذوفة من رد NotebookLM.",
+          rawTag: span.rawTag,
+        };
+      }
+      record = recovered.record;
+    }
     const partialStatsSpec = extractPartialStatsSpec(record);
     const stemRows = Array.isArray(record.rows) ? record.rows : Array.isArray(record.stems) ? record.stems : null;
     const isEmptyStem =

@@ -65,6 +65,7 @@ export interface TriangleFigureSpec {
   readonly parallelCut?: readonly [string, string];
   readonly bisectorFrom?: string;
   readonly exteriorAt?: string;
+  readonly exteriorRayTip?: string;
   readonly constructions?: readonly GeometrySceneConstructionNode[];
   readonly extraSegments?: readonly GeometrySceneSegmentSpec[];
   readonly extraAngles?: readonly GeometrySceneAngleSpec[];
@@ -79,6 +80,9 @@ export interface QuadrilateralFigureSpec {
   readonly sides?: Readonly<Record<string, number | string>>;
   readonly angles?: Readonly<Record<string, number | string>>;
   readonly diagonals?: boolean;
+  readonly diagonalPairs?: readonly string[];
+  readonly intersection?: string;
+  readonly extraSegmentPairs?: readonly (readonly [string, string])[];
   readonly constructions?: readonly GeometrySceneConstructionNode[];
   readonly extraSegments?: readonly GeometrySceneSegmentSpec[];
   readonly extraAngles?: readonly GeometrySceneAngleSpec[];
@@ -121,6 +125,10 @@ export interface PolygonRegularFigureSpec {
   readonly vertices?: readonly string[];
   readonly sideLength?: number | string;
   readonly interiorAngleLabel?: string;
+  readonly exteriorRay?: string;
+  readonly attachedSquare?: readonly string[];
+  readonly extensions?: readonly (readonly [string, string, string])[];
+  readonly angles?: Readonly<Record<string, number | string>>;
   readonly asked?: string;
   readonly title?: string;
 }

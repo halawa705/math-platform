@@ -201,7 +201,8 @@ export function buildStandardDocumentTitleSSOT(params: {
         ? units[0].titleArabic
         : "الوحدة";
 
-  const effectiveUnit = finalUnit && cleanLesson.includes(finalUnit) ? "" : finalUnit;
+  const normTitleCmp = (s: string) => s.replace(/[:：\-–—]+/g, " ").replace(/\s+/g, " ").trim();
+  const effectiveUnit = finalUnit && normTitleCmp(cleanLesson).includes(normTitleCmp(finalUnit)) ? "" : finalUnit;
   const parts = [
     params.omitLessonOrder ? "" : String(resolvedLessonOrder),
     gradeCode,

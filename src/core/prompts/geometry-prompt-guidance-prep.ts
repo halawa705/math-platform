@@ -17,8 +17,8 @@ export function buildPrepStageFigurePromptGuidance(
   const poly = notationLanguage === "arabic" ? '["أ","ب","جـ"]' : '["A","B","C"]';
   return (
     `📐 بطاقة الشكل الهندسي (الهوية الكاملة، بلا SVG/وصف حر): ممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` مكتمل الرؤوس والأطوال والزوايا والمجهول \`؟\`. ` +
-    `قوالب: \`triangle\`|\`quadrilateral\`|\`circle\`|\`parallel_transversal\`|\`polygon_regular\`|\`solid_3d\`|\`geometry_scene\` ` +
-    `(points+constructions: midpoint/foot_perpendicular/intersect_lines/point_on_circle/tangent_points/parallel_point/equilateral_apex) أو \`[شكل: null]\`. ` +
+    `في \`geometry_scene\` اكتب الإحداثيات نصاً \`"A":"-3,0"\` (ممنوع \`[3,0]\` لأنه يُحذف). ` +
+    `قوالب: \`triangle\`|\`quadrilateral\`|\`circle\`|\`parallel_transversal\`|\`polygon_regular\`|\`solid_3d\`|\`geometry_scene\` أو \`[شكل: null]\`. ` +
     `مثال: \`[شكل: {"template":"triangle","vertices":${poly}}]\`.`
   );
 }

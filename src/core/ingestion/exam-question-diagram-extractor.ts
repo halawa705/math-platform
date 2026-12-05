@@ -143,13 +143,13 @@ export function extractExamQuestionDiagrams(params: {
           numeralMode
         );
         if (recoveredFig?.rawSvgMarkup) {
-          return {
-            attachedGeometryFigure: recoveredFig,
-            rawSvgMarkup: recoveredFig.rawSvgMarkup,
-            rawDrawingTagArabic: structured.rawTag,
-          };
+          return { attachedGeometryFigure: recoveredFig, rawSvgMarkup: recoveredFig.rawSvgMarkup, rawDrawingTagArabic: structured.rawTag };
         }
       }
+    }
+    if (!structured.rawSvgMarkup && !structured.figure && !structured.graphSpec && !structured.isExplicitNull && !structured.partialStatsSpec) {
+      const fb = matchGeometryWithDiagnostics({ problemPrompt: basePrompt }, `geom_fb_${lessonId}_${orderNumber}`, notationLanguage, { isWorkedExample: effectiveWorkedExample });
+      if (fb?.figure) return { attachedGeometryFigure: fb.figure, rawDrawingTagArabic: structured.rawTag };
     }
     return {
       attachedGeometryFigure: structured.figure,
