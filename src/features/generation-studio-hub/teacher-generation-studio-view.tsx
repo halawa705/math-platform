@@ -10,16 +10,14 @@ import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import TopFourCentersNavigationBar from "@/components/global-ui/top-four-centers-navigation-bar";
 import SegmentedWorkspaceTabsBar, { type SegmentedTabItem } from "@/components/global-ui/segmented-workspace-tabs-bar";
 import { MATH_BRANCHES_SSOT, type MathBranchId } from "@/core/ssot/math-branches-ssot";
-import {
-  EGYPTIAN_MATH_GRADES_SSOT,
-  loadActiveCurriculumUnitsSSOT,
-} from "@/core/ssot/curriculum-hierarchy-ssot";
+import { EGYPTIAN_MATH_GRADES_SSOT, loadActiveCurriculumUnitsSSOT } from "@/core/ssot/curriculum-hierarchy-ssot";
 import { formatSelectedCurriculumScopeArabic } from "./studio-curriculum-units-checklist";
 import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
 import PDFPreviewOrchestrator from "@/features/pdf-preview-controls/pdf-preview-orchestrator";
 import { loadStudioGlobalContextSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
 import { clearStudioEditedSheetDraft, loadStudioEditedSheetDraft, loadStudioEditedSheetDraftAsync, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
+import { rehealSavedDraftWithLatestEngine } from "@/core/ssot/studio-saved-draft-engine-rehealer";
 import { loadPersistedPDFPrintSettingsSSOT, savePersistedPDFPrintSettingsSSOT } from "@/core/ssot/pdf-print-settings-ssot";
 import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
 import StudioContextRibbonBar from "./studio-context-ribbon-bar";
@@ -68,13 +66,9 @@ export default function TeacherGenerationStudioView() {
   const [isClientHydrated, setIsClientHydrated] = useState<boolean>(false);
   const [pane, setPane] = useState<StudioActivePane>("builder");
   const [editorFocusTarget, setEditorFocusTarget] = useState<{ readonly questionId: string; readonly formIdx?: number; readonly nonce: number } | null>(null);
-  const [essayAnswerLinesCount, setEssayAnswerLinesCount] = useState<number>(() => {
-    return loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3;
-  });
+  const [essayAnswerLinesCount, setEssayAnswerLinesCount] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
   const [hasManualLinesLock, setHasManualLinesLock] = useState<boolean>(false);
-  const [notationLanguage, setNotationLanguage] = useState<MathNotationLanguage>(() => {
-    return loadPersistedPDFPrintSettingsSSOT().notationLanguage ?? "english";
-  });
+  const [notationLanguage, setNotationLanguage] = useState<MathNotationLanguage>(() => loadPersistedPDFPrintSettingsSSOT().notationLanguage ?? "english");
 
   const resetEssayLinesToAuto = useCallback(() => {
     setHasManualLinesLock(false);
@@ -112,9 +106,7 @@ export default function TeacherGenerationStudioView() {
   const grade = EGYPTIAN_MATH_GRADES_SSOT.find((g) => g.id === gradeId) || EGYPTIAN_MATH_GRADES_SSOT[6];
 
   const gradeUnits = useMemo(() => loadActiveCurriculumUnitsSSOT(gradeId), [gradeId]);
-  const targetedScopeText = useMemo(() => {
-    return formatSelectedCurriculumScopeArabic(gradeUnits, selectedUnitIds, selectedLessonIds);
-  }, [gradeUnits, selectedUnitIds, selectedLessonIds]);
+  const targetedScopeText = useMemo(() => formatSelectedCurriculumScopeArabic(gradeUnits, selectedUnitIds, selectedLessonIds), [gradeUnits, selectedUnitIds, selectedLessonIds]);
 
   // مزامنة الحالة المحفوظة فوراً عند تحميل الصفحة في المتصفح (لتفادي ضياع التبويب والشاشة بعد SSR أو Refresh)
   useEffect(() => {
@@ -132,8 +124,12 @@ export default function TeacherGenerationStudioView() {
     let cancelled = false;
     const savedSync = loadStudioEditedSheetDraft(activeTabId);
     const applyDraft = (draft: NonNullable<typeof savedSync>) => {
-      setSheetQuestions(draft.questions); setSheetForms(draft.forms);
-      if (draft.sheetTitle) setSheetTitle(draft.sheetTitle);
+      const { draft: healed, healedCount } = rehealSavedDraftWithLatestEngine(draft, {
+        branchId, gradeId, notationLanguage, numeralMode: loadPersistedPDFPrintSettingsSSOT().numeralMode,
+      });
+      if (healedCount > 0) saveStudioEditedSheetDraft(healed);
+      setSheetQuestions(healed.questions); setSheetForms(healed.forms);
+      if (healed.sheetTitle) setSheetTitle(healed.sheetTitle);
       setHasSavedDraft(true);
       const savedPane = loadStudioGlobalContextSSOT().activePane;
       if (savedPane === "inspect" || savedPane === "preview") setPane(savedPane);

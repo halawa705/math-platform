@@ -85,7 +85,15 @@ function placeRight(at: TriVertexKey, k: TriangleKnowns): TrianglePoints {
 function placeIsosceles(apex: TriVertexKey, k: TriangleKnowns): TrianglePoints {
   const legs = apex === "A" ? (k.ab ?? k.ca) : apex === "B" ? (k.ab ?? k.bc) : (k.bc ?? k.ca);
   const base = apex === "A" ? k.bc : apex === "B" ? k.ca : k.ab;
-  const s = legs ?? DEFAULT_SIDE; const w = base ?? s * 0.8;
+  const s = legs ?? DEFAULT_SIDE;
+  const w = base ?? s * 0.8;
+  // إذا كان الضلعان المعطيان لا يكوّنان ساقين فوق القاعدة (مثلاً 3 و 3 على 8)، نضع الزاوية المحصورة 68° حتى يبقى المثلث واضحاً ومتناسباً
+  if (s <= w / 2 + 0.15) {
+    const L = { x: 0, y: 0 };
+    const R = { x: w, y: 0 };
+    const top = { x: s * Math.cos(rad(68)), y: s * Math.sin(rad(68)) };
+    return apex === "A" ? { A: top, B: L, C: R } : apex === "B" ? { A: L, B: top, C: R } : { A: L, B: R, C: top };
+  }
   const h = Math.sqrt(Math.max(s * s - (w / 2) ** 2, 0.25));
   const top = { x: w / 2, y: h }; const L = { x: 0, y: 0 }; const R = { x: w, y: 0 };
   return apex === "A" ? { A: top, B: L, C: R } : apex === "B" ? { A: L, B: top, C: R } : { A: L, B: R, C: top };
@@ -149,6 +157,9 @@ export function placeTriangleFromKnowns(k: TriangleKnowns): TrianglePoints {
     const aAng = 180 - effB - effC; const c = (a * Math.sin(rad(effC))) / Math.sin(rad(aAng));
     return { A: { x: c * Math.cos(rad(effB)), y: c * Math.sin(rad(effB)) }, B: { x: 0, y: 0 }, C: { x: a, y: 0 } };
   }
+  if (k.ab && k.bc && !k.ca) return { A: { x: k.ab * Math.cos(rad(68)), y: k.ab * Math.sin(rad(68)) }, B: { x: 0, y: 0 }, C: { x: k.bc, y: 0 } };
+  if (k.ab && k.ca && !k.bc) return { A: { x: 0, y: 0 }, B: { x: k.ab, y: 0 }, C: { x: k.ca * Math.cos(rad(68)), y: k.ca * Math.sin(rad(68)) } };
+  if (k.bc && k.ca && !k.ab) return { A: { x: k.bc - k.ca * Math.cos(rad(68)), y: k.ca * Math.sin(rad(68)) }, B: { x: 0, y: 0 }, C: { x: k.bc, y: 0 } };
   const a = k.bc ?? DEFAULT_SIDE; const c = k.ab ?? a * 0.8; const b = k.ca ?? a * 0.9;
   return fromThreeSides(c, a, b) ?? { A: { x: a * 0.4, y: a * 0.8 }, B: { x: 0, y: 0 }, C: { x: a, y: 0 } };
 }

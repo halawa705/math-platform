@@ -110,11 +110,12 @@ export function synthesizeVerbalGeometryFacts(
     const isIso = /متساوي\s*الساقين/i.test(body);
     const isEqui = /متساوي\s*الأضلاع/i.test(body);
 
+    const isTwoSidesThirdRange = /طولا\s*ضلعين|طول\s*الضلع\s*الثالث/i.test(plain);
     const triDecl = isRight
       ? "مثلث ABC قائم في B"
       : isEqui
         ? "مثلث ABC متساوي الأضلاع"
-        : isIso
+        : isIso && !isTwoSidesThirdRange
           ? "مثلث ABC متساوي الساقين رأسه A"
           : "مثلث ABC";
     out.push(triDecl);

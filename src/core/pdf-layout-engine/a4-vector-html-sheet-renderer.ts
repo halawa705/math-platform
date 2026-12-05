@@ -42,6 +42,7 @@ export interface PrintableMathQuestionItem {
   readonly figureScaleOverride?: number;
   readonly rawSvgMarkup?: string;
   readonly isFigureLocked?: boolean;
+  readonly rawDrawingTagArabic?: string;
   readonly figureDiagnosticsAr?: readonly string[];
   readonly partialStatsFigureSpec?: PartialStatsFigureSpec;
   readonly answerLinesCount?: number;
@@ -268,6 +269,7 @@ export function convertQuestionAssessmentIRToPrintableItem(
     blankStudentAxisSvgMarkup: q.blankStudentAxisSvgMarkup,
     rawSvgMarkup: q.rawSvgMarkup,
     isFigureLocked: q.isFigureLocked,
+    rawDrawingTagArabic: q.rawDrawingTagArabic,
     figureDiagnosticsAr: q.figureDiagnosticsAr,
     partialStatsFigureSpec: q.partialStatsFigureSpec,
     answerLinesCount: q.answerLinesCount,
