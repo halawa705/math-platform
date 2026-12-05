@@ -16,11 +16,14 @@ import {
 export const MODULE_ID_STUDIO_EDITED_SHEET_DRAFT_STORAGE =
   "studio_edited_sheet_draft_storage" as const;
 
+export const CURRENT_ENGINE_HEAL_VERSION = 2 as const;
+
 export interface StudioEditedSheetDraft {
   readonly tabId: string;
   readonly sheetTitle: string;
   readonly questions?: readonly PrintableMathQuestionItem[];
   readonly forms?: readonly PrintableExamFormGroup[];
+  readonly engineHealVersion?: number;
   readonly savedAtIso: string;
 }
 

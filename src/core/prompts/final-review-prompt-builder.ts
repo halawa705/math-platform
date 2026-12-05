@@ -86,10 +86,20 @@ export function buildFinalReviewNotebookLMPrompt(
     sourcePriorityOverrideAr: FINAL_REVIEW_STRICT_SOURCE_PRIORITY_RULE_AR,
   });
 
+  const isGeoBranch =
+    config.branchId === "plane_geometry" ||
+    config.branchId === "solid_geometry" ||
+    config.branchId === "analytic_geometry" ||
+    config.branchId === "trigonometry";
+  const lessonCoverageRule = isGeoBranch
+    ? "⚖️ شمول الدروس والأشكال: غطِّ كل درس بلا تجاهل (بأكثر أفكار التقييمات والمدرسي والمحافظات تكراراً)، وأرفق [شكل: {...}] للرباعيات والمضلعات."
+    : "⚖️ شمول الدروس: غطِّ كل درس بلا تجاهل؛ وإن ضاق العدد فانتقِ أكثر أفكار التقييمات والمدرسي والمحافظات تكراراً.";
+
   if (stage === 1) {
     return [
       `${scopeLabel} (المرحلة ١: اختر وإجابتها): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,
       `🎯 النطاق: [${unitsList}] | العدد الإلزامي: (${mcqCount}) سؤال [اختر] بلا تكرار.`,
+      lessonCoverageRule,
       `🎲 التوزيع: وزّع الإجابة الصحيحة عشوائياً بين (أ، ب، جـ، د) ~25% لكل حرف؛ يُمنع حصر (أ) أو التكرار > سؤالين.`,
       `🔢 الترقيم والترتيب: ابدأ بـ #1 ثم #2 ... حتى #${mcqCount} (يُمنع [1])، مرتبةً بتسلسل الوحدات وتدرج الصعوبة.`,
       ...(customRule ? [customRule] : []),
@@ -108,11 +118,12 @@ export function buildFinalReviewNotebookLMPrompt(
     return [
       `${scopeLabel} (المرحلة ٢: المقالي والبرهان بلا حلول): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,
       `🎯 النطاق: [${unitsList}] | العدد الإلزامي: (${essayCount}) مسائل مقالية وبراهين (الحلول في المرحلة ٣ فقط).`,
+      lessonCoverageRule,
       `🔢 الترقيم والترتيب: #1 ثم #2 ... حتى #${essayCount} (يُمنع [1])، مرتبةً بتسلسل الوحدات وتدرج الصعوبة.`,
       ...(customRule ? [customRule] : []),
       sharedRules,
       `📐 قالب الإخراج (من #1 حتى #${essayCount}):`,
-      "#1 [نص المسألة بالمعطيات والمطلوب، ومعه [شكل: {...}] إن لزم (ممنوع «في الشكل المقابل» بدونها)]",
+      "#1 [نص المسألة بالمعطيات والمطلوب، ومعه [شكل: {...}] للرباعيات والمضلعات والهندسة]",
       "#2 [نص المسألة الثانية بالمعطيات والمطلوب]",
     ].join("\n");
   }

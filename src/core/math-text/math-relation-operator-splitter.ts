@@ -85,6 +85,15 @@ export function splitAtTopLevelThereforeBecause(latex: string): string[] {
 const EDGE_RTL_ARROWS: readonly string[] = ["\\longrightarrow", "\\rightarrow", "\\to"];
 const EDGE_RTL_DOUBLE_ARROWS: readonly string[] = ["\\Longrightarrow", "\\Rightarrow", "\\implies"];
 
+const EDGE_ONLY_GEOMETRY_RELATIONS: ReadonlyArray<readonly [string, string]> = [
+  ["\\mathrel{/\\mkern-2.5mu/}", "∥"],
+  ["\\parallel", "∥"],
+  ["//", "∥"],
+  ["\\perp", "⊥"],
+  ["\\cong", "≅"],
+  ["\\sim", "∼"],
+];
+
 function matchLeadingRelation(s: string): readonly [string, string] | undefined {
   const dblArrow = EDGE_RTL_DOUBLE_ARROWS.find(
     (token) => s.startsWith(token) && !/[A-Za-z]/.test(s[token.length] ?? "")
@@ -94,6 +103,12 @@ function matchLeadingRelation(s: string): readonly [string, string] | undefined 
     (token) => s.startsWith(token) && !/[A-Za-z]/.test(s[token.length] ?? "")
   );
   if (arrow) return [arrow, "←"];
+  const edgeGeo = EDGE_ONLY_GEOMETRY_RELATIONS.find(
+    ([token]) =>
+      s.startsWith(token) &&
+      !(token.startsWith("\\") && /[A-Za-z]/.test(s[token.length] ?? ""))
+  );
+  if (edgeGeo) return edgeGeo;
   return RELATION_LATEX_TO_UNICODE.find(
     ([token]) =>
       s.startsWith(token) &&
@@ -106,7 +121,32 @@ function matchTrailingRelation(s: string): readonly [string, string] | undefined
   if (dblArrow) return [dblArrow, "⇐"];
   const arrow = EDGE_RTL_ARROWS.find((token) => s.endsWith(token));
   if (arrow) return [arrow, "←"];
+  const edgeGeo = EDGE_ONLY_GEOMETRY_RELATIONS.find(([token]) => s.endsWith(token));
+  if (edgeGeo) return edgeGeo;
   return RELATION_LATEX_TO_UNICODE.find(([token]) => s.endsWith(token));
+}
+
+export function peelEdgeGeometricRelations(expr: string): {
+  readonly leading: readonly string[];
+  readonly core: string;
+  readonly trailing: readonly string[];
+} {
+  let core = expr.trim();
+  const leading: string[] = [];
+  const trailing: string[] = [];
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const lead = EDGE_ONLY_GEOMETRY_RELATIONS.find(
+      ([token]) =>
+        core.startsWith(token) &&
+        !(token.startsWith("\\") && /[A-Za-z]/.test(core[token.length] ?? ""))
+    );
+    if (lead) { leading.push(lead[1]); core = core.slice(lead[0].length).trim(); changed = true; continue; }
+    const trail = EDGE_ONLY_GEOMETRY_RELATIONS.find(([token]) => core.endsWith(token));
+    if (trail) { trailing.unshift(trail[1]); core = core.slice(0, core.length - trail[0].length).trim(); changed = true; }
+  }
+  return { leading, core, trailing };
 }
 
 /** يفصل العلاقات والعمليات الحدّية الزائدة على طرفي التعبير فقط (دون كسر المعادلة الداخلية) لتكتب نصاً بجوار العربي. */

@@ -12,6 +12,7 @@ import { wrapMath } from "./math-dollar-segment-utils";
 import {
   RELATION_LATEX_TO_UNICODE,
   peelDanglingEdgeOperators,
+  peelEdgeGeometricRelations,
   splitAtTopLevelRelations,
   splitAtTopLevelThereforeBecause,
 } from "./math-relation-operator-splitter";
@@ -209,9 +210,7 @@ const SYMMETRIC_LEADING_RELATIONS: ReadonlyArray<readonly [string, string]> = [
 function splitLeadingRelation(latex: string): string {
   const trimmed = latex.trim();
   const hit = SYMMETRIC_LEADING_RELATIONS.find(
-    ([token]) =>
-      trimmed.startsWith(token) &&
-      !(token.startsWith("\\") && /[A-Za-z]/.test(trimmed[token.length] ?? ""))
+    ([token]) => trimmed.startsWith(token) && !(token.startsWith("\\") && /[A-Za-z]/.test(trimmed[token.length] ?? ""))
   );
   if (!hit || trimmed.length === hit[0].length) return wrapMath(trimmed);
   return ` ${hit[1]} ${wrapMath(trimmed.slice(hit[0].length))} `;
@@ -228,11 +227,7 @@ function unwrapArabicAlternativeParens(inner: string): string {
   const after = inner.slice(hit.index + hit[0].length).trim();
   const word = (m1 ? m1[1] : (m2![1] ?? m2![2] ?? "")).trim();
   const rest = (m1 ? m1[2] : m2![3]).trim();
-  return [
-    before ? isolateArabicInMath(before) : "",
-    `(${word} ${isolateArabicInMath(rest)})`,
-    after ? isolateArabicInMath(after) : "",
-  ]
+  return [before ? isolateArabicInMath(before) : "", `(${word} ${isolateArabicInMath(rest)})`, after ? isolateArabicInMath(after) : ""]
     .filter(Boolean)
     .join(" ");
 }
@@ -265,6 +260,11 @@ export function isolateArabicInMath(inner: string): string {
     if (trailingImplies && trailingImplies[1].trim()) {
       const innerCore = splitLeadingRelation(trailingImplies[1].trim()).trim();
       return `${innerCore} ⇐ `;
+    }
+    const geoPeeled = peelEdgeGeometricRelations(joined);
+    if (geoPeeled.leading.length > 0 || geoPeeled.trailing.length > 0) {
+      const mid = geoPeeled.core ? [splitLeadingRelation(geoPeeled.core).trim()] : [];
+      return ` ${[...geoPeeled.leading, ...mid, ...geoPeeled.trailing].join(" ")} `;
     }
     return splitLeadingRelation(joined);
   }
@@ -302,12 +302,7 @@ export function isolateArabicInMath(inner: string): string {
         }
       }
 
-      if (
-        prevIsArabicProse &&
-        leading.length === 1 &&
-        /^[×÷+−-]$/.test(leading[0]) &&
-        core
-      ) {
+      if (prevIsArabicProse && leading.length === 1 && /^[×÷+−-]$/.test(leading[0]) && core) {
         const relParts = splitAtTopLevelRelations(core);
         if (
           relParts.length >= 3 &&
@@ -322,8 +317,7 @@ export function isolateArabicInMath(inner: string): string {
             .join("")
             .replace(/\s{2,}/g, " ")
             .trim();
-          atoms.push(leading[0], wrapMath(relParts[0].latex.trim()), ":", wrapMath(restLatex));
-          atoms.push(...trailing);
+          atoms.push(leading[0], wrapMath(relParts[0].latex.trim()), ":", wrapMath(restLatex), ...trailing);
           continue;
         }
       }
@@ -335,9 +329,7 @@ export function isolateArabicInMath(inner: string): string {
         core &&
         splitAtTopLevelRelations(core).some((p) => p.kind === "relation" && p.symbol === "=")
       ) {
-        atoms.push(":");
-        atoms.push(wrapMath(core));
-        atoms.push(...trailing);
+        atoms.push(":", wrapMath(core), ...trailing);
         continue;
       }
 

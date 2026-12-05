@@ -113,10 +113,16 @@ export function projectGeometryAnglesSVGMarkup(
     const isUnknownAngle =
       ang.labelKind === "unknown" ||
       Boolean(ang.degreesLabel && (ang.degreesLabel.includes("؟") || ang.degreesLabel.includes("?")));
+    const sameVertexTotal = opts.angles.filter((o) => o.vertexId === ang.vertexId).length;
     const sameVertexPriorCount = opts.angles.slice(0, opts.angles.indexOf(ang)).filter((o) => o.vertexId === ang.vertexId).length;
-    const sharesVertexWithOther = isUnknownAngle && opts.angles.some((o) => o !== ang && o.vertexId === ang.vertexId);
+    const sharesVertexWithOther = isUnknownAngle && sameVertexTotal > 1;
     const isPureArcMark = ang.markSymbol === "arc" && !ang.degreesLabel && ang.degrees === undefined;
-    const rArc = sharesVertexWithOther ? (sameVertexPriorCount > 0 ? 18 : 14) : isPureArcMark ? 17 : 14;
+    const openDegPre = (Math.abs(diff) * 180) / Math.PI;
+    const rArc = sharesVertexWithOther
+      ? (sameVertexPriorCount > 0 || openDegPre > 95 ? 25 : 15)
+      : sameVertexTotal >= 3
+        ? 16 + (sameVertexPriorCount % 2) * 3
+        : isPureArcMark ? 17 : 15;
     const isEd = Boolean(opts.editorialTextbookStyle);
     const arcStrokeColor = isPureArcMark ? opts.accentColor : isEd ? "#0F172A" : isUnknownAngle ? "#D97706" : opts.accentColor;
     const arcFillColor = isUnknownAngle ? "#F59E0B" : opts.accentColor;
@@ -152,7 +158,7 @@ export function projectGeometryAnglesSVGMarkup(
     const openDeg = (Math.abs(diff) * 180) / Math.PI;
     const isLongLabel = Boolean(labelText && labelText.length >= 6);
     const minArmPx = Math.min(len1, len2);
-    const rawLabelDist = rArc + 9 + (isLongLabel ? 7 : 0) + (openDeg < 42 ? 6 : 0);
+    const rawLabelDist = rArc + 10 + (isLongLabel ? 8 : 0) + (openDeg < 42 ? 7 : 0);
     const labelDist = minArmPx < 62 ? Math.min(rawLabelDist, Math.max(11, minArmPx * 0.34)) : rawLabelDist;
     let lx = vx + Math.cos(midAng) * labelDist;
     let ly = vy + Math.sin(midAng) * labelDist + 2.6;
@@ -163,8 +169,10 @@ export function projectGeometryAnglesSVGMarkup(
         const estH = 10.5;
         let bestCost = Infinity;
         let bestBox = createCenteredBox(lx, ly - 2.6, estW, estH);
-        const distChoices = [labelDist, labelDist + 5, Math.max(12, labelDist - 4)];
-        const angChoices = [0, 0.22, -0.22];
+        const distChoices = isLongLabel
+          ? [labelDist, labelDist + 8, labelDist + 16, labelDist + 24, Math.max(12, labelDist - 4)]
+          : [labelDist, labelDist + 6, labelDist + 13, Math.max(12, labelDist - 4)];
+        const angChoices = [0, 0.2, -0.2];
         for (const d of distChoices) {
           for (const da of angChoices) {
             const cx = vx + Math.cos(midAng + da) * d;

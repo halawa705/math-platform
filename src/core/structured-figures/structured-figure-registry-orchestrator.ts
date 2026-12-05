@@ -40,15 +40,17 @@ export function resolveStructuredFigureFromInput(params: {
   readonly figureId: string;
   readonly notationLanguage?: MathNotationLanguage;
   readonly numeralMode?: NumeralDisplayMode;
+  readonly contextPromptArabic?: string;
 }): StructuredFigureResolutionResult {
   const {
     rawText,
     figureId,
     notationLanguage = "english",
     numeralMode = "western",
+    contextPromptArabic,
   } = params;
 
-  const extracted = extractStructuredFigurePayload(rawText);
+  const extracted = extractStructuredFigurePayload(rawText, contextPromptArabic);
   if (!extracted.found) {
     return { handled: false };
   }

@@ -6,13 +6,15 @@
  */
 
 import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
+import { solveConstraintDrivenGeometryScene } from "./structured-geometry-constraint-layout-solver";
+import { layoutSingleVertexRayFanScene } from "./structured-ray-fan-layout-helper";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_RECOVERY =
   "structured_geometry_scene_recovery" as const;
 
 type Pt = [number, number];
 interface SegLike { readonly from: string; readonly to: string; [k: string]: unknown }
-interface AngLike { readonly vertex: string; readonly arm1: string; readonly arm2: string; readonly right?: boolean; readonly label?: string }
+interface AngLike { readonly vertex: string; readonly arm1: string; readonly arm2: string; readonly right?: boolean; readonly label?: string; readonly [k: string]: unknown }
 
 const r3 = (n: number): number => Number(n.toFixed(3));
 const polarPt = (rad: number, deg: number): Pt => [r3(rad * Math.cos((deg * Math.PI) / 180)), r3(rad * Math.sin((deg * Math.PI) / 180))];
@@ -43,68 +45,17 @@ function recoverIntersectingLines(pts: Record<string, Pt>, segs: readonly SegLik
   const crossing = segs.filter((s) => s.from !== m && s.to !== m);
   if (crossing.length !== 2) return false;
   const [s1, s2] = crossing;
+  const mTouch = segs.filter((s) => s.from === m || s.to === m);
+  if (mTouch.length > 1) return false;
   pts[m] = [0, 0]; pts[s1.from] = [-4, 0]; pts[s1.to] = [4, 0];
   pts[s2.from] = [-2.4, -3.2]; pts[s2.to] = [2.4, 3.2];
-  const extraRay = segs.find((s) => (s.from === m || s.to === m) && ![s1.from, s1.to, s2.from, s2.to].includes(s.from === m ? s.to : s.from));
+  const extraRay = mTouch[0];
   if (extraRay) pts[extraRay.from === m ? extraRay.to : extraRay.from] = [-2.6, 2.8];
   return true;
 }
 
 function recoverSingleVertexRayFan(pts: Record<string, Pt>, segs: readonly SegLike[], angs: readonly AngLike[], adj: Map<string, string[]>): boolean {
-  const verts = Array.from(new Set(angs.map((a) => a.vertex)));
-  if (verts.length !== 1) return false;
-  const v = verts[0];
-  const nonVertexSegs = segs.filter((s) => s.from !== v && s.to !== v);
-  if (nonVertexSegs.length > 1) return false;
-  const straightLine = nonVertexSegs[0];
-  const allSegsFromV = nonVertexSegs.length === 0;
-  if (!straightLine && !allSegsFromV) return false;
-
-  pts[v] = [0, 0];
-  if (straightLine) {
-    pts[straightLine.from] = [-4, 0];
-    pts[straightLine.to] = [4, 0];
-    const others = Array.from(new Set([...(adj.get(v) ?? []), ...angs.flatMap((a) => [a.arm1, a.arm2])]))
-      .filter((id) => id !== v && id !== straightLine.from && id !== straightLine.to);
-    const step = others.length > 0 ? 130 / (others.length + 1) : 65;
-    others.forEach((id, idx) => { pts[id] = polarPt(3.8, 155 - (idx + 1) * step); });
-    return true;
-  }
-
-  // ترتيب الأشعة حول نقطة واحدة حسب السلسلة الزاوية
-  const rayNeighbors = new Map<string, Set<string>>();
-  for (const a of angs) {
-    if (!rayNeighbors.has(a.arm1)) rayNeighbors.set(a.arm1, new Set());
-    if (!rayNeighbors.has(a.arm2)) rayNeighbors.set(a.arm2, new Set());
-    rayNeighbors.get(a.arm1)!.add(a.arm2);
-    rayNeighbors.get(a.arm2)!.add(a.arm1);
-  }
-  const allRays = Array.from(new Set([...(adj.get(v) ?? []), ...rayNeighbors.keys()])).filter((r) => r !== v);
-  if (allRays.length < 2) return false;
-
-  const ordered: string[] = [allRays[0]];
-  while (ordered.length < allRays.length) {
-    const curr = ordered[ordered.length - 1];
-    const next = Array.from(rayNeighbors.get(curr) ?? []).find((n) => !ordered.includes(n)) ?? allRays.find((n) => !ordered.includes(n));
-    if (!next) break;
-    ordered.push(next);
-  }
-  const numericMap = new Map<string, number>();
-  for (const a of angs) {
-    const deg = parseNumDeg(a);
-    if (deg && deg > 0 && deg < 180) { numericMap.set(`${a.arm1}|${a.arm2}`, deg); numericMap.set(`${a.arm2}|${a.arm1}`, deg); }
-  }
-  let curDeg = 90;
-  pts[ordered[0]] = polarPt(4, curDeg);
-  const usedPairs = ordered.map((r, i) => numericMap.get(`${r}|${ordered[(i + 1) % ordered.length]}`));
-  const knownSum = usedPairs.reduce<number>((acc, d) => acc + (d ?? 0), 0);
-  const unknownCount = usedPairs.filter((d) => d === undefined).length;
-  const fallbackSpan = unknownCount > 0 ? Math.max(25, (360 - knownSum) / unknownCount) : 60;
-  for (let i = 0; i < ordered.length - 1; i++) {
-    curDeg -= usedPairs[i] ?? fallbackSpan;
-    pts[ordered[i + 1]] = polarPt(4, curDeg);
-  }
-  return true;
+  return layoutSingleVertexRayFanScene(pts, segs, angs, adj).ok;
 }
 
 function recoverSimpleCycleOrQuadTriangle(pts: Record<string, Pt>, segs: readonly SegLike[], angs: readonly AngLike[], adj: Map<string, string[]>): boolean {
@@ -232,10 +183,16 @@ function enforceLeafRightAngles(pts: Record<string, Pt>, angs: readonly AngLike[
     const leaf = (adj.get(a.arm2)?.length ?? 0) === 1 ? a.arm2 : (adj.get(a.arm1)?.length ?? 0) === 1 ? a.arm1 : null;
     const refId = leaf === a.arm2 ? a.arm1 : a.arm2;
     const refPt = pts[refId];
-    if (!leaf || !refPt) continue;
-      const dx = refPt[0] - v[0], dy = refPt[1] - v[1];
-    const scale = 3.2 / (Math.hypot(dx, dy) || 3);
-    pts[leaf] = [r3(v[0] - dy * scale), r3(v[1] + dx * scale)];
+    const leafPt = leaf ? pts[leaf] : undefined;
+    if (!leaf || !refPt || !leafPt) continue;
+    const dx = refPt[0] - v[0], dy = refPt[1] - v[1];
+    const ldx = leafPt[0] - v[0], ldy = leafPt[1] - v[1];
+    const rLen = Math.hypot(dx, dy) || 1;
+    const lLen = Math.hypot(ldx, ldy) || 1;
+    if (Math.abs((dx * ldx + dy * ldy) / (rLen * lLen)) < 0.03) continue;
+    const crossSign = dx * ldy - dy * ldx >= 0 ? 1 : -1;
+    const scale = 3.2 / rLen;
+    pts[leaf] = [r3(v[0] - crossSign * dy * scale), r3(v[1] + crossSign * dx * scale)];
   }
 }
 
@@ -266,17 +223,39 @@ function recoverTwoComponentParallelOrApex(pts: Record<string, Pt>, segs: readon
 
 export function tryRecoverStrippedGeometryScene(
   specRecord: Record<string, unknown>,
-  missingPoints: readonly string[]
+  missingPoints: readonly string[],
+  contextPromptArabic?: string
 ): { readonly recovered: boolean; readonly record: Record<string, unknown> } {
   const segs = Array.isArray(specRecord.segments) ? (specRecord.segments as SegLike[]) : [];
   const angs = Array.isArray(specRecord.angles) ? (specRecord.angles as AngLike[]) : [];
-  if (missingPoints.length === 0 || segs.length === 0) {
+  if (segs.length === 0) {
+    return { recovered: false, record: specRecord };
+  }
+
+  const constraintSolved = solveConstraintDrivenGeometryScene({
+    promptArabic: contextPromptArabic,
+    segments: segs,
+    angles: angs,
+  });
+  const needed = new Set<string>([...segs.flatMap((s) => [s.from, s.to]), ...angs.flatMap((a) => [a.vertex, a.arm1, a.arm2])]);
+  if (constraintSolved.solved && constraintSolved.points && Array.from(needed).every((k) => Boolean(constraintSolved.points![k]))) {
+    return {
+      recovered: true,
+      record: {
+        ...specRecord,
+        points: constraintSolved.points,
+        ...(constraintSolved.segments ? { segments: constraintSolved.segments } : {}),
+        ...(constraintSolved.angles ? { angles: constraintSolved.angles } : {}),
+      },
+    };
+  }
+
+  if (missingPoints.length === 0) {
     return { recovered: false, record: specRecord };
   }
 
   const pts: Record<string, Pt> = {};
   const adj = buildAdj(segs);
-  const needed = new Set<string>([...segs.flatMap((s) => [s.from, s.to]), ...angs.flatMap((a) => [a.vertex, a.arm1, a.arm2])]);
   const strategies = [
     () => recoverIntersectingLines(pts, segs, angs),
     () => recoverSingleVertexRayFan(pts, segs, angs, adj),

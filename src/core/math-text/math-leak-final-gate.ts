@@ -43,8 +43,14 @@ function cleanTextSegment(text: string): string {
 
 export function finalizeMathLine(line: string): string {
   return splitDollarSegments(line)
-    .map((seg, i) => {
-      if (i % 2 === 0) return cleanTextSegment(seg);
+    .map((seg, i, all) => {
+      if (i % 2 === 0) {
+        let cleaned = cleanTextSegment(seg);
+        if (i > 0 && i < all.length - 1) {
+          cleaned = cleaned.replace(/^\s*\/\/(?=\s|$)/, " ∥");
+        }
+        return cleaned;
+      }
       const inner = seg.slice(1, -1);
       return isKatexRenderable(inner) ? seg : degradeLatexToPlainUnicode(inner);
     })

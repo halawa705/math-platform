@@ -9,13 +9,18 @@
 import type { MathBranchId } from "./math-branches-ssot";
 import type { MathNotationLanguage, NumeralDisplayMode } from "./numeral-and-unit-ssot";
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { StudioEditedSheetDraft } from "./studio-edited-sheet-draft-storage";
+import {
+  CURRENT_ENGINE_HEAL_VERSION,
+  type StudioEditedSheetDraft,
+} from "./studio-edited-sheet-draft-storage";
 import { loadStudioReviewSettingsSSOT } from "./studio-state-persistence-ssot";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 import { matchGeometryWithDiagnostics } from "../geometry-engine/natural-arabic-geometry-matcher";
 import { extractExamQuestionDiagrams } from "../ingestion/exam-question-diagram-extractor";
 import { isDiagramJustifiedForQuestion } from "../ingestion/unsolicited-diagram-guard";
 import { mergeFinalReviewThreeStagesToPrintableItems } from "../ingestion/notebooklm-final-review-parser";
+import { canonicalizeMathText } from "../math-text/math-text-canonicalizer";
+import { stripNotebookLMStageEnvelope } from "../ingestion/notebooklm-stage-envelope-cleaner";
 
 export const MODULE_ID_STUDIO_SAVED_DRAFT_ENGINE_REHEALER =
   "studio_saved_draft_engine_rehealer" as const;
@@ -43,6 +48,8 @@ function isFlatSquashedTriangle(q: PrintableMathQuestionItem): boolean {
   return spanX > 1 && spanY / spanX < 0.16;
 }
 
+const NEEDS_TEXT_HEAL_RE = /📝|💡|إذا\s+أردت\s+الانتقال|المرحلة\s+(?:الثانية|الثالثة|التالية)|\/\/|\\parallel|\\perp/;
+
 function rehealQuestionItem(
   q: PrintableMathQuestionItem,
   rawTagMap: Map<number, string>,
@@ -52,29 +59,48 @@ function rehealQuestionItem(
     readonly gradeId?: string;
     readonly notationLanguage: MathNotationLanguage;
     readonly numeralMode: NumeralDisplayMode;
+    readonly needsVersionUpgrade: boolean;
   }
 ): { readonly item: PrintableMathQuestionItem; readonly changed: boolean } {
   if (q.isFigureLocked) return { item: q, changed: false };
 
-  const hasAnyFigure = Boolean(q.geometryFigure || q.rawSvgMarkup || q.graphSpec);
-  const hasStaleDiag = Boolean(q.figureDiagnosticsAr?.some((d) => STALE_DIAG_RE.test(d)));
-  const rawTag = (q.rawDrawingTagArabic && q.rawDrawingTagArabic.includes("[شكل:"))
-    ? q.rawDrawingTagArabic
-    : rawTagMap.get(q.questionNumber);
+  const cleanIfNeeded = (s: string) =>
+    ctx.needsVersionUpgrade && NEEDS_TEXT_HEAL_RE.test(s)
+      ? canonicalizeMathText(stripNotebookLMStageEnvelope(s))
+      : s;
+  const nextPrompt = cleanIfNeeded(q.promptAr);
+  const nextSteps = ctx.needsVersionUpgrade && q.solutionStepsAr
+    ? q.solutionStepsAr.map(cleanIfNeeded)
+    : q.solutionStepsAr;
+  const nextFinal = q.modelAnswerAr ? cleanIfNeeded(q.modelAnswerAr) : q.modelAnswerAr;
+  const textChanged =
+    nextPrompt !== q.promptAr ||
+    nextFinal !== q.modelAnswerAr ||
+    Boolean(nextSteps && q.solutionStepsAr && nextSteps.some((s, i) => s !== q.solutionStepsAr![i]));
+  const baseQ: PrintableMathQuestionItem = textChanged
+    ? { ...q, promptAr: nextPrompt, solutionStepsAr: nextSteps, modelAnswerAr: nextFinal }
+    : q;
+
+  const hasAnyFigure = Boolean(baseQ.geometryFigure || baseQ.rawSvgMarkup || baseQ.graphSpec);
+  const hasStaleDiag = Boolean(baseQ.figureDiagnosticsAr?.some((d) => STALE_DIAG_RE.test(d)));
+  const rawTag = (baseQ.rawDrawingTagArabic && baseQ.rawDrawingTagArabic.includes("[شكل:"))
+    ? baseQ.rawDrawingTagArabic
+    : rawTagMap.get(baseQ.questionNumber);
 
   // 1. إعادة بناء بطاقات [شكل:] المتعطلة أو المحذوفة الإحداثيات باستخدام المحرك المحدّث
-  if (rawTag && (!hasAnyFigure || hasStaleDiag)) {
+  if (rawTag && (ctx.needsVersionUpgrade || !hasAnyFigure || hasStaleDiag)) {
     const resolved = resolveStructuredFigureFromInput({
       rawText: rawTag,
-      figureId: `reheal_${q.id}`,
+      figureId: `reheal_${baseQ.id}`,
       notationLanguage: ctx.notationLanguage,
       numeralMode: ctx.numeralMode,
+      contextPromptArabic: nextPrompt,
     });
     if (resolved.figure || resolved.graphSpec || resolved.rawSvgMarkup) {
       return {
         changed: true,
         item: {
-          ...q,
+          ...baseQ,
           geometryFigure: resolved.figure,
           graphSpec: resolved.graphSpec,
           rawSvgMarkup: resolved.rawSvgMarkup,
@@ -84,11 +110,11 @@ function rehealQuestionItem(
         },
       };
     }
-    const fb = matchGeometryWithDiagnostics({ problemPrompt: q.promptAr }, `reheal_fb_${q.id}`, ctx.notationLanguage);
+    const fb = matchGeometryWithDiagnostics({ problemPrompt: nextPrompt }, `reheal_fb_${baseQ.id}`, ctx.notationLanguage);
     if (fb.figure) {
       return {
         changed: true,
-        item: { ...q, geometryFigure: fb.figure, rawDrawingTagArabic: rawTag, figureDiagnosticsAr: undefined },
+        item: { ...baseQ, geometryFigure: fb.figure, rawDrawingTagArabic: rawTag, figureDiagnosticsAr: undefined },
       };
     }
   }
@@ -96,8 +122,8 @@ function rehealQuestionItem(
   // 2. إزالة الرسوم أو التشخيصات القديمة في الأسئلة النظرية المحمية (بلا وسم [شكل:])
   if (!rawTag) {
     const justified = isDiagramJustifiedForQuestion({
-      promptArabic: q.promptAr,
-      rawDiagramTagText: q.rawDrawingTagArabic || q.promptAr,
+      promptArabic: nextPrompt,
+      rawDiagramTagText: baseQ.rawDrawingTagArabic || nextPrompt,
       hasExplicitTag: false,
       branchId: ctx.branchId,
       gradeId: ctx.gradeId,
@@ -105,21 +131,21 @@ function rehealQuestionItem(
     if (!justified && (hasAnyFigure || hasStaleDiag)) {
       return {
         changed: true,
-        item: { ...q, geometryFigure: undefined, rawSvgMarkup: undefined, graphSpec: undefined, figureDiagnosticsAr: undefined },
+        item: { ...baseQ, geometryFigure: undefined, rawSvgMarkup: undefined, graphSpec: undefined, figureDiagnosticsAr: undefined },
       };
     }
   }
 
-  // 3. إصلاح المثلثات المفلطحة المحفوظة في المسودة (مثل س20)
-  if (isFlatSquashedTriangle(q)) {
+  // 3. إصلاح المثلثات المفلطحة ورسوم المستوى الإحداثي (لتسمية B, C, D) المحفوظة في المسودة
+  if (isFlatSquashedTriangle(baseQ) || (ctx.needsVersionUpgrade && !rawTag && baseQ.geometryFigure?.coordinateGrid?.enabled)) {
     const rebuilt = extractExamQuestionDiagrams({
-      block: q.promptAr,
-      basePrompt: q.promptAr,
-      rawDrawing: q.rawDrawingTagArabic || "",
+      block: nextPrompt,
+      basePrompt: nextPrompt,
+      rawDrawing: baseQ.rawDrawingTagArabic || "",
       branchId: ctx.branchId,
-      lessonId: "reheal_flat",
-      lessonTitleArabic: "المثلث",
-      orderNumber: q.questionNumber,
+      lessonId: "reheal_upgrade",
+      lessonTitleArabic: "الهندسة",
+      orderNumber: baseQ.questionNumber,
       gradeId: ctx.gradeId,
       notationLanguage: ctx.notationLanguage,
       numeralMode: ctx.numeralMode,
@@ -127,23 +153,23 @@ function rehealQuestionItem(
     if (rebuilt.attachedGeometryFigure) {
       return {
         changed: true,
-        item: { ...q, geometryFigure: rebuilt.attachedGeometryFigure, figureDiagnosticsAr: rebuilt.figureDiagnosticsAr },
+        item: { ...baseQ, geometryFigure: rebuilt.attachedGeometryFigure, figureDiagnosticsAr: rebuilt.figureDiagnosticsAr },
       };
     }
   }
 
   // 4. تعويض أي سؤال مراجعة ما زال به تشخيص قديم عبر الردود المخزنة في المراجعة
   if (hasStaleDiag) {
-    const fresh = fallbackItemMap.get(q.questionNumber);
+    const fresh = fallbackItemMap.get(baseQ.questionNumber);
     if (fresh && (!fresh.figureDiagnosticsAr || fresh.figureDiagnosticsAr.length === 0)) {
       return {
         changed: true,
         item: {
-          ...q,
+          ...baseQ,
           geometryFigure: fresh.geometryFigure,
           graphSpec: fresh.graphSpec,
           rawSvgMarkup: fresh.rawSvgMarkup,
-          rawDrawingTagArabic: fresh.rawDrawingTagArabic ?? q.rawDrawingTagArabic,
+          rawDrawingTagArabic: fresh.rawDrawingTagArabic ?? baseQ.rawDrawingTagArabic,
           figureDiagnosticsAr: undefined,
           partialStatsFigureSpec: undefined,
         },
@@ -151,7 +177,7 @@ function rehealQuestionItem(
     }
   }
 
-  return { item: q, changed: false };
+  return { item: baseQ, changed: textChanged };
 }
 
 export function rehealSavedDraftWithLatestEngine(
@@ -163,11 +189,13 @@ export function rehealSavedDraftWithLatestEngine(
     readonly numeralMode?: NumeralDisplayMode;
   }
 ): { readonly draft: StudioEditedSheetDraft; readonly healedCount: number } {
+  const needsVersionUpgrade = (draft.engineHealVersion ?? 0) < CURRENT_ENGINE_HEAL_VERSION;
   const ctx = {
     branchId: context.branchId,
     gradeId: context.gradeId,
     notationLanguage: context.notationLanguage ?? "english",
     numeralMode: context.numeralMode ?? "western",
+    needsVersionUpgrade,
   };
 
   let healedCount = 0;
@@ -177,7 +205,9 @@ export function rehealSavedDraftWithLatestEngine(
   const fallbackItemMap = new Map<number, PrintableMathQuestionItem>();
   const rawTagMap = new Map<number, string>();
   const allItems = [...(draft.questions ?? []), ...(draft.forms?.flatMap((f) => f.questions) ?? [])];
-  const needsReviewFallback = draft.tabId === "review" && allItems.some((q) => !q.isFigureLocked && q.figureDiagnosticsAr?.some((d) => STALE_DIAG_RE.test(d)));
+  const needsReviewFallback =
+    draft.tabId === "review" &&
+    (needsVersionUpgrade || allItems.some((q) => !q.isFigureLocked && q.figureDiagnosticsAr?.some((d) => STALE_DIAG_RE.test(d))));
   if (needsReviewFallback) {
     const reviewSaved = loadStudioReviewSettingsSSOT().savedReplies;
     if (reviewSaved?.[1] || reviewSaved?.[2]) {
@@ -211,9 +241,15 @@ export function rehealSavedDraftWithLatestEngine(
     }),
   }));
 
-  if (healedCount === 0) return { draft, healedCount: 0 };
+  if (healedCount === 0 && !needsVersionUpgrade) return { draft, healedCount: 0 };
   return {
-    healedCount,
-    draft: { ...draft, sheetTitle: cleanTitle, questions: nextQuestions, forms: nextForms },
+    healedCount: Math.max(1, healedCount),
+    draft: {
+      ...draft,
+      sheetTitle: cleanTitle,
+      questions: nextQuestions,
+      forms: nextForms,
+      engineHealVersion: CURRENT_ENGINE_HEAL_VERSION,
+    },
   };
 }

@@ -114,6 +114,7 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
           const exStruct = resolveStructuredFigureFromInput({
             rawText: ex.geometryRaw,
             figureId: `struct_${params.lessonId}_ex_${ideaIdx + 1}_${exIdx + 1}`,
+            contextPromptArabic: ex.promptAr,
           });
           if (exStruct.partialStatsSpec) {
             exPartialStatsSpec = exStruct.partialStatsSpec;
@@ -158,6 +159,7 @@ export function mergeBookletThreeStagesRepliesToPrintableItems(params: {
             const solStruct = resolveStructuredFigureFromInput({
               rawText: ex.solutionGeometryRaw,
               figureId: `stats_sol_${ideaIdx + 1}_${exIdx + 1}`,
+              contextPromptArabic: [ex.promptAr, ...ex.steps].join(" "),
             });
             if (solStruct.rawSvgMarkup || solStruct.figure?.rawSvgMarkup) {
               solutionRawSvgMarkup = solStruct.rawSvgMarkup || solStruct.figure?.rawSvgMarkup;

@@ -16,7 +16,7 @@ import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vect
 import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
 import PDFPreviewOrchestrator from "@/features/pdf-preview-controls/pdf-preview-orchestrator";
 import { loadStudioGlobalContextSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
-import { clearStudioEditedSheetDraft, loadStudioEditedSheetDraft, loadStudioEditedSheetDraftAsync, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
+import { CURRENT_ENGINE_HEAL_VERSION, clearStudioEditedSheetDraft, loadStudioEditedSheetDraft, loadStudioEditedSheetDraftAsync, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
 import { rehealSavedDraftWithLatestEngine } from "@/core/ssot/studio-saved-draft-engine-rehealer";
 import { loadPersistedPDFPrintSettingsSSOT, savePersistedPDFPrintSettingsSSOT } from "@/core/ssot/pdf-print-settings-ssot";
 import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
@@ -150,6 +150,7 @@ export default function TeacherGenerationStudioView() {
         sheetTitle: nextTitle ?? sheetTitleRef.current,
         questions: nextQuestions,
         forms: nextForms,
+        engineHealVersion: CURRENT_ENGINE_HEAL_VERSION,
         savedAtIso: new Date().toISOString(),
       });
       setHasSavedDraft(true);

@@ -164,7 +164,10 @@ export function findStructuredFigureTagSpan(
   return null;
 }
 
-export function extractStructuredFigurePayload(rawText: string): StructuredFigureExtractionResult {
+export function extractStructuredFigurePayload(
+  rawText: string,
+  contextPromptArabic?: string
+): StructuredFigureExtractionResult {
   const span = findStructuredFigureTagSpan(rawText);
   if (!span) {
     return { found: false, isExplicitNull: false };
@@ -224,15 +227,23 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
     const statsNormalized = normalizeRawStructuredStatsSpec(rawRecord);
     const geomNormalized = normalizeRawStructuredGeometrySpec(statsNormalized);
     let record = geomNormalized.record;
-    if (
-      (record.template === "geometry_scene" || record.template === "geometry_points") &&
-      (geomNormalized.missingGeometryPoints.length > 0 || pointRepair.strippedPointsDetected)
-    ) {
+    const isGeoScene = record.template === "geometry_scene" || record.template === "geometry_points";
+    const hasMissingPts = geomNormalized.missingGeometryPoints.length > 0 || pointRepair.strippedPointsDetected;
+    const hasConstraintHint = Boolean(contextPromptArabic && /\/\/|∥|\\parallel|⊥|على\s+استقامة/.test(contextPromptArabic));
+    if (isGeoScene && (hasMissingPts || hasConstraintHint)) {
+      const missingList = geomNormalized.missingGeometryPoints.length > 0
+        ? geomNormalized.missingGeometryPoints
+        : pointRepair.strippedPointsDetected
+          ? ["_stripped"]
+          : [];
       const recovered = tryRecoverStrippedGeometryScene(
         record,
-        geomNormalized.missingGeometryPoints.length > 0 ? geomNormalized.missingGeometryPoints : ["_stripped"]
+        missingList,
+        contextPromptArabic
       );
-      if (!recovered.recovered) {
+      if (recovered.recovered) {
+        record = recovered.record;
+      } else if (hasMissingPts) {
         return {
           found: true,
           isExplicitNull: false,
@@ -240,7 +251,6 @@ export function extractStructuredFigurePayload(rawText: string): StructuredFigur
           rawTag: span.rawTag,
         };
       }
-      record = recovered.record;
     }
     const partialStatsSpec = extractPartialStatsSpec(record);
     const stemRows = Array.isArray(record.rows) ? record.rows : Array.isArray(record.stems) ? record.stems : null;

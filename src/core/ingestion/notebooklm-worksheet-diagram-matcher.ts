@@ -28,6 +28,7 @@ export function resolveWorksheetItemDiagram(params: {
   const structured = resolveStructuredFigureFromInput({
     rawText: params.diagramDesc || params.promptText,
     figureId: "worksheet_struct_fig",
+    contextPromptArabic: params.promptText,
   });
   if (structured.handled) {
     return {

@@ -128,6 +128,7 @@ export function extractExamQuestionDiagrams(params: {
     figureId: `struct_${lessonId}_${orderNumber}`,
     notationLanguage,
     numeralMode,
+    contextPromptArabic: basePrompt || block,
   });
   if (structured.handled) {
     if (!structured.rawSvgMarkup && !structured.figure && structured.partialStatsSpec) {

@@ -24,7 +24,8 @@ export function extractCoordinatePointsFromText(rawText: string): ParsedCoordina
     .replace(/\\left\s*\(/g, "(")
     .replace(/\\right\s*\)/g, ")")
     .replace(/[−–—]/g, "-");
-  const text = toWesternNumeralsSSOT(plain);
+  const text = toWesternNumeralsSSOT(plain)
+    .replace(/(^|[\s،,])و(?=[A-Za-z]\s*\()/g, "$1و ");
   if (!text) return [];
   const points: ParsedCoordinatePoint[] = [];
   const seen = new Set<string>();
@@ -100,7 +101,7 @@ export function stripMathDelimitersForCoordParsing(raw: string): string {
     .replace(/\\left\s*\(/g, "(")
     .replace(/\\right\s*\)/g, ")")
     .replace(/\\\(|\\\)|\\\[|\\\]/g, " ")
-    .replace(/[$*{}]/g, "")
+    .replace(/[$*{}]/g, " ")
     .replace(/[−–—]/g, "-")
     .replace(/\s+/g, " ")
     .trim();
