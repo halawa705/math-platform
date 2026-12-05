@@ -8,7 +8,17 @@
  */
 
 import { useState } from "react";
-import type { SheetQualityGateReport } from "@/core/validation/printable-sheet-quality-gate-auditor";
+import type {
+  QualityGateIssueCategory,
+  SheetQualityGateReport,
+} from "@/core/validation/printable-sheet-quality-gate-auditor";
+
+const CATEGORY_BADGES: Readonly<Record<QualityGateIssueCategory, string>> = {
+  missing_figure: "📐 شكل مفقود أو ناقص",
+  figure_warning: "⚠️ مراجعة رسم",
+  mcq_or_text: "📝 نص أو اختيارات",
+  math_integrity: "🧮 تدقيق رياضي",
+};
 
 export const MODULE_ID_STUDIO_QUALITY_GATE_SUMMARY_CARD =
   "studio_quality_gate_summary_card" as const;
@@ -30,8 +40,13 @@ export default function StudioQualityGateSummaryCard({
 
   if (report.overallStatus === "green") {
     return (
-      <div className="print:hidden px-3 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex items-center justify-between gap-2 text-xs font-black text-emerald-900 dark:text-emerald-200">
+      <div className="print:hidden px-3 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-emerald-900 dark:text-emerald-200">
         <span>🟢 فحص الجودة الرياضي: جميع الأسئلة ({report.totalQuestions}) جاهزة وسليمة للطباعة</span>
+        {(report.protectedTheoryCount ?? 0) > 0 && (
+          <span title="أسئلة نظرية أو تطلب من الطالب الرسم بيده بدون تسريب الحل" className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-teal-700 dark:text-teal-300 text-[11px]">
+            🛡️ محمي بلا رسم (نظري/يدوي): {report.protectedTheoryCount}
+          </span>
+        )}
       </div>
     );
   }
@@ -57,6 +72,11 @@ export default function StudioQualityGateSummaryCard({
           {report.redCount > 0 && (
             <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-rose-700 dark:text-rose-300">
               🔴 أخطاء: {report.redCount}
+            </span>
+          )}
+          {(report.protectedTheoryCount ?? 0) > 0 && (
+            <span title="أسئلة نظرية أو رسم يدوي محمية عمداً من تسريب الحل" className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-teal-700 dark:text-teal-300">
+              🛡️ محمي بلا رسم: {report.protectedTheoryCount}
             </span>
           )}
         </div>
@@ -89,10 +109,17 @@ export default function StudioQualityGateSummaryCard({
               className="p-2 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold"
             >
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="font-black">
-                  {item.status === "red" ? "🔴" : "🟡"}{" "}
-                  {item.formTitleAr ? `${item.formTitleAr} — ` : ""}
-                  سؤال {item.questionNumber}
+                <div className="flex flex-wrap items-center gap-1.5 font-black">
+                  <span>
+                    {item.status === "red" ? "🔴" : "🟡"}{" "}
+                    {item.formTitleAr ? `${item.formTitleAr} — ` : ""}
+                    سؤال {item.questionNumber}
+                  </span>
+                  {item.category && (
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-black text-slate-700 dark:text-slate-300">
+                      {CATEGORY_BADGES[item.category]}
+                    </span>
+                  )}
                 </div>
                 <div className="text-slate-700 dark:text-slate-300">
                   {item.reasonsAr.join(" • ")}
@@ -102,7 +129,7 @@ export default function StudioQualityGateSummaryCard({
                 <button
                   type="button"
                   onClick={() => onJumpToQuestion(item.questionId, item.formIdx)}
-                  className="min-h-[36px] px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-black shrink-0 cursor-pointer"
+                  className="min-h-[40px] px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-black shrink-0 cursor-pointer"
                 >
                   ✏️ عدّل السؤال
                 </button>

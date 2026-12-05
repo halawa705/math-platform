@@ -16,6 +16,11 @@ export const MODULE_ID_PRINTABLE_SHEET_QUALITY_GATE_AUDITOR =
   "printable_sheet_quality_gate_auditor" as const;
 
 export type QuestionQualityStatus = "green" | "yellow" | "red";
+export type QualityGateIssueCategory =
+  | "missing_figure"
+  | "figure_warning"
+  | "mcq_or_text"
+  | "math_integrity";
 
 export interface QualityGateFlaggedItem {
   readonly questionId: string;
@@ -23,6 +28,7 @@ export interface QualityGateFlaggedItem {
   readonly formIdx?: number;
   readonly formTitleAr?: string;
   readonly status: "yellow" | "red";
+  readonly category?: QualityGateIssueCategory;
   readonly reasonsAr: readonly string[];
 }
 
@@ -32,6 +38,7 @@ export interface SheetQualityGateReport {
   readonly greenCount: number;
   readonly yellowCount: number;
   readonly redCount: number;
+  readonly protectedTheoryCount: number;
   readonly flaggedItems: readonly QualityGateFlaggedItem[];
 }
 
@@ -39,6 +46,9 @@ export type QualityAuditMode = "print_sheet" | "online_exam";
 
 const VISUAL_REF_CUES_RE =
   /(?:في|من|بـ)?\s*الشكل\s*(?:المقابل|المجاور|المرسوم|الموضح|يوضح)|الرسم\s*(?:المقابل|البياني\s*المقابل)|من\s+الرسم|المنحنى\s*المقابل|المخطط\s*المقابل/i;
+
+const PROTECTED_NO_DIAGRAM_THEORY_RE =
+  /(?:^|\s|،)(?:ارسم|أنشئ|انشئ|ارسمي|مثل\s*بيانياً?|نوع\s+(?:هذا\s+)?المثلث\s+بالنسبة|الزاوية\s+الخارجة|مجموع\s+قياسات\s+زوايا|متوازي\s*(?:ال)?أضلاع\s+الذي|قياس\s+(?:ال)?زاوية\s+(?:ال)?(?:داخلة|خارجة|منعكسة)|إذا\s+قطع\s+مستقيم\s+مستقيمين\s+متوازيين|محيط\s+(?:ال)?(?:مستطيل|مربع)\s+الذي|مساحة\s+(?:ال)?(?:مستطيل|مربع)\s+الذي)/i;
 
 function isStudentHomeworkOrDrillItem(q: PrintableMathQuestionItem): boolean {
   if (/(?:-hw-|homework|-drill-|practice-|try-)/i.test(q.id || "")) return true;
@@ -106,14 +116,18 @@ function auditSinglePrintableQuestion(
 
   // 2. فحص تشخيصات الرسم وإشارات الشكل المقابل
   const hasFigure = Boolean(q.geometryFigure || q.graphSpec || q.rawSvgMarkup);
+  let category: QualityGateIssueCategory | undefined;
   if (q.figureDiagnosticsAr && q.figureDiagnosticsAr.length > 0) {
     if (!hasFigure) {
       redReasons.push(q.figureDiagnosticsAr[0]);
+      category = "missing_figure";
     } else {
       yellowReasons.push(q.figureDiagnosticsAr[0]);
+      category = "figure_warning";
     }
   } else if (VISUAL_REF_CUES_RE.test(q.promptAr || "") && !hasFigure) {
     redReasons.push("السؤال يشير إلى «الشكل المقابل» بدون بطاقة هوية رسم صالحة — يُمنع طباعة سؤال ناقص الشكل.");
+    category = "missing_figure";
   }
 
   // 3. فحص هندسي آلي للشكل المرسوم (الأطوال والزوايا والتقاطع)
@@ -122,6 +136,7 @@ function auditSinglePrintableQuestion(
     const geomErrors = report.issues.filter((i) => i.severity === "error");
     if (geomErrors.length > 0) {
       redReasons.push(geomErrors[0].message);
+      category = category ?? "figure_warning";
     }
   }
 
@@ -132,6 +147,7 @@ function auditSinglePrintableQuestion(
       const p = Number(cleanAns);
       if (Number.isFinite(p) && !validatePieSectorsAndProbability({ probabilityValue: p }).isProbabilityInRangeZeroToOne) {
         redReasons.push(`قيمة الاحتمال (${cleanAns}) خارج النطاق الصحيح بين 0 و 1.`);
+        category = category ?? "math_integrity";
       }
     }
   }
@@ -143,6 +159,7 @@ function auditSinglePrintableQuestion(
       formIdx,
       formTitleAr,
       status: "red",
+      category: category ?? "mcq_or_text",
       reasonsAr: [...redReasons, ...yellowReasons],
     };
   }
@@ -153,10 +170,18 @@ function auditSinglePrintableQuestion(
       formIdx,
       formTitleAr,
       status: "yellow",
+      category: category ?? "mcq_or_text",
       reasonsAr: yellowReasons,
     };
   }
   return null;
+}
+
+function isProtectedTheoryOrManualDrawQuestion(q: PrintableMathQuestionItem): boolean {
+  const hasFigure = Boolean(q.geometryFigure || q.graphSpec || q.rawSvgMarkup);
+  if (hasFigure || VISUAL_REF_CUES_RE.test(q.promptAr || "")) return false;
+  if (q.figureDiagnosticsAr && q.figureDiagnosticsAr.length > 0) return false;
+  return PROTECTED_NO_DIAGRAM_THEORY_RE.test(q.promptAr || "");
 }
 
 export function auditPrintableSheetQualityGate(params: {
@@ -167,11 +192,13 @@ export function auditPrintableSheetQualityGate(params: {
   const auditMode: QualityAuditMode = params.auditMode ?? "print_sheet";
   const flaggedItems: QualityGateFlaggedItem[] = [];
   let totalQuestions = 0;
+  let protectedTheoryCount = 0;
 
   if (params.forms && params.forms.length > 0) {
     params.forms.forEach((form, formIdx) => {
       form.questions.forEach((q, qIdx) => {
         totalQuestions += 1;
+        if (isProtectedTheoryOrManualDrawQuestion(q)) protectedTheoryCount += 1;
         const flagged = auditSinglePrintableQuestion(q, qIdx + 1, auditMode, formIdx, form.formTitleAr);
         if (flagged) flaggedItems.push(flagged);
       });
@@ -179,6 +206,7 @@ export function auditPrintableSheetQualityGate(params: {
   } else {
     (params.questions ?? []).forEach((q, qIdx) => {
       totalQuestions += 1;
+      if (isProtectedTheoryOrManualDrawQuestion(q)) protectedTheoryCount += 1;
       const flagged = auditSinglePrintableQuestion(q, qIdx + 1, auditMode);
       if (flagged) flaggedItems.push(flagged);
     });
@@ -196,6 +224,7 @@ export function auditPrintableSheetQualityGate(params: {
     greenCount,
     yellowCount,
     redCount,
+    protectedTheoryCount,
     flaggedItems,
   };
 }

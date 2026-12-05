@@ -72,9 +72,11 @@ export function buildStructuredNumberLineFigure(
   numeralMode: NumeralDisplayMode = "western"
 ): CanonicalGeometryFigureIR {
   const width = 340;
-  const height = 94;
+  const intervals = spec.intervals ?? [];
+  const isStacked = intervals.length >= 2;
+  const height = isStacked ? 116 : 94;
   const padX = 28;
-  const axisY = 50;
+  const axisY = isStacked ? 58 : 50;
   const span = Math.max(1, spec.max - spec.min);
   const step = spec.step && spec.step > 0 ? spec.step : span <= 12 ? 1 : Math.ceil(span / 8);
   const toX = (val: number) => padX + ((val - spec.min) / span) * (width - padX * 2);
@@ -87,7 +89,7 @@ export function buildStructuredNumberLineFigure(
 
   if (spec.title) {
     svgParts.push(
-      `<text x="${width / 2}" y="18" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0F172A">${spec.title}</text>`
+      `<text x="${width / 2}" y="16" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0F172A">${spec.title}</text>`
     );
   }
 
@@ -100,23 +102,29 @@ export function buildStructuredNumberLineFigure(
     );
   }
 
-  for (const iv of spec.intervals ?? []) {
-    const x1 = iv.from !== undefined ? toX(Math.max(spec.min, iv.from)) : padX - 8;
-    const x2 = iv.to !== undefined ? toX(Math.min(spec.max, iv.to)) : width - padX + 8;
-    svgParts.push(
-      `<line x1="${x1.toFixed(1)}" y1="${axisY}" x2="${x2.toFixed(1)}" y2="${axisY}" stroke="#0284C7" stroke-width="4" />`
-    );
-    if (iv.from !== undefined) {
-      svgParts.push(
-        `<circle cx="${x1.toFixed(1)}" cy="${axisY}" r="4.5" fill="${iv.fromClosed !== false ? "#0284C7" : "#FFFFFF"}" stroke="#0284C7" stroke-width="2" />`
-      );
+  intervals.forEach((iv, idx) => {
+    const color = idx === 1 ? "#059669" : "#0284C7";
+    const iy = isStacked ? (idx === 0 ? axisY - 16 : axisY + 28) : axisY;
+    const x1 = iv.from !== undefined ? toX(Math.max(spec.min, Math.min(spec.max, iv.from))) : padX - 10;
+    const x2 = iv.to !== undefined ? toX(Math.min(spec.max, Math.max(spec.min, iv.to))) : width - padX + 10;
+    if (isStacked && iv.from !== undefined) {
+      svgParts.push(`<line x1="${x1.toFixed(1)}" y1="${axisY}" x2="${x1.toFixed(1)}" y2="${iy}" stroke="${color}" stroke-width="1.1" stroke-dasharray="2.5,2" />`);
     }
-    if (iv.to !== undefined) {
-      svgParts.push(
-        `<circle cx="${x2.toFixed(1)}" cy="${axisY}" r="4.5" fill="${iv.toClosed !== false ? "#0284C7" : "#FFFFFF"}" stroke="#0284C7" stroke-width="2" />`
-      );
+    if (isStacked && iv.to !== undefined) {
+      svgParts.push(`<line x1="${x2.toFixed(1)}" y1="${axisY}" x2="${x2.toFixed(1)}" y2="${iy}" stroke="${color}" stroke-width="1.1" stroke-dasharray="2.5,2" />`);
     }
-  }
+    svgParts.push(`<line x1="${x1.toFixed(1)}" y1="${iy}" x2="${x2.toFixed(1)}" y2="${iy}" stroke="${color}" stroke-width="${isStacked ? "3.2" : "4"}" />`);
+    if (iv.from === undefined) {
+      svgParts.push(`<polygon points="${padX - 16},${iy} ${padX - 7},${iy - 4.5} ${padX - 7},${iy + 4.5}" fill="${color}" />`);
+    } else {
+      svgParts.push(`<circle cx="${x1.toFixed(1)}" cy="${iy}" r="4.5" fill="${iv.fromClosed !== false ? color : "#FFFFFF"}" stroke="${color}" stroke-width="2" />`);
+    }
+    if (iv.to === undefined) {
+      svgParts.push(`<polygon points="${width - padX + 16},${iy} ${width - padX + 7},${iy - 4.5} ${width - padX + 7},${iy + 4.5}" fill="${color}" />`);
+    } else {
+      svgParts.push(`<circle cx="${x2.toFixed(1)}" cy="${iy}" r="4.5" fill="${iv.toClosed !== false ? color : "#FFFFFF"}" stroke="${color}" stroke-width="2" />`);
+    }
+  });
 
   for (const pt of spec.points ?? []) {
     const px = toX(Math.max(spec.min, Math.min(spec.max, pt.value)));
@@ -130,7 +138,8 @@ export function buildStructuredNumberLineFigure(
     }
   }
 
-  const rawSvgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" class="w-full h-auto select-none" style="background:#ffffff">${svgParts.join("")}</svg>`;
+  const encodedSpec = encodeURIComponent(JSON.stringify({ ...spec, template: "number_line" }));
+  const rawSvgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" data-nl-spec="${encodedSpec}" class="w-full h-auto select-none" style="background:#ffffff">${svgParts.join("")}</svg>`;
   const dummyVertices: CanonicalVertexNode[] = [
     { id: `${figureId}_l`, label: String(spec.min), position: { x: spec.min, y: 0 } },
     { id: `${figureId}_r`, label: String(spec.max), position: { x: spec.max, y: 0 } },

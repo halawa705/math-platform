@@ -18,6 +18,7 @@ import {
 } from "@/core/math-text/human-readable-math-latex-bridge";
 import StudioQuestionFigureControlsPanel from "./studio-question-figure-controls-panel";
 import StudioUniversalStatsChartEditor from "./studio-universal-stats-chart-editor";
+import StudioNumberLineIntervalEditor from "./studio-number-line-interval-editor";
 
 export const MODULE_ID_STUDIO_SINGLE_QUESTION_NO_LATEX_EDITOR =
   "studio_single_question_no_latex_editor" as const;
@@ -269,22 +270,41 @@ export default function StudioSingleQuestionNoLatexEditor({
       />
 
       {!isFigureHidden && (
-        <StudioUniversalStatsChartEditor
-          questionSvg={editedQuestionSvg}
-          solutionSvg={editedSolutionSvg}
-          partialStatsSpec={question.partialStatsFigureSpec}
-          numeralMode={numeralMode}
-          isLocked={isFigureLocked}
-          onChangeSvg={(nextSvg, tgt) => {
-            if (tgt === "solution") {
-              setEditedSolutionSvg(nextSvg);
-            } else {
-              setEditedGeometryFigure(undefined);
-              setEditedGraphSpec(undefined);
-              setEditedQuestionSvg(nextSvg);
-            }
-          }}
-        />
+        <>
+          <StudioUniversalStatsChartEditor
+            questionSvg={editedQuestionSvg}
+            solutionSvg={editedSolutionSvg}
+            partialStatsSpec={question.partialStatsFigureSpec}
+            numeralMode={numeralMode}
+            isLocked={isFigureLocked}
+            onChangeSvg={(nextSvg, tgt) => {
+              if (tgt === "solution") {
+                setEditedSolutionSvg(nextSvg);
+              } else {
+                setEditedGeometryFigure(undefined);
+                setEditedGraphSpec(undefined);
+                setEditedQuestionSvg(nextSvg);
+              }
+            }}
+          />
+          <StudioNumberLineIntervalEditor
+            questionSvg={editedQuestionSvg}
+            solutionSvg={editedSolutionSvg}
+            promptAr={promptHuman}
+            numeralMode={numeralMode}
+            notationLanguage={notationLanguage}
+            isLocked={isFigureLocked}
+            onChangeSvg={(nextSvg, tgt) => {
+              if (tgt === "solution") {
+                setEditedSolutionSvg(nextSvg);
+              } else {
+                setEditedGeometryFigure(undefined);
+                setEditedGraphSpec(undefined);
+                setEditedQuestionSvg(nextSvg);
+              }
+            }}
+          />
+        </>
       )}
 
       {/* معاينة فورية لشكل السؤال كما سيظهر في الورقة */}
