@@ -192,7 +192,7 @@ export function buildModernEditorialFlowItems(params: {
               span: "full",
               anchorQuestion: capAnchor,
               ideaIndex: ideaIdx,
-              requiresLandscapePage: estimateQuestionMinTableWidthPx(capAnchor).requiresLandscapePage,
+              requiresLandscapePage: estimateQuestionMinTableWidthPx(capAnchor, { capsuleOnly: true }).requiresLandscapePage,
             });
           });
         }

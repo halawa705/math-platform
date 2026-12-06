@@ -157,18 +157,23 @@ export function MathMarkdownTableBlockRenderer({
   const headerRow = rows[0];
   const bodyRows = rows.slice(1);
   const isCompactValueTable = headerRow.length >= 6;
+  const isDenseWideTable = headerRow.length >= 7;
 
   return (
-    <div className="my-1 w-full overflow-x-auto" dir="rtl">
+    <div className="my-1 w-full overflow-x-auto print:overflow-visible" dir="rtl">
       <table className="w-full border-collapse rounded-lg overflow-hidden border-2 border-slate-400 bg-white text-slate-900 text-[0.88em]">
         <thead>
           <tr className="bg-slate-100 border-b-2 border-slate-400">
             {headerRow.map((cell, cIdx) => (
               <th
                 key={cIdx}
-                data-no-math-wrap={isCompactValueTable && cell.length <= 20 ? "true" : undefined}
+                data-no-math-wrap={!isDenseWideTable && isCompactValueTable && cell.length <= 20 ? "true" : undefined}
                 className={`border border-slate-300 text-center font-black text-slate-900 ${
-                  isCompactValueTable ? "px-1.5 py-0.5 text-[0.85em] whitespace-nowrap" : "px-2.5 py-1.5"
+                  isDenseWideTable
+                    ? "px-1 py-0.5 text-[0.78em] whitespace-normal leading-tight"
+                    : isCompactValueTable
+                      ? "px-1.5 py-0.5 text-[0.85em] whitespace-nowrap"
+                      : "px-2.5 py-1.5"
                 }`}
               >
                 {renderCell(cell)}
@@ -186,9 +191,13 @@ export function MathMarkdownTableBlockRenderer({
                 {row.map((cell, cIdx) => (
                   <td
                     key={cIdx}
-                    data-no-math-wrap={isCompactValueTable && cell.length <= 20 ? "true" : undefined}
+                    data-no-math-wrap={!isDenseWideTable && isCompactValueTable && cell.length <= 20 ? "true" : undefined}
                     className={`border border-slate-300 text-center ${
-                      isCompactValueTable ? "px-1.5 py-0.5 text-[0.85em] whitespace-nowrap" : "px-2.5 py-1.5"
+                      isDenseWideTable
+                        ? "px-1 py-0.5 text-[0.80em] whitespace-normal leading-tight"
+                        : isCompactValueTable
+                          ? "px-1.5 py-0.5 text-[0.85em] whitespace-nowrap"
+                          : "px-2.5 py-1.5"
                     } ${cIdx === 0 ? "font-black bg-slate-50/60" : "font-bold"} text-slate-900`}
                   >
                     {renderCell(cell || "......")}

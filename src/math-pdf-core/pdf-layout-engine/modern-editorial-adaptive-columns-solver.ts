@@ -151,7 +151,11 @@ export function classifyEditorialSlotTier(
 ): EditorialSlotTier {
   const qHasFig = hasDiagram(q);
   const qHasPipeTable = /\n\s*\|.*\|/.test(q.promptAr);
-  if (qHasPipeTable || hasWideInlineFrequencyTable(q.promptAr) || (q.worksheetLawsTables && q.worksheetLawsTables.length > 0)) return 1;
+  const qHasWideSvgTable = Boolean(
+    q.rawSvgMarkup?.includes('data-wide-freq-table="true"') ||
+      q.geometryFigure?.rawSvgMarkup?.includes('data-wide-freq-table="true"')
+  );
+  if (qHasPipeTable || qHasWideSvgTable || hasWideInlineFrequencyTable(q.promptAr) || (q.worksheetLawsTables && q.worksheetLawsTables.length > 0)) return 1;
   if (!isSolved && q.blankStudentAxisSvgMarkup) return 1;
   if (!isSolved && !qHasFig && extractInlineThreeSubItems(q.promptAr) !== null) return 1;
 

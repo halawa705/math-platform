@@ -92,9 +92,13 @@ function formatKeyForLeftStemLayout(
     normalizedKey = `${stemPart} | ${leafPart}${rest}`;
   }
   const formatted = formatNumeralsByModeSSOT(normalizedKey, numMode);
+  const fullEqM = formatted.match(/^([^\s|]+\s*\|\s*[^\s=]+\s*=\s*[^\s]+)(.*)$/);
+  if (fullEqM) {
+    return `<tspan direction="ltr" unicode-bidi="isolate">\u2066${fullEqM[1]}\u2069</tspan>${fullEqM[2]}`;
+  }
   const pairM = formatted.match(/^([^\s|]+\s*\|\s*[^\s]+)(.*)$/);
   if (pairM) {
-    return `<tspan direction="ltr" unicode-bidi="isolate">${pairM[1]}</tspan>${pairM[2]}`;
+    return `<tspan direction="ltr" unicode-bidi="isolate">\u2066${pairM[1]}\u2069</tspan>${pairM[2]}`;
   }
   return formatted;
 }

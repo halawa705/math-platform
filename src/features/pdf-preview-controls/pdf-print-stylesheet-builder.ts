@@ -56,7 +56,7 @@ export function buildIsolatedA4PrintCss(params: {
     @page sovereign-landscape-sheet { size: A4 landscape; margin: 0mm !important; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     html, body {
-      margin: 0 !important; padding: 0 !important; width: ${sheetWidthMm} !important;
+      margin: 0 !important; padding: 0 !important; width: auto !important;
       background-color: #ffffff !important; color: #0f172a !important;
       font-family: ${fontSpec.cssFontStack} !important; direction: rtl !important;
     }
@@ -97,7 +97,7 @@ export function buildIsolatedA4PrintCss(params: {
       font-weight: 700 !important; -webkit-text-stroke: 0px transparent !important;
     }
     .pdf-bold-math .katex .mfrac .frac-line { border-bottom-width: 0.085em !important; min-height: 0.85pt !important; border-bottom-color: #000000 !important; }
-    .a4-ministerial-sheet { width: ${sheetWidthMm} !important; margin: 0 !important; padding: 0 !important; background-color: #ffffff !important; }
+    .a4-ministerial-sheet { width: auto !important; margin: 0 !important; padding: 0 !important; background-color: #ffffff !important; }
     .sovereign-a4-page-sheet, .sovereign-a4-page-sheet *, .sovereign-a4-page-sheet *::before, .sovereign-a4-page-sheet *::after {
       box-shadow: none !important; text-shadow: none !important;
     }

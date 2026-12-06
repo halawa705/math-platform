@@ -15,10 +15,44 @@ interface BoundarySeries {
   readonly boundaries: readonly string[];
   readonly ascValues: readonly number[];
   readonly descValues: readonly number[];
+  readonly isPreAccumulated: boolean;
 }
 
 function resolveCumulativeBoundaries(spec: ParsedStatisticsSpec): BoundarySeries {
   const cats = spec.categories;
+  const values = cats.map((c) => c.value);
+  const hasIntervalDashes = cats.some((c) => /\d\s*[-–]\s*$/.test(c.label.trim()));
+  const isNonDecreasing =
+    values.length >= 3 && values.every((v, i) => i === 0 || v >= values[i - 1]);
+  const isNonIncreasing =
+    values.length >= 3 && values.every((v, i) => i === 0 || v <= values[i - 1]);
+
+  if (
+    (spec.chartType === "ascending_ogive" || spec.chartType === "dual_ogive") &&
+    !hasIntervalDashes &&
+    values[0] === 0 &&
+    isNonDecreasing
+  ) {
+    const totalMax = values[values.length - 1] || 0;
+    const boundaries = cats.map((c) => c.label.replace(/^أقل\s*من\s*/i, "").trim());
+    const ascValues = [...values];
+    const descValues = values.map((v) => Math.max(0, totalMax - v));
+    return { boundaries, ascValues, descValues, isPreAccumulated: true };
+  }
+
+  if (
+    spec.chartType === "descending_ogive" &&
+    !hasIntervalDashes &&
+    values[values.length - 1] === 0 &&
+    isNonIncreasing
+  ) {
+    const totalMax = values[0] || 0;
+    const boundaries = cats.map((c) => c.label.replace(/^(?:فأكثر|أكثر\s*من)\s*/i, "").trim());
+    const descValues = [...values];
+    const ascValues = values.map((v) => Math.max(0, totalMax - v));
+    return { boundaries, ascValues, descValues, isPreAccumulated: true };
+  }
+
   const parsedLowers = cats.map((c) => {
     const m = c.label.match(/(\d+(?:\.\d+)?)\s*[-–]?\s*(\d+(?:\.\d+)?)?/);
     return m ? { lo: Number(m[1]), hi: m[2] ? Number(m[2]) : undefined } : null;
@@ -49,7 +83,7 @@ function resolveCumulativeBoundaries(spec: ParsedStatisticsSpec): BoundarySeries
     descValues.push(rem);
   }
 
-  return { boundaries, ascValues, descValues };
+  return { boundaries, ascValues, descValues, isPreAccumulated: false };
 }
 
 function chooseNiceYStep(yMax: number): number {
@@ -96,7 +130,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
   ];
 
   if (isOgive) {
-    const { boundaries, ascValues, descValues } = resolveCumulativeBoundaries(spec);
+    const { boundaries, ascValues, descValues, isPreAccumulated } = resolveCumulativeBoundaries(spec);
     const total = Math.max(ascValues[ascValues.length - 1] || 0, 5);
     const yStep = chooseNiceYStep(total);
     const yMax = Math.ceil(total / yStep) * yStep;
@@ -136,17 +170,30 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
     if (showAsc) {
       curvesOut.push(`<path d="${buildSmoothBezierPath(ascPts)}" fill="none" stroke="#2563EB" stroke-width="2.1" stroke-linecap="round" />`);
       ascPts.forEach((p, idx) => {
-        const rawFreq = idx === 0 ? 0 : spec.categories[idx - 1].value;
+        const rawFreq = isPreAccumulated
+          ? p.val
+          : idx === 0
+            ? 0
+            : (spec.categories[idx - 1]?.value ?? p.val);
         curvesOut.push(`<circle data-given-values="${rawFreq}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.8" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.1" />`);
       });
     }
     if (showDesc) {
       curvesOut.push(`<path d="${buildSmoothBezierPath(descPts)}" fill="none" stroke="#0D9488" stroke-width="2.1" stroke-linecap="round" />`);
       descPts.forEach((p, idx) => {
-        const rawFreq = idx < spec.categories.length ? spec.categories[idx].value : 0;
+        const rawFreq = isPreAccumulated
+          ? p.val
+          : idx < spec.categories.length
+            ? (spec.categories[idx]?.value ?? p.val)
+            : 0;
         curvesOut.push(`<circle data-given-values="${rawFreq}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.8" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.1" />`);
       });
     }
+    const yAxisTitle = spec.chartType === "descending_ogive" ? "التكرار المتجمع الهابط" : "التكرار المتجمع الصاعد";
+    gridSvg.push(
+      `<text x="${((padLeft + width - padRight) / 2).toFixed(1)}" y="${(height - 5).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#475569">المجموعات</text>`,
+      `<text x="11" y="${((padTop + height - padBottom) / 2).toFixed(1)}" text-anchor="middle" font-size="7" font-weight="800" fill="#475569" transform="rotate(-90 11 ${((padTop + height - padBottom) / 2).toFixed(1)})">${yAxisTitle}</text>`
+    );
 
     if (spec.chartType === "dual_ogive" || (spec.chartType === "ascending_ogive" && spec.medianLookup)) {
       // حساب تقاطع الصاعد والهابط عند N / 2 لعرض موضع الوسيط

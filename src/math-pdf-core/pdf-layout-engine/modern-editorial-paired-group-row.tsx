@@ -25,6 +25,7 @@ import { EditorialCitationIdeaPill } from "./editorial-citation-idea-pill";
 import { extractInlineThreeSubItems } from "./modern-editorial-adaptive-columns-solver";
 import { ModernEditorialThreeSubItemsBlock } from "./modern-editorial-three-subitems-block";
 import { EditorialWorkedExampleChoicesStrip } from "./editorial-worked-example-choices-strip";
+import { EditorialWideFreqTableQuestionSlot } from "./editorial-wide-freq-table-question-slot";
 
 export const MODULE_ID_MODERN_EDITORIAL_PAIRED_GROUP_ROW =
   "modern_editorial_paired_group_row" as const;
@@ -91,6 +92,10 @@ export function ModernEditorialPairedGroupRow({
           const { question, displayNumber } = slot;
           const formattedNum = formatNumeralsByModeSSOT(displayNumber, numeralMode);
           const hasFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
+          const isWideFreqTableSvg = Boolean(
+            question.rawSvgMarkup?.includes('data-wide-freq-table="true"') ||
+              question.geometryFigure?.rawSvgMarkup?.includes('data-wide-freq-table="true"')
+          );
           const cleanPrompt = hasFigure ? stripLeadingFigurePrefix(question.promptAr) : question.promptAr;
           const showOppositeFigureBadge =
             hasFigure && !/(?:المقابل|المقابلة|المجاور|التالي|نموذج)/i.test(cleanPrompt);
@@ -103,7 +108,16 @@ export function ModernEditorialPairedGroupRow({
               }}
               className="min-w-0 px-2 py-1 flex flex-col justify-between gap-0.5"
             >
-              {hasFigure && slots.length === 1 ? (
+              {hasFigure && slots.length === 1 && isWideFreqTableSvg ? (
+                <EditorialWideFreqTableQuestionSlot
+                  question={question}
+                  formattedNum={formattedNum}
+                  cleanPrompt={cleanPrompt}
+                  isSolved={slot.isSolved}
+                  settings={settings}
+                  palette={palette}
+                />
+              ) : hasFigure && slots.length === 1 ? (
                 <div className="flex flex-row items-start justify-between gap-3 w-full">
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center gap-1.5 flex-wrap">

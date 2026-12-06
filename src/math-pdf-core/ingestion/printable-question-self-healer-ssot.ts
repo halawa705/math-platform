@@ -191,6 +191,14 @@ export function healPrintableMathQuestionItem(
   }
 
   const isStatsConstruction = isStudentAskedToConstructStatsChart(resolvedPrompt);
+  const hasGivenStatsSourceFigure =
+    Boolean(item.geometryFigure || item.rawSvgMarkup) &&
+    (/(?:المقابل|المجاور)/i.test(resolvedPrompt) ||
+      item.geometryFigure?.branchId === "stats_frequency_distribution_table" ||
+      (item.geometryFigure?.branchId === "stats_histogram_columns" &&
+        !/ارسم\s*مدرج|مثل[\s\S]{0,40}بمدرج/i.test(resolvedPrompt)) ||
+      (item.geometryFigure?.branchId === "stats_pie_circular_sectors" &&
+        !/ارسم\s*قطاع|مثل[\s\S]{0,40}بالقطاعات/i.test(resolvedPrompt)));
   const synthesizedStatsSolutionSvg = isStatsConstruction
     ? item.solutionRawSvgMarkup ??
       synthesizeStatisticalConstructionSolutionSvg({
@@ -218,6 +226,7 @@ export function healPrintableMathQuestionItem(
   });
 
   if (stdDevEnriched || isStatsConstruction) {
+    const shouldStripStudentFigure = isStatsConstruction && !hasGivenStatsSourceFigure;
     return {
       ...item,
       promptAr: resolvedPrompt,
@@ -229,8 +238,8 @@ export function healPrintableMathQuestionItem(
         : cleanSteps && cleanSteps.length > 0
           ? cleanSteps
           : undefined,
-      geometryFigure: isStatsConstruction ? undefined : item.geometryFigure,
-      rawSvgMarkup: isStatsConstruction ? undefined : item.rawSvgMarkup,
+      geometryFigure: shouldStripStudentFigure ? undefined : item.geometryFigure,
+      rawSvgMarkup: shouldStripStudentFigure ? undefined : item.rawSvgMarkup,
       solutionRawSvgMarkup: synthesizedStatsSolutionSvg,
       blankStudentAxisSvgMarkup,
     };

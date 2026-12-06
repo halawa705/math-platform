@@ -97,21 +97,21 @@ export function buildPieChartSvgMarkup(
       );
     }
 
-    // ملصق النسبة داخل القطاع بخط أكبر وأوضح
+    // ملصق النسبة أو الزاوية داخل القطاع بخط أكبر وأوضح
     const pctSign = numeralMode === "western" ? "%" : "٪";
+    const isAngleMode = hasAllAngles || isAngleValueScale;
     if (fraction >= 0.07) {
       const midA = currentAngle + angleSweep / 2;
       const distFactor = fraction < 0.13 ? 0.68 : 0.61;
-      const fontSize = fraction < 0.13 ? "9.5" : "11";
+      const fontSize = fraction < 0.13 ? "9.5" : isAngleMode ? "10.5" : "11";
       const lx = cx + (r * distFactor) * Math.cos(midA);
       const ly = cy + (r * distFactor) * Math.sin(midA);
-      const pctNum = cat.percentage !== undefined
-        ? cat.percentage
-        : Math.round(fraction * 100);
-      const pctText = `${formatNumeralsByModeSSOT(pctNum, numeralMode)}${pctSign}`;
+      const sliceLabelText = isAngleMode
+        ? `${formatNumeralsByModeSSOT(cat.angleDeg ?? cat.value, numeralMode)}°`
+        : `${formatNumeralsByModeSSOT(cat.percentage !== undefined ? cat.percentage : Math.round(fraction * 100), numeralMode)}${pctSign}`;
 
       slicesSvg.push(
-        `<text x="${lx.toFixed(1)}" y="${(ly + 3.8).toFixed(1)}" text-anchor="middle" font-size="${fontSize}" font-weight="900" fill="#FFFFFF">${pctText}</text>`
+        `<text x="${lx.toFixed(1)}" y="${(ly + 3.8).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="middle" font-size="${fontSize}" font-weight="900" fill="#FFFFFF">\u2066${sliceLabelText}\u2069</text>`
       );
     }
 
@@ -128,14 +128,17 @@ export function buildPieChartSvgMarkup(
       ? `${formatNumeralsByModeSSOT(cat.value, numeralMode)}°`
       : `${formatNumeralsByModeSSOT(cat.value, numeralMode)} ، ${formatNumeralsByModeSSOT(pctRounded, numeralMode)}${pctSign}`;
     const displayLabel = escapeXml(truncateLegendLabel(cat.label));
+    const formattedCatLabel = /[0-9٠-٩]\s*[-–]\s*$/.test(displayLabel)
+      ? `<tspan direction="ltr" unicode-bidi="isolate">\u2066${formatNumeralsByModeSSOT(displayLabel, numeralMode)}\u2069</tspan>`
+      : formatNumeralsByModeSSOT(displayLabel, numeralMode);
     const formattedSuffix =
       numeralMode === "western"
-        ? `<tspan direction="ltr" unicode-bidi="isolate">${valueSuffix}</tspan>`
+        ? `<tspan direction="ltr" unicode-bidi="isolate">\u2066${valueSuffix}\u2069</tspan>`
         : valueSuffix;
 
     legendSvg.push(
       `<rect x="339" y="${legY}" width="13" height="13" rx="3" fill="${color}" />` +
-      `<text x="332" y="${legY + 10.5}" direction="rtl" unicode-bidi="embed" text-anchor="start" font-size="11.5" font-weight="800" fill="#1E293B">${displayLabel} (${formattedSuffix})</text>`
+      `<text x="332" y="${legY + 10.5}" direction="rtl" unicode-bidi="embed" text-anchor="start" font-size="11.5" font-weight="800" fill="#1E293B">${formattedCatLabel} (${formattedSuffix})</text>`
     );
 
     currentAngle = endAngle;

@@ -160,9 +160,17 @@ export function buildStructuredStatisticsFigure(
             : spec.mode === "ogive_desc"
               ? "descending_ogive"
               : "frequency_polygon";
+      const defaultPolygonTitle =
+        spec.mode === "ogive_asc"
+          ? "المنحنى التكراري المتجمع الصاعد"
+          : spec.mode === "ogive_desc"
+            ? "المنحنى التكراري المتجمع الهابط"
+            : spec.mode === "curve"
+              ? "المنحنى التكراري"
+              : "المضلع التكراري";
       const parsedSpec: ParsedStatisticsSpec = {
         chartType,
-        titleArabic: spec.title || "المضلع والمنحنى التكراري",
+        titleArabic: spec.title || defaultPolygonTitle,
         ...(spec.medianLookup ? { medianLookup: true } : {}),
         categories: spec.bins.map((b) => ({
           label: b.label ?? String(b.midpoint ?? ""),
@@ -195,10 +203,26 @@ export function buildStructuredStatisticsFigure(
     }
 
     case "frequency_table": {
-      const cats = spec.rows.map((r) => ({ label: String(r[0] ?? ""), value: Number(r[1] ?? 0) }));
+      const cats = spec.rows.map((r) => {
+        const rawVal = String(r[1] ?? "").trim();
+        const parsedNum = Number(rawVal);
+        return {
+          label: String(r[0] ?? "").trim(),
+          value: rawVal !== "" && Number.isFinite(parsedNum) ? parsedNum : 0,
+          displayValue: rawVal,
+        };
+      });
+      const row0Hdr = String(spec.headers?.[0] || "المجموعات").trim();
+      const row1Hdr = String(spec.headers?.[1] || "التكرار").trim();
+      const hasTotalRow = cats.some((c) => /^المجموع/i.test(c.label));
+      const isCumulative =
+        cats.some((c) => /أقل\s*من|فأكثر|أكثر\s*من/i.test(c.label)) ||
+        /متجمع|صاعد|هابط|حدود\s*عليا/i.test(`${row0Hdr} ${row1Hdr}`);
       const parsedSpec: ParsedStatisticsSpec = {
         chartType: "frequency_table",
-        titleArabic: spec.title || "جدول التوزيع التكراري",
+        titleArabic: spec.title || (isCumulative ? "الجدول التكراري المتجمع الصاعد" : "جدول التوزيع التكراري"),
+        rowHeaders: [row0Hdr, row1Hdr],
+        hideTotalColumn: hasTotalRow || isCumulative,
         categories: cats,
         rawText: "",
       };

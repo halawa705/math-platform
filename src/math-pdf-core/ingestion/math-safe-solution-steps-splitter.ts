@@ -34,7 +34,18 @@ export function splitRawSolutionStepsMathSafe(rawStepsText: string): string[] {
         tableLines.push(rawLines[idx].trim());
         idx++;
       }
-      result.push(tableLines.join("\n"));
+      const tableBlock = tableLines.join("\n");
+      const prevStep = result[result.length - 1]?.trim();
+      if (
+        prevStep &&
+        prevStep.endsWith(":") &&
+        prevStep.length <= 95 &&
+        !prevStep.includes("|")
+      ) {
+        result[result.length - 1] = `${result[result.length - 1].trimEnd()}\n${tableBlock}`;
+      } else {
+        result.push(tableBlock);
+      }
       continue;
     }
 

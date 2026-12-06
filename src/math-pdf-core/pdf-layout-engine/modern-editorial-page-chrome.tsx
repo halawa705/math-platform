@@ -185,57 +185,42 @@ export function ModernEditorialPageHeader({
 
 export function ModernEditorialSideHatchedRails({
   palette,
-  pageKey,
 }: {
   readonly palette: PrintThemePaletteTokens;
-  readonly pageKey: string | number;
+  readonly pageKey?: string | number;
 }) {
-  const patternId = `editorial-hatch-${String(pageKey).replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const strokeColor = palette.primaryHex === "#000000" ? "#475569" : palette.borderHex;
+  const hatchBg = `repeating-linear-gradient(45deg, ${strokeColor}ad 0px, ${strokeColor}ad 1.4px, transparent 1.4px, transparent 4.5px)`;
+  const baseRailStyle: React.CSSProperties = {
+    position: "absolute",
+    top: "64px",
+    bottom: "44px",
+    width: "4px",
+    backgroundImage: hatchBg,
+    pointerEvents: "none",
+    zIndex: 5,
+    WebkitPrintColorAdjust: "exact",
+    printColorAdjust: "exact",
+  };
 
   return (
-    <div
-      aria-hidden="true"
-      style={{
-        position: "absolute",
-        top: "64px",
-        bottom: "44px",
-        right: "7px",
-        left: "7px",
-        pointerEvents: "none",
-        zIndex: 5,
-      }}
-    >
-      <svg
-        width="100%"
-        height="100%"
-        preserveAspectRatio="none"
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" }}
-      >
-        <defs>
-          <pattern
-            id={patternId}
-            width="5"
-            height="5"
-            patternTransform="rotate(45)"
-            patternUnits="userSpaceOnUse"
-          >
-            <line
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="5"
-              stroke={strokeColor}
-              strokeWidth="1.4"
-              strokeOpacity="0.68"
-            />
-          </pattern>
-        </defs>
-        <rect x="0" y="0" width="4" height="100%" fill={`url(#${patternId})`} />
-        <line x1="4.2" y1="0" x2="4.2" y2="100%" stroke={strokeColor} strokeWidth="0.6" strokeOpacity="0.45" />
-        <rect x="calc(100% - 4px)" y="0" width="4" height="100%" fill={`url(#${patternId})`} />
-        <line x1="calc(100% - 4.2px)" y1="0" x2="calc(100% - 4.2px)" y2="100%" stroke={strokeColor} strokeWidth="0.6" strokeOpacity="0.45" />
-      </svg>
+    <div aria-hidden="true" className="pointer-events-none select-none">
+      <div
+        data-editorial-rail="left"
+        style={{
+          ...baseRailStyle,
+          left: "7px",
+          borderRight: `0.6px solid ${strokeColor}73`,
+        }}
+      />
+      <div
+        data-editorial-rail="right"
+        style={{
+          ...baseRailStyle,
+          right: "7px",
+          borderLeft: `0.6px solid ${strokeColor}73`,
+        }}
+      />
     </div>
   );
 }

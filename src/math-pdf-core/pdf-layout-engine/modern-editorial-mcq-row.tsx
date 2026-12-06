@@ -94,6 +94,10 @@ export function ModernEditorialMcqRow({
   const formattedQNum = formatNumeralsByModeSSOT(qNum, numeralMode);
   const choices = question.mcqChoicesAr ?? [];
   const hasFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
+  const isWideFreqTableSvg = Boolean(
+    question.rawSvgMarkup?.includes('data-wide-freq-table="true"') ||
+      question.geometryFigure?.rawSvgMarkup?.includes('data-wide-freq-table="true"')
+  );
   const colsCount = resolveWordSafeMcqGridColumns({
     choices,
     isNarrowContext: isInsideNarrowHalfColumn,
@@ -116,7 +120,15 @@ export function ModernEditorialMcqRow({
       }}
       className="w-full min-w-0 break-inside-avoid print:break-inside-avoid text-slate-950"
     >
-      <div className={hasFigure ? "flex flex-row items-start justify-between gap-3 w-full" : "w-full"}>
+      <div
+        className={
+          hasFigure
+            ? isWideFreqTableSvg
+              ? "flex flex-col gap-1.5 w-full"
+              : "flex flex-row items-start justify-between gap-3 w-full"
+            : "w-full"
+        }
+      >
         <div className="flex-1 min-w-0">
           <div className="flex items-start gap-2 w-full min-w-0">
             <ModernEditorialDoubleRingNumberBadge
@@ -216,10 +228,16 @@ export function ModernEditorialMcqRow({
 
         {hasFigure && (
           <div
-            style={{
-              maxWidth: `${Math.round(240 * Math.max(1, question.figureScaleOverride ?? 1))}px`,
-            }}
-            className="shrink-0 flex items-center justify-center pt-0.5"
+            style={
+              isWideFreqTableSvg
+                ? { maxWidth: "680px" }
+                : { maxWidth: `${Math.round(240 * Math.max(1, question.figureScaleOverride ?? 1))}px` }
+            }
+            className={
+              isWideFreqTableSvg
+                ? "w-full mx-auto flex items-center justify-center pt-0.5"
+                : "shrink-0 flex items-center justify-center pt-0.5"
+            }
           >
             <EmbeddedGeometrySVGDocker
               questionId={question.id}

@@ -200,41 +200,56 @@ export function ModernEditorialPairedSolutionStrip({
               className="min-w-0 px-3 py-1 flex flex-col justify-start"
             >
               {slot.isSolved ? (
-                <div
-                  className={
+                (() => {
+                  const hasSolChart = Boolean(
                     (slot.question.solutionGraphSpec || slot.question.solutionRawSvgMarkup) &&
-                    !slot.isContinuedOnNextPage
-                      ? "flex flex-row items-start justify-between gap-3 w-full"
-                      : "w-full"
-                  }
-                >
-                  <ModernEditorialSolutionStepsList
-                    steps={steps}
-                    stepOffset={slot.stepOffset}
-                    totalStepsCount={slot.totalStepsCount}
-                    isContinuedOnNextPage={slot.isContinuedOnNextPage}
-                    displayStyle={settings.solutionStepsStyle ?? "numbered_badges"}
-                    isPhotocopy={isPhotocopy}
-                    palette={palette}
-                    numeralMode={settings.numeralMode}
-                    notationLanguage={settings.notationLanguage}
-                  />
-                  {(slot.question.solutionGraphSpec || slot.question.solutionRawSvgMarkup) &&
-                    !slot.isContinuedOnNextPage && (
-                    <SolutionCartesianGraphBox
-                      solutionGraphSpec={slot.question.solutionGraphSpec}
-                      solutionRawSvgMarkup={slot.question.solutionRawSvgMarkup}
-                      primaryHex={palette.primaryHex}
-                      accentHex={palette.secondaryHex}
-                      borderHex={palette.borderHex}
-                      numeralMode={settings.numeralMode}
-                      notationLanguage={settings.notationLanguage}
-                      monochromePrintSafe={isPhotocopy}
-                      widthPx={slot.question.solutionRawSvgMarkup ? 235 : 205}
-                      heightPx={155}
-                    />
-                  )}
-                </div>
+                      !slot.isContinuedOnNextPage
+                  );
+                  const hasWideSolTable = steps.some((st) =>
+                    st
+                      .split(/\r?\n/)
+                      .some((ln) => ln.trim().startsWith("|") && ln.split("|").length >= 7)
+                  );
+                  return (
+                    <div
+                      className={
+                        hasSolChart
+                          ? hasWideSolTable
+                            ? "flex flex-col gap-2 w-full"
+                            : "flex flex-row items-start justify-between gap-3 w-full"
+                          : "w-full"
+                      }
+                    >
+                      <ModernEditorialSolutionStepsList
+                        steps={steps}
+                        stepOffset={slot.stepOffset}
+                        totalStepsCount={slot.totalStepsCount}
+                        isContinuedOnNextPage={slot.isContinuedOnNextPage}
+                        displayStyle={settings.solutionStepsStyle ?? "numbered_badges"}
+                        isPhotocopy={isPhotocopy}
+                        palette={palette}
+                        numeralMode={settings.numeralMode}
+                        notationLanguage={settings.notationLanguage}
+                      />
+                      {hasSolChart && (
+                        <div className={hasWideSolTable ? "mx-auto" : undefined}>
+                          <SolutionCartesianGraphBox
+                            solutionGraphSpec={slot.question.solutionGraphSpec}
+                            solutionRawSvgMarkup={slot.question.solutionRawSvgMarkup}
+                            primaryHex={palette.primaryHex}
+                            accentHex={palette.secondaryHex}
+                            borderHex={palette.borderHex}
+                            numeralMode={settings.numeralMode}
+                            notationLanguage={settings.notationLanguage}
+                            monochromePrintSafe={isPhotocopy}
+                            widthPx={slot.question.solutionRawSvgMarkup ? 235 : 205}
+                            heightPx={155}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()
               ) : slot.question.blankStudentAxisSvgMarkup ? (
                 <div className="flex flex-row items-center justify-between gap-3 w-full py-0.5">
                   <div className="flex-1 min-w-0 space-y-1">

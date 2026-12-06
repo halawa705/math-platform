@@ -91,10 +91,18 @@ export function extractExamQuestionDiagrams(params: {
 
   const fullDrawingContext = `${basePrompt} ${explicitTagText}`.trim();
 
+  const hasExplicitStructuredTag = /`?\[\s*شكل\s*:/i.test(cleanRawDrawing || block);
+  const hasGivenStatsSourcePrompt =
+    /(?:المقابل|المجاور|التالي|الآتي)/i.test(basePrompt) ||
+    /\[شكل\s*:\s*\{\s*"template"\s*:\s*"(?:stem_and_leaf|histogram|pie_chart|frequency_table)"/i.test(
+      cleanRawDrawing || block
+    );
+
   // أسئلة «مثل بيانياً / ارسم منحنى» أو تحديد الأرباع أو مسقط نقط منفردة لا يُرفق بها رسم في متن السؤال منعاً للتسريب
   if (
     isFunctionGraphingQuestionPrompt(basePrompt) ||
-    isStudentAskedToConstructStatsChart(basePrompt) ||
+    (isStudentAskedToConstructStatsChart(basePrompt) &&
+      (!hasExplicitStructuredTag || !hasGivenStatsSourcePrompt)) ||
     (!hasExplicitTag && isStudentAskedToPlotCoordinateTask(basePrompt)) ||
     (!hasExplicitTag &&
       !effectiveWorkedExample &&
