@@ -26,6 +26,7 @@ import {
   createCenteredBox,
   type ScreenBox,
 } from "../svg-label-collision-layout-solver";
+import { buildGraphInclinationAndProjectionsSvg } from "./graph-inclination-and-projections-svg";
 
 export const MODULE_ID_GRAPH_SVG_PROJECTOR = "graph_svg_projector" as const;
 
@@ -111,6 +112,8 @@ export function projectCartesianGraphToSVGMarkup(
     xMax,
     yMin,
     yMax,
+    stepX: spec.xStep,
+    stepY: spec.yStep,
     isFirstQuadrant,
     toScreen: (x, y) => ({ sx: sx(x), sy: sy(y) }),
     showGridLines: true,
@@ -262,5 +265,13 @@ export function projectCartesianGraphToSVGMarkup(
     })
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="0 0 ${width} ${height}" style="direction:ltr" class="w-full h-auto select-none">${bgRectSvg}${shadingSvg}${axesRes.svgMarkup}${axesSymSvg}${polygonsSvg}${curvesSvg}${pointsSvg}</svg>`;
+  const extrasSvg = buildGraphInclinationAndProjectionsSvg({
+    spec,
+    sx,
+    sy,
+    accentColor,
+    notation,
+  });
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="0 0 ${width} ${height}" style="direction:ltr" class="w-full h-auto select-none">${bgRectSvg}${shadingSvg}${axesRes.svgMarkup}${axesSymSvg}${polygonsSvg}${curvesSvg}${extrasSvg}${pointsSvg}</svg>`;
 }

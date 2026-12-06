@@ -44,6 +44,7 @@ export interface ParsedStatisticsSpec {
   readonly titleArabic: string;
   readonly xLabelArabic?: string;
   readonly yLabelArabic?: string;
+  readonly medianLookup?: boolean;
   readonly categories: readonly ParsedStatisticsCategoryItem[];
   readonly rawText: string;
 }

@@ -11,6 +11,7 @@ import { validatePieSectorsAndProbability } from "../validation/statistics-metri
 import type { StructuredFigureSpec } from "./structured-figure-spec-ssot";
 import { solveGeometryConstructions } from "./structured-geometry-constructions-solver";
 import { validatePrimaryStructuredFigureSpec } from "./structured-primary-math-validator";
+import { validateExtendedGeometrySpec } from "./structured-extended-geometry-validator";
 
 export const MODULE_ID_STRUCTURED_FIGURE_MATH_VALIDATOR =
   "structured_figure_math_validator" as const;
@@ -45,6 +46,11 @@ export function validateStructuredFigureMath(
   const primaryErrors = validatePrimaryStructuredFigureSpec(spec);
   if (primaryErrors !== null) {
     return { isValid: primaryErrors.length === 0, errorsAr: primaryErrors, warningsAr };
+  }
+
+  const extendedErrors = validateExtendedGeometrySpec(spec);
+  if (extendedErrors !== null) {
+    return { isValid: extendedErrors.length === 0, errorsAr: extendedErrors, warningsAr };
   }
 
   switch (spec.template) {

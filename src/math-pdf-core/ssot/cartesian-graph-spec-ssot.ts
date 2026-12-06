@@ -65,14 +65,31 @@ export interface GraphPolygonSpec {
   readonly strokeColor?: string;
 }
 
+export interface GraphInclinationAngleSpec {
+  readonly degrees?: number;
+  readonly label?: string;
+  readonly xIntercept?: number;
+}
+
+export interface GraphAxisProjectionSpec {
+  readonly point: readonly [number, number];
+  readonly label?: string;
+  readonly axis: "x" | "y" | "both";
+  readonly footLabel?: string;
+}
+
 export interface CartesianGraphSpec {
   readonly xMin: number;
   readonly xMax: number;
   readonly yMin: number;
   readonly yMax: number;
+  readonly xStep?: number;
+  readonly yStep?: number;
   readonly functions: readonly GraphFunctionSpec[];
   readonly points: readonly GraphPointSpec[];
   readonly polygons?: readonly GraphPolygonSpec[];
+  readonly inclinationAngle?: GraphInclinationAngleSpec;
+  readonly projections?: readonly GraphAxisProjectionSpec[];
   readonly hideGridTicks?: boolean;
   readonly titleArabic?: string;
   readonly xAxisLabel?: string;

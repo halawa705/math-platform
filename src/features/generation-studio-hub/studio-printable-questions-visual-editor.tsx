@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/printable-exam-forms-model";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 import ExamQuestionFigureZoomModal from "@/features/student-learning-portal/exam-session/exam-question-figure-zoom-modal";
@@ -21,8 +22,8 @@ import {
 import { auditPrintableSheetQualityGate } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
 import { usePrintableSheetUndoStack } from "./use-printable-sheet-undo-stack";
 import StudioQualityGateSummaryCard from "./studio-quality-gate-summary-card";
-import StudioPrintableQuestionPreviewCard from "./studio-printable-question-preview-card";
-import StudioSingleQuestionNoLatexEditor from "./studio-single-question-no-latex-editor";
+import StudioQuestionsEditorToolbar from "./studio-questions-editor-toolbar";
+import StudioEditorQuestionCardRow from "./studio-editor-question-card-row";
 
 export const MODULE_ID_STUDIO_PRINTABLE_QUESTIONS_VISUAL_EDITOR =
   "studio_printable_questions_visual_editor" as const;
@@ -30,6 +31,8 @@ export const MODULE_ID_STUDIO_PRINTABLE_QUESTIONS_VISUAL_EDITOR =
 export interface StudioPrintableQuestionsVisualEditorProps {
   readonly questions?: readonly PrintableMathQuestionItem[];
   readonly forms?: readonly PrintableExamFormGroup[];
+  readonly branchId?: MathBranchId;
+  readonly gradeId?: string;
   readonly notationLanguage: MathNotationLanguage;
   readonly numeralMode?: NumeralDisplayMode;
   readonly hasSavedDraft?: boolean;
@@ -39,6 +42,10 @@ export interface StudioPrintableQuestionsVisualEditorProps {
   readonly onClearDraft?: () => void;
   readonly onUpdateQuestions: (next: readonly PrintableMathQuestionItem[]) => void;
   readonly onUpdateForms: (next: readonly PrintableExamFormGroup[]) => void;
+  readonly onReplaceQuestionsAndForms?: (next: {
+    readonly questions?: readonly PrintableMathQuestionItem[];
+    readonly forms?: readonly PrintableExamFormGroup[];
+  }) => void;
   readonly onGoToPreview: () => void;
   readonly onBackToBuilder: () => void;
 }
@@ -46,6 +53,8 @@ export interface StudioPrintableQuestionsVisualEditorProps {
 export default function StudioPrintableQuestionsVisualEditor({
   questions,
   forms,
+  branchId = "plane_geometry",
+  gradeId,
   notationLanguage,
   numeralMode = "western",
   hasSavedDraft = false,
@@ -55,6 +64,7 @@ export default function StudioPrintableQuestionsVisualEditor({
   onClearDraft,
   onUpdateQuestions,
   onUpdateForms,
+  onReplaceQuestionsAndForms,
   onGoToPreview,
   onBackToBuilder,
 }: StudioPrintableQuestionsVisualEditorProps) {
@@ -179,135 +189,67 @@ export default function StudioPrintableQuestionsVisualEditor({
 
   return (
     <div className="space-y-3">
-      {/* شريط الإجراءات والبحث العلوي */}
-      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-black text-indigo-950 dark:text-teal-300">👁️ معاينة وتعديل الأسئلة ({activeList.length} سؤال)</span>
-            {hasSavedDraft && <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black text-emerald-700 dark:text-emerald-300">💾 محفوظ تلقائياً</span>}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {canUndo && (
-              <button type="button" onClick={handleUndo} className="min-h-[40px] px-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-xs font-black text-amber-900 dark:text-amber-200 cursor-pointer">
-                ↩️ تراجع ({undoCount})
-              </button>
-            )}
-            {hasSavedDraft && onClearDraft && <button type="button" onClick={onClearDraft} className="min-h-[40px] px-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[11px] font-black text-rose-700 dark:text-rose-300 cursor-pointer">مسح المسودة</button>}
-            <button type="button" onClick={onBackToBuilder} className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">⚙️ الإعداد</button>
-            <button type="button" onClick={onGoToPreview} className="min-h-[44px] px-4 rounded-xl bg-gradient-to-l from-indigo-900 to-emerald-700 text-white text-xs font-black cursor-pointer shadow-sm">🖨️ طباعة / تصدير PDF</button>
-          </div>
-        </div>
-
-        {hasForms && forms!.length > 1 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {forms!.map((f, idx) => (
-              <button key={f.formId} type="button" onClick={() => { setSelectedFormIdx(idx); setEditingQuestionId(null); }} className={`min-h-[38px] px-3 rounded-xl text-xs font-black shrink-0 cursor-pointer ${idx === safeFormIdx ? "bg-indigo-900 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"}`}>
-                {f.formTitleAr} ({f.questions.length})
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="flex flex-col sm:flex-row gap-2">
-          <input
-            type="search"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder="ابحث برقم السؤال (مثل 14) أو بأي كلمة من السؤال..."
-            className="flex-1 min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"
-          />
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            {([["all", "الكل"], ["mcq", "اختر"], ["essay", "مقالي"]] as const).map(([val, lbl]) => (
-              <button key={val} type="button" onClick={() => setKindFilter(val)} className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${kindFilter === val ? "bg-teal-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}>
-                {lbl}
-              </button>
-            ))}
-            <button type="button" onClick={() => handleAddQuestion("mcq")} className="min-h-[42px] px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-black cursor-pointer shrink-0">
-              ➕ سؤال اختر
-            </button>
-            <button type="button" onClick={() => handleAddQuestion("essay_algebra")} className="min-h-[42px] px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-300 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 text-xs font-black cursor-pointer shrink-0">
-              ➕ سؤال مقالي
-            </button>
-          </div>
-        </div>
-      </div>
+      <StudioQuestionsEditorToolbar
+        activeCount={activeList.length}
+        hasSavedDraft={hasSavedDraft}
+        canUndo={canUndo}
+        undoCount={undoCount}
+        hasForms={hasForms}
+        forms={forms}
+        safeFormIdx={safeFormIdx}
+        searchText={searchText}
+        kindFilter={kindFilter}
+        onUndo={handleUndo}
+        onClearDraft={onClearDraft}
+        onBackToBuilder={onBackToBuilder}
+        onGoToPreview={onGoToPreview}
+        onSelectFormIdx={(idx) => { setSelectedFormIdx(idx); setEditingQuestionId(null); }}
+        onChangeSearchText={setSearchText}
+        onChangeKindFilter={setKindFilter}
+        onAddQuestion={handleAddQuestion}
+      />
 
       <StudioQualityGateSummaryCard
         report={qualityReport}
         onJumpToQuestion={jumpAndOpenQuestion}
+        repairContext={{
+          questions,
+          forms,
+          branchId,
+          gradeId,
+          notationLanguage,
+          numeralMode,
+          onApplyRepairedSheet: (next) => {
+            pushSnapshot({ questions, forms });
+            if (onReplaceQuestionsAndForms) {
+              onReplaceQuestionsAndForms(next);
+            } else if (next.forms) {
+              onUpdateForms(next.forms);
+            } else if (next.questions) {
+              onUpdateQuestions(next.questions);
+            }
+          },
+        }}
       />
 
       <div className="space-y-2.5">
-        {filteredWithDisplayNum.map(({ q, displayNum }) => {
-          const isEditing = editingQuestionId === q.id;
-          const flag = flaggedByQuestionKey.get(`${hasForms ? safeFormIdx : 0}_${q.id}`);
-          return (
-            <div
-              key={q.id}
-              id={`studio-question-card-${q.id}`}
-              className={`p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 ${isEditing ? "ring-2 ring-indigo-500 border-indigo-400" : ""}`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="px-2.5 py-1 rounded-xl bg-indigo-900 dark:bg-teal-700 text-white text-xs font-black">س{displayNum}</span>
-                  <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-black">
-                    {q.kind === "mcq" ? "اختر" : q.isWorkedExample ? "مثال محلول" : "مقالي"}
-                  </span>
-                  {q.isFigureLocked && (
-                    <span className="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-[10px] font-black">
-                      🔒 مقفول
-                    </span>
-                  )}
-                  {flag && (
-                    <span
-                      title={flag.reasonsAr.join(" • ")}
-                      className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                        flag.status === "red"
-                          ? "bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200"
-                          : "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200"
-                      }`}
-                    >
-                      {flag.status === "red" ? "🔴" : "🟡"} {flag.reasonsAr[0]}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  {activeList.length > 1 && (
-                    <>
-                      <button type="button" disabled={displayNum === 1} onClick={() => handleMoveQuestion(q.id, "up")} title="نقل السؤال لأعلى" className="min-h-[40px] min-w-[38px] px-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black cursor-pointer disabled:opacity-35">
-                        ⬆
-                      </button>
-                      <button type="button" disabled={displayNum === activeList.length} onClick={() => handleMoveQuestion(q.id, "down")} title="نقل السؤال لأسفل" className="min-h-[40px] min-w-[38px] px-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black cursor-pointer disabled:opacity-35">
-                        ⬇
-                      </button>
-                    </>
-                  )}
-                  <button type="button" onClick={() => setEditingQuestionId(isEditing ? null : q.id)} className="min-h-[40px] px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-teal-300 text-xs font-black cursor-pointer">
-                    {isEditing ? "✕ إغلاق" : "✏️ تعديل"}
-                  </button>
-                  {activeList.length > 1 && (
-                    <button type="button" onClick={() => handleDeleteQuestion(q.id)} className="min-h-[40px] px-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs font-black cursor-pointer">
-                      🗑️ حذف
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {isEditing ? (
-                <StudioSingleQuestionNoLatexEditor question={q} displayNumber={displayNum} notationLanguage={notationLanguage} numeralMode={numeralMode} onSave={handleSaveQuestion} onCancel={() => setEditingQuestionId(null)} />
-              ) : (
-                <StudioPrintableQuestionPreviewCard
-                  question={q}
-                  displayNumber={displayNum}
-                  numeralMode={numeralMode}
-                  notationLanguage={notationLanguage}
-                  onZoomFigure={openZoomModal}
-                />
-              )}
-            </div>
-          );
-        })}
+        {filteredWithDisplayNum.map(({ q, displayNum }) => (
+          <StudioEditorQuestionCardRow
+            key={q.id}
+            question={q}
+            displayNum={displayNum}
+            totalCount={activeList.length}
+            isEditing={editingQuestionId === q.id}
+            flag={flaggedByQuestionKey.get(`${hasForms ? safeFormIdx : 0}_${q.id}`)}
+            notationLanguage={notationLanguage}
+            numeralMode={numeralMode}
+            onToggleEdit={() => setEditingQuestionId(editingQuestionId === q.id ? null : q.id)}
+            onSave={handleSaveQuestion}
+            onDelete={() => handleDeleteQuestion(q.id)}
+            onMove={(dir) => handleMoveQuestion(q.id, dir)}
+            onZoomFigure={openZoomModal}
+          />
+        ))}
       </div>
 
       {/* شريط ختامي واضح بعد انتهاء المعلم من التعديل والحذف للانتقال الفوري للطباعة */}

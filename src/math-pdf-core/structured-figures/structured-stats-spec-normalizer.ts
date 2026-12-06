@@ -70,6 +70,38 @@ function parseCountsRecord(raw: unknown): Record<string, number> | undefined {
   return undefined;
 }
 
+export interface PartialStatsFigureSpec {
+  readonly template: "pie_chart" | "bar_chart" | "stem_and_leaf" | "dot_plot" | "box_plot" | "histogram";
+  readonly title?: string;
+  readonly labels: readonly string[];
+  readonly keyArabic?: string;
+  readonly stems?: readonly string[];
+  readonly yMin?: number;
+}
+
+export function extractPartialStatsSpec(record: Record<string, unknown>): PartialStatsFigureSpec | undefined {
+  const tpl = record.template;
+  if (
+    tpl !== "pie_chart" && tpl !== "bar_chart" && tpl !== "stem_and_leaf" &&
+    tpl !== "dot_plot" && tpl !== "box_plot" && tpl !== "histogram"
+  ) {
+    return undefined;
+  }
+  const title = typeof record.title === "string" && record.title.trim() ? record.title.trim() : undefined;
+  if (tpl === "stem_and_leaf") {
+    const rawStems = Array.isArray(record.rows) ? record.rows : Array.isArray(record.stems) ? record.stems : [];
+    const stems = rawStems
+      .map((s) => String((s as Record<string, unknown>)?.stem ?? s ?? "").trim())
+      .filter(Boolean);
+    const keyArabic = typeof record.key === "string" && record.key.trim() ? record.key.trim() : undefined;
+    return { template: "stem_and_leaf", title, labels: stems, stems, keyArabic };
+  }
+  const labels = parseStringArrayFlexible(record.labels ?? record.categories);
+  const yMin = typeof record.y_min === "number" ? record.y_min : typeof record.yMin === "number" ? record.yMin : undefined;
+  if ((tpl === "pie_chart" || tpl === "bar_chart") && labels.length < 2) return undefined;
+  return { template: tpl, title, labels, ...(yMin !== undefined ? { yMin } : {}) };
+}
+
 export function normalizeRawStructuredStatsSpec(record: Record<string, unknown>): Record<string, unknown> {
   if (record.template === "pie_chart" && (!Array.isArray(record.slices) || record.slices.length === 0)) {
     const labels = parseStringArrayFlexible(record.labels ?? record.categories);
@@ -105,6 +137,20 @@ export function normalizeRawStructuredStatsSpec(record: Record<string, unknown>)
   }
 
   if (record.template === "stem_and_leaf") {
+    if (typeof record.stems === "string") {
+      const rows = record.stems
+        .split(/[;؛]+/)
+        .map((chunk) => {
+          const [stemPart, leavesPart] = chunk.split("|");
+          if (!stemPart || leavesPart === undefined) return null;
+          return {
+            stem: toWesternNumeralsSSOT(stemPart).trim(),
+            leaves: parseStringArrayFlexible(leavesPart).map((lv) => toWesternNumeralsSSOT(lv)),
+          };
+        })
+        .filter((r): r is { stem: string; leaves: string[] } => Boolean(r && r.stem.length > 0 && r.leaves.length > 0));
+      if (rows.length > 0) return { ...record, rows };
+    }
     const rawRows = Array.isArray(record.rows) ? record.rows : Array.isArray(record.stems) ? record.stems : [];
     const rows = rawRows
       .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === "object"))

@@ -148,7 +148,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
       });
     }
 
-    if (spec.chartType === "dual_ogive") {
+    if (spec.chartType === "dual_ogive" || (spec.chartType === "ascending_ogive" && spec.medianLookup)) {
       // حساب تقاطع الصاعد والهابط عند N / 2 لعرض موضع الوسيط
       const half = total / 2;
       let medX = padLeft + spanW / 2;

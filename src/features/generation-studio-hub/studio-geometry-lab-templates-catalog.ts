@@ -21,8 +21,8 @@ export const LAB_TEMPLATE_CATEGORIES: ReadonlyArray<{
   readonly labelAr: string;
 }> = [
   { id: "primary", labelAr: "🎒 نماذج الابتدائية (18)" },
-  { id: "geometry", labelAr: "📐 هندسة ومجسمات (8)" },
-  { id: "stats", labelAr: "📊 إحصاء وخط أعداد (7)" },
+  { id: "geometry", labelAr: "📐 هندسة ودوائر ومجسمات (14)" },
+  { id: "stats", labelAr: "📊 إحصاء وفترات وفن (9)" },
 ];
 
 export const STRUCTURED_LAB_TEMPLATES_CATALOG: readonly LabCardSample[] = [
@@ -133,8 +133,32 @@ export const STRUCTURED_LAB_TEMPLATES_CATALOG: readonly LabCardSample[] = [
     id: "solid_3d", category: "geometry", labelAr: "مجسم 3D",
     cardText: `[شكل: {"template":"solid_3d","solid":"cuboid","dimensions":{"length":"8 سم","width":"4 سم","height":"5 سم"}}]`,
   },
+  {
+    id: "two_circles_intersecting", category: "geometry", labelAr: "دائرتان متقاطعتان",
+    cardText: `[شكل: {"template":"two_circles","relation":"intersecting","center1":"M","center2":"N","drawCommonChord":true,"chordMidpointLabel":"C","intersectionPoints":["A","B"]}]`,
+  },
+  {
+    id: "circle_ext_tangents", category: "geometry", labelAr: "دائرة ومماسان (قالب)",
+    cardText: `[شكل: {"template":"circle","center":"M","externalTangents":{"point":"P","touchPoints":["A","B"],"tangentLengthLabel":"12 سم","drawRadii":true}}]`,
+  },
+  {
+    id: "paired_congruent", category: "geometry", labelAr: "تطابق وتشابه",
+    cardText: `[شكل: {"template":"paired_polygons","mode":"similar","shape":"triangle","leftVertices":["A","B","C"],"rightVertices":["D","E","F"],"rightAtLeft":"B","rightAtRight":"E","scaleRatio":0.5,"leftSides":{"AB":"6 سم","BC":"8 سم"},"rightSides":{"DE":"3 سم","EF":"؟"}}]`,
+  },
+  {
+    id: "dilation_center", category: "geometry", labelAr: "تمدد هندسي",
+    cardText: `[شكل: {"template":"dilation_figure","center":"C","scaleFactor":2,"originalVertices":["A","B","D"],"originalSides":{"AB":"4 سم"},"imageSides":{"A'B'":"؟"}}]`,
+  },
+  {
+    id: "parallel_zigzag", category: "geometry", labelAr: "توازي M متعرج",
+    cardText: `[شكل: {"template":"parallel_zigzag","topLabels":["A","B"],"bottomLabels":["C","D"],"middleVertex":"E","topAngle":"42°","bottomAngle":"38°","middleAngle":"؟","drawMiddleParallel":true}]`,
+  },
+  {
+    id: "pythagoras_squares", category: "geometry", labelAr: "مربعات فيثاغورس",
+    cardText: `[شكل: {"template":"pythagoras_squares","vertices":["A","B","C"],"areaLabels":{"AB":"9 سم²","BC":"16 سم²","AC":"؟"}}]`,
+  },
 
-  // 3) الإحصاء وخط الأعداد (7)
+  // 3) الإحصاء وخط الأعداد وأشكال فن (9)
   {
     id: "bar_chart", category: "stats", labelAr: "أعمدة بيانية",
     cardText: `[شكل: {"template":"bar_chart","categories":["السبت","الأحد","الاثنين","الثلاثاء"],"values":[12,18,15,20],"title":"المبيعات اليومية"}]`,
@@ -160,7 +184,15 @@ export const STRUCTURED_LAB_TEMPLATES_CATALOG: readonly LabCardSample[] = [
     cardText: `[شكل: {"template":"stem_and_leaf","rows":[{"stem":1,"leaves":[2,5,8]},{"stem":2,"leaves":[0,4,4,9]},{"stem":3,"leaves":[1,6]}],"key":"2|4 = 24","title":"الساق والأوراق"}]`,
   },
   {
-    id: "number_line", category: "stats", labelAr: "خط أعداد وفترات",
-    cardText: `[شكل: {"template":"number_line","min":-4,"max":6,"step":1,"intervals":[{"from":-2,"to":4,"fromClosed":true,"toClosed":false}],"title":"خط الأعداد والفترات"}]`,
+    id: "number_line", category: "stats", labelAr: "فترتان وخط أعداد",
+    cardText: `[شكل: {"template":"number_line","min":-4,"max":6,"step":1,"intervals":[{"from":-2,"to":3,"fromClosed":true,"toClosed":false},{"from":1,"to":5,"fromClosed":true,"toClosed":true}],"title":"العمليات على الفترات"}]`,
+  },
+  {
+    id: "venn_diagram", category: "stats", labelAr: "مخطط فن",
+    cardText: `[شكل: {"template":"venn_diagram","setsCount":2,"relation":"intersecting","setLabels":["X","Y"],"shade":"intersection","regions":{"leftOnly":"1, 3","both":"2, 4","rightOnly":"5, 7"}}]`,
+  },
+  {
+    id: "ogive_asc", category: "stats", labelAr: "منحنى متجمع صاعد",
+    cardText: `[شكل: {"template":"frequency_polygon","mode":"ogive_asc","medianLookup":true,"labels":"10-,20-,30-,40-","values":"4,10,16,10","title":"المنحنى المتجمع الصاعد"}]`,
   },
 ];

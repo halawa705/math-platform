@@ -124,6 +124,8 @@ export interface SharedAxesBuildParams {
   readonly isFirstQuadrant: boolean;
   readonly toScreen: (x: number, y: number) => { readonly sx: number; readonly sy: number };
   readonly step?: number;
+  readonly stepX?: number;
+  readonly stepY?: number;
   readonly minorSubdivisions?: number;
   readonly tickFormat?: "decimal" | "fraction";
   readonly showGridLines?: boolean;
@@ -162,8 +164,8 @@ export function buildCoordinateAxesAndTicksSvg(params: SharedAxesBuildParams): {
 
   const availPxX = Math.abs(xEndScreen.sx - xStartScreen.sx);
   const availPxY = Math.abs(yStartScreen.sy - yEndScreen.sy);
-  const stepX = chooseAdaptiveCoordinateStep(xMax - xMin, availPxX, params.step);
-  const stepY = chooseAdaptiveCoordinateStep(yMax - yMin, availPxY, params.step);
+  const stepX = chooseAdaptiveCoordinateStep(xMax - xMin, availPxX, params.stepX ?? params.step);
+  const stepY = chooseAdaptiveCoordinateStep(yMax - yMin, availPxY, params.stepY ?? params.step);
 
   const showGrid = params.showGridLines !== false;
   const showArrows = params.showAxesArrows !== false;

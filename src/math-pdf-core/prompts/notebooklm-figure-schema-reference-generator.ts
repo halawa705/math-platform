@@ -1,0 +1,97 @@
+/**
+ * @file notebooklm-figure-schema-reference-generator.ts
+ * @description مولّد ملف «مرجع صيغ الرسوم الهندسية والبيانية فقط» القابل للرفع كمصدر ثابت داخل NotebookLM:
+ * يحتوي على تعليمات حظر صارمة تمنع اقتباس أي مسألة أو رقم منه، ويقدم الصيغة المضمونة لكل قالب وإنشاء هندسي.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 240 سطراً).
+ */
+
+export const MODULE_ID_NOTEBOOKLM_FIGURE_SCHEMA_REFERENCE_GENERATOR =
+  "notebooklm_figure_schema_reference_generator" as const;
+
+export const NOTEBOOKLM_SCHEMA_REFERENCE_FILENAME =
+  "مرجع-صيغ-الرسوم-الهندسية-والبيانية-فقط-لا-تقتبس-منه-مسائل.md" as const;
+
+export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
+  return `# مرجع صيغ بطاقات الرسوم الهندسية والبيانية لمنصة الرياضيات
+> ⚠️ **تعليمات إلزامية صارمة (SYSTEM TECHNICAL DICTIONARY ONLY — ZERO CONTENT QUOTING):**
+> 1. **هذا الملف مرجع تقني لصيغ كتابة بطاقات \`[شكل: {...}]\` فقط، وليس مصدر منهج أو مسائل.**
+> 2. **يُمنع منعاً باتاً اقتباس أي مسألة أو رقم أو مثال أو اسم مضلع من هذا الملف**؛ يجب أخذ كل المسائل والأفكار والأرقام حصراً من مصادر المنهج الأخرى المرفوعة في الدفتر.
+> 3. استبدل القيم والأسماء في القالب بما يطابق مسألة كتاب المنهج فقط.
+> 4. **قواعد ذهبية لعدم تلف البيانات أثناء النسخ:**
+>    - للرسوم الإحصائية: استخدم الصيغة النصية المحمية \`"labels":"أ،ب","values":"10,20"\` و\`"stems":"1|2,5;2|0,4"\` و\`"counts":"2:3,4:5"\`.
+>    - لنقاط \`geometry_scene\`: اكتب الإحداثيات نصاً \`"A":"0,0"\` واستخدم \`constructions\` دائماً للمنتصفات والأعمدة والتوازي والتقاطع والمماسات بدل تخمين الإحداثيات الخام.
+>    - للدوائر (\`circle\` و\`two_circles\`): التزم بالرموز الإنجليزية (\`M, N, A, B, C, D, P\`).
+>    - ممنوع كتابة \`[شكل: null]\` بسبب صعوبة الإحداثيات؛ لا يُكتب إلا إذا كان الشكل خارج جميع القوالب التالية تماماً.
+
+---
+
+## 1. الهندسة المستوية الأساسية والمتوسطات وفيثاغورس وإقليدس
+- **مثلث قائم / فيثاغورس / نسب مثلثية (\`triangle\`):**
+  \`[شكل: {"template":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"6 سم","BC":"8 سم"},"angles":{"C":"35°"},"asked":"AC"}]\`
+- **مثلث متساوي الساقين / متوسطات / نقطة تقاطع المتوسطات / عمود / منصف (\`triangle\`):**
+  \`[شكل: {"template":"triangle","vertices":["A","B","C"],"equalSides":["AB","AC"],"medians":[["B","E"],["C","F"]],"centroid":"M","midpoints":{"BC":"D"},"asked":"AM"}]\`
+- **تشابه طاليس داخل مثلث بضلعين متوازيين (\`triangle\`):**
+  \`[شكل: {"template":"triangle","vertices":["A","B","C"],"parallelCut":["D","E"],"sides":{"AD":"4 سم","DB":"2 سم","DE":"6 سم"},"asked":"BC"}]\`
+- **مربعات فيثاغورس على أضلاع المثلث القائم (\`pythagoras_squares\`):**
+  \`[شكل: {"template":"pythagoras_squares","vertices":["A","B","C"],"areaLabels":{"AB":"9 سم²","BC":"16 سم²","AC":"؟"}}]\`
+- **رباعي بأنواعه (\`quadrilateral\`: \`rectangle\` | \`square\` | \`rhombus\` | \`parallelogram\` | \`trapezoid\` | \`general\`):**
+  \`[شكل: {"template":"quadrilateral","subtype":"parallelogram","vertices":["A","B","C","D"],"diagonals":true,"intersection":"M","angles":{"A":"70°"},"sides":{"AB":"5 سم"},"asked":"∠C"}]\`
+
+## 2. التوازي والتطابق والتشابه والتمدد والمضلعات
+- **مستقيمان متوازيان وقاطع أو 3–4 متوازيات وقاطعان (\`parallel_transversal\`):**
+  \`[شكل: {"template":"parallel_transversal","lines":["AB","CD"],"transversal":"EF","givenAngleDeg":65,"angleLabels":{"1":"65°","2":"؟"}}]\`
+  \`[شكل: {"template":"parallel_transversal","lines":["AB","CD","EF","XY"],"transversals":{"t1":["A","C","E","X"],"t2":["B","D","F","Y"]},"equal_segments":[["AC","CE","EX"]],"labels":{"BD":"5 سم","DF":"؟"}}]\`
+- **التوازي المتعرج حرف M أو W بين متوازيين (\`parallel_zigzag\`):**
+  \`[شكل: {"template":"parallel_zigzag","topLabels":["A","B"],"bottomLabels":["C","D"],"middleVertex":"E","topAngle":"40°","bottomAngle":"35°","middleAngle":"؟","drawMiddleParallel":true}]\`
+- **شكلان متطابقان أو متشابهان جنباً إلى جنب (\`paired_polygons\`):**
+  \`[شكل: {"template":"paired_polygons","mode":"congruent","shape":"triangle","leftVertices":["A","B","C"],"rightVertices":["D","E","F"],"matchingSideTicks":[["AB","DE"],["BC","EF"]],"leftAngles":{"B":"50°"},"rightAngles":{"E":"؟"}}]\`
+  \`[شكل: {"template":"paired_polygons","mode":"similar","shape":"quadrilateral","quadSubtype":"trapezoid","leftVertices":["A","B","C","D"],"rightVertices":["E","F","G","H"],"leftSides":{"AB":"6 سم","BC":"12 سم"},"rightSides":{"EF":"4 سم","FG":"؟"}}]\`
+- **التمدد الهندسي من مركز (\`dilation_figure\`):**
+  \`[شكل: {"template":"dilation_figure","center":"C","centerMode":"external","scaleFactor":2,"originalVertices":["A","B","D"],"originalSides":{"AB":"4 سم"},"imageSides":{"A'B'":"؟"},"rayLabels":{"CA":"3 سم","CA'":"6 سم"}}]\`
+- **مضلع منتظم وزواياه أو امتداداته (\`polygon_regular\`):**
+  \`[شكل: {"template":"polygon_regular","sidesCount":6,"vertices":["A","B","C","D","E","F"],"sideLength":"5 سم","asked":"قياس الزاوية الداخلة"}]\`
+
+## 3. الدائرة الواحدة والدائرتان (بالرموز الإنجليزية M, N, A, B, C, D, P)
+- **دائرة واحدة — عمود من المركز على وتر، أقطار، مماسان من نقطة خارجية، قاطعان، رباعي دائري:**
+  \`[شكل: {"template":"circle","center":"M","radius":"5 سم","chords":[["A","B","8 سم"]],"perpToChords":[{"chord":["A","B"],"foot":"D","lengthLabel":"3 سم","equalHalfTicks":true}],"asked":"AB"}]\`
+  \`[شكل: {"template":"circle","center":"M","externalTangents":{"point":"P","touchPoints":["A","B"],"tangentLengthLabel":"12 سم","drawRadii":true,"drawCenterLine":true,"apexAngleLabel":"50°"}}]\`
+  \`[شكل: {"template":"circle","center":"M","inscribedPolygon":{"vertices":["A","B","C","D"],"angles":{"A":"75°","C":"؟"},"diagonals":true}}]\`
+  \`[شكل: {"template":"circle","center":"M","secants":[{"externalPoint":"P","nearPoint":"A","farPoint":"B","externalLength":"4 سم","chordLength":"5 سم"}],"tangents":[{"from":"P","to":"C","length":"؟"}]}]\`
+- **دائرتان (\`two_circles\` — جميع الحالات الـ 6 + التماس والوتر المشترك والاتحاد والتقاطع):**
+  - متباعدتان (\`disjoint_external\`): \`[شكل: {"template":"two_circles","relation":"disjoint_external","center1":"M","center2":"N","radius1":3,"radius2":2,"centersDistanceLabel":"8 سم"}]\`
+  - متماستان من الخارج (\`tangent_external\`): \`[شكل: {"template":"two_circles","relation":"tangent_external","center1":"M","center2":"N","radius1":3.5,"radius2":2.5,"tangencyPoint":"A","commonTangents":[{"kind":"at_tangency"}]}]\`
+  - متقاطعتان مع الوتر المشترك وخط المركزين (\`intersecting\`): \`[شكل: {"template":"two_circles","relation":"intersecting","center1":"M","center2":"N","intersectionPoints":["A","B"],"drawCommonChord":true,"chordMidpointLabel":"C","drawLineOfCenters":true}]\`
+  - متماستان من الداخل (\`tangent_internal\`): \`[شكل: {"template":"two_circles","relation":"tangent_internal","center1":"M","center2":"N","radius1":4,"radius2":2,"tangencyPoint":"A"}]\`
+  - متداخلتان (\`disjoint_internal\`): \`[شكل: {"template":"two_circles","relation":"disjoint_internal","center1":"M","center2":"N","radius1":4,"radius2":1.8}]\`
+  - متحدتا المركز (\`concentric\`): \`[شكل: {"template":"two_circles","relation":"concentric","center1":"M","radius1":4,"radius2":2.2}]\`
+  - تظليل التقاطع أو الاتحاد: أضف \`"shade":"intersection"\` أو \`"shade":"union"\` أو \`"shade":"circle1_only"\`.
+
+## 4. الأشكال المركبة والمجسمات (\`geometry_scene\` + \`geometry_points\` + \`constructions\` + \`solid_3d\`)
+- **أشكال مركبة بالإنشاءات الهندسية الحتمية (\`constructions\`) أو إحداثيات مباشرة (\`geometry_points\`):**
+  الأوامر المعتمدة: \`midpoint\` | \`ratio_on_segment\` | \`foot_perpendicular\` | \`perp_offset\` | \`parallel_point\` | \`intersect_lines\` | \`tangent_points\` | \`extend_ray\`.
+  \`[شكل: {"template":"geometry_scene","points":{"A":"0,5","B":"0,0","C":"7,0"},"constructions":[{"op":"foot_perpendicular","id":"D","from":"B","line":["A","C"]},{"op":"midpoint","id":"E","from":"B","to":"C"}],"polygons":[["A","B","C"]],"segments":[{"from":"B","to":"D","label":"؟"}],"angles":[{"vertex":"B","arm1":"A","arm2":"C","right":true},{"vertex":"D","arm1":"B","arm2":"C","right":true}]}]\`
+- **مجسم ثلاثي الأبعاد (\`solid_3d\`: \`cube\` | \`cuboid\` | \`cylinder\` | \`cone\` | \`pyramid\` | \`prism\` | \`sphere\`):**
+  \`[شكل: {"template":"solid_3d","solid":"cylinder","dimensions":{"radius":"7 سم","height":"10 سم"}}]\`
+
+## 5. الدوال، خط الأعداد والفترات، المجموعات (فن)، والإحصاء
+- **المستوى الإحداثي والدوال وميل المستقيم وزاوية الميل (\`cartesian_graph\`):**
+  \`[شكل: {"template":"cartesian_graph","xMin":-4,"xMax":4,"yMin":-4,"yMax":6,"functions":[{"kind":"quadratic","a":1,"b":-2,"c":-3,"label":"f(x)=x²-2x-3"}],"inclinationAngle":{"degrees":60,"label":"θ"},"projections":[{"point":[3,2],"label":"A","axis":"x","footLabel":"A'"}]}]\`
+  \`[شكل: {"template":"cartesian_graph","xMin":0,"xMax":5,"yMin":0,"yMax":500,"xStep":1,"yStep":100,"xLabel":"t","yLabel":"d","functions":[{"kind":"linear","a":100,"b":0}]}]\`
+- **خط الأعداد والعمليات على الفترات (\`number_line\`):**
+  \`[شكل: {"template":"number_line","min":-4,"max":6,"step":1,"intervals":[{"from":-2,"to":3,"fromClosed":true,"toClosed":false},{"from":1,"to":5,"fromClosed":true,"toClosed":true}]}]\`
+- **مخطط فن للمجموعات (\`venn_diagram\`):**
+  \`[شكل: {"template":"venn_diagram","setsCount":2,"relation":"intersecting","setLabels":["X","Y"],"shade":"intersection","regions":{"leftOnly":"1, 3","both":"2, 4","rightOnly":"5, 7"}}]\`
+- **الرسوم الإحصائية المحمية من تلف النسخ (قوائم نصية مسطحة فقط):**
+  - الأعمدة (\`bar_chart\`): \`[شكل: {"template":"bar_chart","labels":"السبت،الأحد،الاثنين","values":"12,18,15","title":"التكرار"}]\`
+  - القطاعات الدائرية (\`pie_chart\`): \`[شكل: {"template":"pie_chart","labels":"رياضيات،علوم،عربي","values":"40,25,35"}]\`
+  - المدرج التكراري وتقدير المنوال (\`histogram\`): \`[شكل: {"template":"histogram","labels":"10-,20-,30-,40-","values":"4,9,6,3","showModeCross":true}]\`
+  - المضلع والمنحنى التكراري والمتجمع الصاعد (\`frequency_polygon\`): \`[شكل: {"template":"frequency_polygon","mode":"ogive_asc","medianLookup":true,"labels":"10-,20-,30-,40-","values":"4,10,16,10"}]\`
+  - النقاط (\`dot_plot\`): \`[شكل: {"template":"dot_plot","counts":"10:2,11:4,12:1"}]\`
+  - الساق والأوراق (\`stem_and_leaf\`): \`[شكل: {"template":"stem_and_leaf","stems":"1|2,5;2|0,4,4;3|1","key":"2|4 = 24"}]\`
+  - الصندوق والطرفين (\`box_plot\`): \`[شكل: {"template":"box_plot","min":10,"q1":15,"median":25,"q3":32,"max":40}]\`
+  - الجدول التكراري (\`frequency_table\`): \`[شكل: {"template":"frequency_table","headers":["الفئة","التكرار"],"rows":[["10-",5],["20-",8]]}]\`
+
+## 6. قوالب المرحلة الابتدائية (18 قالباً معتمداً)
+- \`bar_model\` | \`balance_scale\` | \`value_table\` | \`fraction_model\` | \`decimal_grid\` | \`area_model\` | \`partial_quotients\` | \`factor_tree\` | \`number_sets_venn\` | \`place_value_table\` | \`dot_array\` | \`midpoint_rounding\` | \`analog_clock\` | \`elapsed_time_line\` | \`area_grid\` | \`protractor_angle\` | \`ruler_measurement\` | \`solid_net\`.
+`;
+}

@@ -78,6 +78,7 @@ export interface StatisticalHistogramSpec {
   readonly xLabelArabic: string;
   readonly yLabelArabic: string;
   readonly intervals: readonly StatisticalHistogramInterval[];
+  readonly showModeCross?: boolean;
   readonly yStep?: number;
   readonly yMax?: number;
 }

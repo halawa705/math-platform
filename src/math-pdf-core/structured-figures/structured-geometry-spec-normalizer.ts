@@ -19,6 +19,7 @@ import {
   normalizeQuadrilateralSpecRecord,
   normalizeTriangleSpecRecord,
 } from "./structured-geometry-template-normalizers";
+import { normalizeExtendedGeometryTemplateRecord } from "./structured-extended-geometry-normalizer";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SPEC_NORMALIZER =
   "structured_geometry_spec_normalizer" as const;
@@ -261,5 +262,5 @@ export function normalizeRawStructuredGeometrySpec(
     return { record: normalizePolygonRegularSpecRecord(rawRecord), missingGeometryPoints };
   }
 
-  return { record: rawRecord, missingGeometryPoints };
+  return { record: normalizeExtendedGeometryTemplateRecord(rawRecord), missingGeometryPoints };
 }

@@ -53,6 +53,10 @@ export function buildStructuredCartesianGraph(
     xMax: spec.xMax ?? autoMaxX,
     yMin: spec.yMin ?? autoMinY,
     yMax: spec.yMax ?? autoMaxY,
+    ...(spec.xStep !== undefined ? { xStep: spec.xStep } : {}),
+    ...(spec.yStep !== undefined ? { yStep: spec.yStep } : {}),
+    ...(spec.xLabel ? { xAxisLabel: spec.xLabel } : {}),
+    ...(spec.yLabel ? { yAxisLabel: spec.yLabel } : {}),
     functions,
     points: pts.map((p) => ({
       x: p.x,
@@ -61,6 +65,8 @@ export function buildStructuredCartesianGraph(
       style: p.style ?? "solid",
     })),
     polygons: spec.polygons?.map((poly) => ({ vertices: poly.vertices })),
+    ...(spec.inclinationAngle ? { inclinationAngle: spec.inclinationAngle } : {}),
+    ...(spec.projections ? { projections: spec.projections } : {}),
     titleArabic: spec.title,
   };
 }

@@ -1,23 +1,14 @@
 /**
  * @file structured-geometry-figure-builder.ts
- * @description المنسق والباني الحتمي لجميع قوالب الهندسة المستوية المهيكلة (`CanonicalGeometryFigureIR`).
+ * @description المنسق والباني الحتمي لجميع قوالب الهندسة المستوية والمجسمات المهيكلة (`CanonicalGeometryFigureIR`).
  * يحول المواصفة المهيكلة إلى رسم متجهي خالٍ من الالتباس مع تشغيل بوابة التحقق الهندسي (`verifyGeometryFigure`).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 225 سطراً).
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 95 سطراً).
  */
 
-import type {
-  CanonicalAngleNode,
-  CanonicalCircleNode,
-  CanonicalGeometryFigureIR,
-  CanonicalSegmentNode,
-  CanonicalVertexNode,
-} from "../ssot/geometry-archetype-ssot";
+import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import { verifyGeometryFigure } from "../geometry-engine/verification/geometry-figure-verification-orchestrator";
-import type {
-  CircleFigureSpec,
-  StructuredFigureSpec,
-} from "./structured-figure-spec-ssot";
+import type { StructuredFigureSpec } from "./structured-figure-spec-ssot";
 import {
   buildStructuredParallelTransversalIR,
   buildStructuredPolygonRegularIR,
@@ -28,101 +19,24 @@ import {
 } from "./structured-geometry-shapes-helper";
 import { buildStructuredGeometrySceneIR } from "./structured-geometry-scene-builder";
 import { buildStructuredSolid3DFigureIR } from "./structured-solid3d-figure-builder";
-import { parseEdgeLengthLabel } from "./structured-geometry-segment-splitter-helper";
-import {
-  appendExtraSceneSegmentsAndAngles,
-  applySolvedConstructionsToVertices,
-} from "./structured-triangle-extensions-helper";
+import { buildStructuredSingleCircleIR } from "./structured-single-circle-figure-builder";
+import { buildStructuredTwoCirclesIR } from "./structured-two-circles-figure-builder";
+import { buildStructuredPairedPolygonsIR } from "./structured-paired-polygons-figure-builder";
+import { buildStructuredDilationIR } from "./structured-dilation-homothety-figure-builder";
+import { buildStructuredParallelZigzagIR } from "./structured-parallel-zigzag-figure-builder";
+import { buildStructuredPythagorasSquaresIR } from "./structured-pythagoras-squares-figure-builder";
+import { buildStructuredVennDiagramIR } from "./structured-venn-sets-figure-builder";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_FIGURE_BUILDER =
   "structured_geometry_figure_builder" as const;
 
-function buildStructuredCircleIR(
-  spec: CircleFigureSpec,
-  figureId: string,
-  notationLanguage: MathNotationLanguage
-): CanonicalGeometryFigureIR {
-  const centerId = spec.center ?? "M";
-  const r = 4;
-  const vertices: CanonicalVertexNode[] = [{ id: centerId, label: centerId, position: { x: 0, y: 0 } }];
-  const posMap = new Map<string, { x: number; y: number }>([[centerId, { x: 0, y: 0 }]]);
-
-  for (const pt of spec.pointsOnCircle ?? []) {
-    const rad = (pt.angleDeg * Math.PI) / 180;
-    const pos = { x: Number((r * Math.cos(rad)).toFixed(3)), y: Number((r * Math.sin(rad)).toFixed(3)) };
-    vertices.push({ id: pt.label, label: pt.label, position: pos });
-    posMap.set(pt.label, pos);
-  }
-
-  const segments: CanonicalSegmentNode[] = [];
-  if (spec.radiusLabel || spec.radius !== undefined) {
-    const rimId = spec.pointsOnCircle?.[0]?.label ?? "A";
-    if (!posMap.has(rimId)) {
-      vertices.push({ id: rimId, label: rimId, position: { x: r, y: 0 } });
-    }
-    segments.push({
-      id: `${figureId}_rad`,
-      fromVertexId: centerId,
-      toVertexId: rimId,
-      lengthLabel: parseEdgeLengthLabel(spec.radiusLabel ?? spec.radius) ?? { value: String(spec.radius ?? ""), unit: "سم", labelKind: "given" },
-    });
-  }
-
-  for (const [a, b, lbl] of spec.chords ?? []) {
-    if (posMap.has(a) && posMap.has(b)) {
-      segments.push({
-        id: `${figureId}_ch_${a}${b}`,
-        fromVertexId: a,
-        toVertexId: b,
-        lengthLabel: lbl !== undefined ? parseEdgeLengthLabel(lbl) : undefined,
-      });
-    }
-  }
-
-  for (const tan of spec.tangents ?? []) {
-    if (!posMap.has(tan.from)) {
-      const toPt = posMap.get(tan.to) ?? { x: r, y: 0 };
-      const radialLen = Math.hypot(toPt.x, toPt.y) || r;
-      const tx = -toPt.y / radialLen;
-      const ty = toPt.x / radialLen;
-      const ext = { x: Number((toPt.x + tx * 4.2).toFixed(3)), y: Number((toPt.y + ty * 4.2).toFixed(3)) };
-      vertices.push({ id: tan.from, label: tan.from, position: ext });
-      posMap.set(tan.from, ext);
-    }
-    if (posMap.has(tan.from) && posMap.has(tan.to)) {
-      segments.push({
-        id: `${figureId}_tan_${tan.from}${tan.to}`,
-        fromVertexId: tan.from,
-        toVertexId: tan.to,
-        lengthLabel: tan.length !== undefined ? parseEdgeLengthLabel(tan.length) : undefined,
-      });
-    }
-  }
-
-  const angles: CanonicalAngleNode[] = (spec.angles ?? [])
-    .filter((a) => posMap.has(a.vertex) && posMap.has(a.arm1) && posMap.has(a.arm2))
-    .map((a, idx) => ({
-      id: `${figureId}_ang_${idx}`,
-      vertexId: a.vertex,
-      arm1VertexId: a.arm1,
-      arm2VertexId: a.arm2,
-      degreesLabel: a.label,
-      isRightAngle: a.right,
-      degrees: a.right ? 90 : undefined,
-      labelKind: a.label === "؟" ? "unknown" : "given",
-    }));
-
-  const circles: CanonicalCircleNode[] = [{ id: `${figureId}_c0`, centerVertexId: centerId, radius: r }];
-  applySolvedConstructionsToVertices({ vertices, constructions: spec.constructions });
-  appendExtraSceneSegmentsAndAngles({
-    figureId,
-    segments,
-    angles,
-    extraSegments: spec.extraSegments,
-    extraAngles: spec.extraAngles,
-  });
-  return { figureId, familyId: "circle_family", branchId: "circle_base_radius_chord", titleArabic: spec.title || `الدائرة ${centerId}`, notationLanguage, vertices, segments, angles, circles };
-}
+const SCHEMATIC_TOLERANT_TEMPLATES = new Set<string>([
+  "geometry_scene",
+  "paired_polygons",
+  "dilation_figure",
+  "circle",
+  "two_circles",
+]);
 
 export function buildStructuredGeometryFigure(
   spec: StructuredFigureSpec,
@@ -141,9 +55,15 @@ export function buildStructuredGeometryFigure(
     figure = buildStructuredSolid3DFigureIR(spec, figureId, notationLanguage);
   } else if (spec.template === "triangle") figure = buildStructuredTriangleIR(spec, figureId, notationLanguage);
   else if (spec.template === "quadrilateral") figure = buildStructuredQuadrilateralIR(spec, figureId, notationLanguage);
-  else if (spec.template === "circle") figure = buildStructuredCircleIR(spec, figureId, notationLanguage);
+  else if (spec.template === "circle") figure = buildStructuredSingleCircleIR(spec, figureId, notationLanguage);
+  else if (spec.template === "two_circles") figure = buildStructuredTwoCirclesIR(spec, figureId, notationLanguage);
+  else if (spec.template === "paired_polygons") figure = buildStructuredPairedPolygonsIR(spec, figureId, notationLanguage);
+  else if (spec.template === "dilation_figure") figure = buildStructuredDilationIR(spec, figureId, notationLanguage);
   else if (spec.template === "parallel_transversal") figure = buildStructuredParallelTransversalIR(spec, figureId, notationLanguage);
+  else if (spec.template === "parallel_zigzag") figure = buildStructuredParallelZigzagIR(spec, figureId, notationLanguage);
+  else if (spec.template === "pythagoras_squares") figure = buildStructuredPythagorasSquaresIR(spec, figureId, notationLanguage);
   else if (spec.template === "polygon_regular") figure = buildStructuredPolygonRegularIR(spec, figureId, notationLanguage);
+  else if (spec.template === "venn_diagram") figure = buildStructuredVennDiagramIR(spec, figureId, notationLanguage);
 
   if (!figure) return {};
   if (figure.rawSvgMarkup) {
@@ -151,7 +71,9 @@ export function buildStructuredGeometryFigure(
   }
   const report = verifyGeometryFigure(figure);
   const nonFatalSchematicRules = new Set(["length-scale", "length-order", "angle-degrees", "tick-equality", "parallel-marks"]);
-  const isSchematicScene = spec.template === "geometry_scene" && Boolean(spec.isSchematicInput);
+  const isSchematicScene =
+    SCHEMATIC_TOLERANT_TEMPLATES.has(spec.template ?? "") &&
+    (spec.template !== "geometry_scene" || Boolean(spec.isSchematicInput));
   const fatalErrors = report.issues
     .filter((i) => i.severity === "error" && (!isSchematicScene || !nonFatalSchematicRules.has(i.rule)))
     .map((i) => i.message);

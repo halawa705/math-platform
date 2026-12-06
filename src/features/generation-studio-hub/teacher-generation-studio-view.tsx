@@ -18,10 +18,11 @@ import { applyOrientationTransformToForms, applyOrientationTransformToQuestions,
 import { applyFigureScaleDeltaToForms, applyFigureScaleDeltaToQuestions, applyPreviewFigureMutationToSheet, applyQuestionFigurePatchToForms, applyQuestionFigurePatchToQuestions } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
 import PDFPreviewOrchestrator from "@/features/pdf-preview-controls/pdf-preview-orchestrator";
 import { loadStudioGlobalContextSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
-import { CURRENT_ENGINE_HEAL_VERSION, clearStudioEditedSheetDraft, loadStudioEditedSheetDraft, loadStudioEditedSheetDraftAsync, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
-import { rehealSavedDraftWithLatestEngine } from "@/core/ssot/studio-saved-draft-engine-rehealer";
+import { loadStudioEditedSheetDraft, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
 import { loadPersistedPDFPrintSettingsSSOT, savePersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { useStudioSheetDraftController } from "./use-studio-sheet-draft-controller";
+import StudioSchemaReferenceDownloadButton from "./studio-schema-reference-download-button";
 import StudioContextRibbonBar from "./studio-context-ribbon-bar";
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioMobilePaneFloatingSwitch, { type StudioActivePane } from "./studio-mobile-pane-floating-switch";
@@ -59,9 +60,6 @@ export default function TeacherGenerationStudioView() {
   const sheetTitleRef = useRef(sheetTitle); sheetTitleRef.current = sheetTitle;
   const [selectedUnitIds, setSelectedUnitIds] = useState<readonly string[]>(initial.selectedUnitIds || []);
   const [selectedLessonIds, setSelectedLessonIds] = useState<readonly string[]>(initial.selectedLessonIds || []);
-  const [sheetQuestions, setSheetQuestions] = useState<readonly PrintableMathQuestionItem[] | undefined>(undefined);
-  const [sheetForms, setSheetForms] = useState<readonly PrintableExamFormGroup[] | undefined>(undefined);
-  const [hasSavedDraft, setHasSavedDraft] = useState<boolean>(false);
   const [scopeTitleAutoSynced, setScopeTitleAutoSynced] = useState<boolean>(false);
   const [isClientHydrated, setIsClientHydrated] = useState<boolean>(false);
   const [pane, setPane] = useState<StudioActivePane>("builder");
@@ -69,6 +67,12 @@ export default function TeacherGenerationStudioView() {
   const [essayAnswerLinesCount, setEssayAnswerLinesCount] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
   const [hasManualLinesLock, setHasManualLinesLock] = useState<boolean>(false);
   const [notationLanguage, setNotationLanguage] = useState<MathNotationLanguage>(() => loadPersistedPDFPrintSettingsSSOT().notationLanguage ?? "english");
+  const {
+    sheetQuestions, setSheetQuestions, sheetForms, setSheetForms,
+    hasSavedDraft, persistDraftForTab, replaceSheetContent, clearCurrentDraft,
+  } = useStudioSheetDraftController({
+    activeTabId, isClientHydrated, branchId, gradeId, notationLanguage, sheetTitleRef, setSheetTitle, setPane,
+  });
 
   const resetEssayLinesToAuto = useCallback(() => {
     setHasManualLinesLock(false);
@@ -119,45 +123,6 @@ export default function TeacherGenerationStudioView() {
     setIsClientHydrated(true);
   }, []);
 
-  useEffect(() => {
-    if (!isClientHydrated) return;
-    let cancelled = false;
-    const savedSync = loadStudioEditedSheetDraft(activeTabId);
-    const applyDraft = (draft: NonNullable<typeof savedSync>) => {
-      const { draft: healed, healedCount } = rehealSavedDraftWithLatestEngine(draft, {
-        branchId, gradeId, notationLanguage, numeralMode: loadPersistedPDFPrintSettingsSSOT().numeralMode,
-      });
-      if (healedCount > 0) saveStudioEditedSheetDraft(healed);
-      setSheetQuestions(healed.questions); setSheetForms(healed.forms);
-      if (healed.sheetTitle) setSheetTitle(healed.sheetTitle);
-      setHasSavedDraft(true);
-      const savedPane = loadStudioGlobalContextSSOT().activePane;
-      if (savedPane === "inspect" || savedPane === "preview") setPane(savedPane);
-    };
-    if (savedSync) applyDraft(savedSync);
-    else { setSheetQuestions(undefined); setSheetForms(undefined); setHasSavedDraft(false); }
-    void loadStudioEditedSheetDraftAsync(activeTabId).then((savedAsync) => {
-      if (cancelled || !savedAsync) return;
-      if (!savedSync || Date.parse(savedAsync.savedAtIso || "") > Date.parse(savedSync.savedAtIso || "")) applyDraft(savedAsync);
-    });
-    return () => { cancelled = true; };
-  }, [activeTabId, isClientHydrated]);
-
-  const persistDraftForTab = useCallback(
-    (nextQuestions?: readonly PrintableMathQuestionItem[], nextForms?: readonly PrintableExamFormGroup[], nextTitle?: string) => {
-      saveStudioEditedSheetDraft({
-        tabId: activeTabId,
-        sheetTitle: nextTitle ?? sheetTitleRef.current,
-        questions: nextQuestions,
-        forms: nextForms,
-        engineHealVersion: CURRENT_ENGINE_HEAL_VERSION,
-        savedAtIso: new Date().toISOString(),
-      });
-      setHasSavedDraft(true);
-    },
-    [activeTabId]
-  );
-
   const updatePane = useCallback((nextPane: StudioActivePane) => {
     setPane(nextPane);
     saveStudioGlobalContextSSOT({ activePane: nextPane });
@@ -201,7 +166,7 @@ export default function TeacherGenerationStudioView() {
   const syncQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setSheetQuestions(qs); setSheetForms(undefined); persistDraftForTab(qs, undefined); };
   const applyQuestions = (qs: readonly PrintableMathQuestionItem[]) => { setScopeTitleAutoSynced(false); setSheetQuestions(qs); setSheetForms(undefined); persistDraftForTab(qs, undefined); updatePane("inspect"); };
   const applyForms = (forms: readonly PrintableExamFormGroup[]) => { setScopeTitleAutoSynced(false); setSheetForms(forms); persistDraftForTab(undefined, forms); updatePane("inspect"); };
-  const handleClearDraft = () => { clearStudioEditedSheetDraft(activeTabId); setScopeTitleAutoSynced(false); setSheetQuestions(undefined); setSheetForms(undefined); setHasSavedDraft(false); updatePane("builder"); };
+  const handleClearDraft = () => { setScopeTitleAutoSynced(false); clearCurrentDraft(); };
   const totalEditableQuestions = sheetForms ? sheetForms.reduce((s, f) => s + f.questions.length, 0) : (sheetQuestions?.length ?? 0);
 
   const contextSummary = `${grade.nameArabic} • ${targetedScopeText || `${unitTitle || "الوحدة"} • ${lessonTitle}`}`;
@@ -215,15 +180,18 @@ export default function TeacherGenerationStudioView() {
             <h1 className="text-lg font-black">استوديو التوليد والطباعة</h1>
             <p className="text-[11px] font-bold text-slate-500">اختر النوع ← جهّز المحتوى ← عاين وعدّل الأسئلة واطبعها</p>
           </div>
-          {totalEditableQuestions > 0 && activeTabId !== "geometry_lab" && (
-            <button
-              type="button"
-              onClick={() => updatePane(pane === "inspect" ? "preview" : "inspect")}
-              className="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer shadow-xs"
-            >
-              {pane === "inspect" ? "🖨️ طباعة / تصدير PDF" : `✏️ معاينة وتعديل الأسئلة (${totalEditableQuestions})`}
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StudioSchemaReferenceDownloadButton />
+            {totalEditableQuestions > 0 && activeTabId !== "geometry_lab" && (
+              <button
+                type="button"
+                onClick={() => updatePane(pane === "inspect" ? "preview" : "inspect")}
+                className="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer shadow-xs"
+              >
+                {pane === "inspect" ? "🖨️ طباعة / تصدير PDF" : `✏️ معاينة وتعديل الأسئلة (${totalEditableQuestions})`}
+              </button>
+            )}
+          </div>
         </header>
 
         <SegmentedWorkspaceTabsBar tabs={STUDIO_TABS} activeTabId={activeTabId} onSelectTab={updateTab} />
@@ -247,12 +215,8 @@ export default function TeacherGenerationStudioView() {
         </StudioCollapsibleSectionCard>
 
         <StudioDraftScopeMismatchBanner
-          currentSheetTitle={sheetTitle}
-          expectedScopeTitle={expectedScopeTitle}
-          questionsCount={totalEditableQuestions}
-          wasAutoSynced={scopeTitleAutoSynced}
-          onSyncTitleToScope={(t) => { applyTitle(t); setScopeTitleAutoSynced(true); }}
-          onClearDraft={handleClearDraft}
+          currentSheetTitle={sheetTitle} expectedScopeTitle={expectedScopeTitle} questionsCount={totalEditableQuestions}
+          wasAutoSynced={scopeTitleAutoSynced} onSyncTitleToScope={(t) => { applyTitle(t); setScopeTitleAutoSynced(true); }} onClearDraft={handleClearDraft}
         />
 
         <div className={pane === "builder" ? "block" : "hidden"}>
@@ -262,8 +226,7 @@ export default function TeacherGenerationStudioView() {
               lessonTitle={lessonTitle} branchNameAr={branch.nameArabic} selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
               targetedScopeText={targetedScopeText} notationLanguage={notationLanguage} essayAnswerLinesCount={essayAnswerLinesCount}
               hasManualLinesLock={hasManualLinesLock} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
-              onResetAutoEssayLines={resetEssayLinesToAuto} onApplyExamTitleToSheet={applyTitle}
-              onApplyParsedQuestionsToSheet={applyQuestions} onSyncQuestionsToSheet={syncQuestions}
+              onResetAutoEssayLines={resetEssayLinesToAuto} onApplyExamTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions} onSyncQuestionsToSheet={syncQuestions}
             />
           )}
           {activeTabId === "forms" && (
@@ -280,8 +243,7 @@ export default function TeacherGenerationStudioView() {
             <StudioBookletGeneratorTab
               gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "الوحدة الثالثة"}
               lessonTitle={lessonTitle} lessonOrder={lessonOrder} branchNameAr={branch.nameArabic} targetedScopeText={targetedScopeText}
-              essayAnswerLinesCount={essayAnswerLinesCount} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
-              onApplyBookletTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
+              essayAnswerLinesCount={essayAnswerLinesCount} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount} onApplyBookletTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
             />
           )}
           {activeTabId === "review" && (
@@ -296,8 +258,7 @@ export default function TeacherGenerationStudioView() {
               gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} branchNameAr={branch.nameArabic}
               unitTitleAr={unitTitle || "الوحدة الأولى"} lessonTitle={lessonTitle} notationLanguage={notationLanguage}
               selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds} targetedScopeText={targetedScopeText}
-              essayAnswerLinesCount={essayAnswerLinesCount} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
-              onApplyWorksheetTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
+              essayAnswerLinesCount={essayAnswerLinesCount} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount} onApplyWorksheetTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
             />
           )}
           {activeTabId === "geometry_lab" && <StudioVisualGeometryLabTab gradeId={gradeId} branchId={branchId} />}
@@ -305,33 +266,26 @@ export default function TeacherGenerationStudioView() {
 
         {pane === "inspect" && (
           <StudioPrintableQuestionsVisualEditor
-            questions={sheetQuestions}
-            forms={sheetForms}
-            notationLanguage={notationLanguage}
-            hasSavedDraft={hasSavedDraft}
-            initialFocusQuestionId={editorFocusTarget?.questionId}
-            initialFocusFormIdx={editorFocusTarget?.formIdx}
-            focusNonce={editorFocusTarget?.nonce}
-            onClearDraft={handleClearDraft}
-            onUpdateQuestions={syncQuestions}
+            questions={sheetQuestions} forms={sheetForms} branchId={branchId} gradeId={gradeId} notationLanguage={notationLanguage}
+            hasSavedDraft={hasSavedDraft} initialFocusQuestionId={editorFocusTarget?.questionId} initialFocusFormIdx={editorFocusTarget?.formIdx}
+            focusNonce={editorFocusTarget?.nonce} onClearDraft={handleClearDraft} onUpdateQuestions={syncQuestions}
             onUpdateForms={(nextForms) => { setSheetForms(nextForms); persistDraftForTab(undefined, nextForms); }}
-            onGoToPreview={() => updatePane("preview")}
-            onBackToBuilder={() => updatePane("builder")}
+            onReplaceQuestionsAndForms={replaceSheetContent} onGoToPreview={() => updatePane("preview")} onBackToBuilder={() => updatePane("builder")}
           />
         )}
 
         {pane === "preview" && (
           <PDFPreviewOrchestrator
-            key={sheetTitle} customTitle={sheetTitle} customQuestions={sheetQuestions}
-            customForms={sheetForms} gradeNameAr={grade.nameArabic} branchNameAr={branch.nameArabic}
+            key={sheetTitle} customTitle={sheetTitle} customQuestions={sheetQuestions} customForms={sheetForms}
+            gradeNameAr={grade.nameArabic} branchNameAr={branch.nameArabic} branchId={branchId} gradeId={gradeId}
             essayAnswerLinesCount={essayAnswerLinesCount} hasManualEssayLinesLock={hasManualLinesLock}
             onAutoFitResolvedLines={handleAutoFitResolvedLines} questionsCount={totalEditableQuestions}
-            onOpenQuestionsEditor={() => updatePane("inspect")}
+            onOpenQuestionsEditor={() => updatePane("inspect")} onClosePreview={() => updatePane("builder")}
             onJumpToQuestionInEditor={(questionId, formIdx) => { setEditorFocusTarget({ questionId, formIdx, nonce: Date.now() }); updatePane("inspect"); }}
             onTransformGeometryFigure={(figId, act) => applyPreviewFigureMutationToSheet({ questions: sheetQuestions, forms: sheetForms, setQuestions: setSheetQuestions, setForms: setSheetForms, persist: persistDraftForTab, mutateQuestions: (qs) => applyOrientationTransformToQuestions(qs, figId, act), mutateForms: (fs) => applyOrientationTransformToForms(fs, figId, act) })}
             onScaleQuestionFigure={(tId, mode) => applyPreviewFigureMutationToSheet({ questions: sheetQuestions, forms: sheetForms, setQuestions: setSheetQuestions, setForms: setSheetForms, persist: persistDraftForTab, mutateQuestions: (qs) => applyFigureScaleDeltaToQuestions(qs, tId, mode), mutateForms: (fs) => applyFigureScaleDeltaToForms(fs, tId, mode) })}
             onPatchQuestionFigure={(qId, patch) => applyPreviewFigureMutationToSheet({ questions: sheetQuestions, forms: sheetForms, setQuestions: setSheetQuestions, setForms: setSheetForms, persist: persistDraftForTab, mutateQuestions: (qs) => applyQuestionFigurePatchToQuestions(qs, qId, patch), mutateForms: (fs) => applyQuestionFigurePatchToForms(fs, qId, patch) })}
-            onClosePreview={() => updatePane("builder")}
+            onApplyTargetedRepair={replaceSheetContent}
           />
         )}
       </main>

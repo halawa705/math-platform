@@ -92,6 +92,36 @@ export function buildGrade6HistogramSvgMarkup(
     );
   });
 
+  // خطوط تقاطع المنوال inside أعلى عمود (مقررة في 2ع)
+  let modeCrossSvg = "";
+  if (spec.showModeCross && spec.intervals.length >= 2) {
+    let peakIdx = 0;
+    for (let i = 1; i < spec.intervals.length; i++) {
+      if (spec.intervals[i].frequency > spec.intervals[peakIdx].frequency) peakIdx = i;
+    }
+    const peakFreq = spec.intervals[peakIdx].frequency;
+    if (peakFreq > 0) {
+      const prevFreq = peakIdx > 0 ? spec.intervals[peakIdx - 1].frequency : 0;
+      const nextFreq = peakIdx < spec.intervals.length - 1 ? spec.intervals[peakIdx + 1].frequency : 0;
+      const xL = padLeft + peakIdx * barWidth;
+      const xR = xL + barWidth;
+      const yPeak = baselineY - (peakFreq / yMax) * plotHeight;
+      const yPrev = baselineY - (prevFreq / yMax) * plotHeight;
+      const yNext = baselineY - (nextFreq / yMax) * plotHeight;
+      const d1 = Math.max(0.01, peakFreq - prevFreq);
+      const d2 = Math.max(0.01, peakFreq - nextFreq);
+      const modeX = xL + (d1 / (d1 + d2)) * barWidth;
+      const tCross = (modeX - xL) / barWidth;
+      const modeY = yPeak + tCross * (yPrev - yPeak);
+      modeCrossSvg =
+        `<line x1="${xL.toFixed(1)}" y1="${yPeak.toFixed(1)}" x2="${xR.toFixed(1)}" y2="${yNext.toFixed(1)}" stroke="#DC2626" stroke-width="1.3" />` +
+        `<line x1="${xR.toFixed(1)}" y1="${yPeak.toFixed(1)}" x2="${xL.toFixed(1)}" y2="${yPrev.toFixed(1)}" stroke="#DC2626" stroke-width="1.3" />` +
+        `<line x1="${modeX.toFixed(1)}" y1="${modeY.toFixed(1)}" x2="${modeX.toFixed(1)}" y2="${baselineY}" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="3,2" />` +
+        `<circle cx="${modeX.toFixed(1)}" cy="${modeY.toFixed(1)}" r="2.6" fill="#DC2626" />` +
+        `<text x="${modeX.toFixed(1)}" y="${(baselineY + 24).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#DC2626">المنوال</text>`;
+    }
+  }
+
   const titleSvg = spec.titleArabic
     ? `<text x="${(width / 2).toFixed(1)}" y="17" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="11" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>`
     : "";
@@ -112,6 +142,7 @@ export function buildGrade6HistogramSvgMarkup(
   ${gridAndYTicks.join("\n  ")}
   <!-- الأعمدة المتلاصقة للمدرج التكراري -->
   ${barsSvg.join("\n  ")}
+  ${modeCrossSvg}
   <!-- المحور الأفقي والرأسي -->
   <line x1="${padLeft}" y1="${padTop - 4}" x2="${padLeft}" y2="${baselineY}" stroke="${stroke}" stroke-width="1.4" />
   <line x1="${padLeft}" y1="${baselineY}" x2="${(width - padRight).toFixed(1)}" y2="${baselineY}" stroke="${stroke}" stroke-width="1.4" />

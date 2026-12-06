@@ -133,6 +133,7 @@ export function buildStructuredStatisticsFigure(
           xLabelArabic: spec.xLabel || "الفئات",
           yLabelArabic: spec.yLabel || "التكرار",
           intervals: spec.bins.map((b) => ({ intervalLabel: b.label, frequency: b.frequency })),
+          ...(spec.showModeCross ? { showModeCross: true } : {}),
         },
         { numeralMode }
       );
@@ -162,6 +163,7 @@ export function buildStructuredStatisticsFigure(
       const parsedSpec: ParsedStatisticsSpec = {
         chartType,
         titleArabic: spec.title || "المضلع والمنحنى التكراري",
+        ...(spec.medianLookup ? { medianLookup: true } : {}),
         categories: spec.bins.map((b) => ({
           label: b.label ?? String(b.midpoint ?? ""),
           value: b.frequency,

@@ -12,6 +12,9 @@ import type {
   QualityGateIssueCategory,
   SheetQualityGateReport,
 } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
+import StudioQualityGateRepairPanel, {
+  type QualityGateRepairContext,
+} from "./studio-quality-gate-repair-panel";
 
 const CATEGORY_BADGES: Readonly<Record<QualityGateIssueCategory, string>> = {
   missing_figure: "📐 شكل مفقود أو ناقص",
@@ -27,12 +30,14 @@ export interface StudioQualityGateSummaryCardProps {
   readonly report: SheetQualityGateReport;
   readonly onJumpToQuestion?: (questionId: string, formIdx?: number) => void;
   readonly onOpenEditorFromPreview?: () => void;
+  readonly repairContext?: QualityGateRepairContext;
 }
 
 export default function StudioQualityGateSummaryCard({
   report,
   onJumpToQuestion,
   onOpenEditorFromPreview,
+  repairContext,
 }: StudioQualityGateSummaryCardProps) {
   const [expanded, setExpanded] = useState<boolean>(report.redCount > 0);
 
@@ -118,6 +123,10 @@ export default function StudioQualityGateSummaryCard({
       </div>
 
       {topicStrip}
+
+      {repairContext && (
+        <StudioQualityGateRepairPanel report={report} repairContext={repairContext} />
+      )}
 
       {expanded && (
         <div className="space-y-1.5 pt-1">

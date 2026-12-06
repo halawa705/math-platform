@@ -11,9 +11,11 @@ import {
   type StructuredFigureSpec,
 } from "./structured-figure-spec-ssot";
 import {
+  extractPartialStatsSpec,
   normalizeRawStructuredStatsSpec,
-  parseStringArrayFlexible,
+  type PartialStatsFigureSpec,
 } from "./structured-stats-spec-normalizer";
+import { normalizeStructuredTemplateAlias } from "./structured-figure-template-aliases";
 import {
   normalizeRawStructuredGeometrySpec,
   repairStrippedGeometryPointFields,
@@ -30,14 +32,7 @@ export interface StructuredFigureTagSpan {
   readonly rawInner: string;
 }
 
-export interface PartialStatsFigureSpec {
-  readonly template: "pie_chart" | "bar_chart" | "stem_and_leaf" | "dot_plot" | "box_plot" | "histogram";
-  readonly title?: string;
-  readonly labels: readonly string[];
-  readonly keyArabic?: string;
-  readonly stems?: readonly string[];
-  readonly yMin?: number;
-}
+export type { PartialStatsFigureSpec };
 
 export interface StructuredFigureExtractionResult {
   readonly found: boolean;
@@ -50,29 +45,6 @@ export interface StructuredFigureExtractionResult {
 }
 
 const APPROVED_TEMPLATE_SET = new Set<string>(APPROVED_STRUCTURED_TEMPLATE_IDS);
-
-function extractPartialStatsSpec(record: Record<string, unknown>): PartialStatsFigureSpec | undefined {
-  const tpl = record.template;
-  if (
-    tpl !== "pie_chart" && tpl !== "bar_chart" && tpl !== "stem_and_leaf" &&
-    tpl !== "dot_plot" && tpl !== "box_plot" && tpl !== "histogram"
-  ) {
-    return undefined;
-  }
-  const title = typeof record.title === "string" && record.title.trim() ? record.title.trim() : undefined;
-  if (tpl === "stem_and_leaf") {
-    const rawStems = Array.isArray(record.rows) ? record.rows : Array.isArray(record.stems) ? record.stems : [];
-    const stems = rawStems
-      .map((s) => String((s as Record<string, unknown>)?.stem ?? s ?? "").trim())
-      .filter(Boolean);
-    const keyArabic = typeof record.key === "string" && record.key.trim() ? record.key.trim() : undefined;
-    return { template: "stem_and_leaf", title, labels: stems, stems, keyArabic };
-  }
-  const labels = parseStringArrayFlexible(record.labels ?? record.categories);
-  const yMin = typeof record.y_min === "number" ? record.y_min : typeof record.yMin === "number" ? record.yMin : undefined;
-  if ((tpl === "pie_chart" || tpl === "bar_chart") && labels.length < 2) return undefined;
-  return { template: tpl, title, labels, ...(yMin !== undefined ? { yMin } : {}) };
-}
 
 function normalizeJsonQuotesAndDigits(rawInner: string): string {
   const withoutBackticks = rawInner.trim().replace(/^`+/, "").replace(/`+$/, "").trim();
@@ -202,7 +174,7 @@ export function extractStructuredFigurePayload(
       };
     }
 
-    const rawRecord = parsed as Record<string, unknown>;
+    const rawRecord = normalizeStructuredTemplateAlias(parsed as Record<string, unknown>, contextPromptArabic);
     if (rawRecord.template === null) {
       const reason = typeof rawRecord.reason === "string" && rawRecord.reason.trim() ? rawRecord.reason.trim() : undefined;
       return {

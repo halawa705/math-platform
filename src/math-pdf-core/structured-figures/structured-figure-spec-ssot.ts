@@ -12,6 +12,27 @@ import type {
   GeometrySceneSegmentSpec,
   Solid3DFigureSpec,
 } from "./structured-geometry-scene-spec-types";
+import type {
+  CircleFigureSpec,
+  DilationFigureSpec,
+  PairedPolygonsFigureSpec,
+  ParallelZigzagFigureSpec,
+  PythagorasSquaresFigureSpec,
+  TwoCirclesFigureSpec,
+  VennDiagramFigureSpec,
+} from "./structured-extended-geometry-spec-types";
+import type {
+  BarChartFigureSpec,
+  BoxPlotFigureSpec,
+  CartesianGraphFigureSpec,
+  DotPlotFigureSpec,
+  FrequencyPolygonFigureSpec,
+  FrequencyTableFigureSpec,
+  HistogramFigureSpec,
+  NumberLineFigureSpec,
+  PieChartFigureSpec,
+  StemAndLeafFigureSpec,
+} from "./structured-stats-and-cartesian-spec-types";
 
 import {
   APPROVED_PRIMARY_STRUCTURED_TEMPLATE_IDS,
@@ -38,6 +59,9 @@ import {
 
 export type {
   GeometrySceneAngleSpec, GeometrySceneConstructionNode, GeometrySceneFigureSpec, GeometrySceneSegmentSpec, Solid3DFigureSpec,
+  CircleFigureSpec, DilationFigureSpec, PairedPolygonsFigureSpec, ParallelZigzagFigureSpec, PythagorasSquaresFigureSpec, TwoCirclesFigureSpec, VennDiagramFigureSpec,
+  BarChartFigureSpec, BoxPlotFigureSpec, CartesianGraphFigureSpec, DotPlotFigureSpec, FrequencyPolygonFigureSpec,
+  FrequencyTableFigureSpec, HistogramFigureSpec, NumberLineFigureSpec, PieChartFigureSpec, StemAndLeafFigureSpec,
   AnalogClockFigureSpec, AreaGridFigureSpec, AreaModelFigureSpec, BalanceScaleFigureSpec, BarModelFigureSpec,
   DecimalGridFigureSpec, DotArrayFigureSpec, ElapsedTimeLineFigureSpec, FactorTreeFigureSpec, FractionModelFigureSpec,
   MidpointRoundingFigureSpec, NumberSetsVennFigureSpec, PartialQuotientsFigureSpec, PlaceValueTableFigureSpec,
@@ -51,13 +75,19 @@ export const APPROVED_STRUCTURED_TEMPLATE_IDS = [
   "triangle",
   "quadrilateral",
   "circle",
+  "two_circles",
+  "paired_polygons",
+  "dilation_figure",
   "parallel_transversal",
+  "parallel_zigzag",
+  "pythagoras_squares",
   "polygon_regular",
   "geometry_points",
   "geometry_scene",
   "solid_3d",
   "cartesian_graph",
   "number_line",
+  "venn_diagram",
   "box_plot",
   "dot_plot",
   "bar_chart",
@@ -134,22 +164,6 @@ export interface QuadrilateralFigureSpec {
   readonly title?: string;
 }
 
-export interface CircleFigureSpec {
-  readonly template: "circle";
-  readonly center?: string;
-  readonly radius?: number | string;
-  readonly radiusLabel?: string;
-  readonly pointsOnCircle?: ReadonlyArray<{ readonly label: string; readonly angleDeg: number }>;
-  readonly chords?: ReadonlyArray<readonly [string, string, (string | number)?]>;
-  readonly tangents?: ReadonlyArray<{ readonly from: string; readonly to: string; readonly length?: string | number }>;
-  readonly angles?: ReadonlyArray<{ readonly vertex: string; readonly arm1: string; readonly arm2: string; readonly label?: string; readonly right?: boolean }>;
-  readonly constructions?: readonly GeometrySceneConstructionNode[];
-  readonly extraSegments?: readonly GeometrySceneSegmentSpec[];
-  readonly extraAngles?: readonly GeometrySceneAngleSpec[];
-  readonly asked?: string;
-  readonly title?: string;
-}
-
 export interface ParallelTransversalFigureSpec {
   readonly template: "parallel_transversal";
   readonly line1Labels?: readonly [string, string];
@@ -193,94 +207,6 @@ export interface GeometryPointsFigureSpec {
   readonly title?: string;
 }
 
-export interface CartesianGraphFigureSpec {
-  readonly template: "cartesian_graph";
-  readonly xMin?: number;
-  readonly xMax?: number;
-  readonly yMin?: number;
-  readonly yMax?: number;
-  readonly functions?: ReadonlyArray<{ readonly kind: "linear" | "quadratic" | "absolute" | "horizontal_line" | "vertical_line"; readonly a?: number; readonly b?: number; readonly c?: number; readonly label?: string; readonly dashed?: boolean; readonly inequalityOp?: ">" | ">=" | "<" | "<="; readonly shadeHalfPlane?: "above" | "below" | "left" | "right" }>;
-  readonly points?: ReadonlyArray<{ readonly x: number; readonly y: number; readonly label?: string; readonly style?: "solid" | "hollow" }>;
-  readonly polygons?: ReadonlyArray<{ readonly vertices: ReadonlyArray<{ readonly x: number; readonly y: number; readonly label?: string }> }>;
-  readonly title?: string;
-}
-
-export interface NumberLineFigureSpec {
-  readonly template: "number_line";
-  readonly min: number;
-  readonly max: number;
-  readonly step?: number;
-  readonly intervals?: ReadonlyArray<{ readonly from?: number; readonly to?: number; readonly fromClosed?: boolean; readonly toClosed?: boolean }>;
-  readonly points?: ReadonlyArray<{ readonly value: number; readonly label?: string; readonly style?: "solid" | "hollow" }>;
-  readonly title?: string;
-}
-
-export interface BoxPlotFigureSpec {
-  readonly template: "box_plot";
-  readonly min: number;
-  readonly q1: number;
-  readonly median: number;
-  readonly q3: number;
-  readonly max: number;
-  readonly title?: string;
-  readonly xLabel?: string;
-}
-
-export interface DotPlotFigureSpec {
-  readonly template: "dot_plot";
-  readonly values?: readonly number[];
-  readonly counts?: Readonly<Record<string, number>>;
-  readonly title?: string;
-  readonly xLabel?: string;
-}
-
-export interface BarChartFigureSpec {
-  readonly template: "bar_chart";
-  readonly categories: readonly string[];
-  readonly values: readonly number[];
-  readonly series2Values?: readonly number[];
-  readonly series1Label?: string;
-  readonly series2Label?: string;
-  readonly yMin?: number;
-  readonly title?: string;
-  readonly yLabel?: string;
-}
-
-export interface HistogramFigureSpec {
-  readonly template: "histogram";
-  readonly bins: ReadonlyArray<{ readonly label: string; readonly frequency: number }>;
-  readonly title?: string;
-  readonly xLabel?: string;
-  readonly yLabel?: string;
-}
-
-export interface PieChartFigureSpec {
-  readonly template: "pie_chart";
-  readonly slices: ReadonlyArray<{ readonly label: string; readonly value: number; readonly angleDeg?: number }>;
-  readonly title?: string;
-}
-
-export interface FrequencyPolygonFigureSpec {
-  readonly template: "frequency_polygon";
-  readonly bins: ReadonlyArray<{ readonly label?: string; readonly midpoint?: number; readonly frequency: number }>;
-  readonly mode?: "polygon" | "curve" | "ogive_asc" | "ogive_desc";
-  readonly title?: string;
-}
-
-export interface StemAndLeafFigureSpec {
-  readonly template: "stem_and_leaf";
-  readonly rows: ReadonlyArray<{ readonly stem: number | string; readonly leaves: readonly (number | string)[] }>;
-  readonly key?: string;
-  readonly title?: string;
-}
-
-export interface FrequencyTableFigureSpec {
-  readonly template: "frequency_table";
-  readonly headers: readonly string[];
-  readonly rows: ReadonlyArray<readonly (string | number)[]>;
-  readonly title?: string;
-}
-
 export interface NullStructuredFigureSpec {
   readonly template: null;
   readonly reason?: string;
@@ -290,13 +216,19 @@ export type StructuredFigureSpec =
   | TriangleFigureSpec
   | QuadrilateralFigureSpec
   | CircleFigureSpec
+  | TwoCirclesFigureSpec
+  | PairedPolygonsFigureSpec
+  | DilationFigureSpec
   | ParallelTransversalFigureSpec
+  | ParallelZigzagFigureSpec
+  | PythagorasSquaresFigureSpec
   | PolygonRegularFigureSpec
   | GeometryPointsFigureSpec
   | GeometrySceneFigureSpec
   | Solid3DFigureSpec
   | CartesianGraphFigureSpec
   | NumberLineFigureSpec
+  | VennDiagramFigureSpec
   | BoxPlotFigureSpec
   | DotPlotFigureSpec
   | BarChartFigureSpec

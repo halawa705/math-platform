@@ -25,7 +25,10 @@ import { saveDocumentToOvermathDriveVault } from "@/features/curriculum-library-
 import type { GeometryFigureOrientationAction } from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
 import { GeometryFigureInteractiveTransformProvider } from "@math-pdf-core/pdf-layout-engine/geometry-figure-interactive-transform-context";
 import { findEditableFigureTargetInPreview, type PreviewFigureScaleMode } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import PDFPreviewFigureQuickEditModal from "./pdf-preview-figure-quick-edit-modal";
+import PDFPreviewRedWarningBanner from "./pdf-preview-red-warning-banner";
+import PDFPreviewFormsPillTabs from "./pdf-preview-forms-pill-tabs";
 
 export interface PDFPreviewOrchestratorProps {
   readonly customTitle?: string;
@@ -33,6 +36,8 @@ export interface PDFPreviewOrchestratorProps {
   readonly customForms?: readonly PrintableExamFormGroup[];
   readonly gradeNameAr?: string;
   readonly branchNameAr?: string;
+  readonly branchId?: MathBranchId;
+  readonly gradeId?: string;
   readonly essayAnswerLinesCount?: number;
   readonly hasManualEssayLinesLock?: boolean;
   readonly onAutoFitResolvedLines?: (lines: number) => void;
@@ -43,6 +48,10 @@ export interface PDFPreviewOrchestratorProps {
   readonly onTransformGeometryFigure?: (figureId: string, action: GeometryFigureOrientationAction) => void;
   readonly onScaleQuestionFigure?: (targetId: string, mode: PreviewFigureScaleMode) => void;
   readonly onPatchQuestionFigure?: (questionId: string, patch: Partial<PrintableMathQuestionItem>) => void;
+  readonly onApplyTargetedRepair?: (next: {
+    readonly questions?: readonly PrintableMathQuestionItem[];
+    readonly forms?: readonly PrintableExamFormGroup[];
+  }) => void;
   readonly children?: React.ReactNode;
 }
 
@@ -52,6 +61,8 @@ export default function PDFPreviewOrchestrator({
   customForms,
   gradeNameAr = "",
   branchNameAr = "",
+  branchId = "plane_geometry",
+  gradeId,
   essayAnswerLinesCount,
   hasManualEssayLinesLock = false,
   onAutoFitResolvedLines,
@@ -62,6 +73,7 @@ export default function PDFPreviewOrchestrator({
   onTransformGeometryFigure,
   onScaleQuestionFigure,
   onPatchQuestionFigure,
+  onApplyTargetedRepair,
   children,
 }: PDFPreviewOrchestratorProps) {
   const userChangedAutoFitRef = useRef<boolean>(false);
@@ -95,72 +107,41 @@ export default function PDFPreviewOrchestrator({
   }, [customQuestions, customForms]);
 
   useEffect(() => {
-    setSettings((prev) =>
-      resolveExamAwarePDFSettings({
-        persisted: loadPersistedPDFPrintSettingsSSOT(),
-        customTitle,
-        customQuestions,
-        customForms,
-        preserveAutoFit: userChangedAutoFitRef.current,
-        preserveTemplate: userChangedTemplateRef.current,
-        preserveOrientation: userChangedOrientationRef.current,
-        prevSettings: prev,
-      })
-    );
+    setSettings((prev) => resolveExamAwarePDFSettings({
+      persisted: loadPersistedPDFPrintSettingsSSOT(),
+      customTitle,
+      customQuestions,
+      customForms,
+      preserveAutoFit: userChangedAutoFitRef.current,
+      preserveTemplate: userChangedTemplateRef.current,
+      preserveOrientation: userChangedOrientationRef.current,
+      prevSettings: prev,
+    }));
   }, [customTitle, customQuestions, customForms]);
 
   useEffect(() => {
-    if (typeof essayAnswerLinesCount === "number") {
-      setSettings((prev) => {
-        const nextLock = hasManualEssayLinesLock ? true : prev.hasManualEssayLinesLock;
-        if (
-          prev.essayAnswerLinesCount === essayAnswerLinesCount &&
-          prev.hasManualEssayLinesLock === nextLock
-        ) {
-          return prev;
-        }
-        return {
-          ...prev,
-          essayAnswerLinesCount,
-          hasManualEssayLinesLock: nextLock,
-        };
-      });
-    }
+    if (typeof essayAnswerLinesCount !== "number") return;
+    setSettings((prev) => {
+      const nextLock = hasManualEssayLinesLock ? true : prev.hasManualEssayLinesLock;
+      if (prev.essayAnswerLinesCount === essayAnswerLinesCount && prev.hasManualEssayLinesLock === nextLock) return prev;
+      return { ...prev, essayAnswerLinesCount, hasManualEssayLinesLock: nextLock };
+    });
   }, [essayAnswerLinesCount, hasManualEssayLinesLock]);
 
-  const handleAutoFitResolvedLines = useCallback(
-    (resolvedLines: number) => {
-      onAutoFitResolvedLines?.(resolvedLines);
-    },
-    [onAutoFitResolvedLines]
-  );
+  const handleAutoFitResolvedLines = useCallback((resolvedLines: number) => onAutoFitResolvedLines?.(resolvedLines), [onAutoFitResolvedLines]);
 
   const handleUpdateSettings = (next: PDFPrintSettingsStateSSOT) => {
-    if (
-      next.autoFitMode !== settings.autoFitMode ||
-      next.targetMaxPages !== settings.targetMaxPages ||
-      next.exactFontSizePt !== settings.exactFontSizePt
-    ) {
+    if (next.autoFitMode !== settings.autoFitMode || next.targetMaxPages !== settings.targetMaxPages || next.exactFontSizePt !== settings.exactFontSizePt) {
       userChangedAutoFitRef.current = true;
       setAutoFitResolvedFontPt(null);
     }
-    if (next.paperTemplateId !== settings.paperTemplateId) {
-      userChangedTemplateRef.current = true;
-    }
-    if (next.pageOrientation !== settings.pageOrientation) {
-      userChangedOrientationRef.current = true;
-    }
-    const withLock =
-      next.essayAnswerLinesCount !== settings.essayAnswerLinesCount
-        ? { ...next, hasManualEssayLinesLock: true }
-        : next;
+    if (next.paperTemplateId !== settings.paperTemplateId) userChangedTemplateRef.current = true;
+    if (next.pageOrientation !== settings.pageOrientation) userChangedOrientationRef.current = true;
+    const withLock = next.essayAnswerLinesCount !== settings.essayAnswerLinesCount ? { ...next, hasManualEssayLinesLock: true } : next;
     setSettings(withLock);
     savePersistedPDFPrintSettingsSSOT(withLock);
     if (next.essayAnswerLinesCount !== undefined) {
-      saveStudioGlobalContextSSOT({
-        essayAnswerLinesCount: next.essayAnswerLinesCount,
-        hasManualEssayLinesLock: withLock.hasManualEssayLinesLock,
-      });
+      saveStudioGlobalContextSSOT({ essayAnswerLinesCount: next.essayAnswerLinesCount, hasManualEssayLinesLock: withLock.hasManualEssayLinesLock });
     }
   };
 
@@ -233,30 +214,12 @@ export default function PDFPreviewOrchestrator({
         onToggleTools={() => setIsToolsOpen((v) => !v)}
       />
 
-      {showPrintRedWarning && qualityReport.redCount > 0 && (
-        <div className="print:hidden p-3 rounded-2xl bg-rose-100 dark:bg-rose-950/60 border-2 border-rose-400 dark:border-rose-700 text-rose-950 dark:text-rose-100 space-y-2">
-          <div className="text-xs font-black">
-            ⚠️ تنبيه: يوجد {qualityReport.redCount} سؤالاً به أخطاء رياضية أو اختيارات ناقصة/مكررة. هل تريد تعديلها قبل الطباعة؟
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {onOpenQuestionsEditor && (
-              <button
-                type="button"
-                onClick={onOpenQuestionsEditor}
-                className="min-h-[42px] px-4 rounded-xl bg-indigo-800 text-white text-xs font-black cursor-pointer"
-              >
-                ✏️ تعديل الأسئلة المعيبة
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={executePrintNow}
-              className="min-h-[42px] px-4 rounded-xl bg-rose-700 text-white text-xs font-black cursor-pointer"
-            >
-              🖨️ متابعة الطباعة على مسؤوليتي
-            </button>
-          </div>
-        </div>
+      {showPrintRedWarning && (
+        <PDFPreviewRedWarningBanner
+          redCount={qualityReport.redCount}
+          onOpenQuestionsEditor={onOpenQuestionsEditor}
+          onContinuePrintAnyway={executePrintNow}
+        />
       )}
 
       {qualityReport.totalQuestions > 0 && (
@@ -264,6 +227,19 @@ export default function PDFPreviewOrchestrator({
           report={qualityReport}
           onJumpToQuestion={onJumpToQuestionInEditor}
           onOpenEditorFromPreview={onOpenQuestionsEditor}
+          repairContext={
+            onApplyTargetedRepair
+              ? {
+                  questions: customQuestions,
+                  forms: customForms,
+                  branchId,
+                  gradeId,
+                  notationLanguage: settings.notationLanguage,
+                  numeralMode: settings.numeralMode,
+                  onApplyRepairedSheet: onApplyTargetedRepair,
+                }
+              : undefined
+          }
         />
       )}
 
@@ -283,34 +259,12 @@ export default function PDFPreviewOrchestrator({
         }
       />
 
-      {customForms && customForms.length > 1 && (
-        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-900 overflow-x-auto no-scrollbar">
-          <button
-            type="button"
-            onClick={() => setSelectedFormId("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 cursor-pointer transition-all ${
-              selectedFormId === "all"
-                ? "bg-white dark:bg-slate-800 text-indigo-900 dark:text-teal-300 shadow-sm"
-                : "text-slate-600 dark:text-slate-400"
-            }`}
-          >
-            📑 جميع النماذج ({customForms.length})
-          </button>
-          {customForms.map((f) => (
-            <button
-              key={f.formId}
-              type="button"
-              onClick={() => setSelectedFormId(f.formId)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 cursor-pointer transition-all ${
-                selectedFormId === f.formId
-                  ? "bg-white dark:bg-slate-800 text-indigo-900 dark:text-teal-300 shadow-sm"
-                  : "text-slate-600 dark:text-slate-400"
-              }`}
-            >
-              {f.formTitleAr} ({f.questions.length})
-            </button>
-          ))}
-        </div>
+      {customForms && (
+        <PDFPreviewFormsPillTabs
+          forms={customForms}
+          selectedFormId={selectedFormId}
+          onSelectFormId={setSelectedFormId}
+        />
       )}
 
       <GeometryFigureInteractiveTransformProvider

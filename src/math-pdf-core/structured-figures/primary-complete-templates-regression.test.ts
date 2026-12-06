@@ -7,9 +7,9 @@ import { saveFigureToLibrarySSOT } from "@/core/ssot/saved-figures-library-ssot"
 import { STRUCTURED_LAB_TEMPLATES_CATALOG } from "../../features/generation-studio-hub/studio-geometry-lab-templates-catalog";
 
 describe("Complete Primary Stage Templates, Geometry Lab Catalog & Library SSOT", () => {
-  it("1. validates and renders every single sample in the 33-template Geometry Lab Catalog cleanly", () => {
+  it("1. validates and renders every single sample in the 41-template Geometry Lab Catalog cleanly", () => {
     expect(APPROVED_PRIMARY_STRUCTURED_TEMPLATE_IDS).toHaveLength(18);
-    expect(STRUCTURED_LAB_TEMPLATES_CATALOG).toHaveLength(33);
+    expect(STRUCTURED_LAB_TEMPLATES_CATALOG).toHaveLength(41);
 
     for (const sample of STRUCTURED_LAB_TEMPLATES_CATALOG) {
       const res = resolveStructuredFigureFromInput({
