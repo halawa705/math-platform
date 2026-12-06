@@ -53,8 +53,11 @@ export function resolveAdaptiveMCQColumnsCount(
   }
 
   if (isInsideNarrowHalfColumn) {
-    // بدائل قصيرة جداً (مثل 60° أو 3x): أربعة في سطر واحد توفر صفاً كاملاً من ارتفاع البطاقة
-    if (maxVisualLen <= 5) return 4;
+    const hasSpacesOrArabicWord = choices.some(
+      (c) => /\s/.test(c.trim()) || /[\u0600-\u06FF]{4,}/.test(c)
+    );
+    // بدائل قصيرة جداً (مثل 60° أو 3x): أربعة في سطر واحد توفر صفاً كاملاً من ارتفاع البطاقة (بدون كلمات عربية أو فراغات)
+    if (!hasSpacesOrArabicWord && maxVisualLen <= 5) return 4;
     // شبكة 2x2 متوازنة (أ في اليمين وب في اليسار / جـ تحت أ ود تحت ب) لمعظم البدائل
     if (maxVisualLen <= 52) {
       return 2;

@@ -6,6 +6,8 @@ import { resolvePrintThemePalette, type PrintableMathQuestionItem } from "./a4-v
 import { ModernEditorialPairedSolutionStrip } from "./modern-editorial-paired-solution-strip";
 import { ModernEditorialItemRenderer } from "./modern-editorial-item-renderer";
 import { ModernEditorialPairedMcqRow } from "./modern-editorial-paired-mcq-row";
+import { CompactTextbookMcqRow } from "./compact-textbook-mcq-row";
+import { resolveMobileExamMcqGridClass } from "./mcq-arabic-word-safe-grid-helper";
 import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT } from "../ssot/pdf-teacher-branding-contract";
 import { StructuredStepByStepSolutionBox } from "./structured-step-by-step-solution-box";
 import { buildEditorialGroupSplitVariants } from "./editorial-group-solution-splitter";
@@ -272,5 +274,44 @@ describe("Modern Editorial Solution Step Badges (خطوة 1، خطوة 2، ال�
     );
     expect(pairedHtml).toContain("grid-cols-2");
     expect(pairedHtml).toContain("grid-cols-4");
+  });
+
+  it("8. Unifies word-safe MCQ grid across CompactTextbookMcqRow (reviews/worksheets) and mobile electronic exams", () => {
+    const reviewWordQ: PrintableMathQuestionItem = {
+      id: "rev-07-01",
+      questionNumber: 1,
+      kind: "mcq",
+      branchBadgeAr: "الهندسة",
+      marks: 1,
+      promptAr: "ما المضلع المحدب الذي ليس له أقطار؟",
+      mcqChoicesAr: ["السداسي", "الخماسي", "الرباعي", "المثلث"],
+      correctMcqIndex: 3,
+      modelAnswerAr: "المثلث",
+    };
+
+    const compactNarrowHtml = renderToStaticMarkup(
+      React.createElement(CompactTextbookMcqRow, {
+        question: reviewWordQ,
+        displayQuestionNumber: 1,
+        settings: DEFAULT_PDF_PRINT_SETTINGS_SSOT,
+        palette,
+        isInsideNarrowHalfColumn: true,
+      })
+    );
+    expect(compactNarrowHtml).toContain("grid-cols-2");
+    expect(compactNarrowHtml).not.toContain("grid-cols-4");
+
+    expect(resolveMobileExamMcqGridClass(["5", "4", "6", "7"])).toBe("grid-cols-2 gap-2.5");
+    expect(resolveMobileExamMcqGridClass(["السداسي", "الخماسي", "الرباعي", "المثلث"])).toBe(
+      "grid-cols-1 sm:grid-cols-2 gap-2.5"
+    );
+    expect(
+      resolveMobileExamMcqGridClass([
+        "مجموع قياسات الزوايا الداخلة يساوي مثلي الخارجة",
+        "قياس الزاوية الخارجة للمنتظم يساوي نصف الداخلة",
+        "عدد أقطار الخماسي يساوي عدد أضلاع السداسي",
+        "لا يمكن تحديد العلاقة من المعطيات",
+      ])
+    ).toBe("grid-cols-1 gap-2.5");
   });
 });

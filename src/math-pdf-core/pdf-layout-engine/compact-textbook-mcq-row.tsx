@@ -26,6 +26,7 @@ import {
   renderPromptWithInlineBlankBoxes,
 } from "./compact-mcq-inline-prompt-renderer";
 import { resolveMcqChoiceVisualTokens } from "./pdf-mcq-choice-palette-resolver";
+import { resolveWordSafeMcqGridColumns } from "./mcq-arabic-word-safe-grid-helper";
 
 export const MODULE_ID_COMPACT_TEXTBOOK_MCQ_ROW = "compact_textbook_mcq_row" as const;
 
@@ -35,6 +36,7 @@ export interface CompactTextbookMcqRowProps {
   readonly settings: PDFPrintSettingsStateSSOT;
   readonly palette: PrintThemePaletteTokens;
   readonly isSolvedMode?: boolean;
+  readonly isInsideNarrowHalfColumn?: boolean;
 }
 
 export function isCompactTextbookMcqQuestion(
@@ -56,6 +58,7 @@ export function CompactTextbookMcqRow({
   settings,
   palette,
   isSolvedMode = false,
+  isInsideNarrowHalfColumn = false,
 }: CompactTextbookMcqRowProps) {
   const numeralMode = settings.numeralMode;
   const notationLanguage = settings.notationLanguage;
@@ -64,14 +67,15 @@ export function CompactTextbookMcqRow({
 
   const choices = question.mcqChoicesAr ?? [];
   const hasFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
-  const maxChoiceVisualLen = choices.length > 0 ? Math.max(...choices.map(estimateVisualChoiceLength)) : 0;
-  const hasCompoundMath = choices.some((c) => /[×÷+=<>]|\\times|\\div|\\mathbb|\\setminus|\\\{|\s-\s/.test(c));
-  const fourColLimit = hasFigure ? (hasCompoundMath ? 10 : 14) : hasCompoundMath ? 14 : 22;
-  const twoColLimit = hasFigure ? 34 : 48;
+  const colsCount = resolveWordSafeMcqGridColumns({
+    choices,
+    isNarrowContext: isInsideNarrowHalfColumn,
+    hasFigure,
+  });
   const gridColsClass =
-    maxChoiceVisualLen <= fourColLimit
+    colsCount === 4
       ? "grid-cols-4 gap-x-2 gap-y-1"
-      : maxChoiceVisualLen <= twoColLimit
+      : colsCount === 2
         ? "grid-cols-2 gap-x-3 gap-y-1"
         : "grid-cols-1 gap-y-1";
 

@@ -24,7 +24,7 @@ import { triggerIsolatedA4Print } from "./pdf-isolated-print-trigger";
 import { saveDocumentToOvermathDriveVault } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 import type { GeometryFigureOrientationAction } from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
 import { GeometryFigureInteractiveTransformProvider } from "@math-pdf-core/pdf-layout-engine/geometry-figure-interactive-transform-context";
-import { findEditableFigureTargetInPreview, type PreviewFigureScaleMode } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
+import { clampFigureScaleOverride, findEditableFigureTargetInPreview, type PreviewFigureScaleMode } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import PDFPreviewFigureQuickEditModal from "./pdf-preview-figure-quick-edit-modal";
 import PDFPreviewRedWarningBanner from "./pdf-preview-red-warning-banner";
@@ -153,6 +153,16 @@ export default function PDFPreviewOrchestrator({
     [customQuestions, customForms]
   );
 
+  const handleBoostFigureScale = useCallback((questionId: string) => {
+    if (onPatchQuestionFigure) {
+      const target = findEditableFigureTargetInPreview(questionId, customQuestions, customForms);
+      const nextScale = clampFigureScaleOverride((target?.question.figureScaleOverride ?? 1) + 0.15) ?? 1.15;
+      onPatchQuestionFigure(questionId, { figureScaleOverride: nextScale });
+    } else if (onScaleQuestionFigure) {
+      onScaleQuestionFigure(questionId, "zoom_in");
+    }
+  }, [customQuestions, customForms, onPatchQuestionFigure, onScaleQuestionFigure]);
+
   const executePrintNow = () => {
     setShowPrintRedWarning(false);
     const editionSuffix =
@@ -227,6 +237,7 @@ export default function PDFPreviewOrchestrator({
           report={qualityReport}
           onJumpToQuestion={onJumpToQuestionInEditor}
           onOpenEditorFromPreview={onOpenQuestionsEditor}
+          onBoostFigureScale={onPatchQuestionFigure || onScaleQuestionFigure ? handleBoostFigureScale : undefined}
           repairContext={
             onApplyTargetedRepair
               ? {

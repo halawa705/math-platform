@@ -15,6 +15,7 @@ import type { PublishedExamQuestionItem } from "@/features/electronic-exams-hub/
 import type { OnlineQuestionResult, StudentAnswerInput } from "@/core/exam-grading/online-exam-grader";
 import type { LockedTrainingQuestionFeedback } from "@/core/auth/exam-attempt-state-server-store";
 import { ARABIC_CHOICE_LETTERS } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { resolveMobileExamMcqGridClass } from "@math-pdf-core/pdf-layout-engine/mcq-arabic-word-safe-grid-helper";
 import type { ExamQuestionReviewInfo } from "./use-exam-session";
 import ExamQuestionFigurePanel from "./exam-question-figure-panel";
 import StudentProofPhotoCaptureBox from "./student-proof-photo-capture-box";
@@ -176,7 +177,7 @@ export default function ExamQuestionCard({
       </div>
 
       {isMcq && question.mcqChoicesArabic ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className={`grid ${resolveMobileExamMcqGridClass(question.mcqChoicesArabic)}`}>
           {question.mcqChoicesArabic.map((choice, cIdx) => {
             const isPicked = pickedChoice === cIdx;
             const isCorrectChoice = showInstantResult && effectiveCorrectIdx === cIdx;
@@ -202,11 +203,13 @@ export default function ExamQuestionCard({
                 }}
                 className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border text-xs sm:text-sm font-black transition-all flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${btnStyle}`}
               >
-                <span data-no-math-wrap="true" className="flex items-center gap-2 min-w-0">
+                <span data-no-math-wrap="true" className="flex items-center gap-2 min-w-0 flex-1">
                   <span className="w-6 h-6 rounded-lg bg-black/10 flex items-center justify-center text-[11px] shrink-0">
                     {ARABIC_CHOICE_LETTERS[cIdx] ?? cIdx + 1}
                   </span>
-                  <SafeKaTeXBiDiMathRenderer text={choice} numeralMode={numeralMode} notationLanguage={notationLanguage} />
+                  <div className="min-w-0 flex-1 text-right break-words leading-snug">
+                    <SafeKaTeXBiDiMathRenderer text={choice} numeralMode={numeralMode} notationLanguage={notationLanguage} />
+                  </div>
                 </span>
                 {isCorrectChoice && <span>✓</span>}
                 {isWrongPicked && <span>✗</span>}

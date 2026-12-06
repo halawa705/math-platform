@@ -22,6 +22,7 @@ import { estimateVisualChoiceLength } from "./compact-mcq-inline-prompt-renderer
 import { EmbeddedGeometrySVGDocker } from "./embedded-geometry-svg-docker";
 import { renderEditorialHighlightedPrompt } from "./editorial-highlighted-prompt-renderer";
 import { PdfPinIcon } from "./pdf-inline-vector-badge-icons";
+import { resolveWordSafeMcqGridColumns } from "./mcq-arabic-word-safe-grid-helper";
 
 export { renderEditorialHighlightedPrompt };
 
@@ -93,41 +94,15 @@ export function ModernEditorialMcqRow({
   const formattedQNum = formatNumeralsByModeSSOT(qNum, numeralMode);
   const choices = question.mcqChoicesAr ?? [];
   const hasFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
-  const maxLen = choices.length > 0 ? Math.max(...choices.map(estimateVisualChoiceLength)) : 0;
-  const hasCompoundMath = choices.some((c) =>
-    /[×÷+=<>∪∩∈∉⊂⊆∅]|\\times|\\div|\\mathbb|\\setminus|\\cup|\\cap|\\in|\\notin|\\subset|\\subseteq|\\emptyset|\\varnothing|\\\{|\s-\s/.test(c)
-  );
-  const hasSpacesOrArabicWord = choices.some(
-    (c) => /\s/.test(c.trim()) || /[\u0600-\u06FF]{4,}/.test(c)
-  );
-  const fourColLimit = isInsideNarrowHalfColumn
-    ? hasSpacesOrArabicWord
-      ? 4
-      : hasCompoundMath
-        ? 4
-        : 5
-    : hasFigure
-      ? hasCompoundMath
-        ? 10
-        : 14
-      : hasCompoundMath
-        ? 14
-        : 18;
-  const twoColLimit = isInsideNarrowHalfColumn
-    ? hasCompoundMath
-      ? 22
-      : 28
-    : hasFigure
-      ? hasCompoundMath
-        ? 28
-        : 34
-      : hasCompoundMath
-        ? 34
-        : 46;
+  const colsCount = resolveWordSafeMcqGridColumns({
+    choices,
+    isNarrowContext: isInsideNarrowHalfColumn,
+    hasFigure,
+  });
   const gridColsClass =
-    maxLen <= fourColLimit
+    colsCount === 4
       ? "grid-cols-4 gap-x-2 gap-y-0.5"
-      : maxLen <= twoColLimit
+      : colsCount === 2
         ? "grid-cols-2 gap-x-3 gap-y-0.5"
         : "grid-cols-1 gap-y-0.5";
 

@@ -9,6 +9,7 @@
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "../pdf-layout-engine/printable-exam-forms-model";
 import { verifyGeometryFigure } from "../geometry-engine/verification/geometry-figure-verification-orchestrator";
+import { detectCrowdedAngleLabelsInFigure } from "../geometry-engine/geometry-angle-label-crowding-auditor";
 import { validatePieSectorsAndProbability } from "./statistics-metrics-validator";
 import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
 import {
@@ -33,6 +34,7 @@ export interface QualityGateFlaggedItem {
   readonly formTitleAr?: string;
   readonly status: "yellow" | "red";
   readonly category?: QualityGateIssueCategory;
+  readonly canAutoZoomFigure?: boolean;
   readonly reasonsAr: readonly string[];
 }
 
@@ -137,6 +139,7 @@ function auditSinglePrintableQuestion(
   }
 
   // 3. فحص هندسي آلي للشكل المرسوم (الأطوال والزوايا والتقاطع) مع منع تكرار نفس السبب
+  let canAutoZoomFigure = false;
   if (q.geometryFigure && q.geometryFigure.vertices.length >= 2) {
     const report = verifyGeometryFigure(q.geometryFigure);
     const geomErrors = report.issues.filter((i) => i.severity === "error");
@@ -146,6 +149,13 @@ function auditSinglePrintableQuestion(
       const dupIdx = yellowReasons.findIndex((yr) => yr === errMsg || yr.endsWith(errMsg));
       if (dupIdx !== -1) yellowReasons.splice(dupIdx, 1);
       category = category ?? "figure_warning";
+    } else if (q.geometryFigure.angles.length >= 2 && (q.figureScaleOverride ?? 1) < 1.65) {
+      const crowding = detectCrowdedAngleLabelsInFigure(q.geometryFigure, q.figureScaleOverride);
+      if (crowding.hasOverlap && crowding.messageAr) {
+        yellowReasons.push(crowding.messageAr);
+        category = category ?? "figure_warning";
+        canAutoZoomFigure = true;
+      }
     }
   }
 
@@ -169,6 +179,7 @@ function auditSinglePrintableQuestion(
       formTitleAr,
       status: "red",
       category: category ?? "mcq_or_text",
+      ...(canAutoZoomFigure ? { canAutoZoomFigure: true } : {}),
       reasonsAr: [...redReasons, ...yellowReasons],
     };
   }
@@ -180,6 +191,7 @@ function auditSinglePrintableQuestion(
       formTitleAr,
       status: "yellow",
       category: category ?? "mcq_or_text",
+      ...(canAutoZoomFigure ? { canAutoZoomFigure: true } : {}),
       reasonsAr: yellowReasons,
     };
   }

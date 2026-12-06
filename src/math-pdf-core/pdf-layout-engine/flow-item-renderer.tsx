@@ -92,6 +92,7 @@ export function FlowItemRenderer({
               settings={settings}
               palette={palette}
               isSolvedMode={effectiveSolved}
+              isInsideNarrowHalfColumn={item.span === "column"}
             />
           ) : isSchoolExam ? (
             <OfficialSchoolExamQuestionRow

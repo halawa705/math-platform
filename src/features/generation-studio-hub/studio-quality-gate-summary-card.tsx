@@ -30,6 +30,7 @@ export interface StudioQualityGateSummaryCardProps {
   readonly report: SheetQualityGateReport;
   readonly onJumpToQuestion?: (questionId: string, formIdx?: number) => void;
   readonly onOpenEditorFromPreview?: () => void;
+  readonly onBoostFigureScale?: (questionId: string, formIdx?: number) => void;
   readonly repairContext?: QualityGateRepairContext;
 }
 
@@ -37,6 +38,7 @@ export default function StudioQualityGateSummaryCard({
   report,
   onJumpToQuestion,
   onOpenEditorFromPreview,
+  onBoostFigureScale,
   repairContext,
 }: StudioQualityGateSummaryCardProps) {
   const [expanded, setExpanded] = useState<boolean>(report.redCount > 0);
@@ -152,15 +154,26 @@ export default function StudioQualityGateSummaryCard({
                   {item.reasonsAr.join(" • ")}
                 </div>
               </div>
-              {onJumpToQuestion && (
-                <button
-                  type="button"
-                  onClick={() => onJumpToQuestion(item.questionId, item.formIdx)}
-                  className="min-h-[40px] px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-black shrink-0 cursor-pointer"
-                >
-                  ✏️ عدّل السؤال
-                </button>
-              )}
+              <div className="flex items-center gap-1.5 shrink-0">
+                {item.canAutoZoomFigure && onBoostFigureScale && (
+                  <button
+                    type="button"
+                    onClick={() => onBoostFigureScale(item.questionId, item.formIdx)}
+                    className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-black shrink-0 cursor-pointer"
+                  >
+                    🔍 تكبير الشكل +15%
+                  </button>
+                )}
+                {onJumpToQuestion && (
+                  <button
+                    type="button"
+                    onClick={() => onJumpToQuestion(item.questionId, item.formIdx)}
+                    className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-black shrink-0 cursor-pointer"
+                  >
+                    ✏️ عدّل السؤال
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>
