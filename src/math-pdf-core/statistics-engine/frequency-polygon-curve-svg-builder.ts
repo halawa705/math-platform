@@ -7,6 +7,7 @@
 
 import type { ParsedStatisticsSpec } from "./statistics-tag-parser";
 import { formatNumeralsByModeSSOT, type NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
+import { buildMonotoneCubicSplineSvgPath } from "./monotone-cubic-spline-svg-path";
 
 export const MODULE_ID_FREQUENCY_POLYGON_CURVE_SVG_BUILDER =
   "frequency_polygon_curve_svg_builder" as const;
@@ -95,18 +96,6 @@ function chooseNiceYStep(yMax: number): number {
   return Math.max(25, Math.ceil(yMax / 5 / 5) * 5);
 }
 
-function buildSmoothBezierPath(pts: readonly { x: number; y: number }[]): string {
-  if (pts.length === 0) return "";
-  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-  for (let i = 0; i < pts.length - 1; i += 1) {
-    const p0 = pts[i];
-    const p1 = pts[i + 1];
-    const cx = (p0.x + p1.x) / 2;
-    d += ` C ${cx.toFixed(1)} ${p0.y.toFixed(1)}, ${cx.toFixed(1)} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
-  }
-  return d;
-}
-
 export function buildFrequencyPolygonOrCurveSvgMarkup(
   spec: ParsedStatisticsSpec,
   numeralMode: NumeralDisplayMode = "western"
@@ -126,7 +115,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
   const spanH = height - padTop - padBottom;
 
   const gridSvg: string[] = [
-    `<text x="${(width / 2).toFixed(1)}" y="19" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0F172A">${spec.titleArabic}</text>`,
+    `<text x="${(width / 2).toFixed(1)}" y="19" text-anchor="middle" font-size="11" font-weight="900" fill="#0F172A">${spec.titleArabic}</text>`,
   ];
 
   if (isOgive) {
@@ -142,7 +131,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
       const py = sy(v);
       gridSvg.push(
         `<line x1="${padLeft}" y1="${py.toFixed(1)}" x2="${(width - padRight).toFixed(1)}" y2="${py.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.75" />`,
-        `<text data-furniture="1" x="${(padLeft - 7).toFixed(1)}" y="${(py + 2.5).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="7" font-weight="700" fill="#64748B">${formatNumeralsByModeSSOT(v, numeralMode)}</text>`
+        `<text data-furniture="1" x="${(padLeft - 7).toFixed(1)}" y="${(py + 2.8).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="8" font-weight="700" fill="#475569">${formatNumeralsByModeSSOT(v, numeralMode)}</text>`
       );
     }
 
@@ -151,7 +140,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
       gridSvg.push(
         `<line x1="${px.toFixed(1)}" y1="${padTop}" x2="${px.toFixed(1)}" y2="${height - padBottom}" stroke="#F1F5F9" stroke-width="0.7" />`,
         `<line x1="${px.toFixed(1)}" y1="${height - padBottom}" x2="${px.toFixed(1)}" y2="${height - padBottom + 3.5}" stroke="#0F172A" stroke-width="1" />`,
-        `<text x="${px.toFixed(1)}" y="${height - padBottom + 13}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="7.2" font-weight="700" fill="#334155">${formatNumeralsByModeSSOT(b, numeralMode)}</text>`
+        `<text x="${px.toFixed(1)}" y="${height - padBottom + 13.5}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="8" font-weight="700" fill="#1E293B">${formatNumeralsByModeSSOT(b, numeralMode)}</text>`
       );
     });
 
@@ -168,7 +157,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
     const descPts = descValues.map((v, idx) => ({ x: sx(idx), y: sy(v), val: v }));
 
     if (showAsc) {
-      curvesOut.push(`<path d="${buildSmoothBezierPath(ascPts)}" fill="none" stroke="#2563EB" stroke-width="2.1" stroke-linecap="round" />`);
+      curvesOut.push(`<path d="${buildMonotoneCubicSplineSvgPath(ascPts)}" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />`);
       ascPts.forEach((p, idx) => {
         const rawFreq = isPreAccumulated
           ? p.val
@@ -179,7 +168,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
       });
     }
     if (showDesc) {
-      curvesOut.push(`<path d="${buildSmoothBezierPath(descPts)}" fill="none" stroke="#0D9488" stroke-width="2.1" stroke-linecap="round" />`);
+      curvesOut.push(`<path d="${buildMonotoneCubicSplineSvgPath(descPts)}" fill="none" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />`);
       descPts.forEach((p, idx) => {
         const rawFreq = isPreAccumulated
           ? p.val
@@ -191,8 +180,8 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
     }
     const yAxisTitle = spec.chartType === "descending_ogive" ? "التكرار المتجمع الهابط" : "التكرار المتجمع الصاعد";
     gridSvg.push(
-      `<text x="${((padLeft + width - padRight) / 2).toFixed(1)}" y="${(height - 5).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#475569">المجموعات</text>`,
-      `<text x="11" y="${((padTop + height - padBottom) / 2).toFixed(1)}" text-anchor="middle" font-size="7" font-weight="800" fill="#475569" transform="rotate(-90 11 ${((padTop + height - padBottom) / 2).toFixed(1)})">${yAxisTitle}</text>`
+      `<text x="${((padLeft + width - padRight) / 2).toFixed(1)}" y="${(height - 4.5).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="800" fill="#334155">المجموعات</text>`,
+      `<text x="11" y="${((padTop + height - padBottom) / 2).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="800" fill="#334155" transform="rotate(-90 11 ${((padTop + height - padBottom) / 2).toFixed(1)})">${yAxisTitle}</text>`
     );
 
     if (spec.chartType === "dual_ogive" || (spec.chartType === "ascending_ogive" && spec.medianLookup)) {
@@ -254,9 +243,9 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
   const isPolygon = spec.chartType === "frequency_polygon" || spec.chartType === "line_graph";
   const pathD = isPolygon
     ? points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ")
-    : buildSmoothBezierPath(points);
+    : buildMonotoneCubicSplineSvgPath(points);
 
-  const curveSvg = `<path d="${pathD}" fill="none" stroke="#2563EB" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" />`;
+  const curveSvg = `<path d="${pathD}" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />`;
   const pointsSvg = points
     .map(
       (p) => `<circle data-given-values="${p.rawValue}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" />`

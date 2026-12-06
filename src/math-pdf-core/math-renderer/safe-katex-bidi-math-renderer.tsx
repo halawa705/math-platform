@@ -32,6 +32,7 @@ export interface SafeKaTeXBiDiMathRendererProps {
   readonly numeralMode?: NumeralDisplayMode;
   readonly notationLanguage?: MathNotationLanguage;
   readonly className?: string;
+  readonly preferVerticalTwoRowTable?: boolean;
 }
 
 const MAX_CANONICAL_CACHE_SIZE = 1500;
@@ -75,6 +76,7 @@ export default function SafeKaTeXBiDiMathRenderer({
   numeralMode = "western",
   notationLanguage = "english",
   className = "",
+  preferVerticalTwoRowTable = false,
 }: SafeKaTeXBiDiMathRendererProps) {
   const segments = useMemo(() => splitTextIntoProseAndTableSegments(text ?? ""), [text]);
   if (!text) return null;
@@ -247,6 +249,7 @@ export default function SafeKaTeXBiDiMathRenderer({
           <MathMarkdownTableBlockRenderer
             key={sIdx}
             rows={seg.rows}
+            preferVerticalTwoRowTable={preferVerticalTwoRowTable}
             renderCell={(cellText) => renderProseNodes(cellText)}
           />
         ) : (

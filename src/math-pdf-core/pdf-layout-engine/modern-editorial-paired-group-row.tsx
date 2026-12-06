@@ -26,6 +26,7 @@ import { extractInlineThreeSubItems } from "./modern-editorial-adaptive-columns-
 import { ModernEditorialThreeSubItemsBlock } from "./modern-editorial-three-subitems-block";
 import { EditorialWorkedExampleChoicesStrip } from "./editorial-worked-example-choices-strip";
 import { EditorialWideFreqTableQuestionSlot } from "./editorial-wide-freq-table-question-slot";
+import { isWideFrequencyTableSvgMarkup } from "../statistics-engine/frequency-table-svg-detector";
 
 export const MODULE_ID_MODERN_EDITORIAL_PAIRED_GROUP_ROW =
   "modern_editorial_paired_group_row" as const;
@@ -92,10 +93,9 @@ export function ModernEditorialPairedGroupRow({
           const { question, displayNumber } = slot;
           const formattedNum = formatNumeralsByModeSSOT(displayNumber, numeralMode);
           const hasFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
-          const isWideFreqTableSvg = Boolean(
-            question.rawSvgMarkup?.includes('data-wide-freq-table="true"') ||
-              question.geometryFigure?.rawSvgMarkup?.includes('data-wide-freq-table="true"')
-          );
+          const isWideFreqTableSvg =
+            isWideFrequencyTableSvgMarkup(question.rawSvgMarkup) ||
+            isWideFrequencyTableSvgMarkup(question.geometryFigure?.rawSvgMarkup);
           const cleanPrompt = hasFigure ? stripLeadingFigurePrefix(question.promptAr) : question.promptAr;
           const showOppositeFigureBadge =
             hasFigure && !/(?:المقابل|المقابلة|المجاور|التالي|نموذج)/i.test(cleanPrompt);

@@ -12,6 +12,7 @@ import { estimateVisualChoiceLength } from "./compact-mcq-inline-prompt-renderer
 import type { FlowItem } from "./flow-item-model";
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
 import { hasWideInlineFrequencyTable } from "../statistics-engine/statistics-inline-frequency-table-normalizer";
+import { isWideFrequencyTableSvgMarkup } from "../statistics-engine/frequency-table-svg-detector";
 
 export const MODULE_ID_MODERN_EDITORIAL_ADAPTIVE_COLUMNS_SOLVER =
   "modern_editorial_adaptive_columns_solver" as const;
@@ -151,10 +152,9 @@ export function classifyEditorialSlotTier(
 ): EditorialSlotTier {
   const qHasFig = hasDiagram(q);
   const qHasPipeTable = /\n\s*\|.*\|/.test(q.promptAr);
-  const qHasWideSvgTable = Boolean(
-    q.rawSvgMarkup?.includes('data-wide-freq-table="true"') ||
-      q.geometryFigure?.rawSvgMarkup?.includes('data-wide-freq-table="true"')
-  );
+  const qHasWideSvgTable =
+    isWideFrequencyTableSvgMarkup(q.rawSvgMarkup) ||
+    isWideFrequencyTableSvgMarkup(q.geometryFigure?.rawSvgMarkup);
   if (qHasPipeTable || qHasWideSvgTable || hasWideInlineFrequencyTable(q.promptAr) || (q.worksheetLawsTables && q.worksheetLawsTables.length > 0)) return 1;
   if (!isSolved && q.blankStudentAxisSvgMarkup) return 1;
   if (!isSolved && !qHasFig && extractInlineThreeSubItems(q.promptAr) !== null) return 1;

@@ -12,6 +12,10 @@ import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
 import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
 import { computeFigureBoxSizePx, computeGeometryFigureAspect } from "./question-figure-box-size";
 import { renderQuestionFigureSvg } from "./question-figure-svg-renderer";
+import {
+  extractSvgViewBoxWidth,
+  isWideFrequencyTableSvgMarkup,
+} from "../statistics-engine/frequency-table-svg-detector";
 import { canTransformGeometryFigureOrientation } from "../geometry-engine/geometry-figure-orientation-transformer";
 import {
   GeometryFigureOrientationFloatingBar,
@@ -83,6 +87,12 @@ export function EmbeddedGeometrySVGDocker({
   );
   if (!svgMarkup) return null;
 
+  const isWideFreqTable = isWideFrequencyTableSvgMarkup(svgMarkup);
+  const naturalWideW = isWideFreqTable ? (extractSvgViewBoxWidth(svgMarkup) ?? 540) : 0;
+  const wideTableMaxWidthPx = isWideFreqTable
+    ? Math.min(650, Math.max(480, Math.round(naturalWideW * Math.min(1.25, Math.max(1, figureScale)))))
+    : 0;
+
   const {
     activeFigureId,
     setActiveFigureId,
@@ -129,13 +139,22 @@ export function EmbeddedGeometrySVGDocker({
     return (
       <div
         onClick={handleToggleBar}
+        data-wide-freq-table-box={isWideFreqTable ? "true" : undefined}
         title={isInteractive ? "اضغط لتدوير أو عكس أو تكبير/تصغير أو تعديل الشكل" : undefined}
-        style={{
-          width: `${box.boxWidthPx}px`,
-          minWidth: `${box.boxWidthPx}px`,
-          maxHeight: `${Math.round(box.boxHeightPx * 1.28)}px`,
-          backgroundColor: "transparent",
-        }}
+        style={
+          isWideFreqTable
+            ? {
+                width: "100%",
+                maxWidth: `${wideTableMaxWidthPx}px`,
+                backgroundColor: "transparent",
+              }
+            : {
+                width: `${box.boxWidthPx}px`,
+                minWidth: `${box.boxWidthPx}px`,
+                maxHeight: `${Math.round(box.boxHeightPx * 1.28)}px`,
+                backgroundColor: "transparent",
+              }
+        }
         className={`flex items-center justify-center shrink-0 overflow-visible rounded-lg ${interactiveCls}`}
       >
         {floatingBar}
@@ -147,15 +166,26 @@ export function EmbeddedGeometrySVGDocker({
   return (
     <div
       onClick={handleToggleBar}
+      data-wide-freq-table-box={isWideFreqTable ? "true" : undefined}
       title={isInteractive ? "اضغط لتدوير أو عكس أو تكبير/تصغير أو تعديل الشكل" : undefined}
-      style={{
-        width: `${box.boxWidthPx}px`,
-        minWidth: `${box.boxWidthPx}px`,
-        maxHeight: `${Math.round(box.boxHeightPx * 1.32)}px`,
-        borderColor: borderHex,
-        backgroundColor: "#ffffff",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.05)",
-      }}
+      style={
+        isWideFreqTable
+          ? {
+              width: "100%",
+              maxWidth: `${wideTableMaxWidthPx}px`,
+              borderColor: borderHex,
+              backgroundColor: "#ffffff",
+              boxShadow: "0 1px 3px rgba(15, 23, 42, 0.05)",
+            }
+          : {
+              width: `${box.boxWidthPx}px`,
+              minWidth: `${box.boxWidthPx}px`,
+              maxHeight: `${Math.round(box.boxHeightPx * 1.32)}px`,
+              borderColor: borderHex,
+              backgroundColor: "#ffffff",
+              boxShadow: "0 1px 3px rgba(15, 23, 42, 0.05)",
+            }
+      }
       className={`border rounded-lg p-1 bg-white flex items-center justify-center shrink-0 overflow-visible ${interactiveCls}`}
     >
       {floatingBar}

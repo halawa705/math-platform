@@ -147,15 +147,61 @@ export function splitTextIntoProseAndTableSegments(rawText: string): TextOrTable
 export interface MathMarkdownTableBlockRendererProps {
   readonly rows: readonly (readonly string[])[];
   readonly renderCell: (cellText: string) => React.ReactNode;
+  readonly preferVerticalTwoRowTable?: boolean;
 }
 
 export function MathMarkdownTableBlockRenderer({
   rows,
   renderCell,
+  preferVerticalTwoRowTable = false,
 }: MathMarkdownTableBlockRendererProps) {
   if (rows.length === 0) return null;
   const headerRow = rows[0];
   const bodyRows = rows.slice(1);
+
+  if (preferVerticalTwoRowTable && rows.length === 2 && headerRow.length >= 5) {
+    const vHeaders = [headerRow[0], rows[1][0]];
+    const vRows = headerRow.slice(1).map((colLabel, i) => [colLabel, rows[1][i + 1] ?? ""]);
+    return (
+      <div
+        className="my-1 w-full max-w-[290px] overflow-x-auto print:overflow-visible"
+        data-table-orientation="vertical-beside-chart"
+        dir="rtl"
+      >
+        <table className="w-full border-collapse rounded-lg overflow-hidden border-2 border-slate-400 bg-white text-slate-900 text-[0.86em]">
+          <thead>
+            <tr className="bg-slate-100 border-b-2 border-slate-400">
+              {vHeaders.map((hCell, cIdx) => (
+                <th
+                  key={cIdx}
+                  className="border border-slate-300 text-center px-2 py-1 text-[0.84em] font-black text-slate-900"
+                >
+                  {renderCell(hCell)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {vRows.map((vRow, rIdx) => (
+              <tr key={rIdx} className={rIdx % 2 === 0 ? "bg-white" : "bg-slate-50/80"}>
+                {vRow.map((cell, cIdx) => (
+                  <td
+                    key={cIdx}
+                    className={`border border-slate-300 text-center px-2 py-0.5 text-[0.85em] ${
+                      cIdx === 0 ? "font-black bg-slate-50/60" : "font-bold"
+                    } text-slate-900`}
+                  >
+                    {renderCell(cell || "......")}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
   const isCompactValueTable = headerRow.length >= 6;
   const isDenseWideTable = headerRow.length >= 7;
 

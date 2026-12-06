@@ -9,6 +9,15 @@ import { estimateQuestionMinTableWidthPx } from "../pdf-layout-engine/ultra-wide
 import { ModernEditorialSideHatchedRails } from "../pdf-layout-engine/modern-editorial-page-chrome";
 import { resolvePrintThemePalette } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { buildStemAndLeafPlotSvgMarkup } from "./stem-and-leaf-plot-svg-builder";
+import { buildMonotoneCubicSplineSvgPath } from "./monotone-cubic-spline-svg-path";
+import { EmbeddedGeometrySVGDocker } from "../pdf-layout-engine/embedded-geometry-svg-docker";
+import { MathMarkdownTableBlockRenderer } from "../math-renderer/math-markdown-table-block-renderer";
+import { CURRENT_ENGINE_HEAL_VERSION } from "@/core/ssot/studio-edited-sheet-draft-storage";
+import { rehealSavedDraftWithLatestEngine } from "@/core/ssot/studio-saved-draft-engine-rehealer";
+import {
+  clearStudioStateStorageSSOT,
+  saveStudioBookletSettingsSSOT,
+} from "@/core/ssot/studio-state-persistence-ssot";
 
 describe("Prep 2 Statistics (Ogive, Frequency Tables, Stem-Leaf, Pie, A4 Rails) Hardening", () => {
   it("1. Renders already-cumulative ogive_asc without double-summing Y-axis or adding extra X tick", () => {
@@ -204,5 +213,123 @@ describe("Prep 2 Statistics (Ogive, Frequency Tables, Stem-Leaf, Pie, A4 Rails) 
     expect(parsed.allHomework).toHaveLength(1);
     expect(parsed.allHomework[0].qCode).toBe("homework-09-02");
     expect(parsed.allHomework[0].rawText).toContain("frequency_table");
+  });
+
+  it("7. Uses Fritsch-Carlson monotone cubic spline without flat plateaus at interior rising dots", () => {
+    const path = buildMonotoneCubicSplineSvgPath([
+      { x: 40, y: 160 },
+      { x: 80, y: 140 },
+      { x: 120, y: 100 },
+      { x: 160, y: 50 },
+      { x: 200, y: 30 },
+    ]);
+    // Second segment starts at (80, 140) -> first control point must have y < 140 (continuous positive slope, not flat 140.0)
+    const segs = path.split(" C ");
+    expect(segs).toHaveLength(5);
+    const secondCtrlY = Number(segs[2].split(",")[0].trim().split(" ")[1]);
+    expect(secondCtrlY).toBeLessThan(140);
+  });
+
+  it("8. Renders wide frequency tables without 265px clamp in EmbeddedGeometrySVGDocker", () => {
+    const freqRes = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"frequency_table","headers":["المجموعات","التكرار"],"rows":[["75-",11],["120-",24],["165-",10],["210-",3],["255-",2]]}]`,
+      figureId: "wide_freq_docker",
+    });
+    const html = renderToStaticMarkup(
+      React.createElement(EmbeddedGeometrySVGDocker, {
+        questionId: "q-wide-tbl",
+        geometryFigure: freqRes.figure,
+        rawSvgMarkup: freqRes.rawSvgMarkup,
+        borderHex: "#CBD5E1",
+        softSurfaceHex: "#F8FAFC",
+        primaryHex: "#0F172A",
+        accentHex: "#2563EB",
+        numeralMode: "western",
+        editorialFrameless: true,
+        columnsCount: 1,
+      })
+    );
+    expect(html).toContain('data-wide-freq-table-box="true"');
+    expect(html).not.toContain("min-width:265px");
+    expect(html).toMatch(/max-width:(4[89]\d|5\d\d|6\d\d)px/);
+  });
+
+  it("9. Transposes 2-row horizontal cumulative table to vertical 2-column beside solution graph only when requested", () => {
+    const rows = [
+      ["الحدود العليا", "أقل من 0", "أقل من 10", "أقل من 20", "أقل من 30", "أقل من 40"],
+      ["التكرار المتجمع الصاعد", "0", "4", "10", "23", "50"],
+    ];
+    const verticalHtml = renderToStaticMarkup(
+      React.createElement(MathMarkdownTableBlockRenderer, {
+        rows,
+        preferVerticalTwoRowTable: true,
+        renderCell: (t) => t,
+      })
+    );
+    expect(verticalHtml).toContain('data-table-orientation="vertical-beside-chart"');
+    expect(verticalHtml).toContain("الحدود العليا");
+    expect(verticalHtml).toContain("أقل من 20");
+
+    const horizontalHtml = renderToStaticMarkup(
+      React.createElement(MathMarkdownTableBlockRenderer, {
+        rows,
+        preferVerticalTwoRowTable: false,
+        renderCell: (t) => t,
+      })
+    );
+    expect(horizontalHtml).not.toContain("vertical-beside-chart");
+  });
+
+  it("10. Auto-upgrades v4 saved booklet drafts to CURRENT_ENGINE_HEAL_VERSION and restores missing tables", () => {
+    clearStudioStateStorageSSOT();
+    expect(CURRENT_ENGINE_HEAL_VERSION).toBeGreaterThanOrEqual(5);
+    saveStudioBookletSettingsSSOT({
+      savedReplies: {
+        1: `الفكرة الخامسة: تمثيل الجدول | معرف الفكرة: idea-05
+مفهوم الفكرة: نرسم المنحنى.
+القاعدة الرياضية: النقطة = (الحد، التكرار).
+المثال 1 | معرف المثال: example-05-01
+نص المسألة: مثّل الجدول التالي بيانياً:
+| الحدود العليا | أقل من 0 | أقل من 10 | أقل من 20 |
+| --- | :---: | :---: | :---: |
+| التكرار المتجمع | 0 | 4 | 10 |
+خطوات الحل:
+1. نرسم المنحنى.
+[شكل: {"template":"frequency_polygon","mode":"ogive_asc","labels":"0,10,20","values":"0,4,10"}]
+الناتج النهائي: المنحنى المتجمع الصاعد
+نهاية الفكرة الخامسة`,
+        2: "",
+        3: "",
+      },
+    });
+    const healed = rehealSavedDraftWithLatestEngine(
+      {
+        tabId: "booklet",
+        sheetTitle: "مذكرة الإحصاء",
+        engineHealVersion: 4,
+        savedAtIso: "2026-12-06T00:00:00.000Z",
+        questions: [
+          {
+            id: "booklet-s1-example-1-1",
+            questionNumber: 1,
+            kind: "essay_algebra",
+            branchBadgeAr: "الإحصاء والاحتمالات",
+            marks: 2,
+            isWorkedExample: true,
+            promptAr: "مثّل الجدول التالي بيانياً:",
+            modelAnswerAr: "المنحنى المتجمع الصاعد",
+            solutionStepsAr: ["نرسم المنحنى."],
+            solutionRawSvgMarkup: "<svg><text>175</text></svg>",
+          },
+        ],
+      },
+      { branchId: "statistics_probability", gradeId: "prep-2" }
+    );
+    expect(healed.draft.engineHealVersion).toBe(CURRENT_ENGINE_HEAL_VERSION);
+    const q = healed.draft.questions?.[0];
+    expect(q?.promptAr).toContain("| الحدود العليا | أقل من 0 |");
+    expect(q?.solutionRawSvgMarkup).toContain("المنحنى التكراري المتجمع الصاعد");
+    expect(q?.solutionRawSvgMarkup).not.toContain(">175<");
+    clearStudioStateStorageSSOT();
   });
 });

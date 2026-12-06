@@ -30,6 +30,7 @@ export interface ModernEditorialSolutionStepsListProps {
   readonly palette: PrintThemePaletteTokens;
   readonly numeralMode: NumeralDisplayMode;
   readonly notationLanguage: MathNotationLanguage;
+  readonly preferVerticalTwoRowTable?: boolean;
 }
 
 function cleanStepPrefix(rawStep: string): string {
@@ -53,6 +54,7 @@ export function ModernEditorialSolutionStepsList({
   palette,
   numeralMode,
   notationLanguage,
+  preferVerticalTwoRowTable = false,
 }: ModernEditorialSolutionStepsListProps) {
   const total = totalStepsCount ?? stepOffset + steps.length;
   const isCompactBullets = displayStyle === "compact_bullets";
@@ -94,6 +96,7 @@ export function ModernEditorialSolutionStepsList({
                 text={cleanStep}
                 numeralMode={numeralMode}
                 notationLanguage={notationLanguage}
+                preferVerticalTwoRowTable={preferVerticalTwoRowTable}
                 className={isTableStep ? "!leading-[1.42] block w-full" : "!leading-[1.42] inline"}
               />
             </div>
@@ -149,6 +152,7 @@ export function ModernEditorialSolutionStepsList({
                 text={cleanStep}
                 numeralMode={numeralMode}
                 notationLanguage={notationLanguage}
+                preferVerticalTwoRowTable={preferVerticalTwoRowTable}
                 className={isTableStep ? "!leading-[1.42] block w-full" : "!leading-[1.42] inline"}
               />
             </div>

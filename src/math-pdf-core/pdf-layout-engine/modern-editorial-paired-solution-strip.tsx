@@ -205,16 +205,19 @@ export function ModernEditorialPairedSolutionStrip({
                     (slot.question.solutionGraphSpec || slot.question.solutionRawSvgMarkup) &&
                       !slot.isContinuedOnNextPage
                   );
-                  const hasWideSolTable = steps.some((st) =>
-                    st
+                  const hasMultiRowWideSolTable = steps.some((st) => {
+                    const dataLines = st
                       .split(/\r?\n/)
-                      .some((ln) => ln.trim().startsWith("|") && ln.split("|").length >= 7)
-                  );
+                      .map((ln) => ln.trim())
+                      .filter((ln) => ln.startsWith("|") && !/^\|[\s\-:|]+\|?$/.test(ln));
+                    const maxCols = dataLines.reduce((mx, ln) => Math.max(mx, ln.split("|").length), 0);
+                    return dataLines.length >= 3 && maxCols >= 7;
+                  });
                   return (
                     <div
                       className={
                         hasSolChart
-                          ? hasWideSolTable
+                          ? hasMultiRowWideSolTable
                             ? "flex flex-col gap-2 w-full"
                             : "flex flex-row items-start justify-between gap-3 w-full"
                           : "w-full"
@@ -230,9 +233,10 @@ export function ModernEditorialPairedSolutionStrip({
                         palette={palette}
                         numeralMode={settings.numeralMode}
                         notationLanguage={settings.notationLanguage}
+                        preferVerticalTwoRowTable={hasSolChart && !hasMultiRowWideSolTable}
                       />
                       {hasSolChart && (
-                        <div className={hasWideSolTable ? "mx-auto" : undefined}>
+                        <div className={hasMultiRowWideSolTable ? "mx-auto" : undefined}>
                           <SolutionCartesianGraphBox
                             solutionGraphSpec={slot.question.solutionGraphSpec}
                             solutionRawSvgMarkup={slot.question.solutionRawSvgMarkup}
@@ -242,8 +246,8 @@ export function ModernEditorialPairedSolutionStrip({
                             numeralMode={settings.numeralMode}
                             notationLanguage={settings.notationLanguage}
                             monochromePrintSafe={isPhotocopy}
-                            widthPx={slot.question.solutionRawSvgMarkup ? 235 : 205}
-                            heightPx={155}
+                            widthPx={slot.question.solutionRawSvgMarkup ? 275 : 215}
+                            heightPx={185}
                           />
                         </div>
                       )}

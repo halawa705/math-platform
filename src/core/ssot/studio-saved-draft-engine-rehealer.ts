@@ -134,10 +134,20 @@ function rehealQuestionItem(
     freshCandidate &&
     (freshCandidate.kind === "mcq") === (baseQ.kind === "mcq")
   ) {
+    const restoredPromptAr =
+      !baseQ.promptAr.includes("|") && freshCandidate.promptAr.includes("|")
+        ? freshCandidate.promptAr
+        : baseQ.promptAr;
+    const restoredStepsAr =
+      freshCandidate.solutionStepsAr && freshCandidate.solutionStepsAr.length > 0
+        ? freshCandidate.solutionStepsAr
+        : baseQ.solutionStepsAr;
     return {
       changed: true,
       item: {
         ...baseQ,
+        promptAr: restoredPromptAr,
+        solutionStepsAr: restoredStepsAr,
         geometryFigure: freshCandidate.geometryFigure,
         graphSpec: freshCandidate.graphSpec,
         rawSvgMarkup: freshCandidate.rawSvgMarkup,

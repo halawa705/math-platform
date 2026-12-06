@@ -28,22 +28,22 @@ export function buildFrequencyTableSvgMarkup(
     !spec.hideTotalColumn && !hasExplicitTotalRow && !isCumulative && !hasAlgebraicUnknown;
 
   const colWidths: number[] = [];
-  const headerColW = Math.max(88, Math.min(132, Math.max(row0Header.length, row1Header.length) * 6 + 22));
+  const headerColW = Math.max(96, Math.min(144, Math.max(row0Header.length, row1Header.length) * 6.5 + 24));
   colWidths.push(headerColW);
   for (const item of cats) {
     const valStr = item.displayValue ?? String(item.value);
     const maxLen = Math.max(item.label.length, valStr.length);
-    colWidths.push(Math.max(46, Math.min(82, maxLen * 6 + 18)));
+    colWidths.push(Math.max(54, Math.min(90, maxLen * 6.8 + 20)));
   }
-  if (showAutoTotalCol) colWidths.push(58);
+  if (showAutoTotalCol) colWidths.push(64);
 
   const tableWidth = colWidths.reduce((s, w) => s + w, 0);
   const startX = 8;
   const totalWidth = tableWidth + startX * 2;
-  const headerHeight = 22;
-  const rowHeight = 24;
-  const totalHeight = headerHeight + rowHeight * 2 + 18;
-  const startY = 24;
+  const headerHeight = 24;
+  const rowHeight = 27;
+  const startY = 26;
+  const totalHeight = headerHeight + rowHeight * 2 + 16;
   const totalSum = cats.reduce((acc, c) => acc + (Number.isFinite(c.value) ? c.value : 0), 0);
 
   const formatCellToken = (raw: string): string => {
@@ -56,7 +56,7 @@ export function buildFrequencyTableSvgMarkup(
   };
 
   const cellsSvg: string[] = [
-    `<text x="${(totalWidth / 2).toFixed(1)}" y="16" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0F172A">${spec.titleArabic}</text>`,
+    `<text x="${(totalWidth / 2).toFixed(1)}" y="17" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0F172A">${spec.titleArabic}</text>`,
     `<rect x="${startX}" y="${startY}" width="${tableWidth}" height="${rowHeight * 2}" fill="#FFFFFF" stroke="#475569" stroke-width="1.2" rx="4" />`,
     `<line x1="${startX}" y1="${startY + rowHeight}" x2="${startX + tableWidth}" y2="${startY + rowHeight}" stroke="#475569" stroke-width="1.0" />`,
   ];
@@ -78,14 +78,14 @@ export function buildFrequencyTableSvgMarkup(
     if (c === 0) {
       cellsSvg.push(
         `<rect x="${curX + 0.5}" y="${startY + 0.5}" width="${w - 1}" height="${rowHeight * 2 - 1}" fill="#F8FAFC" opacity="0.95" />`,
-        `<text x="${textX}" y="${startY + 15.5}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#0F172A">${row0Header}</text>`,
-        `<text x="${textX}" y="${startY + rowHeight + 15.5}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#0F172A">${row1Header}</text>`
+        `<text x="${textX}" y="${startY + 17}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0F172A">${row0Header}</text>`,
+        `<text x="${textX}" y="${startY + rowHeight + 17}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0F172A">${row1Header}</text>`
       );
     } else if (showAutoTotalCol && c === totalCols - 1) {
       cellsSvg.push(
         `<rect x="${curX + 0.5}" y="${startY + 0.5}" width="${w - 1}" height="${rowHeight * 2 - 1}" fill="#F1F5F9" opacity="0.95" />`,
-        `<text x="${textX}" y="${startY + 15.5}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#0F172A">المجموع</text>`,
-        `<text x="${textX}" y="${startY + rowHeight + 15.5}" text-anchor="middle" font-size="10" font-weight="900" fill="#2563EB">${formatNumeralsByModeSSOT(totalSum, numeralMode)}</text>`
+        `<text x="${textX}" y="${startY + 17}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0F172A">المجموع</text>`,
+        `<text x="${textX}" y="${startY + rowHeight + 17}" text-anchor="middle" font-size="11" font-weight="900" fill="#2563EB">${formatNumeralsByModeSSOT(totalSum, numeralMode)}</text>`
       );
     } else {
       const item = cats[c - 1];
@@ -97,8 +97,8 @@ export function buildFrequencyTableSvgMarkup(
         );
       }
       cellsSvg.push(
-        `<text x="${textX}" y="${startY + 15.5}" text-anchor="middle" font-size="9.2" font-weight="800" fill="#1E293B">${formatCellToken(item.label)}</text>`,
-        `<text x="${textX}" y="${startY + rowHeight + 15.5}" text-anchor="middle" font-size="9.5" font-weight="900" fill="${isTotalCell ? "#2563EB" : "#0F172A"}">${formatCellToken(valRaw || "...")}</text>`
+        `<text x="${textX}" y="${startY + 17}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1E293B">${formatCellToken(item.label)}</text>`,
+        `<text x="${textX}" y="${startY + rowHeight + 17}" text-anchor="middle" font-size="11" font-weight="900" fill="${isTotalCell ? "#2563EB" : "#0F172A"}">${formatCellToken(valRaw || "...")}</text>`
       );
     }
   }

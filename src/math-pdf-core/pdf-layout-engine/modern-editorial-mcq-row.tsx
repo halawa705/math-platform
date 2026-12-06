@@ -23,6 +23,7 @@ import { EmbeddedGeometrySVGDocker } from "./embedded-geometry-svg-docker";
 import { renderEditorialHighlightedPrompt } from "./editorial-highlighted-prompt-renderer";
 import { PdfPinIcon } from "./pdf-inline-vector-badge-icons";
 import { resolveWordSafeMcqGridColumns } from "./mcq-arabic-word-safe-grid-helper";
+import { isWideFrequencyTableSvgMarkup } from "../statistics-engine/frequency-table-svg-detector";
 
 export { renderEditorialHighlightedPrompt };
 
@@ -94,10 +95,9 @@ export function ModernEditorialMcqRow({
   const formattedQNum = formatNumeralsByModeSSOT(qNum, numeralMode);
   const choices = question.mcqChoicesAr ?? [];
   const hasFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
-  const isWideFreqTableSvg = Boolean(
-    question.rawSvgMarkup?.includes('data-wide-freq-table="true"') ||
-      question.geometryFigure?.rawSvgMarkup?.includes('data-wide-freq-table="true"')
-  );
+  const isWideFreqTableSvg =
+    isWideFrequencyTableSvgMarkup(question.rawSvgMarkup) ||
+    isWideFrequencyTableSvgMarkup(question.geometryFigure?.rawSvgMarkup);
   const colsCount = resolveWordSafeMcqGridColumns({
     choices,
     isNarrowContext: isInsideNarrowHalfColumn,
