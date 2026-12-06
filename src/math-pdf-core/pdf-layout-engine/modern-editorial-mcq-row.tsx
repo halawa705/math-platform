@@ -75,6 +75,7 @@ export interface ModernEditorialMcqRowProps {
   readonly settings: PDFPrintSettingsStateSSOT;
   readonly palette: PrintThemePaletteTokens;
   readonly isSolvedMode?: boolean;
+  readonly isInsideNarrowHalfColumn?: boolean;
 }
 
 export function ModernEditorialMcqRow({
@@ -83,6 +84,7 @@ export function ModernEditorialMcqRow({
   settings,
   palette,
   isSolvedMode = false,
+  isInsideNarrowHalfColumn = false,
 }: ModernEditorialMcqRowProps) {
   const numeralMode = settings.numeralMode;
   const notationLanguage = settings.notationLanguage;
@@ -95,8 +97,33 @@ export function ModernEditorialMcqRow({
   const hasCompoundMath = choices.some((c) =>
     /[×÷+=<>∪∩∈∉⊂⊆∅]|\\times|\\div|\\mathbb|\\setminus|\\cup|\\cap|\\in|\\notin|\\subset|\\subseteq|\\emptyset|\\varnothing|\\\{|\s-\s/.test(c)
   );
-  const fourColLimit = hasFigure ? (hasCompoundMath ? 10 : 14) : hasCompoundMath ? 14 : 18;
-  const twoColLimit = hasFigure ? (hasCompoundMath ? 28 : 34) : hasCompoundMath ? 34 : 46;
+  const hasSpacesOrArabicWord = choices.some(
+    (c) => /\s/.test(c.trim()) || /[\u0600-\u06FF]{4,}/.test(c)
+  );
+  const fourColLimit = isInsideNarrowHalfColumn
+    ? hasSpacesOrArabicWord
+      ? 4
+      : hasCompoundMath
+        ? 4
+        : 5
+    : hasFigure
+      ? hasCompoundMath
+        ? 10
+        : 14
+      : hasCompoundMath
+        ? 14
+        : 18;
+  const twoColLimit = isInsideNarrowHalfColumn
+    ? hasCompoundMath
+      ? 22
+      : 28
+    : hasFigure
+      ? hasCompoundMath
+        ? 28
+        : 34
+      : hasCompoundMath
+        ? 34
+        : 46;
   const gridColsClass =
     maxLen <= fourColLimit
       ? "grid-cols-4 gap-x-2 gap-y-0.5"

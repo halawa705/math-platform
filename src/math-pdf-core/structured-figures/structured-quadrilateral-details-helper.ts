@@ -63,23 +63,40 @@ export function solveQuadrilateralCoordinates(params: {
     return [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w - inset, y: h }, { x: inset, y: h }];
   }
   if (subtype === "general") {
-    const degA = aADeg ?? (aBDeg && aCDeg && aDDeg ? 360 - aBDeg - aCDeg - aDDeg : aCDeg ? 105 : undefined);
-    const degB = aBDeg ?? (degA && aCDeg && aDDeg ? 360 - degA - aCDeg - aDDeg : aCDeg ? 115 : undefined);
-    const degC = aCDeg ?? (degA && degB && aDDeg ? 360 - degA - degB - aDDeg : undefined);
-    const degD = aDDeg ?? (degA && degB && degC ? 360 - degA - degB - degC : undefined);
-    if (degA && degB && degD && degA > 20 && degB > 20 && degD > 20 && degA + degB + degD < 340) {
-      const radA = (degA * Math.PI) / 180;
-      const radB = (degB * Math.PI) / 180;
+    const raw = [aADeg, aBDeg, aCDeg, aDDeg].map((v) =>
+      typeof v === "number" && Number.isFinite(v) && v > 15 && v < 165 ? v : undefined
+    );
+    const degs = [...raw];
+    const missing = degs.map((v, i) => (v === undefined ? i : -1)).filter((i) => i >= 0);
+    if (missing.length > 0 && missing.length < 4) {
+      const rem = 360 - degs.reduce<number>((s, v) => s + (v ?? 0), 0);
+      const avg = rem / missing.length;
+      if (avg > 20 && avg < 165) {
+        const wts = [95, 85, 92, 88];
+        const wSum = missing.reduce((s, i) => s + wts[i], 0);
+        let used = 0;
+        missing.forEach((idx, pos) => {
+          const val = pos === missing.length - 1 ? rem - used : Math.min(162, Math.max(25, Math.round((rem * wts[idx]) / wSum)));
+          used += val;
+          degs[idx] = val;
+        });
+      }
+    }
+    const [degA, degB, , degD] = degs;
+    if (degA && degB && degD && degA > 15 && degB > 15 && degD > 15 && degA + degB + degD < 345) {
+      const radA = (degA * Math.PI) / 180, radB = (degB * Math.PI) / 180;
       const radDC = ((degA + 180 + degD) * Math.PI) / 180;
       const p1 = { x: 5.5, y: 0 };
-      const p3 = { x: Number((3.8 * Math.cos(radA)).toFixed(3)), y: Number((3.8 * Math.sin(radA)).toFixed(3)) };
       const bdx = -Math.cos(radB), bdy = Math.sin(radB), ddx = Math.cos(radDC), ddy = Math.sin(radDC);
       const det = bdx * ddy - bdy * ddx;
       if (Math.abs(det) >= 1e-4) {
-        const t = ((p3.x - p1.x) * ddy - (p3.y - p1.y) * ddx) / det;
-        const s = ((p3.x - p1.x) * bdy - (p3.y - p1.y) * bdx) / det;
-        if (t > 0.8 && s > 0.8 && t <= 18 && s <= 18) {
-          return [{ x: 0, y: 0 }, p1, { x: Number((p1.x + t * bdx).toFixed(3)), y: Number((p1.y + t * bdy).toFixed(3)) }, p3];
+        for (const sideDA of [3.8, 3.0, 4.6, 2.4, 5.2]) {
+          const p3 = { x: Number((sideDA * Math.cos(radA)).toFixed(3)), y: Number((sideDA * Math.sin(radA)).toFixed(3)) };
+          const t = ((p3.x - p1.x) * ddy - (p3.y - p1.y) * ddx) / det;
+          const s = ((p3.x - p1.x) * bdy - (p3.y - p1.y) * bdx) / det;
+          if (t > 0.8 && s > 0.8 && t <= 18 && s <= 18) {
+            return [{ x: 0, y: 0 }, p1, { x: Number((p1.x + t * bdx).toFixed(3)), y: Number((p1.y + t * bdy).toFixed(3)) }, p3];
+          }
         }
       }
     }

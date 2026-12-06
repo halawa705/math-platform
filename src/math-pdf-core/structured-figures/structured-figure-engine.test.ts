@@ -10,6 +10,8 @@ import {
   stripStructuredFigureTagsFromText,
 } from "./structured-figure-json-extractor";
 import { resolveStructuredFigureFromInput } from "./structured-figure-registry-orchestrator";
+import { projectGeometryAnglesSVGMarkup } from "../geometry-engine/vector-svg-angle-projector";
+import { projectGeometryFigureToSVGMarkup } from "../geometry-engine/vector-svg-figure-projector";
 import { extractExamQuestionDiagrams } from "../ingestion/exam-question-diagram-extractor";
 import { resolveWorksheetItemDiagram } from "../ingestion/notebooklm-worksheet-diagram-matcher";
 import { parseNotebookLMExamQuestionsToIR } from "../ingestion/notebooklm-exam-questions-parser";
@@ -230,5 +232,80 @@ describe("Structured Figure Engine — Ingestion Integration", () => {
     expect(items.length).toBeGreaterThanOrEqual(1);
     expect(items[0].geometryFigure).toBeDefined();
     expect(items[0].promptAr).not.toContain("[شكل:");
+  });
+
+  it("solves general quadrilateral with 1, 2, or 3 numeric angles (including practice-02-03) and keeps exterior/long angle labels clear of arcs", () => {
+    // 1. الحالة المفقودة سابقاً (practice-02-03): زاويتان رقميتان + زاويتان مجهولتان جبرياً
+    const practice0203 = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"quadrilateral","subtype":"general","vertices":["A","B","C","D"],"angles":{"A":"45°","B":"x°","C":"(2x+12)°","D":"90°"},"asked":"x"}]`,
+      figureId: "practice_02_03",
+    });
+    expect(practice0203.handled).toBe(true);
+    expect(practice0203.figure).toBeDefined();
+    expect(practice0203.diagnosticsAr ?? []).toEqual([]);
+
+    // 2. حالات تعميمية مستقبلية: زاوية واحدة معلومة أو زاويتان متقابلتان معلومتان
+    const oneKnown = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"quadrilateral","subtype":"general","vertices":["A","B","C","D"],"angles":{"A":"70°","B":"x°","C":"2x°","D":"3x°"}}]`,
+      figureId: "quad_1_known",
+    });
+    expect(oneKnown.figure).toBeDefined();
+    expect(oneKnown.diagnosticsAr ?? []).toEqual([]);
+
+    const oppositeKnown = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"quadrilateral","subtype":"general","vertices":["A","B","C","D"],"angles":{"A":"80°","B":"x°","C":"110°","D":"y°"}}]`,
+      figureId: "quad_opp_known",
+    });
+    expect(oppositeKnown.figure).toBeDefined();
+    expect(oppositeKnown.diagnosticsAr ?? []).toEqual([]);
+
+    // 3. مسح الزوايا الخارجة والتسميات الجبرية الطويلة: التأكد من ابتعاد التسمية عن قوس الزاوية وعدم تداخلها مع الأضلاع
+    const vertexMap = new Map([
+      ["A", { screen: { sx: 100, sy: 60 } }],
+      ["P", { screen: { sx: 60, sy: 30 } }],
+      ["B", { screen: { sx: 145, sy: 60 } }],
+    ]);
+    const occupiedBoxes = [{ minX: 92, minY: 52, maxX: 108, maxY: 68 }];
+    const obstacleSegments = [
+      { fromId: "A", toId: "P", x1: 100, y1: 60, x2: 60, y2: 30 },
+      { fromId: "A", toId: "B", x1: 100, y1: 60, x2: 145, y2: 60 },
+    ];
+    const svg = projectGeometryAnglesSVGMarkup({
+      angles: [
+        {
+          id: "ext_a",
+          vertexId: "A",
+          arm1VertexId: "P",
+          arm2VertexId: "B",
+          degreesLabel: "(10z+1)°",
+          labelKind: "given",
+        },
+      ],
+      vertexMap,
+      strokeColor: "#0F172A",
+      accentColor: "#B45309",
+      numeralMode: "western",
+      notation: "english",
+      occupiedBoxes,
+      obstacleSegments,
+      editorialTextbookStyle: true,
+    });
+    const textMatch = svg.match(/<text x="([^"]+)" y="([^"]+)"/);
+    expect(textMatch).not.toBeNull();
+    const tx = Number(textMatch![1]);
+    const ty = Number(textMatch![2]) - 2.6;
+    const distFromVertex = Math.hypot(tx - 100, ty - 60);
+    // rArc=15, estH=13.5 => minSafeArcDist = 15 + 7.425 + 2.5 = 24.925
+    expect(distFromVertex).toBeGreaterThanOrEqual(24);
+
+    // 4. مشهد خماسي بزوايا خارجة يولد SVG كاملاً بلا أخطاء
+    const extPentagon = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"geometry_scene","points":{"P":"0,3","Q":"2.5,1","R":"1.5,-2","S":"-1.5,-2","T":"-2.5,1"},"constructions":[{"op":"extend_ray","id":"A","from":"T","through":"P","distance":1.2},{"op":"extend_ray","id":"B","from":"P","through":"Q","distance":1.2},{"op":"extend_ray","id":"C","from":"Q","through":"R","distance":1.2},{"op":"extend_ray","id":"D","from":"R","through":"S","distance":1.2},{"op":"extend_ray","id":"E","from":"S","through":"T","distance":1.2}],"polygons":[["P","Q","R","S","T"]],"segments":[{"from":"P","to":"A"},{"from":"Q","to":"B"},{"from":"R","to":"C"},{"from":"S","to":"D"},{"from":"T","to":"E"}],"angles":[{"vertex":"P","arm1":"A","arm2":"Q","label":"(4z-1)°"},{"vertex":"Q","arm1":"B","arm2":"R","label":"(10z+1)°"}]}]`,
+      figureId: "ext_pent",
+    });
+    expect(extPentagon.figure).toBeDefined();
+    const renderedSvg = projectGeometryFigureToSVGMarkup(extPentagon.figure!, { editorialTextbookStyle: true });
+    expect(renderedSvg).toContain("<svg");
+    expect(renderedSvg).toContain("(4z-1)");
   });
 });

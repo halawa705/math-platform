@@ -153,32 +153,57 @@ export function projectGeometryAnglesSVGMarkup(
             : undefined)
       : undefined;
 
-    // المنصف الزاوي لوضع النص أو العلامة (مع إزاحة تكيّفية وتقليص آمن للأذرع القصيرة في المثلثات المتقاطعة لمنع تداخل التسميات)
+    // المنصف الزاوي لوضع النص أو العلامة (مع إزاحة تكيّفية وتقدير دقيق لعرض النص العريض لمنع التداخل مع الأقواس والأضلاع)
     const midAng = ang1 + diff / 2;
     const openDeg = (Math.abs(diff) * 180) / Math.PI;
     const isLongLabel = Boolean(labelText && labelText.length >= 6);
+    const fontSizeNum = labelText
+      ? isEd
+        ? labelText.length >= 8
+          ? 8.6
+          : labelText.length >= 6
+            ? 9.4
+            : 10.2
+        : labelText.length >= 8
+          ? 6.6
+          : labelText.length >= 6
+            ? 7.2
+            : 8
+      : 8;
+    const charW = isEd ? fontSizeNum * 0.64 : fontSizeNum * 0.58;
+    const estW = labelText ? Math.max(15, labelText.length * charW + (isEd ? 6 : 4)) : 14;
+    const estH = isEd ? 13.5 : 10.5;
+    const minSafeArcDist = rArc + estH * 0.55 + 2.5;
     const minArmPx = Math.min(len1, len2);
-    const rawLabelDist = rArc + 10 + (isLongLabel ? 8 : 0) + (openDeg < 42 ? 7 : 0);
-    const labelDist = minArmPx < 62 ? Math.min(rawLabelDist, Math.max(11, minArmPx * 0.34)) : rawLabelDist;
+    const rawLabelDist =
+      Math.max(minSafeArcDist, rArc + 10) +
+      (isLongLabel ? 7 : 0) +
+      (openDeg < 42 ? 7 : 0);
+    const labelDist =
+      minArmPx < 62 && openDeg < 38
+        ? Math.min(rawLabelDist, Math.max(rArc + 6, minArmPx * 0.42))
+        : rawLabelDist;
     let lx = vx + Math.cos(midAng) * labelDist;
     let ly = vy + Math.sin(midAng) * labelDist + 2.6;
 
     if (labelText) {
       if (opts.occupiedBoxes || opts.obstacleSegments) {
-        const estW = Math.max(14, labelText.length * 5.2 + 4);
-        const estH = 10.5;
         let bestCost = Infinity;
         let bestBox = createCenteredBox(lx, ly - 2.6, estW, estH);
         const distChoices = isLongLabel
-          ? [labelDist, labelDist + 8, labelDist + 16, labelDist + 24, Math.max(12, labelDist - 4)]
-          : [labelDist, labelDist + 6, labelDist + 13, Math.max(12, labelDist - 4)];
-        const angChoices = [0, 0.2, -0.2];
+          ? [labelDist, labelDist + 7, labelDist + 14, labelDist + 22, labelDist + 30, labelDist + 38]
+          : [labelDist, labelDist + 7, labelDist + 14, labelDist + 22, labelDist + 30];
+        const maxAngDelta = Math.min(0.28, Math.abs(diff) * 0.28);
+        const angChoices = maxAngDelta >= 0.08 ? [0, maxAngDelta * 0.7, -maxAngDelta * 0.7] : [0];
         for (const d of distChoices) {
           for (const da of angChoices) {
             const cx = vx + Math.cos(midAng + da) * d;
             const cy = vy + Math.sin(midAng + da) * d;
             const box = createCenteredBox(cx, cy, estW, estH);
             let cost = Math.abs(d - labelDist) * 2 + Math.abs(da) * 20;
+            if (d < minSafeArcDist) {
+              cost += (minSafeArcDist - d) * 85;
+            }
             for (const ob of opts.occupiedBoxes ?? []) {
               const area = boxOverlapArea(box, ob, 1);
               if (area > 0) cost += 600 + area * 10;
@@ -201,17 +226,7 @@ export function projectGeometryAnglesSVGMarkup(
         labelText.includes("؟") ||
         labelText.includes("?");
       const angTextColor = isEd ? opts.accentColor : isUnknown ? "#D97706" : opts.accentColor;
-      const fontSize = isEd
-        ? labelText.length >= 8
-          ? "8.6"
-          : labelText.length >= 6
-            ? "9.4"
-            : "10.2"
-        : labelText.length >= 8
-          ? "6.6"
-          : labelText.length >= 6
-            ? "7.2"
-            : "8";
+      const fontSize = String(fontSizeNum);
       elements.push(
         `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="${fontSize}" font-weight="${isEd ? "900" : "bold"}" fill="${angTextColor}" paint-order="stroke" stroke="#ffffff" stroke-width="${isEd ? "2.6" : "2.2"}" stroke-linejoin="round">${labelText}</text>`
       );

@@ -79,10 +79,22 @@ export function ModernEditorialItemRenderer({
     case "editorial_question_group":
       return (
         <ModernEditorialPairedGroupRow
-          slots={item.slots.map((s) => ({
-            ...s,
-            question: resolveLiveQuestionById(s.question, questions),
-          }))}
+          slots={item.slots.map((s) => {
+            const liveQ = resolveLiveQuestionById(s.question, questions);
+            const isSplitSlot = Boolean(
+              item.isContinuationTail || s.isContinuedOnNextPage || s.totalStepsCount !== undefined
+            );
+            return {
+              ...s,
+              question: isSplitSlot
+                ? {
+                    ...liveQ,
+                    solutionStepsAr: s.question.solutionStepsAr,
+                    modelAnswerAr: s.question.modelAnswerAr,
+                  }
+                : liveQ,
+            };
+          })}
           settings={settings}
           palette={palette}
           isContinuationTail={item.isContinuationTail}

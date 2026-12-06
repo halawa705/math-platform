@@ -54,6 +54,7 @@ export function ModernEditorialPairedMcqRow({
             settings={settings}
             palette={palette}
             isSolvedMode={slot.isSolved}
+            isInsideNarrowHalfColumn={slots.length >= 2}
           />
         </div>
       ))}

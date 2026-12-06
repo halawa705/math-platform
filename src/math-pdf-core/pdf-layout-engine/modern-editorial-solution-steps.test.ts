@@ -4,6 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { DEFAULT_PDF_PRINT_SETTINGS_SSOT, loadPersistedPDFPrintSettingsSSOT } from "../ssot/pdf-print-settings-ssot";
 import { resolvePrintThemePalette, type PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
 import { ModernEditorialPairedSolutionStrip } from "./modern-editorial-paired-solution-strip";
+import { ModernEditorialItemRenderer } from "./modern-editorial-item-renderer";
+import { ModernEditorialPairedMcqRow } from "./modern-editorial-paired-mcq-row";
+import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT } from "../ssot/pdf-teacher-branding-contract";
 import { StructuredStepByStepSolutionBox } from "./structured-step-by-step-solution-box";
 import { buildEditorialGroupSplitVariants } from "./editorial-group-solution-splitter";
 import StudentNumberedSolutionStepsList from "../../components/global-ui/student-numbered-solution-steps-list";
@@ -181,5 +184,93 @@ describe("Modern Editorial Solution Step Badges (خطوة 1، خطوة 2، ال�
     } finally {
       Object.defineProperty(globalThis, "window", { configurable: true, value: prevWindow });
     }
+  });
+
+  it("6. Preserves split ~headK and ~tailK solution slices inside ModernEditorialItemRenderer without duplicating steps", () => {
+    const fullQ = makeWorkedExample([
+      "الخطوة الأولى: نفرض العدد n",
+      "الخطوة الثانية: نكون المعادلة",
+      "الخطوة الثالثة: نوحد المقامات",
+      "الخطوة الرابعة: نبسط المعادلة",
+      "الخطوة الخامسة: نحلل المقدار",
+      "8 أضلاع",
+    ]);
+    const variants = buildEditorialGroupSplitVariants({
+      id: "grp-split",
+      kind: "editorial_question_group",
+      span: "full",
+      slots: [{ question: fullQ, displayNumber: 20, isSolved: true }],
+    });
+    const splitAt1 = variants.find((v) => v.k === 1);
+    expect(splitAt1).toBeDefined();
+    if (!splitAt1) return;
+
+    const headHtml = renderToStaticMarkup(
+      React.createElement(ModernEditorialItemRenderer, {
+        item: splitAt1.head,
+        settings: { ...DEFAULT_PDF_PRINT_SETTINGS_SSOT, numeralMode: "western" },
+        palette,
+        identity: DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
+        questions: [fullQ],
+      })
+    );
+    expect(headHtml).toContain("خطوة 1");
+    expect(headHtml).not.toContain("خطوة 2");
+    expect(headHtml).not.toContain("الناتج النهائي");
+    expect(headHtml).not.toContain("الخطوة الخامسة");
+
+    const tailHtml = renderToStaticMarkup(
+      React.createElement(ModernEditorialItemRenderer, {
+        item: splitAt1.tail,
+        settings: { ...DEFAULT_PDF_PRINT_SETTINGS_SSOT, numeralMode: "western" },
+        palette,
+        identity: DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
+        questions: [fullQ],
+      })
+    );
+    expect(tailHtml).toContain("تابع الحـــــــــل");
+    expect(tailHtml).toContain("خطوة 2");
+    expect(tailHtml).toContain("خطوة 5");
+    expect(tailHtml).toContain("الناتج النهائي");
+    expect(tailHtml).not.toContain("خطوة 1");
+    expect(tailHtml).not.toContain("خطوة 6");
+    expect(tailHtml.match(/الناتج النهائي/g)?.length).toBe(1);
+  });
+
+  it("7. Keeps Arabic word MCQ choices in grid-cols-2 when paired in 2 columns, while keeping short numbers in grid-cols-4", () => {
+    const wordChoicesQ: PrintableMathQuestionItem = {
+      id: "hw-07-01",
+      questionNumber: 13,
+      kind: "mcq",
+      branchBadgeAr: "الهندسة",
+      marks: 1,
+      promptAr: "ما المضلع المحدب الذي ليس له أقطار؟",
+      mcqChoicesAr: ["السداسي", "الخماسي", "الرباعي", "المثلث"],
+      correctMcqIndex: 3,
+      modelAnswerAr: "المثلث",
+    };
+    const numericChoicesQ: PrintableMathQuestionItem = {
+      id: "hw-08-01",
+      questionNumber: 15,
+      kind: "mcq",
+      branchBadgeAr: "الهندسة",
+      marks: 1,
+      promptAr: "المضلع المحدب الذي عدد أقطاره يساوي عدد أضلاعه له ..... أضلاع.",
+      mcqChoicesAr: ["5", "4", "6", "7"],
+      correctMcqIndex: 0,
+      modelAnswerAr: "5",
+    };
+    const pairedHtml = renderToStaticMarkup(
+      React.createElement(ModernEditorialPairedMcqRow, {
+        slots: [
+          { question: wordChoicesQ, displayNumber: 13, isSolved: false },
+          { question: numericChoicesQ, displayNumber: 15, isSolved: false },
+        ],
+        settings: { ...DEFAULT_PDF_PRINT_SETTINGS_SSOT, numeralMode: "western" },
+        palette,
+      })
+    );
+    expect(pairedHtml).toContain("grid-cols-2");
+    expect(pairedHtml).toContain("grid-cols-4");
   });
 });
