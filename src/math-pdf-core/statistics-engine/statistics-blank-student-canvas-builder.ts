@@ -71,10 +71,21 @@ export function buildBlankStatsCanvasSvg(params: {
   readonly modelAnswerText?: string;
   readonly numeralMode?: NumeralDisplayMode;
 }): string | null {
-  const specializedBlank = buildBlankStemLeafAndPieTemplates(params.promptText);
-  if (specializedBlank) return specializedBlank;
+  const isAxisConstructionTarget =
+    /(?:ارسم|مثّ?ل|و?مثّ?له\s*بياني)[\s\S]{0,60}?(?:مدرج|أعمدة|مضلع|منحنى|متجمع|صاعد|هابط|نازل)|(?:(?:ال)?جدول\s*(?:ال)?(?:تكراري|متجمع)[\s\S]{0,45}?(?:و\s*)?مثّ?له\s*بياني)/i.test(
+      params.promptText
+    );
+  if (!isAxisConstructionTarget) {
+    const specializedBlank = buildBlankStemLeafAndPieTemplates(params.promptText);
+    if (specializedBlank) return specializedBlank;
+  }
   const numMode = params.numeralMode ?? "western";
-  if (/مدرج|أعمدة|بالأعمدة|مضلع\s*تكراري|منحنى\s*(?:تكراري|متجمع)|صاعد|نازل|هابط/i.test(params.promptText)) {
+  if (
+    isAxisConstructionTarget ||
+    /مدرج|أعمدة|بالأعمدة|مضلع\s*تكراري|منحنى\s*(?:تكراري|متجمع)|صاعد|نازل|هابط/i.test(
+      params.promptText
+    )
+  ) {
     return buildBlankFirstQuadStatsAxesSvg(numMode, "ارسم التمثيل البياني الإحصائي على المحاور");
   }
   if (!/صندوق|نقاط/i.test(params.promptText)) return null;

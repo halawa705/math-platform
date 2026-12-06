@@ -69,8 +69,9 @@ export function buildGrade6DotPlotSvgMarkup(
   }
 
   const dotElements: string[] = [];
-  const dotRadius = 3.6;
-  const dotSpacing = 8.5;
+  const maxCount = Math.max(...spec.points.map((p) => Math.max(0, p.count)), 1);
+  const dotSpacing = Math.min(8.5, Math.max(4.5, Math.max(60, axisY - 34) / maxCount));
+  const dotRadius = Math.min(3.6, Math.max(2.0, dotSpacing * 0.42));
 
   for (const pt of spec.points) {
     const x = toX(pt.value);

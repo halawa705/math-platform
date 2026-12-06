@@ -40,8 +40,20 @@ export function buildDoubleBarChartSvgMarkup(
   const baseY = height - padBottom;
 
   const maxVal = Math.max(...spec.bars.flatMap((b) => [b.series1Value, b.series2Value]), 1);
-  const yMax = spec.yMax ?? (maxVal <= 6 ? 6 : maxVal <= 10 ? 10 : Math.ceil(maxVal / 2) * 2);
-  const yStep = spec.yStep ?? (yMax <= 6 ? 1 : yMax <= 12 ? 2 : Math.ceil(yMax / 5));
+  const yStep =
+    spec.yStep ??
+    (maxVal <= 6
+      ? 1
+      : maxVal <= 14
+        ? 2
+        : maxVal <= 35
+          ? 5
+          : maxVal <= 70
+            ? 10
+            : maxVal <= 150
+              ? 20
+              : Math.ceil(maxVal / 5 / 5) * 5);
+  const yMax = spec.yMax ?? Math.max(yStep, Math.ceil(maxVal / yStep) * yStep);
 
   const gridSvg: string[] = [];
   for (let yVal = 0; yVal <= yMax; yVal += yStep) {

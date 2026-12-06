@@ -7,7 +7,10 @@
 
 import type { ParsedStatisticsSpec } from "./statistics-tag-parser";
 import { formatNumeralsByModeSSOT, type NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
-import { buildMonotoneCubicSplineSvgPath } from "./monotone-cubic-spline-svg-path";
+import {
+  buildMonotoneCubicSplineSvgPath,
+  solveMonotoneCubicSplineXForY,
+} from "./monotone-cubic-spline-svg-path";
 
 export const MODULE_ID_FREQUENCY_POLYGON_CURVE_SVG_BUILDER =
   "frequency_polygon_curve_svg_builder" as const;
@@ -186,17 +189,10 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
     );
 
     if (showMedian) {
-      // حساب تقاطع الصاعد والهابط عند N / 2 لعرض موضع الوسيط دون تداخل مع عنوان المحور
+      // حساب تقاطع الصاعد والهابط عند N / 2 على المنحنى التكعيبي نفسه لإسقاط الوسيط بدقة تامة
       const half = total / 2;
-      let medX = padLeft + spanW / 2;
-      for (let i = 0; i < ascValues.length - 1; i += 1) {
-        if (ascValues[i] <= half && ascValues[i + 1] >= half && ascValues[i + 1] > ascValues[i]) {
-          const t = (half - ascValues[i]) / (ascValues[i + 1] - ascValues[i]);
-          medX = sx(i + t);
-          break;
-        }
-      }
       const medY = sy(half);
+      const medX = solveMonotoneCubicSplineXForY(ascPts, medY) ?? padLeft + spanW / 2;
       curvesOut.push(
         `<line x1="${padLeft}" y1="${medY.toFixed(1)}" x2="${medX.toFixed(1)}" y2="${medY.toFixed(1)}" stroke="#DC2626" stroke-width="1.1" stroke-dasharray="3,2" />`,
         `<line x1="${medX.toFixed(1)}" y1="${medY.toFixed(1)}" x2="${medX.toFixed(1)}" y2="${height - padBottom}" stroke="#DC2626" stroke-width="1.1" stroke-dasharray="3,2" />`,
@@ -235,11 +231,17 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
     const px = sx(idx);
     const py = sy(cat.value);
     points.push({ x: px, y: py, rawValue: cat.value });
+    const formattedCat = formatNumeralsByModeSSOT(cat.label, numeralMode);
     gridSvg.push(
       `<line x1="${px.toFixed(1)}" y1="${height - padBottom}" x2="${px.toFixed(1)}" y2="${height - padBottom + 4}" stroke="#0F172A" stroke-width="1.0" />`,
-      `<text x="${px.toFixed(1)}" y="${height - padBottom + 14}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="7.5" font-weight="700" fill="#334155">${cat.label}</text>`
+      `<text x="${px.toFixed(1)}" y="${height - padBottom + 14}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="8" font-weight="700" fill="#334155">\u2066${formattedCat}\u2069</text>`
     );
   });
+
+  gridSvg.push(
+    `<text x="${((padLeft + width - padRight) / 2).toFixed(1)}" y="${(height - 4.5).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="800" fill="#334155">${spec.xLabelArabic || "المجموعات"}</text>`,
+    `<text x="11" y="${((padTop + height - padBottom) / 2).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="800" fill="#334155" transform="rotate(-90 11 ${((padTop + height - padBottom) / 2).toFixed(1)})">${spec.yLabelArabic || "التكرار"}</text>`
+  );
 
   const isPolygon = spec.chartType === "frequency_polygon" || spec.chartType === "line_graph";
   const pathD = isPolygon

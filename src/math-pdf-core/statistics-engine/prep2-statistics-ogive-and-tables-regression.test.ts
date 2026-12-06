@@ -15,7 +15,13 @@ import { mergeLogicalSolutionSteps } from "../ingestion/notebooklm-exam-question
 import SafeKaTeXBiDiMathRenderer from "../math-renderer/safe-katex-bidi-math-renderer";
 import { isStudentAskedToConstructStatsChart } from "./statistics-construction-solution-svg-synthesizer";
 import { buildStemAndLeafPlotSvgMarkup } from "./stem-and-leaf-plot-svg-builder";
-import { buildMonotoneCubicSplineSvgPath } from "./monotone-cubic-spline-svg-path";
+import {
+  buildMonotoneCubicSplineSvgPath,
+  solveMonotoneCubicSplineXForY,
+} from "./monotone-cubic-spline-svg-path";
+import { buildBlankStatsCanvasSvg } from "./statistics-blank-student-canvas-builder";
+import { buildDoubleBarChartSvgMarkup } from "./double-bar-chart-svg-builder";
+import { buildGrade6DotPlotSvgMarkup } from "./primary-grade6-dot-plot-svg-builder";
 import { EmbeddedGeometrySVGDocker } from "../pdf-layout-engine/embedded-geometry-svg-docker";
 import { MathMarkdownTableBlockRenderer } from "../math-renderer/math-markdown-table-block-renderer";
 import { CURRENT_ENGINE_HEAL_VERSION } from "@/core/ssot/studio-edited-sheet-draft-storage";
@@ -468,5 +474,91 @@ describe("Prep 2 Statistics (Ogive, Frequency Tables, Stem-Leaf, Pie, A4 Rails) 
     expect(multiSvg).toContain("تكرار النوع B");
     expect(multiSvg).toContain(">13<");
     expect(multiSvg).toContain(">9<");
+  });
+
+  it("17. Places Histogram Mode intersection dot strictly on BOTH diagonals & shows uniform bar-edge boundaries", () => {
+    const cases = [
+      `[شكل: {"template":"histogram","labels":"10-,20-,30-,40-","values":"5,15,25,20","showModeCross":true}]`,
+      `[شكل: {"template":"histogram","labels":"30-,40-,50-,60-,70-","values":"4,8,20,28,16","showModeCross":true}]`,
+    ];
+    for (const rawText of cases) {
+      const res = resolveStructuredFigureFromInput({ rawText, figureId: "hist_exact" });
+      const svg = res.rawSvgMarkup ?? "";
+      const diagMatches = [...svg.matchAll(/<line x1="([0-9.]+)" y1="([0-9.]+)" x2="([0-9.]+)" y2="([0-9.]+)" stroke="#DC2626" stroke-width="1\.3"/g)];
+      expect(diagMatches).toHaveLength(2);
+      const dotMatch = svg.match(/<circle cx="([0-9.]+)" cy="([0-9.]+)" r="2\.6" fill="#DC2626"/);
+      expect(dotMatch).not.toBeNull();
+      const dotX = Number(dotMatch![1]);
+      const dotY = Number(dotMatch![2]);
+      for (const line of diagMatches) {
+        const [, x1s, y1s, x2s, y2s] = line;
+        const x1 = Number(x1s), y1 = Number(y1s), x2 = Number(x2s), y2 = Number(y2s);
+        const yExpected = y1 + ((dotX - x1) / (x2 - x1)) * (y2 - y1);
+        expect(Math.abs(dotY - yExpected)).toBeLessThan(0.15);
+      }
+    }
+    const edgeSvg = resolveStructuredFigureFromInput({
+      rawText: cases[0],
+      figureId: "hist_edges",
+    }).rawSvgMarkup ?? "";
+    expect(edgeSvg).toContain(">10<");
+    expect(edgeSvg).toContain(">50<");
+  });
+
+  it("18. Projects Ogive red median dot strictly onto the Fritsch-Carlson cubic spline", () => {
+    const res = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"frequency_polygon","mode":"ogive_asc","medianLookup":true,"labels":"0,10,20,30,40,50,60","values":"0,2,7,15,34,48,50"}]`,
+      figureId: "ogive_exact_dot",
+    });
+    const svg = res.rawSvgMarkup ?? "";
+    const pathD = svg.match(/<path d="([^"]+)" fill="none" stroke="#2563EB"/)?.[1] ?? "";
+    const dotMatch = svg.match(/<circle cx="([0-9.]+)" cy="([0-9.]+)" r="3\.2" fill="#DC2626"/);
+    expect(dotMatch).not.toBeNull();
+    const dotX = Number(dotMatch![1]);
+    const dotY = Number(dotMatch![2]);
+
+    const ptPairs = [...svg.matchAll(/<circle data-given-values="[^"]+" cx="([0-9.]+)" cy="([0-9.]+)"/g)];
+    const pts = ptPairs.map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+    const solvedX = solveMonotoneCubicSplineXForY(pts, dotY);
+    expect(solvedX).not.toBeNull();
+    expect(Math.abs(dotX - solvedX!)).toBeLessThan(0.15);
+    expect(pathD.startsWith("M ")).toBe(true);
+  });
+
+  it("19. Gives blank coordinate axes (never a circle) when converting Pie or Stem-Leaf into an Ogive", () => {
+    const svg = buildBlankStatsCanvasSvg({
+      promptText:
+        "يوضح مخطط القطاعات الدائرية المقابل مدخرات 72 تلميذاً. كوّن الجدول التكراري المتجمع الصاعد ومثّله بيانياً:",
+      numeralMode: "western",
+    });
+    expect(svg).toContain('data-blank-student-axis="true"');
+    expect(svg).toContain("ارسم التمثيل البياني الإحصائي على المحاور");
+    expect(svg).not.toContain("<circle");
+  });
+
+  it("20. Keeps Double Bar Chart grid >= maxVal and compacts dense Dot Plot columns below title", () => {
+    const dBarSvg = buildDoubleBarChartSvgMarkup({
+      titleArabic: "أعمدة مزدوجة",
+      xLabelArabic: "الفئات",
+      yLabelArabic: "التكرار",
+      series1Label: "أ",
+      series2Label: "ب",
+      bars: [
+        { categoryLabel: "1", series1Value: 10, series2Value: 23 },
+        { categoryLabel: "2", series1Value: 8, series2Value: 12 },
+      ],
+    });
+    expect(dBarSvg).toContain(">25<");
+
+    const dotSvg = buildGrade6DotPlotSvgMarkup({
+      titleArabic: "مخطط النقاط",
+      xLabelArabic: "القيم",
+      minVal: 1,
+      maxVal: 5,
+      step: 1,
+      points: [{ value: 3, count: 18 }],
+    });
+    const ys = [...dotSvg.matchAll(/<circle[^>]*cy="([0-9.]+)"/g)].map((m) => Number(m[1]));
+    expect(Math.min(...ys)).toBeGreaterThan(26);
   });
 });

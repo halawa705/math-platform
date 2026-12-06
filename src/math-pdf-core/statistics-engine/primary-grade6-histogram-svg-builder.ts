@@ -67,9 +67,32 @@ export function buildGrade6HistogramSvgMarkup(
     );
   }
 
-  // الأعمدة المتلاصقة للفترات (Zero gap)
+  // الأعمدة المتلاصقة للفترات (Zero gap) وحدود الفئات المصرية عند الحواف إن كانت منتظمة بصيغة "10-"
   const n = Math.max(spec.intervals.length, 1);
   const barWidth = plotWidth / n;
+
+  const parsedLowers = spec.intervals.map((iv) => {
+    const m = iv.intervalLabel.trim().match(/^(\d+(?:\.\d+)?)\s*[-–]\s*$/);
+    return m ? Number(m[1]) : NaN;
+  });
+  const classStep = parsedLowers.length >= 2 ? parsedLowers[1] - parsedLowers[0] : NaN;
+  const useBarEdgeBoundaries =
+    spec.intervals.length >= 2 &&
+    Number.isFinite(classStep) &&
+    classStep > 0 &&
+    parsedLowers.every(
+      (v, idx) => Number.isFinite(v) && (idx === 0 || Math.abs((v - parsedLowers[idx - 1]) - classStep) < 1e-6)
+    );
+
+  const edgeGridSvg: string[] = [];
+  if (useBarEdgeBoundaries) {
+    for (let eIdx = 0; eIdx <= n; eIdx++) {
+      const edgeX = padLeft + eIdx * barWidth;
+      edgeGridSvg.push(
+        `<line x1="${edgeX.toFixed(1)}" y1="${padTop}" x2="${edgeX.toFixed(1)}" y2="${baselineY}" stroke="#F1F5F9" stroke-width="0.7" />`
+      );
+    }
+  }
 
   const barsSvg: string[] = [];
   const xLabelsSvg: string[] = [];
@@ -85,13 +108,26 @@ export function buildGrade6HistogramSvgMarkup(
       );
     }
 
-    // تسمية الفترة أسفل العمود مع عزل اتجاه LTR حتى لا ينعكس "50-" إلى "-50"
-    const midX = x + barWidth / 2;
-    const cleanLabel = interval.intervalLabel.replace(/\s+/g, "");
-    xLabelsSvg.push(
-      `<text data-given-values="${interval.frequency}" x="${midX.toFixed(1)}" y="${(baselineY + 14).toFixed(1)}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="8.8" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${cleanLabel}</text>`
-    );
+    if (!useBarEdgeBoundaries) {
+      const midX = x + barWidth / 2;
+      const cleanLabel = formatNumeralsByModeSSOT(interval.intervalLabel.replace(/\s+/g, ""), numMode);
+      xLabelsSvg.push(
+        `<text data-given-values="${interval.frequency}" x="${midX.toFixed(1)}" y="${(baselineY + 14).toFixed(1)}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="8.8" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${cleanLabel}</text>`
+      );
+    }
   });
+
+  if (useBarEdgeBoundaries) {
+    const boundaries = [...parsedLowers, Math.round((parsedLowers[n - 1] + classStep) * 1000) / 1000];
+    boundaries.forEach((bVal, eIdx) => {
+      const edgeX = padLeft + eIdx * barWidth;
+      const freqAttr = eIdx < n ? ` data-given-values="${spec.intervals[eIdx].frequency}"` : "";
+      xLabelsSvg.push(
+        `<line x1="${edgeX.toFixed(1)}" y1="${baselineY}" x2="${edgeX.toFixed(1)}" y2="${(baselineY + 3.5).toFixed(1)}" stroke="${stroke}" stroke-width="1" />`,
+        `<text${freqAttr} x="${edgeX.toFixed(1)}" y="${(baselineY + 14.5).toFixed(1)}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="8.8" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${formatNumeralsByModeSSOT(bVal, numMode)}</text>`
+      );
+    });
+  }
 
   // خطوط تقاطع المنوال inside أعلى عمود (مقررة في 2ع)
   let modeCrossSvg = "";
@@ -113,7 +149,7 @@ export function buildGrade6HistogramSvgMarkup(
       const d2 = Math.max(0.01, peakFreq - nextFreq);
       const modeX = xL + (d1 / (d1 + d2)) * barWidth;
       const tCross = (modeX - xL) / barWidth;
-      const modeY = yPeak + tCross * (yPrev - yPeak);
+      const modeY = yPeak + tCross * (yNext - yPeak);
       modeCrossSvg =
         `<line x1="${xL.toFixed(1)}" y1="${yPeak.toFixed(1)}" x2="${xR.toFixed(1)}" y2="${yNext.toFixed(1)}" stroke="#DC2626" stroke-width="1.3" />` +
         `<line x1="${xR.toFixed(1)}" y1="${yPeak.toFixed(1)}" x2="${xL.toFixed(1)}" y2="${yPrev.toFixed(1)}" stroke="#DC2626" stroke-width="1.3" />` +
@@ -141,6 +177,7 @@ export function buildGrade6HistogramSvgMarkup(
   ${yLabelSvg}
   <!-- خطوط الشبكة وتدريجات المحور الرأسي -->
   ${gridAndYTicks.join("\n  ")}
+  ${edgeGridSvg.join("\n  ")}
   <!-- الأعمدة المتلاصقة للمدرج التكراري -->
   ${barsSvg.join("\n  ")}
   ${modeCrossSvg}
