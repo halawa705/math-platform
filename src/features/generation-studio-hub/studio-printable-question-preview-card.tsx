@@ -6,11 +6,11 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 85 سطراً).
  */
 
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
-import { EmbeddedGeometrySVGDocker } from "@/core/pdf-layout-engine/embedded-geometry-svg-docker";
-import { SolutionCartesianGraphBox } from "@/core/pdf-layout-engine/solution-cartesian-graph-box";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
+import { EmbeddedGeometrySVGDocker } from "@math-pdf-core/pdf-layout-engine/embedded-geometry-svg-docker";
+import { SolutionCartesianGraphBox } from "@math-pdf-core/pdf-layout-engine/solution-cartesian-graph-box";
 
 export const MODULE_ID_STUDIO_PRINTABLE_QUESTION_PREVIEW_CARD =
   "studio_printable_question_preview_card" as const;

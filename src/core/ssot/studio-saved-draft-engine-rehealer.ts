@@ -6,24 +6,24 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 160 سطراً).
  */
 
-import type { CanonicalGeometryFigureIR } from "./geometry-archetype-ssot";
-import type { MathBranchId } from "./math-branches-ssot";
-import type { MathNotationLanguage, NumeralDisplayMode } from "./numeral-and-unit-ssot";
-import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import {
   CURRENT_ENGINE_HEAL_VERSION,
   type StudioEditedSheetDraft,
 } from "./studio-edited-sheet-draft-storage";
 import { buildSavedRepliesFallbackMaps } from "./studio-saved-replies-fallback-loader";
-import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
-import { extractExamQuestionDiagrams } from "../ingestion/exam-question-diagram-extractor";
-import { isDiagramJustifiedForQuestion } from "../ingestion/unsolicited-diagram-guard";
-import { canonicalizeMathText } from "../math-text/math-text-canonicalizer";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { extractExamQuestionDiagrams } from "@math-pdf-core/ingestion/exam-question-diagram-extractor";
+import { isDiagramJustifiedForQuestion } from "@math-pdf-core/ingestion/unsolicited-diagram-guard";
+import { canonicalizeMathText } from "@math-pdf-core/math-text/math-text-canonicalizer";
 import {
   isBareLessonHeaderLine,
   stripNotebookLMSelfTalkMonologue,
   stripNotebookLMStageEnvelope,
-} from "../ingestion/notebooklm-stage-envelope-cleaner";
+} from "@math-pdf-core/ingestion/notebooklm-stage-envelope-cleaner";
 
 export const MODULE_ID_STUDIO_SAVED_DRAFT_ENGINE_REHEALER =
   "studio_saved_draft_engine_rehealer" as const;

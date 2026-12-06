@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   getLadderForMode,
   MODULE_ID_AUTOFIT_LADDERS,
-} from "@/core/pdf-layout-engine/autofit-ladders";
-import { resolveAdaptiveAnswerLinesCount } from "@/core/pdf-layout-engine/question-answer-lines-adaptive-resolver";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+} from "@math-pdf-core/pdf-layout-engine/autofit-ladders";
+import { resolveAdaptiveAnswerLinesCount } from "@math-pdf-core/pdf-layout-engine/question-answer-lines-adaptive-resolver";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 
 describe("AutoFit Bidirectional Lines & Adaptive Sync Engine", () => {
   it("verifies ladders define dynamic answerLines (1, 2, 3) across rungs", () => {

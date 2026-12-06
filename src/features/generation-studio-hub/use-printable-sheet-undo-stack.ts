@@ -7,8 +7,8 @@
  */
 
 import { useCallback, useState } from "react";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/printable-exam-forms-model";
 
 export const MODULE_ID_USE_PRINTABLE_SHEET_UNDO_STACK =
   "use_printable_sheet_undo_stack" as const;

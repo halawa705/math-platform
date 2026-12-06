@@ -5,8 +5,11 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 200 سطر).
  */
 
-import type { OwnerTeacherIdentity, RegisteredStudentRecordSSOT } from "../ssot/teacher-identity-ssot";
-import type { CurriculumUnitNode } from "../ssot/curriculum-hierarchy-ssot";
+import type { OwnerTeacherIdentity, RegisteredStudentRecordSSOT } from "@/core/ssot/teacher-identity-ssot";
+import {
+  registerCurriculumCloudSyncAdapterSSOT,
+  type CurriculumUnitNode,
+} from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "./supabase-config-ssot";
 
 const SUPABASE_KEY = SUPABASE_PUBLIC_KEY;
@@ -163,3 +166,9 @@ export {
   pullPublishedExamsFromSupabaseCloud,
   pullExamSubmissionsFromSupabaseCloud,
 } from "./supabase-exams-cloud-puller";
+
+registerCurriculumCloudSyncAdapterSSOT({
+  syncUnits: syncCurriculumUnitsToSupabaseCloud,
+  deleteGradeUnits: deleteCurriculumUnitsFromSupabaseCloud,
+  wipeAllUnits: wipeCurriculumUnitsFromSupabaseCloud,
+});

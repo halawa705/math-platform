@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isSpecialAnglesTrigRule } from "@/core/pdf-layout-engine/trig-special-angles-pedagogical-table";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
-import { cleanStudentFacingMathPromptSSOT } from "@/core/ingestion/notebooklm-citation-latex-sanitizer";
+import { isSpecialAnglesTrigRule } from "@math-pdf-core/pdf-layout-engine/trig-special-angles-pedagogical-table";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { cleanStudentFacingMathPromptSSOT } from "@math-pdf-core/ingestion/notebooklm-citation-latex-sanitizer";
 
 describe("Trig Special Angles Pedagogical Table & Rules", () => {
   it("detects special angles rule text in both Arabic and English numerals", () => {

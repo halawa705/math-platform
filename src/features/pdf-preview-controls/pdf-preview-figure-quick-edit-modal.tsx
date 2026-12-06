@@ -7,10 +7,10 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 175 سطراً).
  */
 
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
-import type { PreviewFigureScaleMode } from "@/core/pdf-layout-engine/preview-figure-live-mutation-helpers";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
+import type { PreviewFigureScaleMode } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
 import StudioGeometryVisualQuickEditor from "@/features/generation-studio-hub/studio-geometry-visual-quick-editor";
 import StudioCartesianGraphQuickEditor from "@/features/generation-studio-hub/studio-cartesian-graph-quick-editor";
 

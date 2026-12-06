@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { decideBestAutoFitRung as d } from "@/core/pdf-layout-engine/autofit-decision";
-import { autoFitSweepReducer as red, INITIAL_AUTOFIT_SWEEP_STATE as I } from "@/core/pdf-layout-engine/autofit-sweep-reducer";
+import { decideBestAutoFitRung as d } from "@math-pdf-core/pdf-layout-engine/autofit-decision";
+import { autoFitSweepReducer as red, INITIAL_AUTOFIT_SWEEP_STATE as I } from "@math-pdf-core/pdf-layout-engine/autofit-sweep-reducer";
 const P = (rungIndex: number, pages: number, overflow = false) => ({ rungIndex, pages, lastPageFill: 0.5, overflow });
 
 describe("autofit", () => {

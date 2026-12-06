@@ -8,16 +8,16 @@
  */
 
 import { useEffect, useState } from "react";
-import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
-import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import {
   buildStandardDocumentTitleSSOT,
   loadActiveCurriculumUnitsSSOT,
   type CurriculumUnitNode,
-} from "@/core/ssot/curriculum-hierarchy-ssot";
-import { buildWorksheetDrillNotebookLMPrompt } from "@/core/prompts/worksheet-drill-prompt-builder";
-import { parseNotebookLMWorksheetResponse } from "@/core/ingestion/notebooklm-worksheet-parser";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+} from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
+import { buildWorksheetDrillNotebookLMPrompt } from "@math-pdf-core/prompts/worksheet-drill-prompt-builder";
+import { parseNotebookLMWorksheetResponse } from "@math-pdf-core/ingestion/notebooklm-worksheet-parser";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { copyPromptAndOpenGradeNotebookLmSSOT } from "@/core/ssot/teacher-identity-ssot";
 import {
   loadStudioWorksheetSettingsSSOT,
@@ -28,7 +28,7 @@ import {
 import {
   loadPersistedPDFPrintSettingsSSOT,
   savePersistedPDFPrintSettingsSSOT,
-} from "@/core/ssot/pdf-print-settings-ssot";
+} from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
 import StudioSavedFiguresLibraryDrawer from "./studio-saved-figures-library-drawer";

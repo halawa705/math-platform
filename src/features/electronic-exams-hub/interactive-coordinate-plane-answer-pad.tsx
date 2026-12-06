@@ -12,7 +12,7 @@ import {
   formatNumeralsByModeSSOT,
   type MathNotationLanguage,
   type NumeralDisplayMode,
-} from "@/core/ssot/numeral-and-unit-ssot";
+} from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 
 export const MODULE_ID_INTERACTIVE_COORDINATE_PLANE_ANSWER_PAD =
   "interactive_coordinate_plane_answer_pad" as const;

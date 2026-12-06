@@ -7,7 +7,7 @@
  * `amber_gold` ذهبي المراجعات، `photocopy_black` أسود حاد لماكينات التصوير الليزرية).
  */
 
-import type { PrintColorThemeId } from "@/core/ssot/pdf-print-settings-ssot";
+import type { PrintColorThemeId } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export interface PDFColorThemeSelectorProps {
   readonly currentThemeId: PrintColorThemeId;

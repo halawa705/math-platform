@@ -9,7 +9,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import type { LockedTrainingQuestionFeedback, OnlineExamSessionMode } from "@/core/auth/exam-attempt-state-server-store";
-import type { CartesianGraphSpec } from "@/core/ssot/cartesian-graph-spec-ssot";
+import type { CartesianGraphSpec } from "@math-pdf-core/ssot/cartesian-graph-spec-ssot";
 import type { OnlineQuestionResult, StudentAnswerInput } from "@/core/exam-grading/online-exam-grader";
 import type { PublishedOnlineExam } from "@/features/electronic-exams-hub/published-online-exams-store";
 import { findStudentSubmissionForExamSSOT } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";

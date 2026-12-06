@@ -7,7 +7,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 65 سطراً).
  */
 
-import type { SolutionStepsDisplayStyle } from "@/core/ssot/pdf-print-settings-ssot";
+import type { SolutionStepsDisplayStyle } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export const MODULE_ID_PDF_SOLUTION_STEPS_STYLE_TOGGLE =
   "pdf_solution_steps_style_toggle" as const;

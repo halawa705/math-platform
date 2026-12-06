@@ -21,7 +21,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@math-pdf-core/*": ["./src/math-pdf-core/*"]
     }
   },
   "include": [

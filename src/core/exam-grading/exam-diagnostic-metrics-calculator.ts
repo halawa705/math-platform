@@ -7,7 +7,7 @@
  * @invariant ملف نقي مستقل بدون أي استيراد للمتصفح (< 245 سطراً).
  */
 
-import { MATH_BRANCHES_SSOT, type MathBranchId } from "@/core/ssot/math-branches-ssot";
+import { MATH_BRANCHES_SSOT, type MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import type { PublishedOnlineExam, PublishedExamQuestionItem } from "@/features/electronic-exams-hub/published-online-exams-store";
 import type { OnlineExamSubmissionRecord } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
 

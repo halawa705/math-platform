@@ -2,13 +2,13 @@ import { describe, it, expect } from "vitest";
 import {
   buildBookletStageNotebookLMPrompt,
   extractIdeasFromBookletStage1Reply,
-} from "@/core/prompts/booklet-three-stages-prompt-builder";
-import { buildOfficialExamNotebookLMPrompt } from "@/core/prompts/official-exam-prompt-builder";
-import { buildOnlineExamNotebookLMPrompt } from "@/core/prompts/online-exam-prompt-builder";
-import { buildExamFormsNotebookLMPrompt } from "@/core/prompts/exam-forms-notebooklm-prompt-builder";
-import { buildFinalReviewNotebookLMPrompt } from "@/core/prompts/final-review-prompt-builder";
-import { buildWorksheetDrillNotebookLMPrompt } from "@/core/prompts/worksheet-drill-prompt-builder";
-import { buildCurriculumSplitterPrompt } from "@/core/ssot/curriculum-hierarchy-ssot";
+} from "@math-pdf-core/prompts/booklet-three-stages-prompt-builder";
+import { buildOfficialExamNotebookLMPrompt } from "@math-pdf-core/prompts/official-exam-prompt-builder";
+import { buildOnlineExamNotebookLMPrompt } from "@math-pdf-core/prompts/online-exam-prompt-builder";
+import { buildExamFormsNotebookLMPrompt } from "@math-pdf-core/prompts/exam-forms-notebooklm-prompt-builder";
+import { buildFinalReviewNotebookLMPrompt } from "@math-pdf-core/prompts/final-review-prompt-builder";
+import { buildWorksheetDrillNotebookLMPrompt } from "@math-pdf-core/prompts/worksheet-drill-prompt-builder";
+import { buildCurriculumSplitterPrompt } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 
 const NOTEBOOKLM_MAX_CHARS_BUDGET = 2700;
 

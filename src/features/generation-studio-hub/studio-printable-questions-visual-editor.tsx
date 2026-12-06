@@ -8,17 +8,17 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/printable-exam-forms-model";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 import ExamQuestionFigureZoomModal from "@/features/student-learning-portal/exam-session/exam-question-figure-zoom-modal";
 import {
   createBlankPrintableQuestionItem,
   movePrintableQuestionInList,
   renumberPrintableQuestionsList,
 } from "./studio-printable-questions-list-actions";
-import { auditPrintableSheetQualityGate } from "@/core/validation/printable-sheet-quality-gate-auditor";
+import { auditPrintableSheetQualityGate } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
 import { usePrintableSheetUndoStack } from "./use-printable-sheet-undo-stack";
 import StudioQualityGateSummaryCard from "./studio-quality-gate-summary-card";
 import StudioPrintableQuestionPreviewCard from "./studio-printable-question-preview-card";

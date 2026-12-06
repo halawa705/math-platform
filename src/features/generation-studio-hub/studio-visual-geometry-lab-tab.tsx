@@ -8,12 +8,12 @@
  */
 
 import { useMemo, useState } from "react";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
-import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
-import { enhanceQuestionFigureSvgForPrint } from "@/core/pdf-layout-engine/svg-monochrome-and-primary-print-enhancer";
-import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
-import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
-import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { projectGeometryFigureToSVGMarkup } from "@math-pdf-core/geometry-engine/vector-svg-figure-projector";
+import { enhanceQuestionFigureSvgForPrint } from "@math-pdf-core/pdf-layout-engine/svg-monochrome-and-primary-print-enhancer";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
+import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import StudioGeometryLabPrintPreviewToggles from "./studio-geometry-lab-print-preview-toggles";
 import StudioGeometryVisualQuickEditor from "./studio-geometry-visual-quick-editor";
 import StudioSavedFiguresLibraryDrawer from "./studio-saved-figures-library-drawer";

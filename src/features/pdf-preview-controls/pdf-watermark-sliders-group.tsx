@@ -8,7 +8,7 @@
  */
 
 import React from "react";
-import type { PDFPrintSettingsStateSSOT } from "@/core/ssot/pdf-print-settings-ssot";
+import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export const MODULE_ID_PDF_WATERMARK_SLIDERS_GROUP =
   "pdf_watermark_sliders_group" as const;

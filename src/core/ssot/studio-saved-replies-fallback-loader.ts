@@ -5,11 +5,11 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 85 سطراً).
  */
 
-import type { MathBranchId } from "./math-branches-ssot";
-import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { loadStudioBookletSettingsSSOT, loadStudioReviewSettingsSSOT } from "./studio-state-persistence-ssot";
-import { mergeFinalReviewThreeStagesToPrintableItems } from "../ingestion/notebooklm-final-review-parser";
-import { mergeBookletThreeStagesRepliesToPrintableItems } from "../ingestion/notebooklm-booklet-stages-merger";
+import { mergeFinalReviewThreeStagesToPrintableItems } from "@math-pdf-core/ingestion/notebooklm-final-review-parser";
+import { mergeBookletThreeStagesRepliesToPrintableItems } from "@math-pdf-core/ingestion/notebooklm-booklet-stages-merger";
 
 export const MODULE_ID_STUDIO_SAVED_REPLIES_FALLBACK_LOADER =
   "studio_saved_replies_fallback_loader" as const;

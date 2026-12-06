@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 /**
  * @file pdf-header-branding-editor.tsx
@@ -7,7 +7,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 175 سطراً).
  */
 
-import type { PDFPrintSettingsStateSSOT } from "@/core/ssot/pdf-print-settings-ssot";
+import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export const MODULE_ID_PDF_HEADER_BRANDING_EDITOR = "pdf_header_branding_editor" as const;
 

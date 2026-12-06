@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import InteractiveCoordinatePlaneAnswerPad from "@/features/electronic-exams-hub/interactive-coordinate-plane-answer-pad";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 
 export const MODULE_ID_EXAM_COORDINATE_ANSWER_DRAWER =
   "exam_coordinate_answer_drawer" as const;

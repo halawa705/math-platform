@@ -23,7 +23,7 @@ import {
   refreshTeacherIdentityFromSupabaseSSOT,
   type OwnerTeacherIdentity,
 } from "@/core/ssot/teacher-identity-ssot";
-import type { CurriculumGradeNode } from "@/core/ssot/curriculum-hierarchy-ssot";
+import type { CurriculumGradeNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   PUBLISHED_EXAMS_UPDATED_EVENT,
   refreshPublishedExamsFromSupabaseSSOT,

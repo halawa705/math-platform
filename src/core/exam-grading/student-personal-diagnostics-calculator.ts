@@ -4,7 +4,7 @@
  * @invariant ملف نقي مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 105 سطراً).
  */
 
-import { MATH_BRANCHES_SSOT, type MathBranchId } from "@/core/ssot/math-branches-ssot";
+import { MATH_BRANCHES_SSOT, type MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import type { PublishedOnlineExam } from "@/features/electronic-exams-hub/published-online-exams-store";
 import type { OnlineExamSubmissionRecord } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
 import {

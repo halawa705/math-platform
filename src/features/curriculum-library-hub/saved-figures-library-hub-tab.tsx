@@ -9,7 +9,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import CalmEmptyStateCard from "@/components/global-ui/calm-empty-state-card";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 import ExamQuestionFigureZoomModal from "@/features/student-learning-portal/exam-session/exam-question-figure-zoom-modal";
 import {
   SAVED_FIGURES_LIBRARY_UPDATED_EVENT,

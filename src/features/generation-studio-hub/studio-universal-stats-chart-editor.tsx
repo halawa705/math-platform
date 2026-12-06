@@ -8,8 +8,8 @@
  */
 
 import { useState } from "react";
-import type { NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import type { PartialStatsFigureSpec } from "@/core/structured-figures/structured-figure-json-extractor";
+import type { NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import type { PartialStatsFigureSpec } from "@math-pdf-core/structured-figures/structured-figure-json-extractor";
 import {
   buildUniversalStatsSvgFromState,
   createDefaultStatsEditorState,

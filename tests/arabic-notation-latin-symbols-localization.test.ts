@@ -3,12 +3,12 @@
  * @description عند اختيار الترميز العربي لا يبقى أي حرف لاتيني (رؤوس/متغيرات) في المعادلات ولا في تسميات الأشكال.
  */
 import { describe, it, expect } from "vitest";
-import { localizeCanonicalLatex } from "@/core/math-text/math-latex-notation-and-numeral-localizer";
-import { localizeGeometricEntitiesInPlainText } from "@/core/math-text/math-geometric-entity-localizer";
-import { localizeFigureLabelText } from "@/core/geometry-engine/figure-label-symbol-localizer";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
-import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
-import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
+import { localizeCanonicalLatex } from "@math-pdf-core/math-text/math-latex-notation-and-numeral-localizer";
+import { localizeGeometricEntitiesInPlainText } from "@math-pdf-core/math-text/math-geometric-entity-localizer";
+import { localizeFigureLabelText } from "@math-pdf-core/geometry-engine/figure-label-symbol-localizer";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { projectGeometryFigureToSVGMarkup } from "@math-pdf-core/geometry-engine/vector-svg-figure-projector";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
 
 const LATIN = /[A-Za-z]/;
 const stripCommands = (s: string) => s.replace(/\\[A-Za-z]+/g, "");

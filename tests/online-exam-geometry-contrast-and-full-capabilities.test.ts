@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
-import { projectCartesianGraphToSVGMarkup } from "@/core/geometry-engine/graph-compositor/graph-svg-projector";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
-import { parseNotebookLMExamQuestionsToIR } from "@/core/ingestion/notebooklm-exam-questions-parser";
+import { projectGeometryFigureToSVGMarkup } from "@math-pdf-core/geometry-engine/vector-svg-figure-projector";
+import { projectCartesianGraphToSVGMarkup } from "@math-pdf-core/geometry-engine/graph-compositor/graph-svg-projector";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
+import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
 import { splitExamIntoPublicAndKey } from "@/core/exam-grading/online-exam-public-key-splitter";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
 
 describe("الاختبارات الإلكترونية: وضوح خلفية الأشكال الهندسية وكامل قدرات المنصة", () => {
   it("تتضمن رسومات الهندسة والرسم البياني خلفية بيضاء صريحة تضمن التباين مع الخطوط الداكنة", () => {

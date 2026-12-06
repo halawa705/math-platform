@@ -8,14 +8,14 @@
  */
 
 import { useState } from "react";
-import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
-import { applyVisualConstructionToFigureIR } from "@/core/structured-figures/geometry-ir-visual-construction-mutator";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
+import { applyVisualConstructionToFigureIR } from "@math-pdf-core/structured-figures/geometry-ir-visual-construction-mutator";
 import {
   canTransformGeometryFigureOrientation,
   transformGeometryFigureOrientation,
-} from "@/core/geometry-engine/geometry-figure-orientation-transformer";
+} from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
 import StudioGeometryConstructionsVisualPanel from "./studio-geometry-constructions-visual-panel";
 import StudioGeometryInlineGivensAdder from "./studio-geometry-inline-givens-adder";
 

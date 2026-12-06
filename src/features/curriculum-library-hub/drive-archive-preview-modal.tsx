@@ -13,8 +13,8 @@ import Link from "next/link";
 import {
   loadPersistedPDFPrintSettingsSSOT,
   type DocumentAnswerVisibilityMode,
-} from "@/core/ssot/pdf-print-settings-ssot";
-import TwoColumnNewspaperPacker from "@/core/pdf-layout-engine/two-column-newspaper-packer";
+} from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import TwoColumnNewspaperPacker from "@math-pdf-core/pdf-layout-engine/two-column-newspaper-packer";
 import { triggerIsolatedA4Print } from "@/features/pdf-preview-controls/pdf-isolated-print-trigger";
 import type { OvermathDriveArchivedRecord } from "./overmath-google-drive-vault";
 

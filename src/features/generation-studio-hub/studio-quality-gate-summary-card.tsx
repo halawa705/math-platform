@@ -11,7 +11,7 @@ import { useState } from "react";
 import type {
   QualityGateIssueCategory,
   SheetQualityGateReport,
-} from "@/core/validation/printable-sheet-quality-gate-auditor";
+} from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
 
 const CATEGORY_BADGES: Readonly<Record<QualityGateIssueCategory, string>> = {
   missing_figure: "📐 شكل مفقود أو ناقص",

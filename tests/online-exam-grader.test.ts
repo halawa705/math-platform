@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { splitExamIntoPublicAndKey } from "@/core/exam-grading/online-exam-public-key-splitter";
 import { gradeOnlineExam } from "@/core/exam-grading/online-exam-grader";
-import { buildOnlineExamNotebookLMPrompt } from "@/core/prompts/online-exam-prompt-builder";
-import { parseNotebookLMExamQuestionsToIR } from "@/core/ingestion/notebooklm-exam-questions-parser";
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
+import { buildOnlineExamNotebookLMPrompt } from "@math-pdf-core/prompts/online-exam-prompt-builder";
+import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 
 const base = { branchId: "algebra" as never, unitId: "u", lessonId: "l", lessonTitleArabic: "t", cognitiveDepth: "direct_application" as const, estimatedSolveMinutes: 2, modelSolutionStepsArabic: ["خطوة"] };
 const mcq: QuestionAssessmentIR = { ...base, questionId: "q1", displayOrderNumber: 1, patternKind: "mcq", allocatedMarks: 2, promptArabic: "س؟", mcqChoicesArabic: ["1", "2", "3", "4"], correctMcqChoiceIndex: 2, finalCanonicalAnswerArabic: "3" };

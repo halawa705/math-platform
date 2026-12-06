@@ -8,17 +8,17 @@
  */
 
 import { useEffect, useState, useMemo } from "react";
-import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
-import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
-import { loadPersistedPDFPrintSettingsSSOT } from "@/core/ssot/pdf-print-settings-ssot";
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { loadPersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 import {
   buildStandardDocumentTitleSSOT,
   loadActiveCurriculumUnitsSSOT,
-} from "@/core/ssot/curriculum-hierarchy-ssot";
-import { buildExamFormsNotebookLMPrompt } from "@/core/prompts/exam-forms-notebooklm-prompt-builder";
-import { parseNotebookLMExamForms, type ParsedExamFormBlock } from "@/core/ingestion/notebooklm-exam-forms-parser";
-import { convertQuestionAssessmentIRToPrintableItem, type PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+} from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
+import { buildExamFormsNotebookLMPrompt } from "@math-pdf-core/prompts/exam-forms-notebooklm-prompt-builder";
+import { parseNotebookLMExamForms, type ParsedExamFormBlock } from "@math-pdf-core/ingestion/notebooklm-exam-forms-parser";
+import { convertQuestionAssessmentIRToPrintableItem, type PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { copyPromptAndOpenGradeNotebookLmSSOT } from "@/core/ssot/teacher-identity-ssot";
 import {
   loadStudioExamFormsSettingsSSOT,
@@ -28,7 +28,7 @@ import {
   type ExamFormsProgressionMode,
   type ExamFormsScopeKind,
 } from "@/core/ssot/studio-state-persistence-ssot";
-import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
+import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/printable-exam-forms-model";
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioExamFormsScopeCard from "./studio-exam-forms-scope-card";
 import StudioNumberStepperField from "./studio-number-stepper-field";
@@ -41,7 +41,7 @@ import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
 import StudioExamQuestionsInspectorCard from "./studio-exam-questions-inspector-card";
 import StudioFigureDiagnosticsBanner, { type FigureDiagnosticRow } from "./studio-figure-diagnostics-banner";
 import StudioExamFormsDifficultyAndProgressionSelector from "./studio-exam-forms-difficulty-and-progression-selector";
-import { auditPrintableSheetQualityGate } from "@/core/validation/printable-sheet-quality-gate-auditor";
+import { auditPrintableSheetQualityGate } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
 import StudioQualityGateSummaryCard from "./studio-quality-gate-summary-card";
 
 export const MODULE_ID_STUDIO_EXAM_FORMS_GENERATOR_TAB = "studio_exam_forms_generator_tab" as const;

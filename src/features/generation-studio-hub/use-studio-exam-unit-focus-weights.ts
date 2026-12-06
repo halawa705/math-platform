@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { CurriculumUnitNode } from "@/core/ssot/curriculum-hierarchy-ssot";
+import type { CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import type { UnitFocusWeightItem } from "./studio-curriculum-units-checklist";
 
 export interface UseStudioExamUnitFocusWeightsParams {

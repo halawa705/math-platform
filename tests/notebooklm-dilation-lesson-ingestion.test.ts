@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import SafeKaTeXBiDiMathRenderer from "../src/components/global-ui/safe-katex-bidi-math-renderer";
-import { mergeBookletThreeStagesRepliesToPrintableItems } from "../src/core/ingestion/notebooklm-booklet-stages-merger";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
+import { mergeBookletThreeStagesRepliesToPrintableItems } from "@math-pdf-core/ingestion/notebooklm-booklet-stages-merger";
 
 const LEAK_WORDS =
   /\b(frac|dfrac|sqrt|text|textbf|mathrm|mathbb|displaystyle|begin|end|cases|quad|qquad|cdot|times|div|overline|widehat|Delta|angle|circ|xrightarrow|rightarrow|Rightarrow|implies|approx|infty|setminus|sim|cong|sum|bar|left|right)\b/;

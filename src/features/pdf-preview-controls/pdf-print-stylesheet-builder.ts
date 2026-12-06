@@ -7,7 +7,7 @@
 import {
   PRINT_FONT_FAMILIES_SSOT,
   type PDFPrintSettingsStateSSOT,
-} from "@/core/ssot/pdf-print-settings-ssot";
+} from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export const MODULE_ID_PDF_PRINT_STYLESHEET_BUILDER =
   "pdf_print_stylesheet_builder" as const;

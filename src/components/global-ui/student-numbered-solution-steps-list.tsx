@@ -7,12 +7,12 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 95 سطراً).
  */
 
-import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
 import {
   formatNumeralsByModeSSOT,
   type MathNotationLanguage,
   type NumeralDisplayMode,
-} from "@/core/ssot/numeral-and-unit-ssot";
+} from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 
 export const MODULE_ID_STUDENT_NUMBERED_SOLUTION_STEPS_LIST =
   "student_numbered_solution_steps_list" as const;

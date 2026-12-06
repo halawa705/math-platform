@@ -7,9 +7,9 @@
  */
 
 import { useEffect, useState } from "react";
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
-import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioExamQuestionsShuffleBar from "./studio-exam-questions-shuffle-bar";
 import StudioQuestionSolutionLinesController from "./studio-question-solution-lines-controller";
@@ -19,7 +19,7 @@ import {
   shuffleBothQuestionsAndChoices,
   shuffleExamQuestionsByKind,
   shuffleSingleQuestionMcqChoices,
-} from "@/core/utils/exam-questions-shuffler";
+} from "@math-pdf-core/utils/exam-questions-shuffler";
 
 export const MODULE_ID_STUDIO_EXAM_QUESTIONS_INSPECTOR_CARD =
   "studio_exam_questions_inspector_card" as const;

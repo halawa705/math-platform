@@ -5,8 +5,8 @@
  * @invariant ملف SSOT ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 145 سطراً).
  */
 
-import type { CanonicalGeometryFigureIR } from "./geometry-archetype-ssot";
-import type { CartesianGraphSpec } from "./cartesian-graph-spec-ssot";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
+import type { CartesianGraphSpec } from "@math-pdf-core/ssot/cartesian-graph-spec-ssot";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "../supabase/supabase-config-ssot";
 
 export const MODULE_ID_SAVED_FIGURES_LIBRARY_SSOT =

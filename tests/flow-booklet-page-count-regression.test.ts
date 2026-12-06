@@ -1,13 +1,13 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PageFillReportChip } from "../src/core/pdf-layout-engine/page-fill-report-chip";
-import { buildSolutionSplitVariants } from "../src/core/pdf-layout-engine/flow-solution-split-variants-builder";
-import { packFlowItemsIntoPages } from "../src/core/pdf-layout-engine/flow-page-packer";
-import { auditFlowPages } from "../src/core/pdf-layout-engine/flow-layout-quality-audit";
-import { FLOW_DENSITY_PROFILES } from "../src/core/pdf-layout-engine/flow-page-geometry-constants";
-import type { FlowItem, FlowPage } from "../src/core/pdf-layout-engine/flow-item-model";
-import type { GeneratedMathQuestion } from "../src/core/ssot/pdf-print-settings-ssot";
+import { PageFillReportChip } from "@math-pdf-core/pdf-layout-engine/page-fill-report-chip";
+import { buildSolutionSplitVariants } from "@math-pdf-core/pdf-layout-engine/flow-solution-split-variants-builder";
+import { packFlowItemsIntoPages } from "@math-pdf-core/pdf-layout-engine/flow-page-packer";
+import { auditFlowPages } from "@math-pdf-core/pdf-layout-engine/flow-layout-quality-audit";
+import { FLOW_DENSITY_PROFILES } from "@math-pdf-core/pdf-layout-engine/flow-page-geometry-constants";
+import type { FlowItem, FlowPage } from "@math-pdf-core/pdf-layout-engine/flow-item-model";
+import type { GeneratedMathQuestion } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 function makeQuestion(id: string, stepsCount: number, isWorkedExample: boolean): GeneratedMathQuestion {
   return {

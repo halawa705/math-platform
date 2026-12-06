@@ -8,7 +8,7 @@
  */
 
 import React, { useMemo } from "react";
-import type { CurriculumUnitNode } from "@/core/ssot/curriculum-hierarchy-ssot";
+import type { CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 
 export const MODULE_ID_STUDIO_EXAM_UNIT_FOCUS_WEIGHTS_CARD =
   "studio_exam_unit_focus_weights_card" as const;

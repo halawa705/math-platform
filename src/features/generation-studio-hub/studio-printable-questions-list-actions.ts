@@ -5,7 +5,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 70 سطراً).
  */
 
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 
 export const MODULE_ID_STUDIO_PRINTABLE_QUESTIONS_LIST_ACTIONS =
   "studio_printable_questions_list_actions" as const;

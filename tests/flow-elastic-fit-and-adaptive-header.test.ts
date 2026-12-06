@@ -7,14 +7,14 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { resolveAdaptiveFirstPageHeader, COMPACT_HEADER_HEIGHT_SAVING_PX } from "../src/core/pdf-layout-engine/adaptive-page-header-budget-resolver";
-import { resolveElasticPageFit, MIN_SAFE_ELASTIC_GAP_PX } from "../src/core/pdf-layout-engine/flow-elastic-fit-resolver";
-import { buildFlowItems } from "../src/core/pdf-layout-engine/flow-items-builder";
-import { packFlowItemsIntoPages } from "../src/core/pdf-layout-engine/flow-page-packer";
-import { FLOW_DENSITY_PROFILES } from "../src/core/pdf-layout-engine/flow-page-geometry-constants";
-import { buildSolutionSplitVariants } from "../src/core/pdf-layout-engine/flow-solution-split-variants-builder";
-import type { PrintableMathQuestionItem } from "../src/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { FlowPageSegment } from "../src/core/pdf-layout-engine/flow-item-model";
+import { resolveAdaptiveFirstPageHeader, COMPACT_HEADER_HEIGHT_SAVING_PX } from "@math-pdf-core/pdf-layout-engine/adaptive-page-header-budget-resolver";
+import { resolveElasticPageFit, MIN_SAFE_ELASTIC_GAP_PX } from "@math-pdf-core/pdf-layout-engine/flow-elastic-fit-resolver";
+import { buildFlowItems } from "@math-pdf-core/pdf-layout-engine/flow-items-builder";
+import { packFlowItemsIntoPages } from "@math-pdf-core/pdf-layout-engine/flow-page-packer";
+import { FLOW_DENSITY_PROFILES } from "@math-pdf-core/pdf-layout-engine/flow-page-geometry-constants";
+import { buildSolutionSplitVariants } from "@math-pdf-core/pdf-layout-engine/flow-solution-split-variants-builder";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { FlowPageSegment } from "@math-pdf-core/pdf-layout-engine/flow-item-model";
 
 function createMockQuestion(id: string, n: number, partial: Partial<PrintableMathQuestionItem> = {}): PrintableMathQuestionItem {
   return {

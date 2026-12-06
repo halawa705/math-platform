@@ -15,7 +15,7 @@ import {
   sbInsert,
 } from "@/core/auth/exam-server-supabase-helper";
 import { splitExamIntoPublicAndKey } from "@/core/exam-grading/online-exam-public-key-splitter";
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 
 export async function POST(req: Request) {
   try {

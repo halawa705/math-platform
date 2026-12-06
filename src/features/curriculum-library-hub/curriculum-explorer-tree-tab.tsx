@@ -16,7 +16,7 @@ import {
   loadActiveCurriculumUnitsSSOT,
   saveImportedCurriculumUnitsSSOT,
   type CurriculumUnitNode,
-} from "@/core/ssot/curriculum-hierarchy-ssot";
+} from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import { loadEnabledGradesSSOT } from "@/core/ssot/teacher-identity-ssot";
 import { pullCurriculumUnitsFromSupabaseCloud } from "@/core/supabase/supabase-cloud-sync-ssot";
 import CurriculumSavedUnitsList from "./curriculum-saved-units-list";

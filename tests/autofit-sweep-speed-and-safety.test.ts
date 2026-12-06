@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { decideBestAutoFitRung, type AutoFitProbe } from "@/core/pdf-layout-engine/autofit-decision";
+import { decideBestAutoFitRung, type AutoFitProbe } from "@math-pdf-core/pdf-layout-engine/autofit-decision";
 import {
   autoFitSweepReducer,
   INITIAL_AUTOFIT_SWEEP_STATE,
-} from "@/core/pdf-layout-engine/autofit-sweep-reducer";
-import { getLadderForMode } from "@/core/pdf-layout-engine/autofit-ladders";
+} from "@math-pdf-core/pdf-layout-engine/autofit-sweep-reducer";
+import { getLadderForMode } from "@math-pdf-core/pdf-layout-engine/autofit-ladders";
 
 describe("AutoFit sweep speed optimizations and exact decision parity", () => {
   it("stops booklet_fill sweep after only 2 probes when tightest rung saves zero pages", () => {

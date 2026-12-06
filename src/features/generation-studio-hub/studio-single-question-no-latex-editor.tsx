@@ -8,14 +8,14 @@
  */
 
 import { useRef, useState } from "react";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
 import {
   humanReadableMathToLatex,
   latexTextToHumanReadableMath,
   TEACHER_MATH_QUICK_SYMBOLS,
-} from "@/core/math-text/human-readable-math-latex-bridge";
+} from "@math-pdf-core/math-text/human-readable-math-latex-bridge";
 import StudioQuestionFigureControlsPanel from "./studio-question-figure-controls-panel";
 import StudioUniversalStatsChartEditor from "./studio-universal-stats-chart-editor";
 import StudioNumberLineIntervalEditor from "./studio-number-line-interval-editor";

@@ -6,9 +6,9 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 140 سطراً).
  */
 
-import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
-import type { CartesianGraphSpec } from "@/core/ssot/cartesian-graph-spec-ssot";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
+import type { CartesianGraphSpec } from "@math-pdf-core/ssot/cartesian-graph-spec-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import type { SavedFigureLibraryRecord } from "@/core/ssot/saved-figures-library-ssot";
 import StudioGeometryVisualQuickEditor from "./studio-geometry-visual-quick-editor";
 import StudioCartesianGraphQuickEditor from "./studio-cartesian-graph-quick-editor";

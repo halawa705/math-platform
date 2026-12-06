@@ -19,7 +19,7 @@ import {
   parseCurriculumSplitterResponse,
   saveImportedCurriculumUnitsSSOT,
   type CurriculumUnitNode,
-} from "@/core/ssot/curriculum-hierarchy-ssot";
+} from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   copyPromptAndOpenGradeNotebookLmSSOT,
   loadEnabledGradesSSOT,

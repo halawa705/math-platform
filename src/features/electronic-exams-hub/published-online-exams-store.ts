@@ -5,7 +5,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 195 سطراً).
  */
 
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 import {
   splitExamIntoPublicAndKey,
   type OnlineAnswerKeyItem,

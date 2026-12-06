@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseNotebookLMExamForms } from "@/core/ingestion/notebooklm-exam-forms-parser";
-import { shouldTriggerGeometryDiagramForPrompt } from "@/core/ingestion/unsolicited-diagram-guard";
-import { evaluatePageCandidate } from "@/core/pdf-layout-engine/flow-page-break-cost-evaluator";
-import { FLOW_DENSITY_PROFILES } from "@/core/pdf-layout-engine/flow-page-geometry-constants";
-import type { FlowItem } from "@/core/pdf-layout-engine/flow-item-model";
+import { parseNotebookLMExamForms } from "@math-pdf-core/ingestion/notebooklm-exam-forms-parser";
+import { shouldTriggerGeometryDiagramForPrompt } from "@math-pdf-core/ingestion/unsolicited-diagram-guard";
+import { evaluatePageCandidate } from "@math-pdf-core/pdf-layout-engine/flow-page-break-cost-evaluator";
+import { FLOW_DENSITY_PROFILES } from "@math-pdf-core/pdf-layout-engine/flow-page-geometry-constants";
+import type { FlowItem } from "@math-pdf-core/pdf-layout-engine/flow-item-model";
 
 describe("real 5-form NotebookLM parser, layout, and anti-diagram regressions", () => {
   it("parses form letters cleanly without [FORM: 1] bleed and strips duplicate (ب)/(جـ)/(د) choice prefixes", () => {

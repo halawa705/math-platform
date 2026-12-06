@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
-import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
-import { extractExamQuestionDiagrams } from "@/core/ingestion/exam-question-diagram-extractor";
-import { sanitizeNotebookLMCitationsAndLatex } from "@/core/ingestion/notebooklm-citation-latex-sanitizer";
-import { isDiagramJustifiedForQuestion, shouldTriggerGeometryDiagramForPrompt } from "@/core/ingestion/unsolicited-diagram-guard";
-import { buildStandardDocumentTitleSSOT } from "@/core/ssot/curriculum-document-title-builder";
-import { convertEgyptianIntervals } from "@/core/math-text/math-interval-egyptian-converter";
-import { buildPrepStageFigurePromptGuidance } from "@/core/prompts/geometry-prompt-guidance-prep";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { projectGeometryFigureToSVGMarkup } from "@math-pdf-core/geometry-engine/vector-svg-figure-projector";
+import { extractExamQuestionDiagrams } from "@math-pdf-core/ingestion/exam-question-diagram-extractor";
+import { sanitizeNotebookLMCitationsAndLatex } from "@math-pdf-core/ingestion/notebooklm-citation-latex-sanitizer";
+import { isDiagramJustifiedForQuestion, shouldTriggerGeometryDiagramForPrompt } from "@math-pdf-core/ingestion/unsolicited-diagram-guard";
+import { buildStandardDocumentTitleSSOT } from "@math-pdf-core/ssot/curriculum-document-title-builder";
+import { convertEgyptianIntervals } from "@math-pdf-core/math-text/math-interval-egyptian-converter";
+import { buildPrepStageFigurePromptGuidance } from "@math-pdf-core/prompts/geometry-prompt-guidance-prep";
 
 function renderTagToSvg(rawText: string, id: string): string {
   const res = resolveStructuredFigureFromInput({ rawText, figureId: id, notationLanguage: "english", numeralMode: "western" });

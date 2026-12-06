@@ -5,8 +5,8 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 180 سطراً).
  */
 
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
-import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import { isStudentShortAnswerCorrect } from "@/core/exam-grading/short-answer-matcher";
 
 export const MODULE_ID_HOMEWORK_AUTO_GRADING_ENGINE =

@@ -9,19 +9,19 @@ import { describe, it, expect } from "vitest";
 import {
   buildSmartGeometryPromptGuidance,
   isGeometryContext,
-} from "../src/core/prompts/smart-geometry-prompt-director";
-import { buildPrimaryStageFigurePromptGuidance } from "../src/core/prompts/geometry-prompt-guidance-primary";
-import { buildPrepStageFigurePromptGuidance } from "../src/core/prompts/geometry-prompt-guidance-prep";
-import { buildStatisticsFigurePromptGuidance } from "../src/core/prompts/geometry-prompt-guidance-statistics";
-import { buildCartesianFunctionsPromptGuidance } from "../src/core/prompts/geometry-prompt-guidance-functions";
+} from "@math-pdf-core/prompts/smart-geometry-prompt-director";
+import { buildPrimaryStageFigurePromptGuidance } from "@math-pdf-core/prompts/geometry-prompt-guidance-primary";
+import { buildPrepStageFigurePromptGuidance } from "@math-pdf-core/prompts/geometry-prompt-guidance-prep";
+import { buildStatisticsFigurePromptGuidance } from "@math-pdf-core/prompts/geometry-prompt-guidance-statistics";
+import { buildCartesianFunctionsPromptGuidance } from "@math-pdf-core/prompts/geometry-prompt-guidance-functions";
 import {
   extractFirstFigureTagPayload,
   stripFigureTagsFromPromptText,
   classifyFigureTagKind,
   extractAskedClauseFromTagContent,
-} from "../src/core/ssot/figure-tag-grammar-ssot";
-import { resolveStructuredFigureFromInput } from "../src/core/structured-figures/structured-figure-registry-orchestrator";
-import { isDiagramJustifiedForQuestion } from "../src/core/ingestion/unsolicited-diagram-guard";
+} from "@math-pdf-core/ssot/figure-tag-grammar-ssot";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { isDiagramJustifiedForQuestion } from "@math-pdf-core/ingestion/unsolicited-diagram-guard";
 
 describe("Phase 1 Contract: Figure Tag Grammar SSOT", () => {
   it("classifies all 4 figure tag families accurately", () => {

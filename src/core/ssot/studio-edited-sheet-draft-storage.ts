@@ -5,8 +5,8 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 95 سطراً).
  */
 
-import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { PrintableExamFormGroup } from "../pdf-layout-engine/printable-exam-forms-model";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/printable-exam-forms-model";
 import {
   deleteStudioDraftFromIndexedDb,
   readStudioDraftFromIndexedDb,

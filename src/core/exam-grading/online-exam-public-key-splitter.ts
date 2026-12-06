@@ -4,12 +4,12 @@
  * الأسئلة غير القابلة للتصحيح الآلي (برهان/مقالي بلا إجابة قصيرة أو بدائل مكررة) تُستبعد ويُبلَّغ المعلم بأرقامها.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 100 سطر).
  */
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
-import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
-import type { CartesianGraphSpec } from "@/core/ssot/cartesian-graph-spec-ssot";
-import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import { auditMCQQuestionIntegrity } from "@/core/validation/question-options-integrity-auditor";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
+import type { CartesianGraphSpec } from "@math-pdf-core/ssot/cartesian-graph-spec-ssot";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { auditMCQQuestionIntegrity } from "@math-pdf-core/validation/question-options-integrity-auditor";
 
 export const MODULE_ID_ONLINE_EXAM_PUBLIC_KEY_SPLITTER = "online_exam_public_key_splitter" as const;
 

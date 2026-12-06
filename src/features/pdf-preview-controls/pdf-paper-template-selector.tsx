@@ -7,7 +7,7 @@
  */
 
 import React from "react";
-import type { PrintPaperTemplateId } from "@/core/ssot/pdf-print-settings-ssot";
+import type { PrintPaperTemplateId } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export const MODULE_ID_PDF_PAPER_TEMPLATE_SELECTOR =
   "pdf_paper_template_selector" as const;

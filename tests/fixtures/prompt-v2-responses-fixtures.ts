@@ -5,7 +5,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 300 سطر).
  */
 
-import type { MathBranchId } from "../../src/core/ssot/math-branches-ssot";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 
 export interface MockNotebookLMResponseSample {
   readonly id: string;

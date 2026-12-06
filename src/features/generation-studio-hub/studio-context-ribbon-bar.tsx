@@ -12,10 +12,10 @@ import { useEffect, useState } from "react";
 import {
   loadActiveCurriculumUnitsSSOT,
   type CurriculumUnitNode,
-} from "@/core/ssot/curriculum-hierarchy-ssot";
+} from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import { loadEnabledGradesSSOT } from "@/core/ssot/teacher-identity-ssot";
-import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
-import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import StudioCurriculumUnitsChecklist from "./studio-curriculum-units-checklist";
 
 export const MODULE_ID_STUDIO_CONTEXT_RIBBON_BAR = "studio_context_ribbon_bar" as const;

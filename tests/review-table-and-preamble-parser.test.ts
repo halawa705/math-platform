@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { parseNotebookLMExamQuestionsToIR } from "@/core/ingestion/notebooklm-exam-questions-parser";
-import { mergeFinalReviewThreeStagesToPrintableItems } from "@/core/ingestion/notebooklm-final-review-parser";
+import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
+import { mergeFinalReviewThreeStagesToPrintableItems } from "@math-pdf-core/ingestion/notebooklm-final-review-parser";
 
 describe("Review Ingestion & Table Resilience", () => {
   it("joins markdown tables to the preceding question instead of creating orphaned table questions", () => {

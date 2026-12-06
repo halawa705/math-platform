@@ -12,7 +12,7 @@ import type {
   PDFPrintSettingsStateSSOT,
   WatermarkCalligraphyFontId,
   WatermarkPlacementMode,
-} from "@/core/ssot/pdf-print-settings-ssot";
+} from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import { PDFWatermarkSlidersGroup } from "./pdf-watermark-sliders-group";
 
 export const MODULE_ID_PDF_WATERMARK_CONTROL = "pdf_watermark_control" as const;

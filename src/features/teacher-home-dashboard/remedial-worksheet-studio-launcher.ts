@@ -4,7 +4,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 70 سطراً).
  */
 
-import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import type { PsychometricQuestionDiagnostic } from "@/core/exam-grading/exam-diagnostic-metrics-calculator";
 import {
   saveStudioGlobalContextSSOT,

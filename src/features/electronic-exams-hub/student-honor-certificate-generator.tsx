@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 /**
  * @file student-honor-certificate-generator.tsx
@@ -10,7 +10,7 @@ import {
   DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
   loadTeacherIdentitySSOT,
 } from "@/core/ssot/teacher-identity-ssot";
-import { toEasternNumeralsSSOT } from "@/core/ssot/numeral-and-unit-ssot";
+import { toEasternNumeralsSSOT } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 
 export const MODULE_ID_STUDENT_HONOR_CERTIFICATE_GENERATOR =
   "student_honor_certificate_generator" as const;

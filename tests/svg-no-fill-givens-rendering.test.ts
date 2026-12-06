@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { resolveStructuredFigureFromInput } from "../src/core/structured-figures/structured-figure-registry-orchestrator";
-import { projectGeometryFigureToSVGMarkup } from "../src/core/geometry-engine/vector-svg-figure-projector";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { projectGeometryFigureToSVGMarkup } from "@math-pdf-core/geometry-engine/vector-svg-figure-projector";
 import {
   GIVEN_LABEL_BACKGROUND_FILL,
   GIVEN_LABEL_HALO_STROKE,
   GIVEN_LABEL_HALO_WIDTH,
   UNKNOWN_LABEL_BORDER,
-} from "../src/core/geometry-engine/svg-given-label-style-constants";
+} from "@math-pdf-core/geometry-engine/svg-given-label-style-constants";
 
 describe("SVG No-Fill Givens Rendering with Crisp Text Halo (Track C)", () => {
   it("renders given segment lengths without opaque white <rect> fill and applies paint-order stroke halo", () => {

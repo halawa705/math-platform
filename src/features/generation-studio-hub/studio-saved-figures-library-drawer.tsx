@@ -8,10 +8,10 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
-import type { CartesianGraphSpec } from "@/core/ssot/cartesian-graph-spec-ssot";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
+import type { CartesianGraphSpec } from "@math-pdf-core/ssot/cartesian-graph-spec-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 import {
   SAVED_FIGURES_LIBRARY_UPDATED_EVENT,
   deleteFigureFromLibrarySSOT,

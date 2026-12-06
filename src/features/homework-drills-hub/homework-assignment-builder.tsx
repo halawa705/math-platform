@@ -8,10 +8,10 @@
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { loadActiveCurriculumUnitsSSOT, type CurriculumUnitNode } from "@/core/ssot/curriculum-hierarchy-ssot";
+import { loadActiveCurriculumUnitsSSOT, type CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import { copyPromptAndOpenGradeNotebookLmSSOT, loadEnabledGradesSSOT } from "@/core/ssot/teacher-identity-ssot";
-import { buildWorksheetDrillNotebookLMPrompt } from "@/core/prompts/worksheet-drill-prompt-builder";
-import { parseNotebookLMExamQuestionsToIR } from "@/core/ingestion/notebooklm-exam-questions-parser";
+import { buildWorksheetDrillNotebookLMPrompt } from "@math-pdf-core/prompts/worksheet-drill-prompt-builder";
+import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
 import { publishOnlineHomeworkAssignment, type PublishedOnlineHomeworkAssignment } from "./homework-auto-grading-engine";
 
 export const MODULE_ID_HOMEWORK_ASSIGNMENT_BUILDER = "homework_assignment_builder" as const;

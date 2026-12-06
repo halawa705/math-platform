@@ -1,0 +1,83 @@
+"use client";
+
+/**
+ * @file capsule-framed-rule-box.tsx
+ * @description مكون ذري مستقل لتصيير صندوق القاعدة والقانون المؤطر داخل كبسولة الفكرة (بما يشمل جدول الزوايا الخاصة).
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 85 سطراً).
+ */
+
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
+import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
+import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
+import {
+  TrigSpecialAnglesPedagogicalTable,
+  isSpecialAnglesTrigRule,
+} from "./trig-special-angles-pedagogical-table";
+import { PdfRuleRulerIcon } from "./pdf-inline-vector-badge-icons";
+
+export const MODULE_ID_CAPSULE_FRAMED_RULE_BOX =
+  "capsule_framed_rule_box" as const;
+
+export interface CapsuleFramedRuleBoxProps {
+  readonly framedRuleAr: string;
+  readonly isWorksheetSection: boolean;
+  readonly isPhotocopy: boolean;
+  readonly palette: PrintThemePaletteTokens;
+  readonly numeralMode: NumeralDisplayMode;
+  readonly notationLanguage: MathNotationLanguage;
+  readonly boldProseText?: boolean;
+}
+
+export function CapsuleFramedRuleBox({
+  framedRuleAr,
+  isWorksheetSection,
+  isPhotocopy,
+  palette,
+  numeralMode,
+  notationLanguage,
+  boldProseText = false,
+}: CapsuleFramedRuleBoxProps) {
+  return (
+    <div
+      style={{
+        backgroundColor: isPhotocopy ? "#FFFFFF" : palette.ruleBgHex,
+        borderColor: isWorksheetSection ? "#2563EB" : palette.ruleBorderHex,
+        boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+      }}
+      className="px-2 py-1 rounded-lg border border-r-4 text-[0.82em] font-bold text-slate-900 leading-[1.55] min-w-0 overflow-hidden"
+    >
+      <span
+        style={{
+          backgroundColor: isPhotocopy ? "#FFFFFF" : palette.badgeBgHex,
+          color: palette.primaryHex,
+          borderColor: palette.ruleBorderHex,
+        }}
+        className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded border font-black text-[0.82em] ml-1.5 align-middle"
+      >
+        <PdfRuleRulerIcon />
+        <span>{isWorksheetSection ? "مفاتيح الحل:" : "القاعدة والقانون:"}</span>
+      </span>
+      <div
+        className={`text-slate-900 max-w-full overflow-hidden break-words leading-[1.55] ${
+          boldProseText ? "font-extrabold" : "font-normal"
+        }`}
+      >
+        {isSpecialAnglesTrigRule(framedRuleAr) ? (
+          <div className="w-full min-w-0">
+            <TrigSpecialAnglesPedagogicalTable
+              palette={palette}
+              numeralMode={numeralMode}
+              notationLanguage={notationLanguage}
+            />
+          </div>
+        ) : (
+          <SafeKaTeXBiDiMathRenderer
+            text={framedRuleAr.replace(/^\s*[-•]\s+/gm, "• ")}
+            numeralMode={numeralMode}
+            notationLanguage={notationLanguage}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

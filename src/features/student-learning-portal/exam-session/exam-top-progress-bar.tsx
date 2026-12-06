@@ -6,7 +6,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 90 سطراً).
  */
 
-import { formatNumeralsByModeSSOT } from "@/core/ssot/numeral-and-unit-ssot";
+import { formatNumeralsByModeSSOT } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import ExamExpiryCountdownPill from "@/features/electronic-exams-hub/exam-expiry-countdown-pill";
 
 export const MODULE_ID_EXAM_TOP_PROGRESS_BAR =

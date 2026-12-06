@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseNotebookLMExamQuestionsToIR } from "../src/core/ingestion/notebooklm-exam-questions-parser";
-import { mergeFinalReviewThreeStagesToPrintableItems } from "../src/core/ingestion/notebooklm-final-review-parser";
+import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
+import { mergeFinalReviewThreeStagesToPrintableItems } from "@math-pdf-core/ingestion/notebooklm-final-review-parser";
 
 const USER_STAGE1_MCQ_TEXT = ` في نموذج مساحة المستطيل الموضح لإيجاد حاصل ضرب $38 \\times 17$، ما قيمة العدد المجهول $x$ في الخانة المعبرة عن ضرب $30 \\times 10$؟
 [رسم هندسي: نموذج مساحة المستطيل مكون من صفين 10 و 7 وعمودين 30 و 8؛ الخانة أعلى اليمين تحتوي على المتغير x]

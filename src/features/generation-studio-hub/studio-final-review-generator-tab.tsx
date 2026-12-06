@@ -7,17 +7,17 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
-import { buildStandardDocumentTitleSSOT } from "@/core/ssot/curriculum-hierarchy-ssot";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import { buildStandardDocumentTitleSSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   buildFinalReviewNotebookLMPrompt,
   extractEssayQuestionsFromReviewStage2Reply,
   type FinalReviewScopeKind,
   type FinalReviewStageNumber,
-} from "@/core/prompts/final-review-prompt-builder";
-import { mergeFinalReviewThreeStagesToPrintableItems } from "@/core/ingestion/notebooklm-final-review-parser";
-import { auditFinalReviewStagesQuality } from "@/core/ingestion/review-stages-quality-auditor";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+} from "@math-pdf-core/prompts/final-review-prompt-builder";
+import { mergeFinalReviewThreeStagesToPrintableItems } from "@math-pdf-core/ingestion/notebooklm-final-review-parser";
+import { auditFinalReviewStagesQuality } from "@math-pdf-core/ingestion/review-stages-quality-auditor";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { copyPromptAndOpenGradeNotebookLmSSOT } from "@/core/ssot/teacher-identity-ssot";
 import {
   loadStudioReviewSettingsSSOT,

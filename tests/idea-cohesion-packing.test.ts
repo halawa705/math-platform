@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildFlowItems } from "@/core/pdf-layout-engine/flow-items-builder";
-import { packFlowItemsIntoPages } from "@/core/pdf-layout-engine/flow-page-packer";
-import { FLOW_DENSITY_PROFILES } from "@/core/pdf-layout-engine/flow-page-geometry-constants";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { buildFlowItems } from "@math-pdf-core/pdf-layout-engine/flow-items-builder";
+import { packFlowItemsIntoPages } from "@math-pdf-core/pdf-layout-engine/flow-page-packer";
+import { FLOW_DENSITY_PROFILES } from "@math-pdf-core/pdf-layout-engine/flow-page-geometry-constants";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 
 describe("Idea Cohesion on A4 Pages", () => {
   it("keeps an entire idea (Capsule + 2 Examples + 4 Drills) together on 1 page instead of splitting into two half-empty pages", () => {

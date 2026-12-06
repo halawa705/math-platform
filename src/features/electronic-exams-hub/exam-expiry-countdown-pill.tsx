@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { formatNumeralsByModeSSOT } from "@/core/ssot/numeral-and-unit-ssot";
+import { formatNumeralsByModeSSOT } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 
 export const MODULE_ID_EXAM_EXPIRY_COUNTDOWN_PILL =
   "exam_expiry_countdown_pill" as const;

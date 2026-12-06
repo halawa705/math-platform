@@ -8,7 +8,7 @@
  */
 
 import { useState, type ReactNode } from "react";
-import type { PDFPrintSettingsStateSSOT } from "@/core/ssot/pdf-print-settings-ssot";
+import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import SegmentedWorkspaceTabsBar, {
   type SegmentedTabItem,
 } from "@/components/global-ui/segmented-workspace-tabs-bar";

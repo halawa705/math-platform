@@ -9,7 +9,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import type { CurriculumUnitNode } from "@/core/ssot/curriculum-hierarchy-ssot";
+import type { CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 
 export const MODULE_ID_STUDIO_CURRICULUM_UNITS_CHECKLIST =
   "studio_curriculum_units_checklist" as const;
@@ -24,35 +24,12 @@ export interface StudioCurriculumUnitsChecklistProps {
   readonly onDeselectAll: () => void;
 }
 
-export interface UnitFocusWeightItem {
-  readonly unitId: string;
-  readonly unitTitle: string;
-  readonly unitOrderIndex: number;
-  readonly percentage: number;
-  readonly questionCount?: number;
-}
+import {
+  formatUnitFocusWeightsForPrompt,
+  type UnitFocusWeightItem,
+} from "@math-pdf-core/prompts/unit-focus-weights-prompt-formatter";
 
-/**
- * يصيغ توزيع نسب الأسئلة على الوحدات للبرومبت بشكل حازم ومكثف
- */
-export function formatUnitFocusWeightsForPrompt(
-  weights: readonly UnitFocusWeightItem[]
-): string {
-  if (weights.length <= 1) return "";
-  const lines = [
-    "⚖️ نسب التركيز وتوزيع الأسئلة الإلزامي على الوحدات (التزم بها حرفياً بلا زيادة أو نقصان):",
-    ...weights.map(
-      (w) =>
-        `- ${w.unitTitle}: ${w.percentage}%${
-          w.questionCount !== undefined && w.questionCount > 0
-            ? ` (${w.questionCount} أسئلة)`
-            : ""
-        }`
-    ),
-    "ممنوع الإخلال بهذه الأوزان أو تفضيل وحدة على أخرى خلافاً لهذه النسب.",
-  ];
-  return lines.join("\n");
-}
+export { formatUnitFocusWeightsForPrompt, type UnitFocusWeightItem };
 
 /**
  * يحول الوحدات والدروس المختارة إلى صياغة عربية دقيقة ومكثفة بأقل عدد كلمات للبرومبت وترويسة المستند

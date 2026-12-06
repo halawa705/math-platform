@@ -7,8 +7,8 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 65 سطراً).
  */
 
-import type { PageOrientationAdvice } from "@/core/pdf-layout-engine/page-orientation-advisor";
-import type { PageOrientationMode } from "@/core/ssot/pdf-print-settings-ssot";
+import type { PageOrientationAdvice } from "@math-pdf-core/pdf-layout-engine/page-orientation-advisor";
+import type { PageOrientationMode } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export const MODULE_ID_PDF_ORIENTATION_RECOMMENDATION_BANNER =
   "pdf_orientation_recommendation_banner" as const;

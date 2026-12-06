@@ -7,14 +7,14 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { resolveQuestionCardDensity } from "../src/core/pdf-layout-engine/question-card-compact-density-resolver";
-import { resolveAdaptiveAnswerLinesCount } from "../src/core/pdf-layout-engine/question-answer-lines-adaptive-resolver";
-import { buildFlowItems } from "../src/core/pdf-layout-engine/flow-items-builder";
-import { buildSegmentsForSlice } from "../src/core/pdf-layout-engine/flow-page-segments-builder";
-import { packFlowItemsIntoPages } from "../src/core/pdf-layout-engine/flow-page-packer";
-import { FLOW_DENSITY_PROFILES } from "../src/core/pdf-layout-engine/flow-page-geometry-constants";
-import type { PrintableMathQuestionItem } from "../src/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { FlowItem } from "../src/core/pdf-layout-engine/flow-item-model";
+import { resolveQuestionCardDensity } from "@math-pdf-core/pdf-layout-engine/question-card-compact-density-resolver";
+import { resolveAdaptiveAnswerLinesCount } from "@math-pdf-core/pdf-layout-engine/question-answer-lines-adaptive-resolver";
+import { buildFlowItems } from "@math-pdf-core/pdf-layout-engine/flow-items-builder";
+import { buildSegmentsForSlice } from "@math-pdf-core/pdf-layout-engine/flow-page-segments-builder";
+import { packFlowItemsIntoPages } from "@math-pdf-core/pdf-layout-engine/flow-page-packer";
+import { FLOW_DENSITY_PROFILES } from "@math-pdf-core/pdf-layout-engine/flow-page-geometry-constants";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { FlowItem } from "@math-pdf-core/pdf-layout-engine/flow-item-model";
 
 function makeQuestion(id: string, n: number, partial: Partial<PrintableMathQuestionItem> = {}): PrintableMathQuestionItem {
   return {

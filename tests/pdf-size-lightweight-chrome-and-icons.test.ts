@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { OfficialSchoolFirstPageHeader } from "../src/core/pdf-layout-engine/official-school-exam-page-chrome";
+import { OfficialSchoolFirstPageHeader } from "@math-pdf-core/pdf-layout-engine/official-school-exam-page-chrome";
 import {
   OfficialSchoolCornerCropMarks,
   OfficialSchoolEndWishBanner,
   OfficialSchoolPageFooterBar,
-} from "../src/core/pdf-layout-engine/official-school-exam-frame-and-footer";
-import { PedagogicalIdeaAndRuleCapsule } from "../src/core/pdf-layout-engine/a4-pedagogical-capsule-and-key-table";
-import { QuestionCardBadgeHeader } from "../src/core/pdf-layout-engine/question-card-badge-header";
-import { StructuredStepByStepSolutionBox } from "../src/core/pdf-layout-engine/structured-step-by-step-solution-box";
-import { OfficialMcqAnswerKeySummaryTable } from "../src/core/pdf-layout-engine/official-mcq-answer-key-summary-table";
-import { CompactTextbookMcqRow } from "../src/core/pdf-layout-engine/compact-textbook-mcq-row";
+} from "@math-pdf-core/pdf-layout-engine/official-school-exam-frame-and-footer";
+import { PedagogicalIdeaAndRuleCapsule } from "@math-pdf-core/pdf-layout-engine/a4-pedagogical-capsule-and-key-table";
+import { QuestionCardBadgeHeader } from "@math-pdf-core/pdf-layout-engine/question-card-badge-header";
+import { StructuredStepByStepSolutionBox } from "@math-pdf-core/pdf-layout-engine/structured-step-by-step-solution-box";
+import { OfficialMcqAnswerKeySummaryTable } from "@math-pdf-core/pdf-layout-engine/official-mcq-answer-key-summary-table";
+import { CompactTextbookMcqRow } from "@math-pdf-core/pdf-layout-engine/compact-textbook-mcq-row";
 import {
   resolvePrintThemePalette,
   type PrintableMathQuestionItem,
-} from "../src/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT } from "../src/core/ssot/teacher-identity-ssot";
-import { DEFAULT_PDF_PRINT_SETTINGS_SSOT } from "../src/core/ssot/pdf-print-settings-ssot";
+} from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT } from "@/core/ssot/teacher-identity-ssot";
+import { DEFAULT_PDF_PRINT_SETTINGS_SSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 const EMOJI_PATTERN = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u270D\u26A1\u2B50\u2705\u26A0\u274C\u2714\u2716]/u;
 

@@ -8,15 +8,15 @@
  */
 
 import { useMemo, useState } from "react";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import type { NumberLineFigureSpec } from "@/core/structured-figures/structured-figure-spec-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import type { NumberLineFigureSpec } from "@math-pdf-core/structured-figures/structured-figure-spec-ssot";
 import {
   formatEgyptianIntervalLabel,
   parseNumberLineSpecFromSvg,
   serializeNumberLineSpecToSvg,
   shouldHighlightNumberLineEditorForPrompt,
   type NumberLineIntervalInput,
-} from "@/core/structured-figures/studio-number-line-interval-serializer";
+} from "@math-pdf-core/structured-figures/studio-number-line-interval-serializer";
 
 export const MODULE_ID_STUDIO_NUMBER_LINE_INTERVAL_EDITOR =
   "studio_number_line_interval_editor" as const;

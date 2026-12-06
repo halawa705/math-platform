@@ -7,7 +7,7 @@
  */
 
 import CalmLabeledInputField from "@/components/global-ui/calm-labeled-input-field";
-import { EGYPTIAN_MATH_GRADES_SSOT } from "@/core/ssot/curriculum-hierarchy-ssot";
+import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import type { OwnerTeacherIdentity } from "@/core/ssot/teacher-identity-ssot";
 
 export const MODULE_ID_SETTINGS_NOTEBOOKLM_LINKS_SECTION =

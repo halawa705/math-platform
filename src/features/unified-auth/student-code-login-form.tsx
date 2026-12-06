@@ -13,7 +13,7 @@ import {
   refreshTeacherIdentityFromSupabaseSSOT,
   type RegisteredStudentRecordSSOT,
 } from "@/core/ssot/teacher-identity-ssot";
-import type { CurriculumGradeNode } from "@/core/ssot/curriculum-hierarchy-ssot";
+import type { CurriculumGradeNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   attemptNewStudentRegistration,
   attemptStudentOrTeacherLogin,

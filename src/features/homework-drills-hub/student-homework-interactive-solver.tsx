@@ -9,12 +9,12 @@
  */
 
 import { useState, useEffect } from "react";
-import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
 import StudentNumberedSolutionStepsList from "@/components/global-ui/student-numbered-solution-steps-list";
 import StudentVirtualMathKeypad from "@/features/electronic-exams-hub/student-virtual-math-keypad";
 import ExamCoordinateAnswerDrawer from "@/features/student-learning-portal/exam-session/exam-coordinate-answer-drawer";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
-import { SolutionCartesianGraphBox } from "@/core/pdf-layout-engine/solution-cartesian-graph-box";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
+import { SolutionCartesianGraphBox } from "@math-pdf-core/pdf-layout-engine/solution-cartesian-graph-box";
 import {
   loadActiveOnlineHomeworkAssignment,
   gradeStudentHomeworkAnswer,

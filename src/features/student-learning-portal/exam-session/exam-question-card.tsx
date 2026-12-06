@@ -6,15 +6,15 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 190 سطراً).
  */
 
-import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
 import StudentVirtualMathKeypad from "@/features/electronic-exams-hub/student-virtual-math-keypad";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
-import { computeFigureAspectFromVertices } from "@/core/pdf-layout-engine/question-figure-box-size";
-import { QuestionGivenRequiredBadges } from "@/core/pdf-layout-engine/question-given-required-badges";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
+import { computeFigureAspectFromVertices } from "@math-pdf-core/pdf-layout-engine/question-figure-box-size";
+import { QuestionGivenRequiredBadges } from "@math-pdf-core/pdf-layout-engine/question-given-required-badges";
 import type { PublishedExamQuestionItem } from "@/features/electronic-exams-hub/published-online-exams-store";
 import type { OnlineQuestionResult, StudentAnswerInput } from "@/core/exam-grading/online-exam-grader";
 import type { LockedTrainingQuestionFeedback } from "@/core/auth/exam-attempt-state-server-store";
-import { ARABIC_CHOICE_LETTERS } from "@/core/ssot/numeral-and-unit-ssot";
+import { ARABIC_CHOICE_LETTERS } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import type { ExamQuestionReviewInfo } from "./use-exam-session";
 import ExamQuestionFigurePanel from "./exam-question-figure-panel";
 import StudentProofPhotoCaptureBox from "./student-proof-photo-capture-box";

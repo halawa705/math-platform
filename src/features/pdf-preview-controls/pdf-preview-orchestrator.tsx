@@ -8,23 +8,23 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { loadPersistedPDFPrintSettingsSSOT, PRINT_FONT_FAMILIES_SSOT, savePersistedPDFPrintSettingsSSOT, type PDFPrintSettingsStateSSOT } from "@/core/ssot/pdf-print-settings-ssot";
-import { auditPrintableSheetQualityGate } from "@/core/validation/printable-sheet-quality-gate-auditor";
+import { loadPersistedPDFPrintSettingsSSOT, PRINT_FONT_FAMILIES_SSOT, savePersistedPDFPrintSettingsSSOT, type PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import { auditPrintableSheetQualityGate } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
 import StudioQualityGateSummaryCard from "@/features/generation-studio-hub/studio-quality-gate-summary-card";
 import { saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
-import { resolveExamAwarePDFSettings } from "@/core/pdf-layout-engine/pdf-doc-autofit-defaults-resolver";
-import { advisePageOrientationForQuestions } from "@/core/pdf-layout-engine/page-orientation-advisor";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/printable-exam-forms-model";
+import { resolveExamAwarePDFSettings } from "@math-pdf-core/pdf-layout-engine/pdf-doc-autofit-defaults-resolver";
+import { advisePageOrientationForQuestions } from "@math-pdf-core/pdf-layout-engine/page-orientation-advisor";
 import PDFPreviewTopActionBar from "./pdf-preview-top-action-bar";
 import PDFControlsGroupedToolPanel from "./pdf-controls-grouped-tool-panel";
 import PDFOrientationRecommendationBanner from "./pdf-orientation-recommendation-banner";
 import PDFTemplateIsolatedRouter from "./pdf-template-isolated-router";
 import { triggerIsolatedA4Print } from "./pdf-isolated-print-trigger";
 import { saveDocumentToOvermathDriveVault } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
-import type { GeometryFigureOrientationAction } from "@/core/geometry-engine/geometry-figure-orientation-transformer";
-import { GeometryFigureInteractiveTransformProvider } from "@/core/pdf-layout-engine/geometry-figure-interactive-transform-context";
-import { findEditableFigureTargetInPreview, type PreviewFigureScaleMode } from "@/core/pdf-layout-engine/preview-figure-live-mutation-helpers";
+import type { GeometryFigureOrientationAction } from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
+import { GeometryFigureInteractiveTransformProvider } from "@math-pdf-core/pdf-layout-engine/geometry-figure-interactive-transform-context";
+import { findEditableFigureTargetInPreview, type PreviewFigureScaleMode } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
 import PDFPreviewFigureQuickEditModal from "./pdf-preview-figure-quick-edit-modal";
 
 export interface PDFPreviewOrchestratorProps {

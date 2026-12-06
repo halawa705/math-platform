@@ -4,11 +4,11 @@ import {
   loadActiveCurriculumUnitsSSOT,
   saveImportedCurriculumUnitsSSOT,
   type CurriculumUnitNode,
-} from "@/core/ssot/curriculum-hierarchy-ssot";
+} from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   deduplicateCurriculumUnitsSSOT,
   normalizeCurriculumSplitterRawText,
-} from "@/core/ssot/curriculum-deduplication-engine";
+} from "@math-pdf-core/ssot/curriculum-deduplication-engine";
 
 describe("Curriculum Deduplication & Normalization Engine", () => {
   it("normalizes inline concatenated unit and lesson headers without newlines", () => {

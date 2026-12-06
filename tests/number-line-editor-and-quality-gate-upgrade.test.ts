@@ -4,9 +4,9 @@ import {
   parseNumberLineSpecFromSvg,
   serializeNumberLineSpecToSvg,
   shouldHighlightNumberLineEditorForPrompt,
-} from "@/core/structured-figures/studio-number-line-interval-serializer";
-import { auditPrintableSheetQualityGate } from "@/core/validation/printable-sheet-quality-gate-auditor";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+} from "@math-pdf-core/structured-figures/studio-number-line-interval-serializer";
+import { auditPrintableSheetQualityGate } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 
 describe("Visual Number-Line Intervals Editor & Smarter Quality Gate Upgrade", () => {
   it("formats Egyptian intervals cleanly across closed, open, half-open, and infinite endpoints", () => {

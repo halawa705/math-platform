@@ -12,7 +12,7 @@ import {
   loadActiveCurriculumUnitsSSOT,
   deleteCurriculumUnitsForGradeSSOT,
   type CurriculumUnitNode,
-} from "@/core/ssot/curriculum-hierarchy-ssot";
+} from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 
 describe("عزل المناهج والصفوف المصرية في شجرة المنهج (Curriculum Multi-Grade Isolation)", () => {
   beforeEach(() => {

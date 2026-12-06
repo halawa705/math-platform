@@ -10,8 +10,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { buildFlowItems } from "@/core/pdf-layout-engine/flow-items-builder";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { buildFlowItems } from "@math-pdf-core/pdf-layout-engine/flow-items-builder";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 
 const SAMPLE_QUESTIONS: readonly PrintableMathQuestionItem[] = [
   {

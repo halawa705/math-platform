@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 /**
  * @file pdf-answer-space-style-selector.tsx
@@ -6,7 +6,7 @@
  * (أسطر مسطرة، نقاط، شبكة تربيعية للرسم البياني، فارغة، أو إخفاء مساحة الحل لتوفير الورق).
  */
 
-import type { AnswerSpaceStyleMode } from "@/core/ssot/pdf-print-settings-ssot";
+import type { AnswerSpaceStyleMode } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export interface PDFAnswerSpaceStyleSelectorProps {
   readonly currentStyle: AnswerSpaceStyleMode;

@@ -7,7 +7,7 @@
  */
 
 import type { StudentAnswerInput } from "@/core/exam-grading/online-exam-grader";
-import type { CartesianGraphSpec } from "@/core/ssot/cartesian-graph-spec-ssot";
+import type { CartesianGraphSpec } from "@math-pdf-core/ssot/cartesian-graph-spec-ssot";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 
 export const MODULE_ID_EXAM_ATTEMPT_STATE_SERVER_STORE =

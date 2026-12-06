@@ -12,8 +12,8 @@ import {
   renameFigureInLibrarySSOT,
   saveFigureToLibrarySSOT,
 } from "./saved-figures-library-ssot";
-import { convertQuestionAssessmentIRToPrintableItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { QuestionAssessmentIR } from "../ir/question-assessment-ir";
+import { convertQuestionAssessmentIRToPrintableItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 
 describe("Saved Figures Library SSOT & Figure Lock", () => {
   it("saves, categorizes, lists, and deletes figures cleanly", () => {

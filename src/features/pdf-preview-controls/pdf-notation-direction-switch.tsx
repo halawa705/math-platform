@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 /**
  * @file pdf-notation-direction-switch.tsx
@@ -6,7 +6,7 @@
  * والرموز الإنجليزية (x, y, f(x), A B C) للمدارس الرسمية واللغات.
  */
 
-import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
+import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 
 export interface PDFNotationDirectionSwitchProps {
   readonly currentNotation: MathNotationLanguage;

@@ -7,11 +7,11 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { StudentAnswerSpaceDocker } from "@/core/pdf-layout-engine/student-answer-space-docker";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
-import { measureAngleDegrees } from "@/core/geometry-engine/verification/figure-vector-measure-helpers";
-import { buildPrepStageFigurePromptGuidance } from "@/core/prompts/geometry-prompt-guidance-prep";
-import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
+import { StudentAnswerSpaceDocker } from "@math-pdf-core/pdf-layout-engine/student-answer-space-docker";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { measureAngleDegrees } from "@math-pdf-core/geometry-engine/verification/figure-vector-measure-helpers";
+import { buildPrepStageFigurePromptGuidance } from "@math-pdf-core/prompts/geometry-prompt-guidance-prep";
+import { projectGeometryFigureToSVGMarkup } from "@math-pdf-core/geometry-engine/vector-svg-figure-projector";
 
 describe("Track 1 — StudentAnswerSpaceDocker Compact Label", () => {
   it("renders 'الإجابة:' only for drill, homework, and general essay modes", () => {

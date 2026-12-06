@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { extractExamQuestionDiagrams } from "@/core/ingestion/exam-question-diagram-extractor";
-import { verifyGeometryFigure } from "@/core/geometry-engine/verification/geometry-figure-verification-orchestrator";
+import { extractExamQuestionDiagrams } from "@math-pdf-core/ingestion/exam-question-diagram-extractor";
+import { verifyGeometryFigure } from "@math-pdf-core/geometry-engine/verification/geometry-figure-verification-orchestrator";
 import { rehealSavedDraftWithLatestEngine } from "@/core/ssot/studio-saved-draft-engine-rehealer";
 import type { StudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 
 describe("Saved-Draft Auto-Rehealer & Q20 Flat Triangle Regression", () => {
   it("draws Q20 (isosceles with 2 sides 3 سم, 8 سم) tall and proportional instead of squashed flat", () => {

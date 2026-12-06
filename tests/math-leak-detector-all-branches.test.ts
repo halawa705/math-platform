@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import SafeKaTeXBiDiMathRenderer from "../src/components/global-ui/safe-katex-bidi-math-renderer";
-import { sanitizeNotebookLMCitationsAndLatex } from "../src/core/ingestion/notebooklm-citation-latex-sanitizer";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
+import { sanitizeNotebookLMCitationsAndLatex } from "@math-pdf-core/ingestion/notebooklm-citation-latex-sanitizer";
 import { NOTEBOOKLM_REAL_AND_SYNTHETIC_MATH_LINES } from "./fixtures/notebooklm-real-and-synthetic-math-lines-fixture";
 
 const LEAK_WORDS =

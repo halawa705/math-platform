@@ -8,18 +8,18 @@
  */
 
 import { useEffect, useState, useMemo } from "react";
-import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
-import type { MathNotationLanguage } from "@/core/ssot/numeral-and-unit-ssot";
-import { loadPersistedPDFPrintSettingsSSOT } from "@/core/ssot/pdf-print-settings-ssot";
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
-import { buildStandardDocumentTitleSSOT, loadActiveCurriculumUnitsSSOT } from "@/core/ssot/curriculum-hierarchy-ssot";
-import { buildOfficialExamNotebookLMPrompt } from "@/core/prompts/official-exam-prompt-builder";
-import { buildOnlineExamNotebookLMPrompt } from "@/core/prompts/online-exam-prompt-builder";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { loadPersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
+import { buildStandardDocumentTitleSSOT, loadActiveCurriculumUnitsSSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
+import { buildOfficialExamNotebookLMPrompt } from "@math-pdf-core/prompts/official-exam-prompt-builder";
+import { buildOnlineExamNotebookLMPrompt } from "@math-pdf-core/prompts/online-exam-prompt-builder";
 import StudioExamUnitFocusWeightsCard from "./studio-exam-unit-focus-weights-card";
 import { useStudioExamUnitFocusWeights } from "./use-studio-exam-unit-focus-weights";
 import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
-import { parseNotebookLMExamQuestionsToIR } from "@/core/ingestion/notebooklm-exam-questions-parser";
-import { convertQuestionAssessmentIRToPrintableItem, type PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
+import { convertQuestionAssessmentIRToPrintableItem, type PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { copyPromptAndOpenGradeNotebookLmSSOT } from "@/core/ssot/teacher-identity-ssot";
 import {
   buildStudentExamShareUrlSSOT,
@@ -41,7 +41,7 @@ import StudioExamOnlinePublishPanel, { type PublishedExamSummaryInfo } from "./s
 import StudioExamQuestionsInspectorCard from "./studio-exam-questions-inspector-card";
 import StudioFigureDiagnosticsBanner, { type FigureDiagnosticRow } from "./studio-figure-diagnostics-banner";
 import StudioExamFlowChoiceBanner from "./studio-exam-flow-choice-banner";
-import { auditPrintableSheetQualityGate } from "@/core/validation/printable-sheet-quality-gate-auditor";
+import { auditPrintableSheetQualityGate } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
 import StudioQualityGateSummaryCard from "./studio-quality-gate-summary-card";
 
 export const MODULE_ID_STUDIO_EXAM_GENERATOR_TAB = "studio_exam_generator_tab" as const;

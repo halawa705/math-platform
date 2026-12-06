@@ -9,7 +9,7 @@
 
 import React from "react";
 import Link from "next/link";
-import type { PDFPrintSettingsStateSSOT } from "@/core/ssot/pdf-print-settings-ssot";
+import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import PDFDocumentEditionSegmentedSwitch from "./pdf-document-edition-segmented-switch";
 import PDFExactFontSizeControl from "./pdf-exact-fontsize-control";
 import PDFBoldWeightToggles from "./pdf-bold-weight-toggles";

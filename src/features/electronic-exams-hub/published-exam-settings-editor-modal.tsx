@@ -8,7 +8,7 @@
  */
 
 import { useState } from "react";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 import StudioSavedFiguresLibraryDrawer from "@/features/generation-studio-hub/studio-saved-figures-library-drawer";
 import {
   loadLocalExamAnswerKeySSOT,

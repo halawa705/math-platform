@@ -5,14 +5,14 @@ import {
   DEFAULT_PDF_PRINT_SETTINGS_SSOT,
   loadPersistedPDFPrintSettingsSSOT,
   resolveEffectiveHeaderIdentitySSOT,
-} from "@/core/ssot/pdf-print-settings-ssot";
+} from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT } from "@/core/ssot/teacher-identity-ssot";
-import { resolvePrintThemePalette } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { resolvePrintThemePalette } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import {
   ModernEditorialPageFooter,
   ModernEditorialPageHeader,
-} from "@/core/pdf-layout-engine/modern-editorial-page-chrome";
-import { SovereignFirstPageHeader } from "@/core/pdf-layout-engine/sovereign-a4-page-chrome-elements";
+} from "@math-pdf-core/pdf-layout-engine/modern-editorial-page-chrome";
+import { SovereignFirstPageHeader } from "@math-pdf-core/pdf-layout-engine/sovereign-a4-page-chrome-elements";
 import PDFControlsGroupedToolPanel from "./pdf-controls-grouped-tool-panel";
 import PDFDocumentEditionSegmentedSwitch from "./pdf-document-edition-segmented-switch";
 import PDFHeaderBrandingEditor from "./pdf-header-branding-editor";

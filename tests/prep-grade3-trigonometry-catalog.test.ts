@@ -5,10 +5,10 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
-import { mergeBookletThreeStagesRepliesToPrintableItems } from "@/core/ingestion/notebooklm-booklet-stages-merger";
-import { buildBookletStageNotebookLMPrompt } from "@/core/prompts/booklet-three-stages-prompt-builder";
-import { buildSmartGeometryPromptGuidance } from "@/core/prompts/smart-geometry-prompt-director";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { mergeBookletThreeStagesRepliesToPrintableItems } from "@math-pdf-core/ingestion/notebooklm-booklet-stages-merger";
+import { buildBookletStageNotebookLMPrompt } from "@math-pdf-core/prompts/booklet-three-stages-prompt-builder";
+import { buildSmartGeometryPromptGuidance } from "@math-pdf-core/prompts/smart-geometry-prompt-director";
 
 describe("Grade 3 Prep Trigonometry — Structured Cards & Strict Source-Only Prompt Invariants", () => {
   it("1. enforces strict zero-hallucination of out-of-source ideas or laws in Stage 1 prompt", () => {

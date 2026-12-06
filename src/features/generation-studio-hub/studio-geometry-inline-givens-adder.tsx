@@ -8,8 +8,8 @@
  */
 
 import { useState } from "react";
-import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
-import type { VisualConstructionAction } from "@/core/structured-figures/geometry-ir-visual-construction-mutator";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
+import type { VisualConstructionAction } from "@math-pdf-core/structured-figures/geometry-ir-visual-construction-mutator";
 
 export const MODULE_ID_STUDIO_GEOMETRY_INLINE_GIVENS_ADDER =
   "studio_geometry_inline_givens_adder" as const;

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { parseNotebookLMExamQuestionsToIR } from "@/core/ingestion/notebooklm-exam-questions-parser";
-import { cleanStudentFacingMathPromptSSOT } from "@/core/ingestion/notebooklm-citation-latex-sanitizer";
-import { convertQuestionAssessmentIRToPrintableItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
+import { cleanStudentFacingMathPromptSSOT } from "@math-pdf-core/ingestion/notebooklm-citation-latex-sanitizer";
+import { convertQuestionAssessmentIRToPrintableItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 
 describe("Studio Exam Dual Editions, Figure Docking & Question Sanitizer", () => {
   it("strictly cleanses 'الرسم:' and leaked answers from Algebra questions", () => {
@@ -109,7 +109,7 @@ describe("Studio Exam Dual Editions, Figure Docking & Question Sanitizer", () =>
 
   it("shuffles MCQ choices while strictly preserving the correct answer index", async () => {
     const { shuffleSingleQuestionMcqChoices, shuffleAllMcqChoicesInQuestions } = await import(
-      "@/core/utils/exam-questions-shuffler"
+      "@math-pdf-core/utils/exam-questions-shuffler"
     );
 
     const question: any = {
@@ -137,7 +137,7 @@ describe("Studio Exam Dual Editions, Figure Docking & Question Sanitizer", () =>
   });
 
   it("shuffles questions order within the same kind (MCQs remain first, essays remain second)", async () => {
-    const { shuffleExamQuestionsByKind } = await import("@/core/utils/exam-questions-shuffler");
+    const { shuffleExamQuestionsByKind } = await import("@math-pdf-core/utils/exam-questions-shuffler");
 
     const questions: any[] = [
       { questionId: "mcq-1", displayOrderNumber: 1, patternKind: "mcq" },

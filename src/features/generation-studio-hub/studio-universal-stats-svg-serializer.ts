@@ -5,14 +5,14 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 260 سطراً).
  */
 
-import { toWesternNumeralsSSOT, type NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import type { PartialStatsFigureSpec } from "@/core/structured-figures/structured-figure-json-extractor";
-import { buildPieChartSvgMarkup } from "@/core/statistics-engine/pie-chart-svg-builder";
-import { buildGrade6BarChartSvgMarkup } from "@/core/statistics-engine/primary-grade6-bar-chart-svg-builder";
-import { buildGrade6HistogramSvgMarkup } from "@/core/statistics-engine/primary-grade6-histogram-svg-builder";
-import { buildGrade6BoxPlotSvgMarkup } from "@/core/statistics-engine/primary-grade6-box-plot-svg-builder";
-import { buildGrade6DotPlotSvgMarkup } from "@/core/statistics-engine/primary-grade6-dot-plot-svg-builder";
-import { buildStemAndLeafPlotSvgMarkup } from "@/core/statistics-engine/stem-and-leaf-plot-svg-builder";
+import { toWesternNumeralsSSOT, type NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import type { PartialStatsFigureSpec } from "@math-pdf-core/structured-figures/structured-figure-json-extractor";
+import { buildPieChartSvgMarkup } from "@math-pdf-core/statistics-engine/pie-chart-svg-builder";
+import { buildGrade6BarChartSvgMarkup } from "@math-pdf-core/statistics-engine/primary-grade6-bar-chart-svg-builder";
+import { buildGrade6HistogramSvgMarkup } from "@math-pdf-core/statistics-engine/primary-grade6-histogram-svg-builder";
+import { buildGrade6BoxPlotSvgMarkup } from "@math-pdf-core/statistics-engine/primary-grade6-box-plot-svg-builder";
+import { buildGrade6DotPlotSvgMarkup } from "@math-pdf-core/statistics-engine/primary-grade6-dot-plot-svg-builder";
+import { buildStemAndLeafPlotSvgMarkup } from "@math-pdf-core/statistics-engine/stem-and-leaf-plot-svg-builder";
 
 export const MODULE_ID_STUDIO_UNIVERSAL_STATS_SVG_SERIALIZER =
   "studio_universal_stats_svg_serializer" as const;

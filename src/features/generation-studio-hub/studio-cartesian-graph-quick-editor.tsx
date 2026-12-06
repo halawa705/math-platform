@@ -7,9 +7,9 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 190 سطراً).
  */
 
-import type { CartesianGraphSpec, GraphFunctionKind } from "@/core/ssot/cartesian-graph-spec-ssot";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
+import type { CartesianGraphSpec, GraphFunctionKind } from "@math-pdf-core/ssot/cartesian-graph-spec-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 
 export const MODULE_ID_STUDIO_CARTESIAN_GRAPH_QUICK_EDITOR =
   "studio_cartesian_graph_quick_editor" as const;

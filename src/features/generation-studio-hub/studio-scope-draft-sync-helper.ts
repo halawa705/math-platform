@@ -4,7 +4,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 95 سطراً).
  */
 
-import { buildStandardDocumentTitleSSOT } from "@/core/ssot/curriculum-document-title-builder";
+import { buildStandardDocumentTitleSSOT } from "@math-pdf-core/ssot/curriculum-document-title-builder";
 
 export const MODULE_ID_STUDIO_SCOPE_DRAFT_SYNC_HELPER =
   "studio_scope_draft_sync_helper" as const;

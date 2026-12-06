@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { canonicalizeMathText } from "../src/core/math-text/math-text-canonicalizer";
-import { findResidualLeaks } from "../src/core/math-text/math-leak-final-gate";
+import { canonicalizeMathText } from "@math-pdf-core/math-text/math-text-canonicalizer";
+import { findResidualLeaks } from "@math-pdf-core/math-text/math-leak-final-gate";
 import { NOTEBOOKLM_REAL_AND_SYNTHETIC_MATH_LINES } from "./fixtures/notebooklm-real-and-synthetic-math-lines-fixture";
 
 const NBSP = "\u00A0";

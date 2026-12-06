@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 /**
  * @file pdf-font-family-selector.tsx
@@ -10,7 +10,7 @@
 import {
   PRINT_FONT_FAMILIES_SSOT,
   type PrintFontFamilyId,
-} from "@/core/ssot/pdf-print-settings-ssot";
+} from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export interface PDFFontFamilySelectorProps {
   readonly selectedFontId: PrintFontFamilyId;

@@ -6,7 +6,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 95 سطراً).
  */
 
-import type { ReviewStagesQualityReport } from "@/core/ingestion/review-stages-quality-auditor";
+import type { ReviewStagesQualityReport } from "@math-pdf-core/ingestion/review-stages-quality-auditor";
 
 export const MODULE_ID_STUDIO_REVIEW_STAGES_QUALITY_BANNER =
   "studio_review_stages_quality_banner" as const;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildFlowItems } from "@/core/pdf-layout-engine/flow-items-builder";
-import { FLOW_DENSITY_PROFILES } from "@/core/pdf-layout-engine/flow-page-geometry-constants";
-import { packFlowItemsIntoPages } from "@/core/pdf-layout-engine/flow-page-packer";
-import { buildSolutionSplitVariants } from "@/core/pdf-layout-engine/flow-solution-split-variants-builder";
-import type { FlowItem, FlowPage } from "@/core/pdf-layout-engine/flow-item-model";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { buildFlowItems } from "@math-pdf-core/pdf-layout-engine/flow-items-builder";
+import { FLOW_DENSITY_PROFILES } from "@math-pdf-core/pdf-layout-engine/flow-page-geometry-constants";
+import { packFlowItemsIntoPages } from "@math-pdf-core/pdf-layout-engine/flow-page-packer";
+import { buildSolutionSplitVariants } from "@math-pdf-core/pdf-layout-engine/flow-solution-split-variants-builder";
+import type { FlowItem, FlowPage } from "@math-pdf-core/pdf-layout-engine/flow-item-model";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 
 const BUDGETS = { firstPagePx: 1000, nextPagePx: 1000 } as const;
 const STEPS = ["1", "2", "3", "4", "5"];

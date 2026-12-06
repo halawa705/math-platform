@@ -11,7 +11,7 @@ import {
 } from "@/core/auth/student-auth-server-ssot";
 import { readCookieFromRequest, sbSelect } from "@/core/auth/exam-server-supabase-helper";
 import { isStudentCodeSiblingServer } from "@/core/auth/exam-attempt-state-server-store";
-import { EGYPTIAN_MATH_GRADES_SSOT } from "@/core/ssot/curriculum-hierarchy-ssot";
+import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 
 export async function GET(req: Request) {
   const token = readCookieFromRequest(req, STUDENT_AUTH_COOKIE_NAME);

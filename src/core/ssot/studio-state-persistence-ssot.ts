@@ -4,9 +4,9 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 175 سطراً).
  */
 
-import type { MathBranchId } from "./math-branches-ssot";
-import type { BookletPromptStageNumber } from "../prompts/booklet-three-stages-prompt-builder";
-import type { FinalReviewScopeKind, FinalReviewStageNumber } from "../prompts/final-review-prompt-builder";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import type { BookletPromptStageNumber } from "@math-pdf-core/prompts/booklet-three-stages-prompt-builder";
+import type { FinalReviewScopeKind, FinalReviewStageNumber } from "@math-pdf-core/prompts/final-review-prompt-builder";
 
 export const MODULE_ID_STUDIO_STATE_PERSISTENCE_SSOT = "studio_state_persistence_ssot" as const;
 
@@ -189,15 +189,17 @@ export const saveStudioWorksheetSettingsSSOT = (updates: Partial<StudioWorksheet
   return next;
 };
 
-export type ExamFormsScopeKind = "end_of_term" | "monthly_exam" | "custom_units_review";
+import type {
+  ExamFormsDifficultyProfile,
+  ExamFormsProgressionMode,
+  ExamFormsScopeKind,
+} from "@math-pdf-core/prompts/exam-forms-prompt-types";
 
-export type ExamFormsDifficultyProfile =
-  | "foundational_gradual"
-  | "standard_balanced"
-  | "comprehensive_rigorous"
-  | "olympiad_challenge";
-
-export type ExamFormsProgressionMode = "uniform_equivalent" | "progressive_escalating";
+export type {
+  ExamFormsDifficultyProfile,
+  ExamFormsProgressionMode,
+  ExamFormsScopeKind,
+};
 
 export interface StudioExamFormsSettingsState {
   readonly formsCount: number;

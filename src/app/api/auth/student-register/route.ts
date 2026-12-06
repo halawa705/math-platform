@@ -7,7 +7,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { EGYPTIAN_MATH_GRADES_SSOT } from "@/core/ssot/curriculum-hierarchy-ssot";
+import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   createStudentSessionToken,
   STUDENT_AUTH_COOKIE_MAX_AGE,

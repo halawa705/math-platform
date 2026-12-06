@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { splitExamIntoPublicAndKey } from "@/core/exam-grading/online-exam-public-key-splitter";
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 
 describe("splitter + مدقق البدائل", () => {
   const q = {

@@ -8,8 +8,8 @@
  */
 
 import React, { useState } from "react";
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
-import { extractExamQuestionDiagrams } from "@/core/ingestion/exam-question-diagram-extractor";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
+import { extractExamQuestionDiagrams } from "@math-pdf-core/ingestion/exam-question-diagram-extractor";
 import StudioGeometryVisualQuickEditor from "./studio-geometry-visual-quick-editor";
 import StudioCartesianGraphQuickEditor from "./studio-cartesian-graph-quick-editor";
 import StudioSavedFiguresLibraryDrawer from "./studio-saved-figures-library-drawer";

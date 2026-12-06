@@ -4,8 +4,8 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { isGeometryContext, buildSmartGeometryPromptGuidance } from "../src/core/prompts/smart-geometry-prompt-director";
-import { resolveStructuredFigureFromInput } from "../src/core/structured-figures/structured-figure-registry-orchestrator";
+import { isGeometryContext, buildSmartGeometryPromptGuidance } from "@math-pdf-core/prompts/smart-geometry-prompt-director";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
 
 describe("Smart Geometry Prompt Director & Structured Similarity Cards", () => {
   it("detects geometry context from lesson or unit titles", () => {

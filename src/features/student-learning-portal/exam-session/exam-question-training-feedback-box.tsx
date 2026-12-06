@@ -6,12 +6,12 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 105 سطراً).
  */
 
-import SafeKaTeXBiDiMathRenderer from "@/components/global-ui/safe-katex-bidi-math-renderer";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
 import StudentNumberedSolutionStepsList from "@/components/global-ui/student-numbered-solution-steps-list";
 import type { LockedTrainingQuestionFeedback } from "@/core/auth/exam-attempt-state-server-store";
 import type { OnlineQuestionResult } from "@/core/exam-grading/online-exam-grader";
-import { SolutionCartesianGraphBox } from "@/core/pdf-layout-engine/solution-cartesian-graph-box";
-import type { MathNotationLanguage, NumeralDisplayMode } from "@/core/ssot/numeral-and-unit-ssot";
+import { SolutionCartesianGraphBox } from "@math-pdf-core/pdf-layout-engine/solution-cartesian-graph-box";
+import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import type { ExamQuestionReviewInfo } from "./use-exam-session";
 
 export const MODULE_ID_EXAM_QUESTION_TRAINING_FEEDBACK_BOX =

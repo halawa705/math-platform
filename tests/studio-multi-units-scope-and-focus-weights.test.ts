@@ -10,9 +10,9 @@ import {
   formatUnitFocusWeightsForPrompt,
   type UnitFocusWeightItem,
 } from "@/features/generation-studio-hub/studio-curriculum-units-checklist";
-import { buildOfficialExamNotebookLMPrompt } from "@/core/prompts/official-exam-prompt-builder";
-import { buildOnlineExamNotebookLMPrompt } from "@/core/prompts/online-exam-prompt-builder";
-import type { CurriculumUnitNode } from "@/core/ssot/curriculum-hierarchy-ssot";
+import { buildOfficialExamNotebookLMPrompt } from "@math-pdf-core/prompts/official-exam-prompt-builder";
+import { buildOnlineExamNotebookLMPrompt } from "@math-pdf-core/prompts/online-exam-prompt-builder";
+import type { CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 
 describe("استوديو التوليد: التحديد المتعدد للوحدات والدروس ونسب التركيز", () => {
   const sampleCurriculum: readonly CurriculumUnitNode[] = [

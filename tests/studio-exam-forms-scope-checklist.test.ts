@@ -6,8 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import { formatSelectedCurriculumScopeArabic } from "@/features/generation-studio-hub/studio-curriculum-units-checklist";
-import { buildExamFormsNotebookLMPrompt } from "@/core/prompts/exam-forms-notebooklm-prompt-builder";
-import type { CurriculumUnitNode } from "@/core/ssot/curriculum-hierarchy-ssot";
+import { buildExamFormsNotebookLMPrompt } from "@math-pdf-core/prompts/exam-forms-notebooklm-prompt-builder";
+import type { CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 
 describe("قائمة شيك بوكس الوحدات والدروس في النماذج (Exam Forms Curriculum Checklist)", () => {
   const sampleUnits: readonly CurriculumUnitNode[] = [

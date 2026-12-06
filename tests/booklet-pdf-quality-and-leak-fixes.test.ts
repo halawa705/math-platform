@@ -1,13 +1,13 @@
 import { describe, it, expect } from "vitest";
 import assert from "node:assert/strict";
-import { canonicalizeMathText } from "../src/core/math-text/math-text-canonicalizer";
-import { cleanStudentFacingMathPromptSSOT } from "../src/core/ingestion/notebooklm-citation-latex-sanitizer";
+import { canonicalizeMathText } from "@math-pdf-core/math-text/math-text-canonicalizer";
+import { cleanStudentFacingMathPromptSSOT } from "@math-pdf-core/ingestion/notebooklm-citation-latex-sanitizer";
 import {
   extractConceptAndRule,
   parseSolvedExamplesFromSection,
-} from "../src/core/ingestion/notebooklm-stage-parsers-helper";
-import { resolveStructuredFigureFromInput } from "../src/core/structured-figures/structured-figure-registry-orchestrator";
-import { projectGeometryFigureToSVGMarkup } from "../src/core/geometry-engine/vector-svg-figure-projector";
+} from "@math-pdf-core/ingestion/notebooklm-stage-parsers-helper";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { projectGeometryFigureToSVGMarkup } from "@math-pdf-core/geometry-engine/vector-svg-figure-projector";
 
 const NBSP = "\u00A0";
 

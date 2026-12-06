@@ -10,12 +10,12 @@
  */
 
 import React from "react";
-import type { PDFPrintSettingsStateSSOT } from "@/core/ssot/pdf-print-settings-ssot";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import type { PrintableExamFormGroup } from "@/core/pdf-layout-engine/printable-exam-forms-model";
-import ModernEditorialTemplatePacker from "@/core/pdf-layout-engine/modern-editorial-template-packer";
-import TwoColumnNewspaperPacker from "@/core/pdf-layout-engine/two-column-newspaper-packer";
-import MultiFormNewspaperPacker from "@/core/pdf-layout-engine/multi-form-newspaper-packer";
+import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/printable-exam-forms-model";
+import ModernEditorialTemplatePacker from "@math-pdf-core/pdf-layout-engine/modern-editorial-template-packer";
+import TwoColumnNewspaperPacker from "@math-pdf-core/pdf-layout-engine/two-column-newspaper-packer";
+import MultiFormNewspaperPacker from "@math-pdf-core/pdf-layout-engine/multi-form-newspaper-packer";
 
 export const MODULE_ID_PDF_TEMPLATE_ISOLATED_ROUTER =
   "pdf_template_isolated_router" as const;

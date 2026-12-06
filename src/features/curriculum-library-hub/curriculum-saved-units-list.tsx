@@ -7,7 +7,7 @@
  */
 
 import CalmEmptyStateCard from "@/components/global-ui/calm-empty-state-card";
-import type { CurriculumUnitNode } from "@/core/ssot/curriculum-hierarchy-ssot";
+import type { CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 
 export const MODULE_ID_CURRICULUM_SAVED_UNITS_LIST = "curriculum_saved_units_list" as const;
 

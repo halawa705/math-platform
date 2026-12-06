@@ -7,15 +7,15 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
-import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
-import { projectCartesianGraphToSVGMarkup } from "@/core/geometry-engine/graph-compositor/graph-svg-projector";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { projectGeometryFigureToSVGMarkup } from "@math-pdf-core/geometry-engine/vector-svg-figure-projector";
+import { projectCartesianGraphToSVGMarkup } from "@math-pdf-core/geometry-engine/graph-compositor/graph-svg-projector";
 import InteractiveCoordinatePlaneAnswerPad from "@/features/electronic-exams-hub/interactive-coordinate-plane-answer-pad";
-import { buildDoubleBarChartSvgMarkup } from "@/core/statistics-engine/double-bar-chart-svg-builder";
-import { enhanceQuestionFigureSvgForPrint } from "@/core/pdf-layout-engine/svg-monochrome-and-primary-print-enhancer";
-import { buildPrimaryStageFigurePromptGuidance } from "@/core/prompts/geometry-prompt-guidance-primary";
-import { buildCartesianFunctionsPromptGuidance } from "@/core/prompts/geometry-prompt-guidance-functions";
-import { buildStatisticsFigurePromptGuidance } from "@/core/prompts/geometry-prompt-guidance-statistics";
+import { buildDoubleBarChartSvgMarkup } from "@math-pdf-core/statistics-engine/double-bar-chart-svg-builder";
+import { enhanceQuestionFigureSvgForPrint } from "@math-pdf-core/pdf-layout-engine/svg-monochrome-and-primary-print-enhancer";
+import { buildPrimaryStageFigurePromptGuidance } from "@math-pdf-core/prompts/geometry-prompt-guidance-primary";
+import { buildCartesianFunctionsPromptGuidance } from "@math-pdf-core/prompts/geometry-prompt-guidance-functions";
+import { buildStatisticsFigurePromptGuidance } from "@math-pdf-core/prompts/geometry-prompt-guidance-statistics";
 import StudioGeometryLabPrintPreviewToggles from "@/features/generation-studio-hub/studio-geometry-lab-print-preview-toggles";
 
 describe("Holistic Enhancements — Systems, Inequalities, Interactive Grid & PDF Synergy", () => {

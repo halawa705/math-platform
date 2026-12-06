@@ -7,16 +7,16 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { MathBranchId } from "@/core/ssot/math-branches-ssot";
-import { buildStandardDocumentTitleSSOT } from "@/core/ssot/curriculum-hierarchy-ssot";
+import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import { buildStandardDocumentTitleSSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   buildBookletStageNotebookLMPrompt,
   extractIdeasFromBookletStage1Reply,
   extractQuestionsSummaryFromBookletStage2Reply,
   type BookletPromptStageNumber,
-} from "@/core/prompts/booklet-three-stages-prompt-builder";
-import { mergeBookletThreeStagesRepliesToPrintableItems } from "@/core/ingestion/notebooklm-booklet-stages-merger";
-import type { PrintableMathQuestionItem } from "@/core/pdf-layout-engine/a4-vector-html-sheet-renderer";
+} from "@math-pdf-core/prompts/booklet-three-stages-prompt-builder";
+import { mergeBookletThreeStagesRepliesToPrintableItems } from "@math-pdf-core/ingestion/notebooklm-booklet-stages-merger";
+import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { copyPromptAndOpenGradeNotebookLmSSOT } from "@/core/ssot/teacher-identity-ssot";
 import {
   loadStudioBookletSettingsSSOT,

@@ -4,16 +4,16 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { matchAndRenderStatisticsFigure } from "@/core/statistics-engine/statistics-orchestrator";
+import { matchAndRenderStatisticsFigure } from "@math-pdf-core/statistics-engine/statistics-orchestrator";
 import {
   parseBoxPlotSpecFromText,
   parseDotPlotSpecFromText,
   parseDoubleBarChartSpecFromText,
   parseHistogramSpecFromText,
-} from "@/core/statistics-engine/statistics-natural-arabic-fact-parser";
-import { buildGrade6BoxPlotSvgMarkup } from "@/core/statistics-engine/primary-grade6-box-plot-svg-builder";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
-import { renderQuestionFigureSvg } from "@/core/pdf-layout-engine/question-figure-svg-renderer";
+} from "@math-pdf-core/statistics-engine/statistics-natural-arabic-fact-parser";
+import { buildGrade6BoxPlotSvgMarkup } from "@math-pdf-core/statistics-engine/primary-grade6-box-plot-svg-builder";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 
 describe("Grade 6 & Core Statistics Engine (Zero Legacy Catalogs)", () => {
   it("يبني مخطط الصندوق والربيعيات الخمسة من أرقام المسألة مع كود SVG نقي", () => {

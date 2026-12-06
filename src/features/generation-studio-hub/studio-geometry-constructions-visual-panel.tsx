@@ -8,11 +8,11 @@
  */
 
 import { useState } from "react";
-import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
 import {
   applyVisualConstructionToFigureIR,
   type VisualConstructionAction,
-} from "@/core/structured-figures/geometry-ir-visual-construction-mutator";
+} from "@math-pdf-core/structured-figures/geometry-ir-visual-construction-mutator";
 
 export const MODULE_ID_STUDIO_GEOMETRY_CONSTRUCTIONS_VISUAL_PANEL =
   "studio_geometry_constructions_visual_panel" as const;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
 import { splitExamIntoPublicAndKey } from "@/core/exam-grading/online-exam-public-key-splitter";
 import { gradeOnlineExam } from "@/core/exam-grading/online-exam-grader";
 import { applyManualGradesAndWipePhotos } from "@/core/exam-grading/manual-essay-grading-and-wipe";
@@ -11,7 +11,7 @@ import {
   computePostExamReviewCounts,
   doesQuestionMatchReviewFilter,
 } from "@/features/student-learning-portal/exam-session/post-exam-review-filter-bar";
-import type { QuestionAssessmentIR } from "@/core/ir/question-assessment-ir";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 
 describe("Track 2: Math Platform — Proof Photo, Review Filters & Math-Only Elementary Visuals", () => {
   it("1. يرسم النماذج البصرية المهيكلة (الساعة، فن، النموذج الشريطي، الكسور، الشبكة) عبر البطاقة ويحمي من غير المعتمد", () => {

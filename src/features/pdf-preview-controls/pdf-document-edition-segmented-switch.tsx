@@ -8,7 +8,7 @@
  */
 
 import React from "react";
-import type { DocumentAnswerVisibilityMode } from "@/core/ssot/pdf-print-settings-ssot";
+import type { DocumentAnswerVisibilityMode } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export interface PDFDocumentEditionSegmentedSwitchProps {
   readonly currentMode: DocumentAnswerVisibilityMode;

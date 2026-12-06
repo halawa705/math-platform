@@ -11,14 +11,14 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { parseStatisticsTagDescription } from "@/core/statistics-engine/statistics-tag-parser";
-import { checkStatisticsDataConsistency } from "@/core/statistics-engine/statistics-consistency-checker";
-import { buildFrequencyTableSvgMarkup } from "@/core/statistics-engine/frequency-table-svg-builder";
-import { buildPieChartSvgMarkup } from "@/core/statistics-engine/pie-chart-svg-builder";
-import { buildFrequencyPolygonOrCurveSvgMarkup } from "@/core/statistics-engine/frequency-polygon-curve-svg-builder";
-import { buildProbabilityTreeSvgMarkup } from "@/core/statistics-engine/probability-tree-svg-builder";
-import { matchAndRenderStatisticsFigure } from "@/core/statistics-engine/statistics-orchestrator";
-import { resolveStructuredFigureFromInput } from "@/core/structured-figures/structured-figure-registry-orchestrator";
+import { parseStatisticsTagDescription } from "@math-pdf-core/statistics-engine/statistics-tag-parser";
+import { checkStatisticsDataConsistency } from "@math-pdf-core/statistics-engine/statistics-consistency-checker";
+import { buildFrequencyTableSvgMarkup } from "@math-pdf-core/statistics-engine/frequency-table-svg-builder";
+import { buildPieChartSvgMarkup } from "@math-pdf-core/statistics-engine/pie-chart-svg-builder";
+import { buildFrequencyPolygonOrCurveSvgMarkup } from "@math-pdf-core/statistics-engine/frequency-polygon-curve-svg-builder";
+import { buildProbabilityTreeSvgMarkup } from "@math-pdf-core/statistics-engine/probability-tree-svg-builder";
+import { matchAndRenderStatisticsFigure } from "@math-pdf-core/statistics-engine/statistics-orchestrator";
+import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
 
 describe("Statistics and Probability Engine v2 (Phase 4)", () => {
   describe("Task 4.1: Tag Parser", () => {

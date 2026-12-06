@@ -15,7 +15,7 @@ import CalmEmptyStateCard from "@/components/global-ui/calm-empty-state-card";
 import SegmentedWorkspaceTabsBar, {
   type SegmentedTabItem,
 } from "@/components/global-ui/segmented-workspace-tabs-bar";
-import { EGYPTIAN_MATH_GRADES_SSOT } from "@/core/ssot/curriculum-hierarchy-ssot";
+import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   OVERMATH_DRIVE_UPDATED_EVENT,
   deleteDocumentFromOvermathDriveVault,

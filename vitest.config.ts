@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@math-pdf-core": path.resolve(__dirname, "./src/math-pdf-core"),
     },
   },
 });

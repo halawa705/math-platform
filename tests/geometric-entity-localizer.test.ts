@@ -4,22 +4,22 @@ import {
   localizeGeometricEntitiesInLatex,
   convertArabicVerticesToLatin,
   convertLatinVerticesToArabic,
-} from "@/core/math-text/math-geometric-entity-localizer";
+} from "@math-pdf-core/math-text/math-geometric-entity-localizer";
 import {
   localizeCanonicalLatex,
-} from "@/core/math-text/math-latex-notation-and-numeral-localizer";
-import { canonicalizeMathText } from "@/core/math-text/math-text-canonicalizer";
-import { renderKatexHtmlCached } from "@/components/global-ui/math-katex-cached-html-renderer";
-import { parseChoicesTupleFromBlock } from "@/core/ingestion/notebooklm-exam-questions-parser";
+} from "@math-pdf-core/math-text/math-latex-notation-and-numeral-localizer";
+import { canonicalizeMathText } from "@math-pdf-core/math-text/math-text-canonicalizer";
+import { renderKatexHtmlCached } from "@math-pdf-core/math-renderer/math-katex-cached-html-renderer";
+import { parseChoicesTupleFromBlock } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
 import {
   getChoiceLetterByNotationSSOT,
   localizeGeometricVertexLabelSSOT,
-} from "@/core/ssot/numeral-and-unit-ssot";
+} from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import {
   copyPromptAndOpenGradeNotebookLmSSOT,
 } from "@/core/ssot/teacher-identity-ssot";
-import { projectGeometryFigureToSVGMarkup } from "@/core/geometry-engine/vector-svg-figure-projector";
-import type { CanonicalGeometryFigureIR } from "@/core/ssot/geometry-archetype-ssot";
+import { projectGeometryFigureToSVGMarkup } from "@math-pdf-core/geometry-engine/vector-svg-figure-projector";
+import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
 
 describe("Geometric Entity Localizer — Arabic <-> Latin Synchronization", () => {
   it("converts vertex sequence between Arabic and Latin accurately", () => {
