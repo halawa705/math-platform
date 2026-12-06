@@ -107,6 +107,74 @@ export function ModernEditorialSolutionStepsList({
           ? "الناتج النهائي"
           : `خطوة ${formatNumeralsByModeSSOT(absIdx + 1, numeralMode)}`;
 
+        const firstPipeIdx = isTableStep ? cleanStep.search(/^\s*\|/m) : -1;
+        const leadProse = firstPipeIdx > 0 ? cleanStep.slice(0, firstPipeIdx).trim() : "";
+        const tablePart = firstPipeIdx > 0 ? cleanStep.slice(firstPipeIdx).trim() : cleanStep;
+
+        const badgeSpan = (
+          <span
+            style={{
+              backgroundColor: isFinalAnswerStep
+                ? isPhotocopy
+                  ? "#000000"
+                  : palette.primaryHex
+                : "#FFFFFF",
+              color: isFinalAnswerStep
+                ? "#FFFFFF"
+                : isPhotocopy
+                  ? "#000000"
+                  : palette.primaryHex,
+              borderColor: isFinalAnswerStep
+                ? isPhotocopy
+                  ? "#000000"
+                  : palette.primaryHex
+                : isPhotocopy
+                  ? "#334155"
+                  : palette.solutionStripBorderHex,
+              WebkitPrintColorAdjust: "exact",
+              printColorAdjust: "exact",
+            }}
+            className="shrink-0 inline-flex items-center px-1.5 py-0.2 rounded text-[0.76em] font-black border whitespace-nowrap mt-0.5 select-none"
+          >
+            {stepBadgeLabel}
+          </span>
+        );
+
+        if (isTableStep && leadProse) {
+          return (
+            <div
+              key={sIdx}
+              style={
+                isFinalAnswerStep
+                  ? { color: isPhotocopy ? "#000000" : palette.primaryHex }
+                  : undefined
+              }
+              className={`space-y-1 leading-[1.42] ${isFinalAnswerStep ? "font-black" : "font-semibold text-slate-900"}`}
+            >
+              <div className="flex items-start gap-1.5">
+                {badgeSpan}
+                <div className="min-w-0 flex-1 break-words">
+                  <SafeKaTeXBiDiMathRenderer
+                    text={leadProse}
+                    numeralMode={numeralMode}
+                    notationLanguage={notationLanguage}
+                    className="!leading-[1.42] inline"
+                  />
+                </div>
+              </div>
+              <div className="w-full">
+                <SafeKaTeXBiDiMathRenderer
+                  text={tablePart}
+                  numeralMode={numeralMode}
+                  notationLanguage={notationLanguage}
+                  preferVerticalTwoRowTable={preferVerticalTwoRowTable}
+                  className="!leading-[1.42] block w-full"
+                />
+              </div>
+            </div>
+          );
+        }
+
         return (
           <div
             key={sIdx}
@@ -121,32 +189,7 @@ export function ModernEditorialSolutionStepsList({
                 : `flex items-start gap-1.5 leading-[1.42] ${isFinalAnswerStep ? "font-black" : "font-semibold text-slate-900"}`
             }
           >
-            <span
-              style={{
-                backgroundColor: isFinalAnswerStep
-                  ? isPhotocopy
-                    ? "#000000"
-                    : palette.primaryHex
-                  : "#FFFFFF",
-                color: isFinalAnswerStep
-                  ? "#FFFFFF"
-                  : isPhotocopy
-                    ? "#000000"
-                    : palette.primaryHex,
-                borderColor: isFinalAnswerStep
-                  ? isPhotocopy
-                    ? "#000000"
-                    : palette.primaryHex
-                  : isPhotocopy
-                    ? "#334155"
-                    : palette.solutionStripBorderHex,
-                WebkitPrintColorAdjust: "exact",
-                printColorAdjust: "exact",
-              }}
-              className="shrink-0 inline-flex items-center px-1.5 py-0.2 rounded text-[0.76em] font-black border whitespace-nowrap mt-0.5 select-none"
-            >
-              {stepBadgeLabel}
-            </span>
+            {badgeSpan}
             <div className="min-w-0 flex-1 break-words">
               <SafeKaTeXBiDiMathRenderer
                 text={cleanStep}

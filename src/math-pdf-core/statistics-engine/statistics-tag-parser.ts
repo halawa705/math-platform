@@ -36,6 +36,7 @@ export interface ParsedStatisticsCategoryItem {
   readonly label: string;
   readonly value: number;
   readonly displayValue?: string;
+  readonly extraDisplayValues?: readonly string[];
   readonly angleDeg?: number;
   readonly percentage?: number;
 }
@@ -46,7 +47,7 @@ export interface ParsedStatisticsSpec {
   readonly xLabelArabic?: string;
   readonly yLabelArabic?: string;
   readonly medianLookup?: boolean;
-  readonly rowHeaders?: readonly [string, string];
+  readonly rowHeaders?: readonly string[];
   readonly hideTotalColumn?: boolean;
   readonly categories: readonly ParsedStatisticsCategoryItem[];
   readonly rawText: string;

@@ -203,6 +203,7 @@ export function buildStructuredStatisticsFigure(
     }
 
     case "frequency_table": {
+      const hasThirdCol = spec.rows.some((r) => r.length >= 3 && String(r[2] ?? "").trim() !== "");
       const cats = spec.rows.map((r) => {
         const rawVal = String(r[1] ?? "").trim();
         const parsedNum = Number(rawVal);
@@ -210,10 +211,12 @@ export function buildStructuredStatisticsFigure(
           label: String(r[0] ?? "").trim(),
           value: rawVal !== "" && Number.isFinite(parsedNum) ? parsedNum : 0,
           displayValue: rawVal,
+          ...(hasThirdCol ? { extraDisplayValues: [String(r[2] ?? "").trim()] } : {}),
         };
       });
       const row0Hdr = String(spec.headers?.[0] || "المجموعات").trim();
       const row1Hdr = String(spec.headers?.[1] || "التكرار").trim();
+      const row2Hdr = String(spec.headers?.[2] || "التكرار 2").trim();
       const hasTotalRow = cats.some((c) => /^المجموع/i.test(c.label));
       const isCumulative =
         cats.some((c) => /أقل\s*من|فأكثر|أكثر\s*من/i.test(c.label)) ||
@@ -221,7 +224,7 @@ export function buildStructuredStatisticsFigure(
       const parsedSpec: ParsedStatisticsSpec = {
         chartType: "frequency_table",
         titleArabic: spec.title || (isCumulative ? "الجدول التكراري المتجمع الصاعد" : "جدول التوزيع التكراري"),
-        rowHeaders: [row0Hdr, row1Hdr],
+        rowHeaders: hasThirdCol ? [row0Hdr, row1Hdr, row2Hdr] : [row0Hdr, row1Hdr],
         hideTotalColumn: hasTotalRow || isCumulative,
         categories: cats,
         rawText: "",

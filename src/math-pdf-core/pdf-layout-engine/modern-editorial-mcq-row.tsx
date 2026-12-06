@@ -110,6 +110,32 @@ export function ModernEditorialMcqRow({
         ? "grid-cols-2 gap-x-3 gap-y-0.5"
         : "grid-cols-1 gap-y-0.5";
 
+  const wideFreqTableNode =
+    hasFigure && isWideFreqTableSvg ? (
+      <div
+        style={{ maxWidth: "680px" }}
+        className="w-full mx-auto flex items-center justify-center py-1"
+      >
+        <EmbeddedGeometrySVGDocker
+          questionId={question.id}
+          figureScaleOverride={question.figureScaleOverride}
+          geometryFigure={question.geometryFigure}
+          graphSpec={question.graphSpec}
+          rawSvgMarkup={question.rawSvgMarkup}
+          borderHex={palette.borderHex}
+          softSurfaceHex="transparent"
+          primaryHex={palette.primaryHex}
+          accentHex={palette.questionKeywordHex}
+          numeralMode={numeralMode}
+          notationLanguage={notationLanguage}
+          figureScale={Math.max(0.96, settings.figureScale ?? 0.96) * (question.figureScaleOverride ?? 1)}
+          columnsCount={1}
+          monochromePrintSafe={isPhotocopy}
+          editorialFrameless={true}
+        />
+      </div>
+    ) : null;
+
   return (
     <article
       style={{
@@ -122,10 +148,8 @@ export function ModernEditorialMcqRow({
     >
       <div
         className={
-          hasFigure
-            ? isWideFreqTableSvg
-              ? "flex flex-col gap-1.5 w-full"
-              : "flex flex-row items-start justify-between gap-3 w-full"
+          hasFigure && !isWideFreqTableSvg
+            ? "flex flex-row items-start justify-between gap-3 w-full"
             : "w-full"
         }
       >
@@ -164,6 +188,8 @@ export function ModernEditorialMcqRow({
               </span>
             )}
           </div>
+
+          {wideFreqTableNode}
 
           {choices.length > 0 && (
             <div dir="rtl" className={`grid ${gridColsClass} items-center w-full pt-0.5 pr-6`}>
@@ -226,18 +252,10 @@ export function ModernEditorialMcqRow({
           )}
         </div>
 
-        {hasFigure && (
+        {hasFigure && !isWideFreqTableSvg && (
           <div
-            style={
-              isWideFreqTableSvg
-                ? { maxWidth: "680px" }
-                : { maxWidth: `${Math.round(240 * Math.max(1, question.figureScaleOverride ?? 1))}px` }
-            }
-            className={
-              isWideFreqTableSvg
-                ? "w-full mx-auto flex items-center justify-center pt-0.5"
-                : "shrink-0 flex items-center justify-center pt-0.5"
-            }
+            style={{ maxWidth: `${Math.round(240 * Math.max(1, question.figureScaleOverride ?? 1))}px` }}
+            className="shrink-0 flex items-center justify-center pt-0.5"
           >
             <EmbeddedGeometrySVGDocker
               questionId={question.id}

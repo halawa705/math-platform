@@ -67,6 +67,8 @@ export function buildPieChartSvgMarkup(
   );
 
   const legendStartY = Math.max(46, Math.round(cy - (spec.categories.length * rowStep) / 2) + 4);
+  const hasAnyArabicLabel = spec.categories.some((c) => /[\u0600-\u06FF]/.test(c.label));
+  const valueColX = hasAnyArabicLabel ? 214 : 276;
 
   spec.categories.forEach((cat, idx) => {
     const fraction = cat.percentage !== undefined
@@ -115,7 +117,7 @@ export function buildPieChartSvgMarkup(
       );
     }
 
-    // عنصر في دليل الألوان (Legend) على اليمين بخط واضح وكبير وبلا أقواس متداخلة مع عزل تام عن الدائرة
+    // عنصر في دليل الألوان (Legend) على اليمين في عمودين منفصلين لمنع أي تداخل مع المربع الملون أو عكس الفترات
     const legY = legendStartY + idx * rowStep;
     const pctRounded = Math.round(fraction * 100);
     const valueSuffix = cat.percentage !== undefined
@@ -126,19 +128,19 @@ export function buildPieChartSvgMarkup(
       ? `${formatNumeralsByModeSSOT(cat.value, numeralMode)}${pctSign}`
       : isAngleValueScale
       ? `${formatNumeralsByModeSSOT(cat.value, numeralMode)}°`
-      : `${formatNumeralsByModeSSOT(cat.value, numeralMode)} ، ${formatNumeralsByModeSSOT(pctRounded, numeralMode)}${pctSign}`;
+      : `${formatNumeralsByModeSSOT(cat.value, numeralMode)} · ${formatNumeralsByModeSSOT(pctRounded, numeralMode)}${pctSign}`;
     const displayLabel = escapeXml(truncateLegendLabel(cat.label));
-    const formattedCatLabel = /[0-9٠-٩]\s*[-–]\s*$/.test(displayLabel)
-      ? `<tspan direction="ltr" unicode-bidi="isolate">\u2066${formatNumeralsByModeSSOT(displayLabel, numeralMode)}\u2069</tspan>`
-      : formatNumeralsByModeSSOT(displayLabel, numeralMode);
-    const formattedSuffix =
-      numeralMode === "western"
-        ? `<tspan direction="ltr" unicode-bidi="isolate">\u2066${valueSuffix}\u2069</tspan>`
-        : valueSuffix;
+    const formattedCatLabel = formatNumeralsByModeSSOT(displayLabel, numeralMode);
+    const isArabicLabel = /[\u0600-\u06FF]/.test(displayLabel);
+    const labelTextEl = isArabicLabel
+      ? `<text x="332" y="${legY + 10.5}" direction="rtl" unicode-bidi="embed" text-anchor="start" font-size="11.5" font-weight="800" fill="#1E293B">${formattedCatLabel}</text>`
+      : `<text x="332" y="${legY + 10.5}" direction="ltr" text-anchor="end" font-size="11.5" font-weight="800" fill="#1E293B">${formattedCatLabel}</text>`;
+    const valueTextEl = `<text x="${valueColX}" y="${legY + 10.5}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="10.5" font-weight="800" fill="#475569">(${valueSuffix})</text>`;
 
     legendSvg.push(
       `<rect x="339" y="${legY}" width="13" height="13" rx="3" fill="${color}" />` +
-      `<text x="332" y="${legY + 10.5}" direction="rtl" unicode-bidi="embed" text-anchor="start" font-size="11.5" font-weight="800" fill="#1E293B">${formattedCatLabel} (${formattedSuffix})</text>`
+      labelTextEl +
+      valueTextEl
     );
 
     currentAngle = endAngle;

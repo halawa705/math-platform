@@ -100,17 +100,18 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
   spec: ParsedStatisticsSpec,
   numeralMode: NumeralDisplayMode = "western"
 ): string {
-  const width = 285;
-  const height = 195;
-  const padLeft = 44;
-  const padRight = 18;
-  const padTop = 32;
-  const padBottom = 34;
-
   const isOgive =
     spec.chartType === "ascending_ogive" ||
     spec.chartType === "descending_ogive" ||
     spec.chartType === "dual_ogive";
+  const showMedian =
+    isOgive && (spec.chartType === "dual_ogive" || (spec.chartType === "ascending_ogive" && Boolean(spec.medianLookup)));
+  const width = 285;
+  const height = showMedian ? 212 : 195;
+  const padLeft = 44;
+  const padRight = 18;
+  const padTop = 32;
+  const padBottom = showMedian ? 48 : 34;
   const spanW = width - padLeft - padRight;
   const spanH = height - padTop - padBottom;
 
@@ -184,8 +185,8 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
       `<text x="11" y="${((padTop + height - padBottom) / 2).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="800" fill="#334155" transform="rotate(-90 11 ${((padTop + height - padBottom) / 2).toFixed(1)})">${yAxisTitle}</text>`
     );
 
-    if (spec.chartType === "dual_ogive" || (spec.chartType === "ascending_ogive" && spec.medianLookup)) {
-      // حساب تقاطع الصاعد والهابط عند N / 2 لعرض موضع الوسيط
+    if (showMedian) {
+      // حساب تقاطع الصاعد والهابط عند N / 2 لعرض موضع الوسيط دون تداخل مع عنوان المحور
       const half = total / 2;
       let medX = padLeft + spanW / 2;
       for (let i = 0; i < ascValues.length - 1; i += 1) {
@@ -200,7 +201,7 @@ export function buildFrequencyPolygonOrCurveSvgMarkup(
         `<line x1="${padLeft}" y1="${medY.toFixed(1)}" x2="${medX.toFixed(1)}" y2="${medY.toFixed(1)}" stroke="#DC2626" stroke-width="1.1" stroke-dasharray="3,2" />`,
         `<line x1="${medX.toFixed(1)}" y1="${medY.toFixed(1)}" x2="${medX.toFixed(1)}" y2="${height - padBottom}" stroke="#DC2626" stroke-width="1.1" stroke-dasharray="3,2" />`,
         `<circle cx="${medX.toFixed(1)}" cy="${medY.toFixed(1)}" r="3.2" fill="#DC2626" stroke="#FFFFFF" stroke-width="1.1" />`,
-        `<text x="${medX.toFixed(1)}" y="${(height - padBottom + 23).toFixed(1)}" text-anchor="middle" font-size="7.2" font-weight="800" fill="#DC2626">الوسيط</text>`
+        `<text x="${medX.toFixed(1)}" y="${(height - padBottom + 26).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="800" fill="#DC2626">الوسيط</text>`
       );
     }
 

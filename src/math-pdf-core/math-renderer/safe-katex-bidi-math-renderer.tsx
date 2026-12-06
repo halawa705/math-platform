@@ -59,6 +59,41 @@ const STANDALONE_RTL_ARROW_MIRROR: Readonly<Record<string, string>> = {
   "\\to": "\\leftarrow",
 };
 
+const STANDALONE_RTL_COMPARISON_MIRROR: Readonly<Record<string, string>> = {
+  "<": ">",
+  ">": "<",
+  "\\lt": "\\gt",
+  "\\gt": "\\lt",
+  "\\le": "\\ge",
+  "\\leq": "\\geq",
+  "\\ge": "\\le",
+  "\\geq": "\\leq",
+};
+
+function hasArabicTextOnBothSides(
+  nodes: readonly ReturnType<typeof parseCanonicalTextToNodes>[number][],
+  idx: number
+): boolean {
+  let leftHasAr = false;
+  for (let i = idx - 1; i >= 0; i--) {
+    const n = nodes[i];
+    if (n.kind === "newline") break;
+    if (n.kind === "text" && /[\u0621-\u064A]/.test(n.value)) {
+      leftHasAr = true;
+      break;
+    }
+  }
+  if (!leftHasAr) return false;
+  for (let i = idx + 1; i < nodes.length; i++) {
+    const n = nodes[i];
+    if (n.kind === "newline") break;
+    if (n.kind === "text" && /[\u0621-\u064A]/.test(n.value)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function hasArabicAdjacentProse(
   nodes: readonly ReturnType<typeof parseCanonicalTextToNodes>[number][],
   idx: number
@@ -100,6 +135,13 @@ export default function SafeKaTeXBiDiMathRenderer({
         const mirroredArrow = STANDALONE_RTL_ARROW_MIRROR[node.latex.trim()];
         if (mirroredArrow) {
           rendered.push(<React.Fragment key={idx}>{renderFormula(mirroredArrow)}</React.Fragment>);
+          continue;
+        }
+      }
+      if (node.kind === "math" && hasArabicTextOnBothSides(nodes, idx)) {
+        const mirroredCmp = STANDALONE_RTL_COMPARISON_MIRROR[node.latex.trim()];
+        if (mirroredCmp) {
+          rendered.push(<React.Fragment key={idx}>{renderFormula(mirroredCmp)}</React.Fragment>);
           continue;
         }
       }

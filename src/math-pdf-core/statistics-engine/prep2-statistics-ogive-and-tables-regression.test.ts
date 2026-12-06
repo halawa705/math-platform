@@ -8,6 +8,12 @@ import { parseStage2ByIdeas } from "../ingestion/notebooklm-stage-parsers-helper
 import { estimateQuestionMinTableWidthPx } from "../pdf-layout-engine/ultra-wide-table-page-detector";
 import { ModernEditorialSideHatchedRails } from "../pdf-layout-engine/modern-editorial-page-chrome";
 import { resolvePrintThemePalette } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { DEFAULT_PDF_PRINT_SETTINGS_SSOT } from "../ssot/pdf-print-settings-ssot";
+import { ModernEditorialMcqRow } from "../pdf-layout-engine/modern-editorial-mcq-row";
+import { ModernEditorialSolutionStepsList } from "../pdf-layout-engine/modern-editorial-solution-steps-list";
+import { mergeLogicalSolutionSteps } from "../ingestion/notebooklm-exam-questions-parser";
+import SafeKaTeXBiDiMathRenderer from "../math-renderer/safe-katex-bidi-math-renderer";
+import { isStudentAskedToConstructStatsChart } from "./statistics-construction-solution-svg-synthesizer";
 import { buildStemAndLeafPlotSvgMarkup } from "./stem-and-leaf-plot-svg-builder";
 import { buildMonotoneCubicSplineSvgPath } from "./monotone-cubic-spline-svg-path";
 import { EmbeddedGeometrySVGDocker } from "../pdf-layout-engine/embedded-geometry-svg-docker";
@@ -331,5 +337,136 @@ describe("Prep 2 Statistics (Ogive, Frequency Tables, Stem-Leaf, Pie, A4 Rails) 
     expect(q?.solutionRawSvgMarkup).toContain("المنحنى التكراري المتجمع الصاعد");
     expect(q?.solutionRawSvgMarkup).not.toContain(">175<");
     clearStudioStateStorageSSOT();
+  });
+
+  it("11. Renders pie chart legend labels and degree values in separate columns with no nested RTL/LTR tspans", () => {
+    const res = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"pie_chart","labels":"0-,15-,30-,45-","values":"30,120,120,90"}]`,
+      figureId: "pie_legend_cols",
+    });
+    const svg = res.figure?.rawSvgMarkup ?? "";
+    expect(svg).toContain('x="332"');
+    expect(svg).toContain('x="276"');
+    expect(svg).toContain("(30°)");
+    expect(svg).not.toMatch(/<text[^>]*direction="rtl"[^>]*><tspan[^>]*direction="ltr"/);
+  });
+
+  it("12. Separates red الوسيط / المنوال labels cleanly from bottom axis titles", () => {
+    const ogive = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"frequency_polygon","mode":"ogive_asc","medianLookup":true,"labels":"0,10,20,30,40,50,60","values":"0,2,7,15,34,48,50"}]`,
+      figureId: "ogive_median_gap",
+    });
+    const ogiveSvg = ogive.figure?.rawSvgMarkup ?? "";
+    const medianY = Number(ogiveSvg.match(/y="([0-9.]+)"[^>]*>الوسيط</)?.[1] ?? 0);
+    const axisY = Number(ogiveSvg.match(/y="([0-9.]+)"[^>]*>المجموعات</)?.[1] ?? 0);
+    expect(axisY - medianY).toBeGreaterThanOrEqual(14);
+
+    const hist = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"histogram","labels":"30-,40-,50-,60-,70-","values":"12,18,28,20,10","showModeCross":true}]`,
+      figureId: "hist_mode_gap",
+    });
+    const histSvg = hist.figure?.rawSvgMarkup ?? "";
+    const modeY = Number(histSvg.match(/y="([0-9.]+)"[^>]*>المنوال</)?.[1] ?? 0);
+    const fiaatY = Number(histSvg.match(/y="([0-9.]+)"[^>]*>الفئات</)?.[1] ?? 0);
+    expect(fiaatY - modeY).toBeGreaterThanOrEqual(14);
+  });
+
+  it("13. Places MCQ wide frequency_table ABOVE options (أ)(ب)(جـ)(د)", () => {
+    const freqRes = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"frequency_table","headers":["المجموعات","التكرار"],"rows":[["0-",8],["10-",2],["20-",4],["30-",6]]}]`,
+      figureId: "mcq_freq_above",
+    });
+    const html = renderToStaticMarkup(
+      React.createElement(ModernEditorialMcqRow, {
+        question: {
+          id: "mcq-freq-1",
+          questionNumber: 5,
+          kind: "mcq",
+          branchBadgeAr: "الإحصاء",
+          marks: 1,
+          promptAr: "ما الوسط الحسابي للتوزيع التكراري المقابل؟",
+          mcqChoicesAr: ["14", "19", "20", "15"],
+          modelAnswerAr: "ب",
+          geometryFigure: freqRes.figure,
+          rawSvgMarkup: freqRes.rawSvgMarkup,
+        },
+        settings: DEFAULT_PDF_PRINT_SETTINGS_SSOT,
+        palette: resolvePrintThemePalette("sky_editorial"),
+      })
+    );
+    const tablePos = html.indexOf("data-wide-freq-table");
+    const choicesPos = html.indexOf(">14<");
+    expect(tablePos).toBeGreaterThan(-1);
+    expect(choicesPos).toBeGreaterThan(tablePos);
+  });
+
+  it("14. Keeps خطوة badge inline with table lead prose and groups numbered sub-bullets cleanly", () => {
+    const stepsHtml = renderToStaticMarkup(
+      React.createElement(ModernEditorialSolutionStepsList, {
+        steps: [
+          "1. نكوّن الجدول الرأسي:\n| المجموعات | التكرار |\n| :---: | :---: |\n| 10- | 8 |",
+        ],
+        palette: resolvePrintThemePalette("sky_editorial"),
+        isPhotocopy: false,
+        numeralMode: "western",
+        notationLanguage: "english",
+      })
+    );
+    const badgeEnd = stepsHtml.indexOf("خطوة 1");
+    const leadPos = stepsHtml.indexOf("نكوّن الجدول الرأسي");
+    expect(leadPos).toBeGreaterThan(badgeEnd);
+    expect(stepsHtml.slice(badgeEnd, leadPos)).not.toContain("<table");
+
+    const grouped = mergeLogicalSolutionSteps(
+      "1. نكوّن الجدول المتجمع الصاعد:\n- أقل من 300: 0\n- أقل من 400: 8\n2. ترتيب الوسيط = 25"
+    );
+    expect(grouped).toHaveLength(2);
+    expect(grouped[0]).toContain("أقل من 300");
+    expect(grouped[0]).toContain("أقل من 400");
+
+    const groupedFractions = mergeLogicalSolutionSteps(
+      "1. نحسب تكرار كل مجموعة:\n- $0-$: $\\frac{30^\\circ}{360^\\circ} \\times 180 = 15$\n- $15-$: $\\frac{120^\\circ}{360^\\circ} \\times 180 = 60$\n2. نرسم المنحنى"
+    );
+    expect(groupedFractions).toHaveLength(2);
+    expect(groupedFractions[0]).toContain("• $0-$");
+    expect(groupedFractions[0]).toContain("• $15-$");
+  });
+
+  it("15. Mirrors standalone comparison operators between Arabic prose without touching equations", () => {
+    const cmpHtml = renderToStaticMarkup(
+      React.createElement(SafeKaTeXBiDiMathRenderer, {
+        text: "الوسط الحسابي $(59.5)$ $<$ الوسيط $(60)$ $<$ المنوال $(62.2)$",
+        numeralMode: "western",
+        notationLanguage: "english",
+      })
+    );
+    expect(cmpHtml).toContain("&gt;");
+
+    const eqHtml = renderToStaticMarkup(
+      React.createElement(SafeKaTeXBiDiMathRenderer, {
+        text: "إذا كان $x < 5$ فإن",
+        numeralMode: "western",
+        notationLanguage: "english",
+      })
+    );
+    expect(eqHtml).toContain("&lt;");
+  });
+
+  it("16. Detects «الجدول ... ومثله بيانياً» for blank grids and renders 3-row multi-series frequency_table", () => {
+    expect(
+      isStudentAskedToConstructStatsChart(
+        "كوّن الجدول التكراري المتجمع الصاعد ومثّله بيانياً ثم قدّر الوسيط:"
+      )
+    ).toBe(true);
+
+    const multiRes = resolveStructuredFigureFromInput({
+      rawText: `[شكل: {"template":"frequency_table","headers":["المدة (ساعة)","تكرار النوع A","تكرار النوع B"],"rows":[["0-",3,1],["5-",5,4],["10-",5,4]]}]`,
+      figureId: "multi_series_freq",
+    });
+    const multiSvg = multiRes.rawSvgMarkup ?? "";
+    expect(multiSvg).toContain("تكرار النوع A");
+    expect(multiSvg).toContain("تكرار النوع B");
+    expect(multiSvg).toContain(">13<");
+    expect(multiSvg).toContain(">9<");
   });
 });

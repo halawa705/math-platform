@@ -28,8 +28,9 @@ export function buildGrade6HistogramSvgMarkup(
   spec: StatisticalHistogramSpec,
   options: HistogramSvgOptions = {}
 ): string {
+  const hasModeCross = Boolean(spec.showModeCross && spec.intervals.length >= 2);
   const width = options.widthPx ?? 340;
-  const height = options.heightPx ?? 200;
+  const height = options.heightPx ?? (hasModeCross ? 214 : 200);
   const stroke = options.strokeColorHex ?? "#0F172A";
   const barFill = options.barFillHex ?? "#DDD6FE";
   const barStroke = options.barStrokeHex ?? "#6D28D9";
@@ -38,7 +39,7 @@ export function buildGrade6HistogramSvgMarkup(
   const padLeft = 50;
   const padRight = 20;
   const padTop = 32;
-  const padBottom = 38;
+  const padBottom = hasModeCross ? 50 : 38;
 
   const plotWidth = width - padLeft - padRight;
   const plotHeight = height - padTop - padBottom;
@@ -62,7 +63,7 @@ export function buildGrade6HistogramSvgMarkup(
     // رقم التدريج الرأسي معزولاً LTR
     const label = formatNumeralsByModeSSOT(yVal, numMode);
     gridAndYTicks.push(
-      `<text data-furniture="1" x="${(padLeft - 8).toFixed(1)}" y="${(yPx + 3).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="#64748B">${label}</text>`
+      `<text data-furniture="1" x="${(padLeft - 8).toFixed(1)}" y="${(yPx + 3).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="#64748B">${label}</text>`
     );
   }
 
@@ -88,7 +89,7 @@ export function buildGrade6HistogramSvgMarkup(
     const midX = x + barWidth / 2;
     const cleanLabel = interval.intervalLabel.replace(/\s+/g, "");
     xLabelsSvg.push(
-      `<text data-given-values="${interval.frequency}" x="${midX.toFixed(1)}" y="${(baselineY + 14).toFixed(1)}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="8" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${cleanLabel}</text>`
+      `<text data-given-values="${interval.frequency}" x="${midX.toFixed(1)}" y="${(baselineY + 14).toFixed(1)}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="8.8" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${cleanLabel}</text>`
     );
   });
 
@@ -118,7 +119,7 @@ export function buildGrade6HistogramSvgMarkup(
         `<line x1="${xR.toFixed(1)}" y1="${yPeak.toFixed(1)}" x2="${xL.toFixed(1)}" y2="${yPrev.toFixed(1)}" stroke="#DC2626" stroke-width="1.3" />` +
         `<line x1="${modeX.toFixed(1)}" y1="${modeY.toFixed(1)}" x2="${modeX.toFixed(1)}" y2="${baselineY}" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="3,2" />` +
         `<circle cx="${modeX.toFixed(1)}" cy="${modeY.toFixed(1)}" r="2.6" fill="#DC2626" />` +
-        `<text x="${modeX.toFixed(1)}" y="${(baselineY + 24).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#DC2626">المنوال</text>`;
+        `<text x="${modeX.toFixed(1)}" y="${(baselineY + 27).toFixed(1)}" text-anchor="middle" font-size="8.2" font-weight="800" fill="#DC2626">المنوال</text>`;
     }
   }
 

@@ -25,7 +25,7 @@ import {
   synthesizeBlankStudentCoordinateGridSvg,
   synthesizeCoordinateTaskSolutionSvg,
 } from "../geometry-engine/analytic-function-family/blank-coordinate-grid-and-solution-synthesizer";
-import { splitRawSolutionStepsMathSafe } from "./math-safe-solution-steps-splitter";
+import { mergeLogicalSolutionSteps } from "./math-logical-solution-steps-merger";
 import {
   isBareLessonHeaderLine,
   isNonQuestionMetaBlock,
@@ -40,25 +40,9 @@ import {
   stripInlineChoicesFromPromptText,
 } from "./mcq-choice-markers-parser-helper";
 
-export { parseChoicesTupleFromBlock, stripInlineChoicesFromPromptText };
+export { parseChoicesTupleFromBlock, stripInlineChoicesFromPromptText, mergeLogicalSolutionSteps };
 
 export const MODULE_ID_NOTEBOOKLM_EXAM_QUESTIONS_PARSER = "notebooklm_exam_questions_parser" as const;
-
-export function mergeLogicalSolutionSteps(rawStepsText: string): string[] {
-  if (!rawStepsText) return [];
-  const isTableBlock = (s: string) => /^\s*\|.*\|/m.test(s);
-  const rawLines = splitRawSolutionStepsMathSafe(rawStepsText)
-    .map((s) => isTableBlock(s) ? s.trim() : s.replace(/^\s*(?:[-•*]|\d+[.)-]|\(\d+\)|(?:الخطوة|خطوة)\s*(?:\d+|الأولى|الثانية|الثالثة|الرابعة)\s*[:.-]?)\s*/i, "").replace(/\s*---+\s*$/g, "").trim())
-    .filter((s) => s.length > 0 && !/^[-*_"'«»“”`•.\s]{1,}$/.test(s));
-  const merged: string[] = [];
-  for (const line of rawLines) {
-    const prev = merged[merged.length - 1];
-    if (prev && !isTableBlock(prev) && !isTableBlock(line) && (/[:：]\s*$/.test(prev) || (line.startsWith("$") && line.endsWith("$") && prev.length < 55 && !prev.includes("$")))) {
-      merged[merged.length - 1] = `${prev} ${line}`.replace(/\s{2,}/g, " ").trim();
-    } else merged.push(line);
-  }
-  return merged;
-}
 
 export function resolveCorrectChoiceIndex(
   rawCorrect: string,
