@@ -2,7 +2,7 @@
 
 /**
  * @file settings-theme-palette-section.tsx
- * @description منتقي ألوان المنصة الموحد (الكحلي المخملي والذهبي / الزمردي الملكي والنحاسي) بتبديل فوري وحفظ محلي.
+ * @description منتقي ألوان المنصة الموحد (الكحلي المخملي والذهبي / الزمردي الملكي والنحاسي) مع مزامنة سحابية تلقائية للطلاب.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md).
  */
 
@@ -14,12 +14,25 @@ import {
   resolveActivePalettePresetSSOT,
   type PlatformPalettePresetId,
 } from "@/core/design-system/platform-palette-preset-ssot";
+import {
+  loadTeacherIdentitySSOT,
+  saveTeacherIdentitySSOT,
+  type OwnerTeacherIdentity,
+} from "@/core/ssot/teacher-identity-ssot";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 
 export const MODULE_ID_SETTINGS_THEME_PALETTE_SECTION =
   "settings_theme_palette_section" as const;
 
-export default function SettingsThemePaletteSection() {
+export interface SettingsThemePaletteSectionProps {
+  readonly identity?: OwnerTeacherIdentity;
+  readonly onChange?: (next: OwnerTeacherIdentity) => void;
+}
+
+export default function SettingsThemePaletteSection({
+  identity,
+  onChange,
+}: SettingsThemePaletteSectionProps) {
   const [activePalette, setActivePalette] = useState<PlatformPalettePresetId>("velvet_navy");
 
   useEffect(() => {
@@ -36,12 +49,22 @@ export default function SettingsThemePaletteSection() {
   const handleSelect = (presetId: PlatformPalettePresetId) => {
     setActivePalette(presetId);
     applyPalettePresetSSOT(presetId);
+    const baseIdentity = identity ?? loadTeacherIdentitySSOT();
+    const updated: OwnerTeacherIdentity = {
+      ...baseIdentity,
+      platformPalettePreset: presetId,
+    };
+    if (onChange) {
+      onChange(updated);
+    } else {
+      saveTeacherIdentitySSOT(updated);
+    }
   };
 
   return (
     <div className="space-y-3 pt-1">
       <p className="text-xs font-bold text-[var(--text-secondary)]">
-        اختر لوحة الألوان المفضلة؛ يتحدث شكل المنصة بالكامل فوراً مع بقاء ورقة طباعة الـ A4 بيضاء ناصعة.
+        اختر لوحة الألوان المفضلة؛ تتحدث المنصة فوراً وتُحفظ سحابياً لتظهر للطلاب أيضاً مع بقاء ورقة طباعة الـ A4 بيضاء ناصعة.
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -2,11 +2,12 @@
 
 /**
  * @file exam-result-screen.tsx
- * @description شاشة نتيجة الاختبار المتحركة للطالب: حلقة SVG دائرية متحركة، عدّاد متدرج، قصاصات الاحتفال، وشهادة التقدير.
+ * @description شاشة نتيجة الاختبار المتحركة للطالب بالهوية الموحدة: حلقة SVG دائرية متحركة، عدّاد متدرج، قصاصات الاحتفال، وشهادة التقدير.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 120 سطراً).
  */
 
 import { useEffect, useState } from "react";
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import { MIN_HONOR_ROLL_PERCENTAGE_SSOT } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
 import StudentHonorCertificateGenerator from "@/features/electronic-exams-hub/student-honor-certificate-generator";
 import ExamConfettiBurst from "./exam-confetti-burst";
@@ -57,16 +58,15 @@ export default function ExamResultScreen({
             cy="60"
             r={radius}
             fill="none"
-            stroke="currentColor"
+            stroke="var(--bg-surface-muted)"
             strokeWidth="10"
-            className="text-slate-100 dark:text-slate-800"
           />
           <circle
             cx="60"
             cy="60"
             r={radius}
             fill="none"
-            stroke={isHonor ? "#10B981" : "#F59E0B"}
+            stroke={isHonor ? "var(--brand-gold)" : "#D97706"}
             strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -81,24 +81,38 @@ export default function ExamResultScreen({
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-black text-slate-900 dark:text-white">
+          <span className="text-2xl font-black text-[var(--text-primary)]">
             {animatedPct}٪
           </span>
-          <span className="text-[10px] font-extrabold text-slate-400">
+          <span className="text-[10px] font-extrabold text-[var(--text-secondary)]">
             النتيجة
           </span>
         </div>
       </div>
 
       <div
-        className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-black ${
+        style={
           isHonor
-            ? "bg-emerald-50 border-emerald-300 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
-            : "bg-amber-50 border-amber-300 text-amber-900 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-200"
+            ? {
+                backgroundColor: "var(--podium-first-bg)",
+                borderColor: "var(--podium-first-border)",
+              }
+            : undefined
+        }
+        className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-black text-[var(--text-primary)] ${
+          isHonor
+            ? ""
+            : "bg-[var(--bg-surface-muted)] border-[var(--border-hairline)]"
         }`}
       >
+        {isHonor && (
+          <PlatformVectorIcon
+            name="sparkles"
+            className="w-4 h-4 inline-block ml-1.5 text-[var(--brand-gold)]"
+          />
+        )}
         {isHonor
-          ? `🎉 أحسنت يا ${studentNameAr || "بطل"}! درجتك ${percentageScore}٪ — دخلت قاعة المتميزين!`
+          ? `أحسنت يا ${studentNameAr || "بطل"}! درجتك ${percentageScore}٪ — دخلت قاعة المتميزين!`
           : `درجتك ${percentageScore}٪ — قاعة المتميزين تبدأ من ${MIN_HONOR_ROLL_PERCENTAGE_SSOT}٪، راجع الحلول بالأسفل وحاول في الاختبار القادم.`}
       </div>
 

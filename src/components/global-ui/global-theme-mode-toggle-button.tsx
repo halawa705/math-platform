@@ -2,8 +2,8 @@
 
 /**
  * @file global-theme-mode-toggle-button.tsx
- * @description زر التبديل الموحد بين الوضع الكريمي الفاتح (Warm Cream) والوضع الكحلي الداكن (Midnight Velvet).
- * يعتمد حصرياً على مصدر الحقيقة `theme-mode-ssot.ts` وأيقونات `PlatformVectorIcon`.
+ * @description زر التبديل الموحد بين الوضع الكريمي الفاتح والوضع الليلي مع مزامنة لوحة الألوان السحابية تلقائياً.
+ * يعتمد حصرياً على مصادر الحقيقة `theme-mode-ssot.ts` و`platform-palette-preset-ssot.ts` وأيقونات `PlatformVectorIcon`.
  */
 
 import { useEffect, useState } from "react";
@@ -12,6 +12,10 @@ import {
   resolveActiveThemeModeSSOT,
   type PlatformThemeMode,
 } from "@/core/ssot/theme-mode-ssot";
+import {
+  IDENTITY_UPDATED_EVENT_NAME,
+  loadTeacherIdentitySSOT,
+} from "@/core/ssot/teacher-identity-ssot";
 import {
   applyPalettePresetSSOT,
   resolveActivePalettePresetSSOT,
@@ -26,6 +30,13 @@ export default function GlobalThemeModeToggleButton() {
     setMode(initial);
     applyThemeModeSSOT(initial);
     applyPalettePresetSSOT(resolveActivePalettePresetSSOT());
+
+    const syncCloudPalette = () => {
+      const cloudPreset = loadTeacherIdentitySSOT().platformPalettePreset;
+      if (cloudPreset) applyPalettePresetSSOT(cloudPreset);
+    };
+    window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncCloudPalette);
+    return () => window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncCloudPalette);
   }, []);
 
   const handleToggle = () => {

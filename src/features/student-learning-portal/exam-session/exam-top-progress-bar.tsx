@@ -2,10 +2,11 @@
 
 /**
  * @file exam-top-progress-bar.tsx
- * @description شريط التقدم العلوي الثابت للاختبار الإلكتروني: يعرض «س ٣ من ١٠» وشريط التقدم والمؤقت التنازلي.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 90 سطراً).
+ * @description شريط التقدم العلوي الثابت للاختبار الإلكتروني بالهوية الموحدة: يعرض «س ٣ من ١٠» وشريط التقدم والمؤقت التنازلي.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 95 سطراً).
  */
 
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import { formatNumeralsByModeSSOT } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import ExamExpiryCountdownPill from "@/features/electronic-exams-hub/exam-expiry-countdown-pill";
 
@@ -46,10 +47,10 @@ export default function ExamTopProgressBar({
     <div className="sticky top-2 z-20 p-3.5 rounded-3xl bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-hairline)] shadow-[var(--shadow-card)] space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
+          <h3 className="text-xs sm:text-sm font-black text-[var(--text-primary)] truncate">
             {examTitleAr}
           </h3>
-          <p className="text-[11px] font-extrabold text-indigo-800 dark:text-teal-300">
+          <p className="text-[11px] font-extrabold text-[var(--brand-gold)]">
             س {formatNumeralsByModeSSOT(currentIndex + 1, "eastern")} من{" "}
             {formatNumeralsByModeSSOT(totalQuestions, "eastern")} • أجبت على{" "}
             {formatNumeralsByModeSSOT(answeredCount, "eastern")}
@@ -61,11 +62,14 @@ export default function ExamTopProgressBar({
             className={`px-3 py-1.5 rounded-2xl border text-xs font-black flex items-center gap-1.5 animate-pulse ${
               isUrgent
                 ? "bg-rose-600 border-rose-500 text-white"
-                : "bg-indigo-950 border-indigo-700 text-white"
+                : "bg-[var(--hero-bg)] border-[var(--brand-gold)]/40 text-[var(--hero-fg)]"
             }`}
           >
-            <span className={`w-2 h-2 rounded-full ${isUrgent ? "bg-white" : "bg-teal-400"}`} />
-            <span>⏱️</span>
+            <span className={`w-2 h-2 rounded-full ${isUrgent ? "bg-white" : "bg-[var(--brand-gold)]"}`} />
+            <PlatformVectorIcon
+              name="clock"
+              className={`w-3.5 h-3.5 ${isUrgent ? "text-white" : "text-[var(--brand-gold)]"}`}
+            />
             <span className="font-mono tracking-wider">
               {formatNumeralsByModeSSOT(formattedTime, "eastern")}
             </span>
@@ -80,9 +84,9 @@ export default function ExamTopProgressBar({
         />
       )}
 
-      <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+      <div className="w-full h-2 rounded-full bg-[var(--bg-surface-muted)] overflow-hidden">
         <div
-          className="h-full bg-gradient-to-l from-teal-500 to-indigo-600 transition-all duration-300"
+          className="h-full bg-gradient-to-l from-[var(--brand-gold)] to-[var(--brand-primary)] transition-all duration-300"
           style={{ width: `${progressPct}%` }}
         />
       </div>

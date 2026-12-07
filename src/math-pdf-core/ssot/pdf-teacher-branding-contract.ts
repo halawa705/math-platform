@@ -23,6 +23,7 @@ export interface OwnerTeacherIdentity {
   readonly stealthEmblemClicksRequired: number;
   readonly enabledGradeIds: readonly string[];
   readonly notebookLmUrlsByGrade: Readonly<Record<string, string>>;
+  readonly platformPalettePreset?: "velvet_navy" | "emerald_copper";
   readonly updatedAtMs?: number;
 }
 
@@ -50,6 +51,7 @@ export const DEFAULT_OWNER_TEACHER_IDENTITY_SSOT: OwnerTeacherIdentity = {
     "prep-2": "https://notebooklm.google.com/",
     "prep-3": "https://notebooklm.google.com/",
   },
+  platformPalettePreset: "velvet_navy",
 };
 
 export function sanitizeTeacherIdentity(parsed: Partial<OwnerTeacherIdentity>): OwnerTeacherIdentity {
@@ -76,6 +78,8 @@ export function sanitizeTeacherIdentity(parsed: Partial<OwnerTeacherIdentity>): 
       ...DEFAULT_OWNER_TEACHER_IDENTITY_SSOT.notebookLmUrlsByGrade,
       ...(parsed.notebookLmUrlsByGrade || {}),
     },
+    platformPalettePreset:
+      parsed.platformPalettePreset === "emerald_copper" ? "emerald_copper" : "velvet_navy",
     updatedAtMs: typeof parsed.updatedAtMs === "number" ? parsed.updatedAtMs : undefined,
   };
 }

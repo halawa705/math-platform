@@ -83,7 +83,7 @@ export default function TeacherPlatformSettingsView() {
           summaryAr={activePaletteName}
           defaultOpen
         >
-          <SettingsThemePaletteSection />
+          <SettingsThemePaletteSection identity={identity} onChange={applyAndPersist} />
         </StudioCollapsibleSectionCard>
 
         <StudioCollapsibleSectionCard

@@ -7,6 +7,7 @@
 
 import { EGYPTIAN_MATH_GRADES_SSOT, type CurriculumGradeNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import { pullTeacherIdentityFromSupabaseCloud, syncTeacherIdentityToSupabaseCloud } from "../supabase/supabase-cloud-sync-ssot";
+import { applyPalettePresetSSOT } from "@/core/design-system/platform-palette-preset-ssot";
 import {
   IDENTITY_UPDATED_EVENT_NAME,
   TEACHER_SETTINGS_STORAGE_KEY,
@@ -56,6 +57,9 @@ export async function refreshTeacherIdentityFromSupabaseSSOT(): Promise<OwnerTea
   if (localTime > 0 && localTime >= cloudTime) return local;
   const merged = sanitizeTeacherIdentity({ ...local, ...cloud });
   if (typeof window !== "undefined") {
+    if (merged.platformPalettePreset) {
+      applyPalettePresetSSOT(merged.platformPalettePreset);
+    }
     try {
       window.localStorage.setItem(TEACHER_SETTINGS_STORAGE_KEY, JSON.stringify(merged));
       window.dispatchEvent(new CustomEvent(IDENTITY_UPDATED_EVENT_NAME, { detail: merged }));
