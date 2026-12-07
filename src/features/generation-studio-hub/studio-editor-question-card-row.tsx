@@ -45,11 +45,11 @@ export default function StudioEditorQuestionCardRow({
   return (
     <div
       id={`studio-question-card-${q.id}`}
-      className={`p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 ${isEditing ? "ring-2 ring-indigo-500 border-indigo-400" : ""}`}
+      className={`p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 ${isEditing ? "ring-2 ring-[var(--brand-gold)]/55 border-[var(--brand-gold)]/45" : ""}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="px-2.5 py-1 rounded-xl bg-indigo-900 dark:bg-teal-700 text-white text-xs font-black">س{displayNum}</span>
+          <span className="px-2.5 py-1 rounded-xl bg-[var(--hero-bg)] dark:bg-[var(--brand-gold)] text-white text-xs font-black">س{displayNum}</span>
           <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-black">
             {q.kind === "mcq" ? "اختر" : q.isWorkedExample ? "مثال محلول" : "مقالي"}
           </span>
@@ -83,7 +83,7 @@ export default function StudioEditorQuestionCardRow({
               </button>
             </>
           )}
-          <button type="button" onClick={onToggleEdit} className="min-h-[40px] px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-teal-300 text-xs font-black cursor-pointer">
+          <button type="button" onClick={onToggleEdit} className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[var(--brand-primary)] text-xs font-black cursor-pointer">
             {isEditing ? "✕ إغلاق" : "✏️ تعديل"}
           </button>
           {totalCount > 1 && (

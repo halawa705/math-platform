@@ -111,7 +111,7 @@ export default function StudioGeometryConstructionsVisualPanel({
 
       {/* 1. الإنشاءات الهندسية المحسوبة تلقائياً */}
       <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
-        <div className="text-[11px] font-black text-indigo-950 dark:text-teal-300">✨ إنشاء هندسي دقيق بنقرة واحدة:</div>
+        <div className="text-[11px] font-black text-[var(--brand-primary)]">✨ إنشاء هندسي دقيق بنقرة واحدة:</div>
         <div className="flex flex-wrap items-center gap-2">
           <select
             disabled={isLocked}
@@ -171,7 +171,7 @@ export default function StudioGeometryConstructionsVisualPanel({
             type="button"
             disabled={isLocked || verts.length < 2}
             onClick={applyConstruction}
-            className="min-h-[38px] px-3 rounded-lg bg-indigo-900 hover:bg-indigo-800 text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
+            className="min-h-[38px] px-3 rounded-lg bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
           >
             ➕ تطبيق الإنشاء
           </button>
@@ -188,7 +188,7 @@ export default function StudioGeometryConstructionsVisualPanel({
               onClick={() => setQuickKind(k)}
               className={`min-h-[36px] px-3 rounded-lg text-[11px] font-black border cursor-pointer ${
                 quickKind === k
-                  ? "bg-teal-700 border-teal-700 text-white"
+                  ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white"
                   : "bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
               }`}
             >
@@ -220,7 +220,7 @@ export default function StudioGeometryConstructionsVisualPanel({
                 runAction({ kind: "add_segment", fromId: p1, toId: p2, label: segLabel, dashed: segDashed });
                 setSegLabel("");
               }}
-              className="min-h-[38px] px-3 rounded-lg bg-teal-700 text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
+              className="min-h-[38px] px-3 rounded-lg bg-[var(--brand-gold)] text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
             >
               إضافة القطعة
             </button>
@@ -249,7 +249,7 @@ export default function StudioGeometryConstructionsVisualPanel({
                 runAction({ kind: "add_angle", vertexId: p2, arm1Id: p1, arm2Id: p3, label: angLabel, isRight: angRight });
                 setAngLabel("");
               }}
-              className="min-h-[38px] px-3 rounded-lg bg-teal-700 text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
+              className="min-h-[38px] px-3 rounded-lg bg-[var(--brand-gold)] text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
             >
               إضافة الزاوية
             </button>
@@ -277,7 +277,7 @@ export default function StudioGeometryConstructionsVisualPanel({
           onClick={() => runAction({ kind: "toggle_grid" })}
           className={`min-h-[38px] px-3 rounded-xl text-[11px] font-black border cursor-pointer disabled:opacity-45 ${
             hasGrid
-              ? "bg-indigo-700 border-indigo-700 text-white"
+              ? "bg-[var(--hero-bg)] border-[var(--brand-gold)]/45 text-white"
               : "bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
           }`}
         >

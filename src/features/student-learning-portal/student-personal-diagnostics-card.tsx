@@ -25,7 +25,7 @@ const TREND_BADGE: Record<
   },
   stable: {
     label: "⚖️ أداء مستقر",
-    cls: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200",
+    cls: "bg-[var(--bg-surface-muted)] text-[var(--brand-primary)] dark:bg-[var(--hero-bg)] ",
   },
   declining: {
     label: "⚠️ يحتاج انتباهاً",
@@ -33,7 +33,7 @@ const TREND_BADGE: Record<
   },
   single: {
     label: "🎯 بداية المشوار",
-    cls: "bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200",
+    cls: "bg-[var(--bg-surface-muted)] text-[var(--brand-gold)]  ",
   },
 };
 
@@ -63,7 +63,7 @@ export default function StudentPersonalDiagnosticsCard({
             <div key={b.branchId} className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 space-y-1.5">
               <div className="flex items-center justify-between text-xs font-black">
                 <span>
-                  <span className="font-mono text-indigo-700 dark:text-teal-300 ml-1">{b.symbolBadge}</span>
+                  <span className="font-mono text-[var(--brand-primary)] ml-1">{b.symbolBadge}</span>
                   {b.branchNameAr}
                 </span>
                 <span className="font-mono">{b.masteryPct}٪</span>
@@ -111,7 +111,7 @@ export default function StudentPersonalDiagnosticsCard({
         </div>
       </div>
 
-      <div className="p-3.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 text-xs font-black text-indigo-950 dark:text-indigo-200">
+      <div className="p-3.5 rounded-2xl bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-xs font-black text-[var(--brand-primary)]">
         💡 خطوتك القادمة: {summary.nextFocusTipAr}
       </div>
     </section>

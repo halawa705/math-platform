@@ -58,7 +58,7 @@ export default function StudioSingleStagePastePanel({
 
       {/* الخطوة ١: نسخ البرومبت */}
       <div className="space-y-2">
-        <div className="text-xs font-black text-indigo-900 dark:text-indigo-300">
+        <div className="text-xs font-black text-[var(--brand-primary)]">
           {opensNotebook
             ? "١. انسخ البرومبت والصقه في NotebookLM"
             : "١. انسخ برومبت هذه المرحلة والصقه في محادثة NotebookLM المفتوحة"}
@@ -66,7 +66,7 @@ export default function StudioSingleStagePastePanel({
         <button
           type="button"
           onClick={onCopyPromptAndOpenNotebook}
-          className="w-full min-h-[48px] rounded-2xl bg-indigo-900 hover:bg-indigo-800 text-white text-sm font-black cursor-pointer shadow-sm transition-all"
+          className="w-full min-h-[48px] rounded-2xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-sm font-black cursor-pointer shadow-sm transition-all"
         >
           {opensNotebook
             ? isPromptCopied
@@ -88,7 +88,7 @@ export default function StudioSingleStagePastePanel({
             rows={8}
             value={promptText}
             onChange={(e) => onChangePrompt(e.target.value)}
-            className="w-full p-3 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-slate-950 text-xs font-bold leading-relaxed"
+            className="w-full p-3 rounded-2xl border border-[var(--brand-gold)]/45 bg-[var(--bg-surface-muted)] dark:bg-slate-950 text-xs font-bold leading-relaxed"
           />
         )}
       </div>
@@ -96,7 +96,7 @@ export default function StudioSingleStagePastePanel({
       {/* الخطوة ٢: لصق الرد */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="text-xs font-black text-teal-800 dark:text-teal-300">
+          <div className="text-xs font-black text-[var(--brand-gold)]">
             ٢. الصق رد NotebookLM لهذه المرحلة هنا (اضغط مرة لتحديد الكل)
           </div>
           {replyValue.trim().length > 0 && (

@@ -64,9 +64,9 @@ export default function StudioQuestionGeometryLiveEditor({
   };
 
   return (
-    <div className="space-y-2 p-2.5 rounded-xl bg-indigo-50/60 dark:bg-slate-900 border border-indigo-200/70 dark:border-slate-700">
+    <div className="space-y-2 p-2.5 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-slate-900 border border-[var(--brand-gold)]/45 dark:border-slate-700">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-black text-[11px] text-indigo-950 dark:text-teal-300">
+        <span className="font-black text-[11px] text-[var(--brand-primary)]">
           📐 وصف وتعديل الشكل الهندسي / البياني:
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -85,7 +85,7 @@ export default function StudioQuestionGeometryLiveEditor({
             type="button"
             disabled={isLocked}
             onClick={() => handleRebuildFigure(tagDraft)}
-            className="min-h-[32px] px-2.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[10px] font-black cursor-pointer disabled:opacity-45"
+            className="min-h-[32px] px-2.5 rounded-lg bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-[10px] font-black cursor-pointer disabled:opacity-45"
           >
             🔄 إعادة توليد الشكل
           </button>

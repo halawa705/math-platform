@@ -134,7 +134,7 @@ export default function StudioCurriculumUnitsChecklist({
           <span className="text-[11px] font-black text-slate-800 dark:text-slate-200">
             اختر الوحدات والدروس المستهدفة:
           </span>
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
+          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--bg-surface-muted)] text-[var(--brand-primary)] dark:bg-[var(--hero-bg)]">
             {selectedUnitsCount} وحدة • {selectedLessonsCount} درساً
           </span>
         </div>
@@ -143,7 +143,7 @@ export default function StudioCurriculumUnitsChecklist({
           <button
             type="button"
             onClick={onSelectAll}
-            className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-teal-300 cursor-pointer"
+            className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-[var(--brand-primary)] dark:hover:text-[var(--hero-muted)] cursor-pointer"
           >
             تحديد الكل
           </button>
@@ -183,7 +183,7 @@ export default function StudioCurriculumUnitsChecklist({
                     type="checkbox"
                     checked={isUnitChecked}
                     onChange={() => onToggleUnit(unit.id)}
-                    className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600 shrink-0"
+                    className="w-4 h-4 rounded border-slate-300 text-[var(--brand-primary)] focus:ring-[var(--brand-gold)]/40 cursor-pointer accent-[var(--brand-primary)] shrink-0"
                   />
                   <span className="text-xs font-black text-slate-900 dark:text-slate-100 truncate">
                     الوحدة {unit.orderIndex}: {unit.titleArabic}
@@ -219,7 +219,7 @@ export default function StudioCurriculumUnitsChecklist({
                         key={lesson.id}
                         className={`flex items-center justify-between gap-2 p-1.5 rounded-lg cursor-pointer transition-colors ${
                           isLessonChecked
-                            ? "bg-indigo-50/70 dark:bg-indigo-950/30 text-indigo-950 dark:text-indigo-200"
+                            ? "bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-[var(--brand-primary)] "
                             : "hover:bg-slate-100/70 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-300"
                         }`}
                       >
@@ -228,7 +228,7 @@ export default function StudioCurriculumUnitsChecklist({
                             type="checkbox"
                             checked={isLessonChecked}
                             onChange={() => onToggleLesson(lesson.id, unit.id)}
-                            className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600 shrink-0"
+                            className="w-3.5 h-3.5 rounded border-slate-300 text-[var(--brand-primary)] focus:ring-[var(--brand-gold)]/40 cursor-pointer accent-[var(--brand-primary)] shrink-0"
                           />
                           <span className="text-[11px] font-bold truncate">
                             {lesson.orderIndex}. {lesson.titleArabic}

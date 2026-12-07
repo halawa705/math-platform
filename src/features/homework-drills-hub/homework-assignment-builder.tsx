@@ -148,7 +148,7 @@ export default function HomeworkAssignmentBuilder({ onHomeworkPublished }: Homew
       {units.length === 0 && (
         <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2">
           <span>لم تقم بتقسيم وحدات هذا الصف بعد في مستكشف المنهج.</span>
-          <Link href="/library" className="min-h-[44px] px-3 inline-flex items-center rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-black shrink-0">تقسيم المنهج الآن ↗</Link>
+          <Link href="/library" className="min-h-[44px] px-3 inline-flex items-center rounded-xl bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-black shrink-0">تقسيم المنهج الآن ↗</Link>
         </div>
       )}
 
@@ -160,7 +160,7 @@ export default function HomeworkAssignmentBuilder({ onHomeworkPublished }: Homew
       <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
         <label className="block text-[11px] font-bold text-slate-500">٢. الصق رد NotebookLM هنا لتحويله إلى واجب تفاعلي للطالب</label>
         <textarea rows={4} value={notebookReply} onChange={(e) => setNotebookReply(e.target.value)} placeholder="الصق رد أسئلة الواجب من NotebookLM هنا..." className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold leading-relaxed" />
-        <button type="button" onClick={handlePublishOnlineHomework} className="w-full min-h-[48px] rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-black cursor-pointer">
+        <button type="button" onClick={handlePublishOnlineHomework} className="w-full min-h-[48px] rounded-2xl bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] text-sm font-black cursor-pointer">
           {publishedSuccess ? "✓ تم نشر الواجب في بوابة الطالب" : "نشر الواجب للطلاب"}
         </button>
       </div>

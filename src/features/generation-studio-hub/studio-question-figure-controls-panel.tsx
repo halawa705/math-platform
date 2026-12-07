@@ -65,7 +65,7 @@ export default function StudioQuestionFigureControlsPanel({
   return (
     <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-black text-indigo-950 dark:text-teal-300">
+        <span className="text-[11px] font-black text-[var(--brand-primary)]">
           📐 إعدادات وتعديل الشكل المرفق:
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -129,7 +129,7 @@ export default function StudioQuestionFigureControlsPanel({
                   onClick={() => onChangeFigureScaleOverride(val)}
                   className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-black border cursor-pointer transition disabled:opacity-45 ${
                     isSelected
-                      ? "bg-indigo-900 border-indigo-900 text-white"
+                      ? "bg-[var(--hero-bg)] border-[var(--brand-gold)]/45 text-white"
                       : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                   }`}
                 >

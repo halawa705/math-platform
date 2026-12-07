@@ -67,8 +67,8 @@ export default function StudioGeometryInlineGivensAdder({
   if (mode === "segment") {
     const canAddSeg = !isLocked && p1 !== p2;
     return (
-      <div className="p-2 rounded-xl bg-indigo-50/70 dark:bg-slate-900 border border-indigo-200 dark:border-slate-700 space-y-2">
-        <div className="text-[11px] font-black text-indigo-950 dark:text-teal-300">
+      <div className="p-2 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-slate-900 border border-[var(--brand-gold)]/45 dark:border-slate-700 space-y-2">
+        <div className="text-[11px] font-black text-[var(--brand-primary)]">
           ➕ إضافة ضلع أو قطعة جديدة مع الطول والمعطيات:
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -123,7 +123,7 @@ export default function StudioGeometryInlineGivensAdder({
               setTicks(0);
               setParallel(0);
             }}
-            className="min-h-[38px] px-3 rounded-lg bg-indigo-800 hover:bg-indigo-900 text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
+            className="min-h-[38px] px-3 rounded-lg bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
           >
             ➕ إضافة
           </button>
@@ -134,8 +134,8 @@ export default function StudioGeometryInlineGivensAdder({
 
   const canAddAngle = !isLocked && new Set([p1, p2, p3]).size === 3;
   return (
-    <div className="p-2 rounded-xl bg-indigo-50/70 dark:bg-slate-900 border border-indigo-200 dark:border-slate-700 space-y-2">
-      <div className="text-[11px] font-black text-indigo-950 dark:text-teal-300">
+    <div className="p-2 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-slate-900 border border-[var(--brand-gold)]/45 dark:border-slate-700 space-y-2">
+      <div className="text-[11px] font-black text-[var(--brand-primary)]">
         ➕ إضافة قياس زاوية جديدة أو علامة زاوية قائمة:
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -183,7 +183,7 @@ export default function StudioGeometryInlineGivensAdder({
             setLabelText("");
             setIsRight(false);
           }}
-          className="min-h-[38px] px-3 rounded-lg bg-indigo-800 hover:bg-indigo-900 text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
+          className="min-h-[38px] px-3 rounded-lg bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
         >
           ➕ إضافة
         </button>

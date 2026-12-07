@@ -68,7 +68,7 @@ export default function StudioQuestionSolutionLinesController({
           type="checkbox"
           checked={hasDottedDivider}
           onChange={(e) => onChangeHasDottedDivider(e.target.checked)}
-          className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 cursor-pointer"
+          className="w-4 h-4 rounded text-[var(--brand-gold)] focus:ring-[var(--brand-gold)]/40 cursor-pointer"
         />
         <span>خط منقط فاصل</span>
       </label>

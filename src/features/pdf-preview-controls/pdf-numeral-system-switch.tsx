@@ -28,7 +28,7 @@ export default function PDFNumeralSystemSwitch({
         onClick={() => onChangeMode("eastern")}
         className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
           currentMode === "eastern"
-            ? "bg-indigo-700 text-white shadow-xs"
+            ? "bg-[var(--hero-bg)] text-white shadow-xs"
             : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
         }`}
       >
@@ -39,7 +39,7 @@ export default function PDFNumeralSystemSwitch({
         onClick={() => onChangeMode("western")}
         className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
           currentMode === "western"
-            ? "bg-indigo-700 text-white shadow-xs"
+            ? "bg-[var(--hero-bg)] text-white shadow-xs"
             : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
         }`}
       >

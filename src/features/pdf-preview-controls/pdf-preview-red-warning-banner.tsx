@@ -29,7 +29,7 @@ export default function PDFPreviewRedWarningBanner({
           <button
             type="button"
             onClick={onOpenQuestionsEditor}
-            className="min-h-[42px] px-4 rounded-xl bg-indigo-800 text-white text-xs font-black cursor-pointer"
+            className="min-h-[42px] px-4 rounded-xl bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer"
           >
             ✏️ تعديل الأسئلة المعيبة
           </button>

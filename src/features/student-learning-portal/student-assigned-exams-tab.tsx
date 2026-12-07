@@ -146,7 +146,7 @@ export default function StudentAssignedExamsTab({
               onClick={() => setSelectedExamId(e.examId)}
               className={`min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-black whitespace-nowrap cursor-pointer transition ${
                 exam.examId === e.examId
-                  ? "bg-indigo-900 text-white dark:bg-teal-600 shadow-xs"
+                  ? "bg-[var(--hero-bg)] text-white  shadow-xs"
                   : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-hairline)]"
               }`}
             >
@@ -193,16 +193,16 @@ export default function StudentAssignedExamsTab({
           )}
 
           {session.autoSubmittedFromDraftNotice && (
-            <div className="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs font-black text-indigo-900">
+            <div className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 text-xs font-black text-[var(--brand-primary)]">
               🛡️ تم انتهاء الوقت أو انقطاع الاتصال، وحُفظت إجاباتك من آخر مسودة آمنة وتصحيحها تلقائياً دون فقدان مجهودك.
             </div>
           )}
 
           {isTeacherPreview && (
-            <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-slate-900 border border-indigo-200 dark:border-teal-800 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-indigo-950 dark:text-teal-200">
+            <div className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] dark:bg-slate-900 border border-[var(--brand-gold)]/45 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-[var(--brand-primary)]">
               <span>🧑‍🎓 وضع تجربة المعلم: يمكنك حل الأسئلة وتجربة التصحيح التلقائي والحلول كما يراها الطالب تماماً.</span>
               {submitted ? (
-                <button type="button" onClick={session.resetSimulation} className="px-3.5 py-1.5 rounded-xl bg-indigo-900 dark:bg-teal-600 text-white text-xs font-black cursor-pointer">
+                <button type="button" onClick={session.resetSimulation} className="px-3.5 py-1.5 rounded-xl bg-[var(--hero-bg)] text-[var(--hero-fg)] text-xs font-black cursor-pointer">
                   🔄 إعادة تجربة الحل من جديد
                 </button>
               ) : (
@@ -230,7 +230,7 @@ export default function StudentAssignedExamsTab({
                 <button
                   type="button"
                   onClick={session.startEphemeralPracticeRetry}
-                  className="w-full min-h-[48px] px-4 rounded-2xl bg-indigo-900 hover:bg-indigo-800 dark:bg-teal-700 text-white text-xs sm:text-sm font-black shadow-sm cursor-pointer"
+                  className="w-full min-h-[48px] px-4 rounded-2xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] dark:bg-[var(--brand-gold)] text-white text-xs sm:text-sm font-black shadow-sm cursor-pointer"
                 >
                   🔄 تدريب إضافي على نفس الاختبار (لا يغيّر درجتك الرسمية {session.officialResultPct ?? session.resultPct}٪ ولا يُحفظ)
                 </button>

@@ -80,7 +80,7 @@ export default function ExamQuestionNavigationPills({
             type="button"
             onClick={() => onSelectIndex(idx)}
             className={`min-w-[40px] min-h-[40px] rounded-xl border text-xs font-black cursor-pointer transition shrink-0 ${dotStyle} ${
-              currentIdx === idx ? "ring-2 ring-indigo-600 dark:ring-teal-400 scale-105" : ""
+              currentIdx === idx ? "ring-2 ring-[var(--brand-gold)]/55  scale-105" : ""
             }`}
           >
             {idx + 1}

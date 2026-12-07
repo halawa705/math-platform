@@ -232,7 +232,7 @@ export default function StudioExamFormsGeneratorTab({
 
   return (
     <div className="space-y-3">
-      <StudioCollapsibleSectionCard icon="⚙️" titleAr="إعدادات النماذج وأعداد الأسئلة والصعوبة" summaryAr={summaryAr} defaultOpen>
+      <StudioCollapsibleSectionCard icon="settings" titleAr="إعدادات النماذج وأعداد الأسئلة والصعوبة" summaryAr={summaryAr} defaultOpen>
         <div className="space-y-2.5 pt-2">
           <StudioExamFormsScopeCard
             scopeKind={scopeKind}
@@ -297,7 +297,7 @@ export default function StudioExamFormsGeneratorTab({
                 type="button"
                 onClick={() => setSelectedInspectorFormIndex(idx)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 cursor-pointer transition-all ${
-                  selectedInspectorFormIndex === idx ? "bg-white dark:bg-slate-800 text-indigo-900 dark:text-teal-300 shadow-sm" : "text-slate-600 dark:text-slate-400"
+                  selectedInspectorFormIndex === idx ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-sm" : "text-slate-600 dark:text-slate-400"
                 }`}
               >
                 {f.formTitleAr} ({f.questions.length} سؤالاً)

@@ -22,8 +22,8 @@ export default function StudioExamFlowChoiceBanner({
   if (questionsCount <= 0) return null;
 
   return (
-    <div className="p-3.5 rounded-2xl bg-indigo-50/95 dark:bg-slate-800/95 border border-indigo-200 dark:border-indigo-800 shadow-sm space-y-2.5">
-      <div className="flex items-center justify-between gap-2 text-xs font-black text-indigo-950 dark:text-teal-200">
+    <div className="p-3.5 rounded-2xl bg-[var(--bg-surface-muted)] dark:bg-slate-800/95 border border-[var(--brand-gold)]/45 shadow-sm space-y-2.5">
+      <div className="flex items-center justify-between gap-2 text-xs font-black text-[var(--brand-primary)]">
         <span>✨ تم استخراج {questionsCount} أسئلة بنجاح! اختر نوع ومسار الاختبار:</span>
         <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
           {questionsCount} سؤال
@@ -33,13 +33,13 @@ export default function StudioExamFlowChoiceBanner({
         <button
           type="button"
           onClick={onRenderPdf}
-          className="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-black shadow-sm cursor-pointer transition-colors"
+          className="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black shadow-sm cursor-pointer transition-colors"
         >
           <span>📄 تصيير كـ PDF ومعاينة ورقة الاختبار</span>
         </button>
         <a
           href={`#${targetAnchorId}`}
-          className="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-black shadow-sm cursor-pointer transition-colors text-center"
+          className="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold)] text-white text-xs font-black shadow-sm cursor-pointer transition-colors text-center"
         >
           <span>⚡ نشر كاختبار أونلاين للطلاب</span>
         </a>

@@ -25,10 +25,10 @@ export const MODULE_ID_TEACHER_CURRICULUM_LIBRARY_VIEW =
   "teacher_curriculum_library_view" as const;
 
 const LIBRARY_TABS: readonly SegmentedTabItem[] = [
-  { id: "explorer", labelAr: "مستكشف المنهج المعتمد", icon: "🧭" },
-  { id: "splitter", labelAr: "تقسيم واستيراد المنهج", icon: "📥" },
-  { id: "archive", labelAr: "خزينة المذكرات والاختبارات (Drive)", icon: "☁️" },
-  { id: "figures", labelAr: "مكتبة الرسومات المحفوظة", icon: "📐" },
+  { id: "explorer", labelAr: "مستكشف المنهج المعتمد", icon: "compass" },
+  { id: "splitter", labelAr: "تقسيم واستيراد المنهج", icon: "download" },
+  { id: "archive", labelAr: "خزينة المذكرات والاختبارات (Drive)", icon: "cloud" },
+  { id: "figures", labelAr: "مكتبة الرسومات المحفوظة", icon: "pen" },
 ];
 
 export default function TeacherCurriculumLibraryView() {

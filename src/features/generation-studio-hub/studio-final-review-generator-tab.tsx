@@ -178,7 +178,7 @@ export default function StudioFinalReviewGeneratorTab({
         onSelectStage={(n) => { const next = n as FinalReviewStageNumber; setActiveStage(next); persist({ activeStage: next }); }}
       />
 
-      <StudioCollapsibleSectionCard icon="🔢" titleAr="أعداد الأسئلة" summaryAr={summaryAr}>
+      <StudioCollapsibleSectionCard icon="hash" titleAr="أعداد الأسئلة" summaryAr={summaryAr}>
         <div className="grid grid-cols-2 gap-2.5 pt-2">
           <StudioNumberStepperField
             labelAr="أسئلة اختر" value={mcqCount} min={0} max={100} enabled={mcqEnabled}

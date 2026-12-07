@@ -148,7 +148,7 @@ export default function PublishedExamSettingsEditorModal({
                         <textarea rows={2} value={q.promptArabic} onChange={(e) => updateQuestionItem(idx, { promptArabic: e.target.value })} className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold" />
                         {(q.attachedGeometryFigure || q.graphSpec || q.rawSvgMarkup) && (
                           <div className="space-y-1.5">
-                            <div className="p-2 rounded-xl bg-white text-slate-900 border border-slate-300 dark:border-teal-400/60 flex justify-center overflow-x-auto">
+                            <div className="p-2 rounded-xl bg-white text-slate-900 border border-slate-300 dark:border-[var(--brand-gold)]/45 flex justify-center overflow-x-auto">
                               <div
                                 dangerouslySetInnerHTML={{
                                   __html:

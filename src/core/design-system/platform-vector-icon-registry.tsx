@@ -2,13 +2,14 @@
 
 /**
  * @file platform-vector-icon-registry.tsx
- * @description السجل الموحد للأيقونات الخطية الاحترافية (SSOT) عبر `lucide-react`.
- * يدعم الأسماء الدلالية الموحدة ويحوّل تلقائياً الرموز التعبيرية القديمة إلى أيقونات نظيفة متسقة السماكة.
+ * @description السجل الموحد الحصري للأيقونات الخطية الاحترافية (SSOT) عبر `lucide-react`.
+ * لا يضم أي خريطة إيموجي قديمة؛ تعتمد كافة التبويبات والبطاقات والأزرار على الأسماء الدلالية الموحدة فقط.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md).
  */
 
 import {
   AlertTriangle,
+  Archive,
   Award,
   BookOpen,
   Brain,
@@ -21,12 +22,16 @@ import {
   Compass,
   Crown,
   Download,
+  Eye,
   FileSpreadsheet,
   FileText,
+  FolderOpen,
   GraduationCap,
+  Hash,
   KeyRound,
-  Layers,
+  Landmark,
   LayoutDashboard,
+  Lightbulb,
   LogOut,
   Moon,
   Palette,
@@ -34,10 +39,13 @@ import {
   Pin,
   Plus,
   Printer,
+  Rocket,
+  School,
   Settings,
   ShieldCheck,
   Sparkles,
   Sun,
+  Tag,
   Target,
   TrendingUp,
   User,
@@ -71,6 +79,8 @@ export type PlatformVectorIconName =
   | "video"
   | "file"
   | "layers"
+  | "archive"
+  | "folder"
   | "award"
   | "zap"
   | "compass"
@@ -90,39 +100,14 @@ export type PlatformVectorIconName =
   | "palette"
   | "brain"
   | "alert"
-  | "pin";
-
-const LEGACY_EMOJI_TO_ICON_MAP: Record<string, PlatformVectorIconName> = {
-  "📊": "dashboard",
-  "⚡": "zap",
-  "📐": "pen",
-  "🎯": "target",
-  "⚙️": "settings",
-  "🎓": "student",
-  "🚪": "logout",
-  "👑": "crown",
-  "🔑": "key",
-  "📝": "pen",
-  "📘": "book",
-  "🎬": "video",
-  "📄": "file",
-  "📑": "layers",
-  "🏆": "award",
-  "🧭": "compass",
-  "📥": "download",
-  "☁️": "cloud",
-  "🛡️": "shield",
-  "👤": "user",
-  "📈": "trending",
-  "✨": "sparkles",
-  "🎉": "sparkles",
-  "🔐": "shield",
-  "🎨": "palette",
-  "🧠": "brain",
-  "⚠️": "alert",
-  "📌": "pin",
-  "✅": "check",
-};
+  | "pin"
+  | "hash"
+  | "lightbulb"
+  | "rocket"
+  | "eye"
+  | "tag"
+  | "landmark"
+  | "school";
 
 const ICON_COMPONENTS: Record<PlatformVectorIconName, React.ComponentType<LucideProps>> = {
   dashboard: LayoutDashboard,
@@ -144,6 +129,8 @@ const ICON_COMPONENTS: Record<PlatformVectorIconName, React.ComponentType<Lucide
   video: Video,
   file: FileText,
   layers: FileSpreadsheet,
+  archive: Archive,
+  folder: FolderOpen,
   award: Award,
   zap: Zap,
   compass: Compass,
@@ -164,10 +151,17 @@ const ICON_COMPONENTS: Record<PlatformVectorIconName, React.ComponentType<Lucide
   brain: Brain,
   alert: AlertTriangle,
   pin: Pin,
+  hash: Hash,
+  lightbulb: Lightbulb,
+  rocket: Rocket,
+  eye: Eye,
+  tag: Tag,
+  landmark: Landmark,
+  school: School,
 };
 
 export interface PlatformVectorIconProps {
-  readonly name: string;
+  readonly name: PlatformVectorIconName | (string & {});
   readonly className?: string;
   readonly strokeWidth?: number;
 }
@@ -177,7 +171,7 @@ export default function PlatformVectorIcon({
   className = "w-4 h-4",
   strokeWidth = 2,
 }: PlatformVectorIconProps) {
-  const normalizedKey = (LEGACY_EMOJI_TO_ICON_MAP[name.trim()] ?? name.trim()) as PlatformVectorIconName;
+  const normalizedKey = name.trim() as PlatformVectorIconName;
   const IconComp = ICON_COMPONENTS[normalizedKey];
 
   if (!IconComp) {

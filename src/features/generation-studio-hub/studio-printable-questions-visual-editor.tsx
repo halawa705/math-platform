@@ -180,7 +180,7 @@ export default function StudioPrintableQuestionsVisualEditor({
       <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
         <p className="text-sm font-black text-slate-700 dark:text-slate-200">لا توجد أسئلة جاهزة للمعاينة في هذا التبويب بعد.</p>
         <p className="text-xs font-bold text-slate-500">الصق رد الأسئلة في خطوة الإعداد أولاً، ثم افتح المعاينة والتعديل.</p>
-        <button type="button" onClick={onBackToBuilder} className="min-h-[44px] px-5 rounded-2xl bg-indigo-900 text-white text-xs font-black cursor-pointer">
+        <button type="button" onClick={onBackToBuilder} className="min-h-[44px] px-5 rounded-2xl bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer">
           ⚙️ العودة إلى الإعداد وتوليد الأسئلة
         </button>
       </div>
@@ -257,7 +257,7 @@ export default function StudioPrintableQuestionsVisualEditor({
         <button type="button" onClick={onBackToBuilder} className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">
           ⚙️ العودة إلى الإعداد
         </button>
-        <button type="button" onClick={onGoToPreview} className="flex-1 sm:flex-none min-h-[46px] px-6 rounded-xl bg-gradient-to-l from-indigo-900 to-emerald-700 text-white text-xs sm:text-sm font-black cursor-pointer shadow-md">
+        <button type="button" onClick={onGoToPreview} className="flex-1 sm:flex-none min-h-[46px] px-6 rounded-xl bg-gradient-to-l from-[var(--hero-bg)] to-emerald-700 text-white text-xs sm:text-sm font-black cursor-pointer shadow-md">
           🖨️ انتهيت من التعديل ← طباعة / تصدير PDF
         </button>
       </div>

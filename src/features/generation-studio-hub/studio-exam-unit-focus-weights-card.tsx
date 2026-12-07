@@ -68,7 +68,7 @@ export default function StudioExamUnitFocusWeightsCard({
   return (
     <section
       aria-label="نسب تركيز الأسئلة على الوحدات"
-      className="p-3 rounded-2xl bg-indigo-50/50 dark:bg-slate-900/60 border border-indigo-100 dark:border-indigo-900/40 space-y-2.5"
+      className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] dark:bg-slate-900/60 border border-[var(--brand-gold)]/45 space-y-2.5"
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -76,7 +76,7 @@ export default function StudioExamUnitFocusWeightsCard({
             type="checkbox"
             checked={includeInPrompt}
             onChange={(e) => onToggleIncludeInPrompt?.(e.target.checked)}
-            className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600 shrink-0"
+            className="w-4 h-4 rounded border-slate-300 text-[var(--brand-primary)] focus:ring-[var(--brand-gold)]/40 cursor-pointer accent-[var(--brand-primary)] shrink-0"
           />
           <span className="text-sm">⚖️</span>
           <span className="text-xs font-black text-slate-800 dark:text-slate-100">
@@ -103,7 +103,7 @@ export default function StudioExamUnitFocusWeightsCard({
             <button
               type="button"
               onClick={handleEqualize}
-              className="min-h-[30px] px-2.5 py-1 rounded-xl text-[10px] font-black bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 cursor-pointer transition-colors shadow-2xs"
+              className="min-h-[30px] px-2.5 py-1 rounded-xl text-[10px] font-black bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[var(--brand-primary)] hover:bg-[var(--bg-surface-muted)] dark:hover:bg-slate-700 cursor-pointer transition-colors shadow-2xs"
             >
               توزيع متساوٍ
             </button>
@@ -132,7 +132,7 @@ export default function StudioExamUnitFocusWeightsCard({
                 <p className="text-xs font-black text-slate-900 dark:text-slate-100 truncate">
                   الوحدة {unit.orderIndex}: {unit.titleArabic}
                   {lessonBadge && (
-                    <span className="text-[10px] font-bold text-indigo-600 dark:text-teal-400 ms-1.5 inline-block">
+                    <span className="text-[10px] font-bold text-[var(--brand-primary)] ms-1.5 inline-block">
                       {lessonBadge}
                     </span>
                   )}

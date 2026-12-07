@@ -35,9 +35,9 @@ export interface PDFControlsGroupedToolPanelProps {
 }
 
 const GROUP_TABS: readonly SegmentedTabItem[] = [
-  { id: "format", labelAr: "التنسيق والورقة", icon: "🎨" },
-  { id: "header", labelAr: "الترويسة والتذييل", icon: "🏷️" },
-  { id: "watermark", labelAr: "العلامة المائية", icon: "✒️" },
+  { id: "format", labelAr: "التنسيق والورقة", icon: "palette" },
+  { id: "header", labelAr: "الترويسة والتذييل", icon: "tag" },
+  { id: "watermark", labelAr: "العلامة المائية", icon: "pen" },
 ];
 
 function ToolRow({ labelAr, children }: { readonly labelAr: string; readonly children: ReactNode }) {

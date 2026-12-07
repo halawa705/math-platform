@@ -29,14 +29,14 @@ export default function StudioWorksheetPageTargetControl({
 
   return (
     <StudioCollapsibleSectionCard
-      icon="📄"
+      icon="file"
       titleAr="الطول المستهدف لورقة العمل"
       summaryAr={summaryAr}
     >
       <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
           <span>عدد صفحات الورقة المطبوعة (2 إلى 12 صفحة)</span>
-          <div className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+          <div className="text-[11px] font-bold text-[var(--brand-primary)] mt-0.5">
             {`≈ ${sheetsText} ورقات وجه وظهر`}
           </div>
         </div>

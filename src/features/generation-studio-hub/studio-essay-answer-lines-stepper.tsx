@@ -55,7 +55,7 @@ export default function StudioEssayAnswerLinesStepper({
           <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
             safeCount === 0
               ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-              : "bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300"
+              : "bg-[var(--bg-surface-muted)] text-[var(--brand-gold)]  "
           }`}>
             {badgeText}
           </span>
@@ -97,7 +97,7 @@ export default function StudioEssayAnswerLinesStepper({
             onClick={onResetAuto}
             className={`px-2.5 h-8 rounded-lg text-[10px] font-black cursor-pointer border transition-all ${
               isAutoMode
-                ? "bg-indigo-700 text-white border-indigo-700"
+                ? "bg-[var(--hero-bg)] text-white border-[var(--brand-gold)]/45"
                 : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700"
             }`}
             title="ترك محرك الصفحتين يضبط السطور تلقائياً"

@@ -66,7 +66,7 @@ export default function ExamQuestionTrainingFeedbackBox({
           type="button"
           disabled={!hasAnswer || isCheckingTrainingAnswer}
           onClick={onConfirmTrainingAnswer}
-          className="w-full min-h-[46px] px-4 rounded-2xl bg-teal-600 hover:bg-teal-700 disabled:opacity-45 text-white text-xs sm:text-sm font-black shadow-sm transition cursor-pointer"
+          className="w-full min-h-[46px] px-4 rounded-2xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold)] disabled:opacity-45 text-white text-xs sm:text-sm font-black shadow-sm transition cursor-pointer"
         >
           {isCheckingTrainingAnswer
             ? "⏳ جارٍ التحقق من الإجابة..."
@@ -75,7 +75,7 @@ export default function ExamQuestionTrainingFeedbackBox({
       )}
 
       {isSubmitted && resultState?.teacherFeedback && (
-        <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 text-xs font-bold text-indigo-950 dark:text-indigo-200">
+        <div className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-xs font-bold text-[var(--brand-primary)]">
           📝 تعليق المعلم ({resultState.earnedMarks}/{resultState.allocatedMarks}):{" "}
           {resultState.teacherFeedback}
         </div>
@@ -83,7 +83,7 @@ export default function ExamQuestionTrainingFeedbackBox({
 
       {activeReview && (
         <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
-          <div data-no-math-wrap="true" className="font-black text-teal-800 dark:text-teal-300">
+          <div data-no-math-wrap="true" className="font-black text-[var(--brand-gold)]">
             💡 الإجابة النموذجية:{" "}
             <SafeKaTeXBiDiMathRenderer
               text={activeReview.finalAnswerArabic}

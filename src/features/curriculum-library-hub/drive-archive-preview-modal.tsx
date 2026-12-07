@@ -101,7 +101,7 @@ export default function DriveArchivePreviewModal({
               <button
                 type="button"
                 onClick={handlePrintSavedDoc}
-                className="min-h-[40px] px-3.5 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-black cursor-pointer flex items-center gap-1.5 shadow-xs"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer flex items-center gap-1.5 shadow-xs"
               >
                 <span>🖨️</span>
                 <span>طباعة / PDF</span>
@@ -111,7 +111,7 @@ export default function DriveArchivePreviewModal({
             <button
               type="button"
               onClick={handleCopyInSiteLink}
-              className="min-h-[40px] px-3 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-300 text-xs font-black cursor-pointer flex items-center gap-1"
+              className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 text-[var(--brand-gold)] text-xs font-black cursor-pointer flex items-center gap-1"
             >
               <span>🔗</span>
               <span>{copiedLink ? "✓ تم نسخ الرابط" : "نسخ رابط المذكرة"}</span>
@@ -152,7 +152,7 @@ export default function DriveArchivePreviewModal({
               <div className="flex items-center justify-center gap-2 pt-2">
                 <Link
                   href="/studio"
-                  className="min-h-[42px] px-4 rounded-xl bg-indigo-900 text-white text-xs font-black flex items-center"
+                  className="min-h-[42px] px-4 rounded-xl bg-[var(--hero-bg)] text-white text-xs font-black flex items-center"
                 >
                   ⚡ الذهاب إلى الاستوديو
                 </Link>

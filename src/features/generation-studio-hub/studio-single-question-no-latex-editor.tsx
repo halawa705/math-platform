@@ -144,9 +144,9 @@ export default function StudioSingleQuestionNoLatexEditor({
   };
 
   return (
-    <div className="p-3 rounded-2xl bg-indigo-50/60 dark:bg-slate-900 border-2 border-indigo-200 dark:border-teal-700/60 space-y-3">
+    <div className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] dark:bg-slate-900 border-2 border-[var(--brand-gold)]/45 dark:border-[var(--brand-gold)]/45 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-black text-indigo-950 dark:text-teal-300">
+        <span className="text-xs font-black text-[var(--brand-primary)]">
           ✏️ تعديل السؤال س{displayNumber} بدون كتابة رموز معقدة
         </span>
         <button type="button" onClick={restoreOriginal} className="min-h-[36px] px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -161,7 +161,7 @@ export default function StudioSingleQuestionNoLatexEditor({
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {TEACHER_MATH_QUICK_SYMBOLS.map((sym) => (
-            <button key={sym.label} type="button" title={sym.hintAr} onClick={() => insertSymbol(sym.insert)} className="min-h-[38px] min-w-[38px] px-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 border border-slate-200 dark:border-slate-700 text-xs font-black text-indigo-950 dark:text-teal-300 shrink-0 cursor-pointer">
+            <button key={sym.label} type="button" title={sym.hintAr} onClick={() => insertSymbol(sym.insert)} className="min-h-[38px] min-w-[38px] px-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[var(--bg-surface-muted)] border border-slate-200 dark:border-slate-700 text-xs font-black text-[var(--brand-primary)] shrink-0 cursor-pointer">
               {sym.label}
             </button>
           ))}
@@ -212,7 +212,7 @@ export default function StudioSingleQuestionNoLatexEditor({
             <button
               type="button"
               onClick={() => setStepsHuman((prev) => [...prev, ""])}
-              className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 text-[10px] font-black text-indigo-800 dark:text-teal-300 cursor-pointer"
+              className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[var(--brand-gold)]/45 dark:border-slate-700 text-[10px] font-black text-[var(--brand-primary)] cursor-pointer"
             >
               + إضافة خطوة
             </button>

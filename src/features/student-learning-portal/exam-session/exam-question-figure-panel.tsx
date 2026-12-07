@@ -34,14 +34,14 @@ export default function ExamQuestionFigurePanel({
         {cardSvg ? (
           <div
             onClick={() => setIsZoomModalOpen(true)}
-            className="w-full max-w-full overflow-hidden p-2.5 rounded-2xl bg-white text-slate-900 border-2 border-indigo-200 dark:border-teal-400/70 flex justify-center cursor-pointer shadow-sm hover:border-indigo-400 transition [&>svg]:max-w-full [&>svg]:h-auto"
+            className="w-full max-w-full overflow-hidden p-2.5 rounded-2xl bg-white text-slate-900 border-2 border-[var(--brand-gold)]/45 dark:border-[var(--brand-gold)]/45 flex justify-center cursor-pointer shadow-sm hover:border-[var(--brand-gold)]/45 transition [&>svg]:max-w-full [&>svg]:h-auto"
             title="انقر لتكبير الرسم وعرضه بدقة عالية"
             dangerouslySetInnerHTML={{ __html: cardSvg }}
           />
         ) : imageUrl ? (
           <div
             onClick={() => setIsZoomModalOpen(true)}
-            className="w-full max-w-full overflow-hidden p-2 rounded-2xl bg-white border-2 border-indigo-200 dark:border-teal-400/70 flex justify-center cursor-pointer shadow-sm"
+            className="w-full max-w-full overflow-hidden p-2 rounded-2xl bg-white border-2 border-[var(--brand-gold)]/45 dark:border-[var(--brand-gold)]/45 flex justify-center cursor-pointer shadow-sm"
             title="انقر لتكبير الصورة التوضيحية"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -55,7 +55,7 @@ export default function ExamQuestionFigurePanel({
         <button
           type="button"
           onClick={() => setIsZoomModalOpen(true)}
-          className="mt-1.5 text-[11px] font-black text-indigo-700 dark:text-teal-300 flex items-center gap-1 cursor-pointer hover:underline"
+          className="mt-1.5 text-[11px] font-black text-[var(--brand-primary)] flex items-center gap-1 cursor-pointer hover:underline"
         >
           <span>🔍</span>
           <span>تكبير الرسم الهندسي / البياني</span>

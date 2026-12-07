@@ -95,7 +95,7 @@ export default function StudioQualityGateRepairPanel({
         <button
           type="button"
           onClick={() => void handleCopyRepairPrompt()}
-          className="min-h-[44px] px-3.5 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-black cursor-pointer shadow-xs"
+          className="min-h-[44px] px-3.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer shadow-xs"
         >
           {copiedPrompt
             ? "✓ تم نسخ برومبت الإصلاح — الصقه في NotebookLM"
@@ -118,7 +118,7 @@ export default function StudioQualityGateRepairPanel({
       )}
 
       {pasteOpen && (
-        <div className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-indigo-200 dark:border-indigo-800 space-y-2">
+        <div className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-[var(--brand-gold)]/45 space-y-2">
           <textarea
             value={repairInput}
             onChange={(e) => setRepairInput(e.target.value)}

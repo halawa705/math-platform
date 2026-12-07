@@ -88,7 +88,7 @@ export default function PostExamReviewFilterBar({
             onClick={() => onSelectFilter(tab.id)}
             className={`min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-black whitespace-nowrap cursor-pointer border transition ${
               activeFilter === tab.id
-                ? "bg-indigo-900 border-indigo-900 text-white dark:bg-teal-600 dark:border-teal-600 shadow-xs"
+                ? "bg-[var(--hero-bg)] border-[var(--brand-gold)]/45 text-white  dark:border-[var(--brand-gold)]/45 shadow-xs"
                 : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
             }`}
           >

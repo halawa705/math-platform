@@ -239,11 +239,11 @@ export default function StudioExamGeneratorTab({
 
   return (
     <div className="space-y-3">
-      <StudioCollapsibleSectionCard icon="🔢" titleAr="أعداد الأسئلة ومستوى الصعوبة" summaryAr={summaryAr}>
+      <StudioCollapsibleSectionCard icon="hash" titleAr="أعداد الأسئلة ومستوى الصعوبة" summaryAr={summaryAr}>
         <div className="space-y-2.5 pt-2">
-          <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-indigo-50/70 dark:bg-slate-800/70 text-xs font-black text-indigo-950 dark:text-teal-300 cursor-pointer">
+          <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-slate-800/70 text-xs font-black text-[var(--brand-primary)] cursor-pointer">
             <span>⚡ اختبار إلكتروني (تصحيح آلي)</span>
-            <input type="checkbox" checked={isOnlineMode} onChange={(e) => { setIsOnlineMode(e.target.checked); persist({ isOnlineMode: e.target.checked }); }} className="w-4 h-4 accent-indigo-700" />
+            <input type="checkbox" checked={isOnlineMode} onChange={(e) => { setIsOnlineMode(e.target.checked); persist({ isOnlineMode: e.target.checked }); }} className="w-4 h-4 accent-[var(--brand-primary)]" />
           </label>
           <div className="grid grid-cols-2 gap-2.5">
             <StudioNumberStepperField labelAr="أسئلة اختر" value={mcqCount} min={0} max={40} enabled={mcqEnabled} onToggleEnabled={(v) => { setMcqEnabled(v); persist({ mcqEnabled: v }); }} onChange={(v) => { setMcqCount(v); persist({ mcqCount: v }); }} />
@@ -264,7 +264,7 @@ export default function StudioExamGeneratorTab({
               { id: "comprehensive_rigorous", label: "شامل دقيق" },
               { id: "olympiad_challenge", label: "متفوقين" },
             ] as const).map((o) => (
-              <button key={o.id} type="button" onClick={() => { setDifficulty(o.id); persist({ difficulty: o.id }); }} className={`min-h-[44px] rounded-xl text-xs font-black cursor-pointer ${difficulty === o.id ? "bg-white dark:bg-slate-800 text-indigo-900 dark:text-teal-300 shadow-sm" : "text-slate-600 dark:text-slate-400"}`}>{o.label}</button>
+              <button key={o.id} type="button" onClick={() => { setDifficulty(o.id); persist({ difficulty: o.id }); }} className={`min-h-[44px] rounded-xl text-xs font-black cursor-pointer ${difficulty === o.id ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-sm" : "text-slate-600 dark:text-slate-400"}`}>{o.label}</button>
             ))}
           </div>
         </div>

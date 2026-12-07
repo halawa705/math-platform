@@ -78,7 +78,7 @@ export default function PDFEssayAnswerLinesControl({
         </button>
       </div>
 
-      <span className="text-[10.5px] font-bold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/80 px-2 py-0.5 rounded-lg">
+      <span className="text-[10.5px] font-bold text-[var(--brand-gold)] bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 px-2 py-0.5 rounded-lg">
         {labelText}
       </span>
 

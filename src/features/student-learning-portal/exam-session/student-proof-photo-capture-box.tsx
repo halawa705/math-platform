@@ -67,9 +67,9 @@ export default function StudentProofPhotoCaptureBox({
   }
 
   return (
-    <div className="space-y-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-dashed border-indigo-300 dark:border-teal-700">
+    <div className="space-y-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-dashed border-[var(--brand-gold)]/45 dark:border-[var(--brand-gold)]/45">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-black text-indigo-950 dark:text-teal-200 flex items-center gap-1.5">
+        <span className="text-xs font-black text-[var(--brand-primary)] flex items-center gap-1.5">
           <span>📷</span>
           <span>صورة خطوات الحل / البرهان في كراستك</span>
         </span>
@@ -87,7 +87,7 @@ export default function StudentProofPhotoCaptureBox({
               type="button"
               disabled={compressing}
               onClick={() => inputRef.current?.click()}
-              className="min-h-[44px] px-3.5 rounded-xl bg-indigo-900 hover:bg-indigo-800 dark:bg-teal-600 text-white text-xs font-black cursor-pointer disabled:opacity-50"
+              className="min-h-[44px] px-3.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer disabled:opacity-50"
             >
               {compressing
                 ? "جارٍ الضغط..."

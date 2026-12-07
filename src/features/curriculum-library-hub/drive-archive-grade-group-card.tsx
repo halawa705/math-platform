@@ -10,6 +10,7 @@
 
 import { useState } from "react";
 import type { OvermathDriveArchivedRecord } from "./overmath-google-drive-vault";
+import PlatformVectorIcon, { type PlatformVectorIconName } from "@/core/design-system/platform-vector-icon-registry";
 
 export const MODULE_ID_DRIVE_ARCHIVE_GRADE_GROUP_CARD =
   "drive_archive_grade_group_card" as const;
@@ -24,22 +25,22 @@ export interface DriveArchiveGradeGroupCardProps {
 
 const DOC_KIND_BADGE: Record<
   OvermathDriveArchivedRecord["docKind"],
-  { readonly label: string; readonly icon: string; readonly colorClass: string }
+  { readonly label: string; readonly icon: PlatformVectorIconName; readonly colorClass: string }
 > = {
   booklet: {
     label: "مذكرة درس",
-    icon: "📘",
-    colorClass: "bg-indigo-50 text-indigo-900 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-200 dark:border-indigo-800",
+    icon: "book",
+    colorClass: "bg-[var(--bg-surface-muted)] text-[var(--brand-primary)] border-[var(--border-hairline)]",
   },
   exam: {
     label: "اختبار",
-    icon: "📄",
-    colorClass: "bg-teal-50 text-teal-900 border-teal-200 dark:bg-teal-950/50 dark:text-teal-200 dark:border-teal-800",
+    icon: "file",
+    colorClass: "bg-[var(--bg-surface-muted)] text-[var(--brand-gold)] border-[var(--brand-gold)]/40",
   },
   final_review: {
     label: "مراجعة نهائية",
-    icon: "🏆",
-    colorClass: "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800",
+    icon: "award",
+    colorClass: "bg-[var(--podium-first-bg)] text-[var(--brand-gold)] border-[var(--podium-first-border)]/60",
   },
 };
 
@@ -69,8 +70,8 @@ export default function DriveArchiveGradeGroupCard({
         className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-right hover:bg-slate-50/80 dark:hover:bg-slate-900/60 transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-xl bg-indigo-900/10 dark:bg-teal-500/15 text-indigo-900 dark:text-teal-300 flex items-center justify-center text-sm font-black shrink-0">
-            🎓
+          <span className="w-8 h-8 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-[var(--brand-primary)] flex items-center justify-center shrink-0">
+            <PlatformVectorIcon name="student" className="w-4 h-4" />
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">
@@ -85,8 +86,8 @@ export default function DriveArchiveGradeGroupCard({
           <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-300">
             {items.length}
           </span>
-          <span className="text-xs font-black text-slate-400">
-            {isOpen ? "▲" : "▼"}
+          <span className={`text-[var(--text-secondary)] transition-transform ${isOpen ? "rotate-180 text-[var(--brand-gold)]" : ""}`}>
+            <PlatformVectorIcon name="chevron-down" className="w-4 h-4" />
           </span>
         </div>
       </button>
@@ -109,9 +110,10 @@ export default function DriveArchiveGradeGroupCard({
                 <div className="min-w-0 space-y-1 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span
-                      className={`px-2 py-0.5 rounded-lg text-[10px] font-black border ${badge.colorClass}`}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black border ${badge.colorClass}`}
                     >
-                      {badge.icon} {badge.label}
+                      <PlatformVectorIcon name={badge.icon} className="w-3 h-3" />
+                      <span>{badge.label}</span>
                     </span>
                     <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">
                       {doc.branchAr}
@@ -129,9 +131,9 @@ export default function DriveArchiveGradeGroupCard({
                   <button
                     type="button"
                     onClick={() => onPreviewRecord(doc)}
-                    className="min-h-[42px] flex-1 sm:flex-initial px-3.5 rounded-xl bg-indigo-900 hover:bg-indigo-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
+                    className="min-h-[42px] flex-1 sm:flex-initial px-3.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--brand-primary-hover)] text-[var(--hero-fg)] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
                   >
-                    <span>👁️</span>
+                    <PlatformVectorIcon name="eye" className="w-3.5 h-3.5" />
                     <span>معاينة وطباعة</span>
                   </button>
                   <button

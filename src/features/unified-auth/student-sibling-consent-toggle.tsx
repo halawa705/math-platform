@@ -26,7 +26,7 @@ export default function StudentSiblingConsentToggle({
         highlighted
           ? "bg-amber-50 dark:bg-amber-950/35 border-amber-400 ring-2 ring-amber-400/40"
           : checked
-            ? "bg-teal-50/70 dark:bg-teal-950/30 border-teal-400"
+            ? "bg-[var(--bg-surface-muted)]  border-[var(--brand-gold)]/45"
             : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
       }`}
     >
@@ -34,7 +34,7 @@ export default function StudentSiblingConsentToggle({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="w-5 h-5 mt-0.5 rounded accent-teal-600 shrink-0"
+        className="w-5 h-5 mt-0.5 rounded accent-[var(--brand-primary)] shrink-0"
       />
       <div className="space-y-0.5 text-xs">
         <div className="font-black text-slate-900 dark:text-slate-100">

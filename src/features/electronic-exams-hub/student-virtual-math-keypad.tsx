@@ -60,7 +60,7 @@ export default function StudentVirtualMathKeypad({
             key={k.label}
             type="button"
             onClick={() => onInsertSymbol(k.insert)}
-            className="min-h-[42px] rounded-xl bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-teal-950/50 border border-slate-200/90 dark:border-slate-700 text-xs font-black text-indigo-950 dark:text-teal-300 shadow-sm active:scale-95 transition cursor-pointer"
+            className="min-h-[42px] rounded-xl bg-white dark:bg-slate-800 hover:bg-[var(--bg-surface-muted)] border border-slate-200/90 dark:border-slate-700 text-xs font-black text-[var(--brand-primary)] shadow-sm active:scale-95 transition cursor-pointer"
           >
             {k.label}
           </button>

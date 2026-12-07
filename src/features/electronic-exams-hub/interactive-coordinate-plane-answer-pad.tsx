@@ -77,7 +77,7 @@ export default function InteractiveCoordinatePlaneAnswerPad({
   return (
     <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-black text-indigo-950 dark:text-indigo-200">
+        <span className="text-[11px] font-black text-[var(--brand-primary)]">
           📍 انقر على التقاطعات لتعيين النقاط ({isFirst ? "الربع الأول" : "الأرباع الأربعة"})
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -154,9 +154,9 @@ export default function InteractiveCoordinatePlaneAnswerPad({
       </div>
 
       {points.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 text-[11px] font-black text-teal-800 dark:text-teal-300" dir="ltr">
+        <div className="flex flex-wrap gap-1.5 text-[11px] font-black text-[var(--brand-gold)]" dir="ltr">
           {points.map((pt) => (
-            <span key={`tag_${pt.x}_${pt.y}`} className="px-2 py-0.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800">
+            <span key={`tag_${pt.x}_${pt.y}`} className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45">
               {formatNumeralsByModeSSOT(`(${pt.x}, ${pt.y})`, numeralMode)}
             </span>
           ))}
@@ -184,7 +184,7 @@ export default function InteractiveCoordinatePlaneAnswerPad({
           type="button"
           disabled={points.length === 0}
           onClick={() => { if (coordsList) onInsertAnswerText(coordsList); }}
-          className="flex-1 min-h-[44px] px-3 rounded-xl bg-teal-700 text-white text-xs font-black disabled:opacity-40 cursor-pointer shadow-xs"
+          className="flex-1 min-h-[44px] px-3 rounded-xl bg-[var(--brand-gold)] text-white text-xs font-black disabled:opacity-40 cursor-pointer shadow-xs"
         >
           إدراج الإحداثيات في الإجابة ✓
         </button>

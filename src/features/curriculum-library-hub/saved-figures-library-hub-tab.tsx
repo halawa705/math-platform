@@ -25,8 +25,8 @@ export const MODULE_ID_SAVED_FIGURES_LIBRARY_HUB_TAB =
   "saved_figures_library_hub_tab" as const;
 
 const CATEGORY_META: Record<SavedFigureCategoryId, { readonly labelAr: string; readonly badgeClass: string }> = {
-  geometry: { labelAr: "هندسة", badgeClass: "bg-indigo-100 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-200" },
-  graph: { labelAr: "دوال وإحداثيات", badgeClass: "bg-teal-100 text-teal-900 dark:bg-teal-950/60 dark:text-teal-200" },
+  geometry: { labelAr: "هندسة", badgeClass: "bg-[var(--bg-surface-muted)] text-[var(--brand-primary)] dark:bg-[var(--hero-bg)] " },
+  graph: { labelAr: "دوال وإحداثيات", badgeClass: "bg-[var(--bg-surface-muted)] text-[var(--brand-gold)]  " },
   statistics: { labelAr: "إحصاء", badgeClass: "bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200" },
   primary: { labelAr: "ابتدائي", badgeClass: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200" },
 };
@@ -91,7 +91,7 @@ export default function SavedFiguresLibraryHubTab() {
     <div className="space-y-3">
       <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-black text-indigo-950 dark:text-teal-300">
+          <span className="text-xs font-black text-[var(--brand-primary)]">
             📐 مكتبة الرسومات المعتمدة المحفوظة ({records.length} رسم)
           </span>
         </div>
@@ -111,7 +111,7 @@ export default function SavedFiguresLibraryHubTab() {
                 onClick={() => setCategory(opt.id)}
                 className={`min-h-[38px] px-3 rounded-xl text-xs font-black cursor-pointer ${
                   category === opt.id
-                    ? "bg-indigo-900 text-white"
+                    ? "bg-[var(--hero-bg)] text-white"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                 }`}
               >
@@ -124,7 +124,7 @@ export default function SavedFiguresLibraryHubTab() {
 
       {filtered.length === 0 ? (
         <CalmEmptyStateCard
-          icon="📐"
+          icon="pen"
           titleAr="لا توجد رسومات محفوظة مطابقة بعد"
           hintAr="افتح أي سؤال في استوديو التوليد واضغط «⭐ حفظ الرسم بالمكتبة» ليظهر هنا جاهزاً لإعادة الاستخدام في أي درس أو اختبار."
         />
@@ -147,7 +147,7 @@ export default function SavedFiguresLibraryHubTab() {
                         type="text"
                         value={renameDraft}
                         onChange={(e) => setRenameDraft(e.target.value)}
-                        className="flex-1 min-h-[36px] px-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-indigo-400 text-xs font-bold"
+                        className="flex-1 min-h-[36px] px-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-[var(--brand-gold)]/45 text-xs font-bold"
                       />
                       <button type="button" onClick={() => handleConfirmRename(rec.id)} className="min-h-[36px] px-2.5 rounded-lg bg-emerald-600 text-white text-xs font-black cursor-pointer">✓</button>
                       <button type="button" onClick={() => setEditingId(null)} className="min-h-[36px] px-2.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-black cursor-pointer">✕</button>
@@ -164,7 +164,7 @@ export default function SavedFiguresLibraryHubTab() {
                   <button
                     type="button"
                     onClick={() => setZoomState({ svg })}
-                    className="w-full rounded-xl bg-white p-2 border border-slate-200 flex justify-center cursor-pointer hover:border-indigo-400 transition"
+                    className="w-full rounded-xl bg-white p-2 border border-slate-200 flex justify-center cursor-pointer hover:border-[var(--brand-gold)]/45 transition"
                   >
                     <div className="max-w-[250px] w-full flex justify-center" dangerouslySetInnerHTML={{ __html: svg }} />
                   </button>
@@ -177,7 +177,7 @@ export default function SavedFiguresLibraryHubTab() {
                   <button
                     type="button"
                     onClick={() => { setEditingId(rec.id); setRenameDraft(rec.titleAr); }}
-                    className="min-h-[36px] px-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-teal-300 text-xs font-black cursor-pointer"
+                    className="min-h-[36px] px-2.5 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-[var(--brand-primary)] text-xs font-black cursor-pointer"
                   >
                     ✏️ تسمية
                   </button>

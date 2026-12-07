@@ -39,10 +39,10 @@ export default function StudioPrintableQuestionPreviewCard({
       </div>
       {(q.geometryFigure || q.graphSpec || q.rawSvgMarkup) && (
         <div className="flex flex-col items-center gap-1 py-1">
-          <button type="button" onClick={() => onZoomFigure(q, displayNumber)} title="انقر لتكبير الشكل" className="rounded-2xl bg-white p-2 border border-slate-200 dark:border-slate-700 shadow-xs inline-flex items-center justify-center cursor-pointer hover:border-indigo-400 transition">
+          <button type="button" onClick={() => onZoomFigure(q, displayNumber)} title="انقر لتكبير الشكل" className="rounded-2xl bg-white p-2 border border-slate-200 dark:border-slate-700 shadow-xs inline-flex items-center justify-center cursor-pointer hover:border-[var(--brand-gold)]/45 transition">
             <EmbeddedGeometrySVGDocker geometryFigure={q.geometryFigure} graphSpec={q.graphSpec} rawSvgMarkup={q.rawSvgMarkup} borderHex="#CBD5E1" softSurfaceHex="#FFFFFF" primaryHex="#0F172A" accentHex="#C81E1E" numeralMode={numeralMode} notationLanguage={notationLanguage} columnsCount={1} />
           </button>
-          <button type="button" onClick={() => onZoomFigure(q, displayNumber)} className="text-[11px] font-black text-indigo-700 dark:text-teal-300 cursor-pointer hover:underline">
+          <button type="button" onClick={() => onZoomFigure(q, displayNumber)} className="text-[11px] font-black text-[var(--brand-primary)] cursor-pointer hover:underline">
             🔍 تكبير الشكل
           </button>
         </div>
@@ -62,8 +62,8 @@ export default function StudioPrintableQuestionPreviewCard({
         </div>
       )}
       {(q.solutionStepsAr?.length || q.modelAnswerAr || q.solutionRawSvgMarkup) && (
-        <div className="px-3 py-2 rounded-xl bg-teal-50/70 dark:bg-slate-800/70 border border-teal-200/70 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 space-y-1.5">
-          <span className="text-[11px] font-black text-teal-800 dark:text-teal-300 block">الإجابة / خطوات الحل:</span>
+        <div className="px-3 py-2 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-slate-800/70 border border-[var(--brand-gold)]/45 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 space-y-1.5">
+          <span className="text-[11px] font-black text-[var(--brand-gold)] block">الإجابة / خطوات الحل:</span>
           {(q.modelAnswerAr || q.solutionStepsAr?.length) && (
             <SafeKaTeXBiDiMathRenderer text={q.modelAnswerAr || q.solutionStepsAr?.join(" ⇐ ") || ""} numeralMode={numeralMode} notationLanguage={notationLanguage} />
           )}

@@ -208,7 +208,7 @@ export default function StudioContextRibbonBar({
               onClick={() => onChangeNotationLanguage?.("english")}
               className={`flex-1 min-h-[34px] rounded-lg font-black text-[11px] transition-all ${
                 notationLanguage === "english"
-                  ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs"
+                  ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-xs"
                   : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
@@ -219,7 +219,7 @@ export default function StudioContextRibbonBar({
               onClick={() => onChangeNotationLanguage?.("arabic")}
               className={`flex-1 min-h-[34px] rounded-lg font-black text-[11px] transition-all ${
                 notationLanguage === "arabic"
-                  ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs"
+                  ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-xs"
                   : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >

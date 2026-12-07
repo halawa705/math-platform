@@ -64,7 +64,7 @@ export default function StudentAssignedVideosTab({
             href={current.videoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] px-5 items-center rounded-2xl bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-black"
+            className="inline-flex min-h-[44px] px-5 items-center rounded-2xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black"
           >
             ▶ فتح المحاضرة ↗
           </a>
@@ -80,7 +80,7 @@ export default function StudentAssignedVideosTab({
               onClick={() => setActiveId(l.lectureId)}
               className={`p-3.5 rounded-2xl border text-right text-xs font-black cursor-pointer transition ${
                 l.lectureId === current.lectureId
-                  ? "border-teal-600 bg-teal-50/70 dark:bg-teal-950/30"
+                  ? "border-[var(--brand-gold)]/45 bg-[var(--bg-surface-muted)] "
                   : "border-[var(--border-hairline)] bg-[var(--bg-surface)]"
               }`}
             >

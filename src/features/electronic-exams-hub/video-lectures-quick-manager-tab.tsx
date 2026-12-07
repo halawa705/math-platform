@@ -73,14 +73,14 @@ export default function VideoLecturesQuickManagerTab() {
         />
         <button
           type="submit"
-          className="w-full min-h-[44px] rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-black cursor-pointer"
+          className="w-full min-h-[44px] rounded-xl bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] text-xs font-black cursor-pointer"
         >
           إضافة المحاضرة
         </button>
       </form>
 
       {videos.length === 0 ? (
-        <CalmEmptyStateCard icon="🎬" titleAr="لم تُضف أي محاضرة بعد" />
+        <CalmEmptyStateCard icon="video" titleAr="لم تُضف أي محاضرة بعد" />
       ) : (
         <ul className="space-y-2">
           {videos.map((v) => (

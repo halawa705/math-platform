@@ -20,9 +20,9 @@ export const MODULE_ID_ELECTRONIC_EXAMS_MANAGER_VIEW =
   "electronic_exams_manager_view" as const;
 
 const ASSESSMENTS_TABS: readonly SegmentedTabItem[] = [
-  { id: "live_exams", labelAr: "الاختبارات", icon: "🎯" },
-  { id: "videos_hub", labelAr: "الفيديو", icon: "🎬" },
-  { id: "homework_hub", labelAr: "الواجبات", icon: "📝" },
+  { id: "live_exams", labelAr: "الاختبارات", icon: "target" },
+  { id: "videos_hub", labelAr: "الفيديو", icon: "video" },
+  { id: "homework_hub", labelAr: "الواجبات", icon: "pen" },
 ];
 
 export default function ElectronicExamsManagerView() {

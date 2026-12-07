@@ -29,7 +29,7 @@ export default function PDFColumnsLayoutToggle({
           onClick={() => onChangeColumns(2)}
           className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
             columnsCount === 2
-              ? "bg-indigo-700 text-white shadow-xs"
+              ? "bg-[var(--hero-bg)] text-white shadow-xs"
               : "text-slate-600 dark:text-slate-400"
           }`}
         >
@@ -40,7 +40,7 @@ export default function PDFColumnsLayoutToggle({
           onClick={() => onChangeColumns(1)}
           className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
             columnsCount === 1
-              ? "bg-indigo-700 text-white shadow-xs"
+              ? "bg-[var(--hero-bg)] text-white shadow-xs"
               : "text-slate-600 dark:text-slate-400"
           }`}
         >

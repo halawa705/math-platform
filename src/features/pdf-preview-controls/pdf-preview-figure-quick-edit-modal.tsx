@@ -65,7 +65,7 @@ export default function PDFPreviewFigureQuickEditModal({
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <h3 className="text-sm font-black text-indigo-950 dark:text-teal-300">
+            <h3 className="text-sm font-black text-[var(--brand-primary)]">
               ✏️ تعديل الشكل — سؤال ({question.questionNumber})
             </h3>
             <p className="text-[10px] font-bold text-slate-500">
@@ -80,7 +80,7 @@ export default function PDFPreviewFigureQuickEditModal({
                   onClose();
                   onOpenFullQuestionEditor(question.id);
                 }}
-                className="min-h-[40px] px-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-[11px] font-black text-indigo-900 dark:text-teal-300 cursor-pointer"
+                className="min-h-[40px] px-2.5 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[11px] font-black text-[var(--brand-primary)] cursor-pointer"
               >
                 📝 محرر السؤال الكامل
               </button>
@@ -118,7 +118,7 @@ export default function PDFPreviewFigureQuickEditModal({
               <button
                 type="button"
                 onClick={() => onScaleFigure(question.id, "zoom_in")}
-                className="min-h-[40px] min-w-[44px] px-3 rounded-xl bg-indigo-900 text-white text-xs font-black cursor-pointer"
+                className="min-h-[40px] min-w-[44px] px-3 rounded-xl bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer"
               >
                 + تكبير
               </button>

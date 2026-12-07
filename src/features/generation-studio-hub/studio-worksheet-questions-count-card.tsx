@@ -50,7 +50,7 @@ export default function StudioWorksheetQuestionsCountCard({
   const summaryAr = `${effectiveMcq} اختر • ${effectiveEssay} مقالي • ${durationMinutes} دقيقة`;
 
   return (
-    <StudioCollapsibleSectionCard icon="🔢" titleAr="أعداد الأسئلة ومساحات الحل" summaryAr={summaryAr}>
+    <StudioCollapsibleSectionCard icon="hash" titleAr="أعداد الأسئلة ومساحات الحل" summaryAr={summaryAr}>
       <div className="space-y-3 pt-2">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1.5">
@@ -59,7 +59,7 @@ export default function StudioWorksheetQuestionsCountCard({
                 type="checkbox"
                 checked={mcqEnabled}
                 onChange={(e) => onToggleMcq(e.target.checked)}
-                className="rounded text-indigo-600"
+                className="rounded text-[var(--brand-primary)]"
               />
               <span>اختر من متعدد (MCQ)</span>
             </label>
@@ -79,7 +79,7 @@ export default function StudioWorksheetQuestionsCountCard({
                 type="checkbox"
                 checked={essayEnabled}
                 onChange={(e) => onToggleEssay(e.target.checked)}
-                className="rounded text-indigo-600"
+                className="rounded text-[var(--brand-primary)]"
               />
               <span>أسئلة مقالية وبرهان</span>
             </label>
@@ -113,7 +113,7 @@ export default function StudioWorksheetQuestionsCountCard({
               type="checkbox"
               checked={includeAnswerLines}
               onChange={(e) => onToggleAnswerLines(e.target.checked)}
-              className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+              className="w-4 h-4 rounded text-[var(--brand-primary)] focus:ring-[var(--brand-gold)]/40"
             />
             <span>✍️ تضمين مساحات أسطر منقطة للحل داخل الورقة المطبوعة (Answer Lines)</span>
           </label>

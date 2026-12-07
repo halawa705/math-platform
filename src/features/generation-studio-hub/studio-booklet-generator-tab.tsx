@@ -148,7 +148,7 @@ export default function StudioBookletGeneratorTab({
         onSelectStage={(n) => { const next = n as BookletPromptStageNumber; setActiveStage(next); persist({ activeStage: next }); }}
       />
 
-      <StudioCollapsibleSectionCard icon="🔢" titleAr="أعداد الأمثلة والتدريبات والواجب" summaryAr={summaryAr}>
+      <StudioCollapsibleSectionCard icon="hash" titleAr="أعداد الأمثلة والتدريبات والواجب" summaryAr={summaryAr}>
         <div className="grid grid-cols-2 gap-2.5 pt-2">
           <StudioNumberStepperField
             labelAr="أمثلة لكل فكرة" value={examplesPerIdea} min={1} max={10} enabled={examplesEnabled}

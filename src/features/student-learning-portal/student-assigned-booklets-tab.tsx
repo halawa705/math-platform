@@ -64,7 +64,7 @@ export default function StudentAssignedBookletsTab({
           >
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[11px] font-black">
+                <span className="px-2.5 py-0.5 rounded-lg bg-[var(--brand-gold)] text-[var(--brand-gold)] text-[11px] font-black">
                   {bk.branchAr}
                 </span>
                 <span className="text-[11px] font-bold text-slate-400">
@@ -78,7 +78,7 @@ export default function StudentAssignedBookletsTab({
             <button
               type="button"
               onClick={() => setPreviewRecord(bk)}
-              className="min-h-[42px] rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+              className="min-h-[42px] rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>📄</span>
               <span>فتح ومعاينة المذكرة</span>

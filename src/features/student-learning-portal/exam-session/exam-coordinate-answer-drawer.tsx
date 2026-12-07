@@ -33,7 +33,7 @@ export default function ExamCoordinateAnswerDrawer({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 text-xs font-black text-indigo-900 dark:text-indigo-200 cursor-pointer flex items-center justify-between"
+        className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl border border-[var(--brand-gold)]/45 bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-xs font-black text-[var(--brand-primary)] cursor-pointer flex items-center justify-between"
       >
         <span>📐 رسم وتحديد نقاط على الشبكة الإحداثية</span>
         <span>{open ? "إخفاء ▲" : "فتح الشبكة ▼"}</span>

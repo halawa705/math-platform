@@ -65,7 +65,7 @@ export default function StudentNumberedSolutionStepsList({
               className={`shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-black border whitespace-nowrap mt-0.5 select-none ${
                 isLast
                   ? "bg-emerald-600 text-white border-emerald-600"
-                  : "bg-indigo-50 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-700"
+                  : "bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-[var(--brand-primary)]  border-[var(--brand-gold)]/45 dark:border-[var(--brand-gold)]/45"
               }`}
             >
               {badgeLabel}

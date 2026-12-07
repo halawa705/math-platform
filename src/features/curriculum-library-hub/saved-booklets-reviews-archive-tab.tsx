@@ -32,10 +32,10 @@ export const MODULE_ID_SAVED_BOOKLETS_REVIEWS_ARCHIVE_TAB =
 type ArchiveFilterKind = "booklet" | "exam" | "final_review" | "all";
 
 const ARCHIVE_KIND_TABS: readonly SegmentedTabItem[] = [
-  { id: "booklet", labelAr: "المذكرات", icon: "📘" },
-  { id: "exam", labelAr: "الاختبارات", icon: "📄" },
-  { id: "final_review", labelAr: "المراجعات", icon: "🏆" },
-  { id: "all", labelAr: "الكل", icon: "🗂️" },
+  { id: "booklet", labelAr: "المذكرات", icon: "book" },
+  { id: "exam", labelAr: "الاختبارات", icon: "file" },
+  { id: "final_review", labelAr: "المراجعات", icon: "award" },
+  { id: "all", labelAr: "الكل", icon: "archive" },
 ];
 
 export default function SavedBookletsReviewsArchiveTab() {
@@ -109,14 +109,14 @@ export default function SavedBookletsReviewsArchiveTab() {
       {/* شريط خزينة المذكرات والاختبارات السحابية العلوي */}
       <div className="p-3.5 rounded-2xl platform-card flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-lg shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 flex items-center justify-center text-lg shrink-0">
             ☁️
           </div>
           <div className="min-w-0">
             <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
               خزينة المذكرات والاختبارات السحابية بالموقع
             </div>
-            <p className="text-[11px] font-bold text-teal-700 dark:text-teal-400 truncate">
+            <p className="text-[11px] font-bold text-[var(--brand-gold)] truncate">
               محفوظة سحابياً بصفحات A4 كاملة مع رابط مباشر داخل الموقع • {records.length} ملف محفوظ
             </p>
           </div>
@@ -124,7 +124,7 @@ export default function SavedBookletsReviewsArchiveTab() {
         <div className="flex items-center gap-1.5 shrink-0">
           <Link
             href="/studio"
-            className="min-h-[40px] px-3.5 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-black flex items-center gap-1.5"
+            className="min-h-[40px] px-3.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black flex items-center gap-1.5"
           >
             <span>⚡</span>
             <span>توليد جديد</span>
@@ -150,7 +150,7 @@ export default function SavedBookletsReviewsArchiveTab() {
             onClick={() => setSelectedGradeAr("all")}
             className={`min-h-[38px] px-3.5 rounded-xl text-xs font-black cursor-pointer transition-colors shrink-0 ${
               effectiveGradeFilter === "all"
-                ? "bg-indigo-900 dark:bg-teal-600 text-white shadow-2xs"
+                ? "bg-[var(--hero-bg)] text-[var(--hero-fg)] shadow-2xs"
                 : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
             }`}
           >
@@ -166,7 +166,7 @@ export default function SavedBookletsReviewsArchiveTab() {
                 onClick={() => setSelectedGradeAr(gradeName)}
                 className={`min-h-[38px] px-3.5 rounded-xl text-xs font-black cursor-pointer transition-colors shrink-0 ${
                   isActive
-                    ? "bg-indigo-900 dark:bg-teal-600 text-white shadow-2xs"
+                    ? "bg-[var(--hero-bg)] text-[var(--hero-fg)] shadow-2xs"
                     : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
                 }`}
               >
@@ -180,7 +180,7 @@ export default function SavedBookletsReviewsArchiveTab() {
       {/* عرض الصفوف ومحتوياتها بهدوء */}
       {kindFiltered.length === 0 ? (
         <CalmEmptyStateCard
-          icon="🗂️"
+          icon="archive"
           titleAr="لا توجد ملفات محفوظة في هذا التبويب بعد"
           hintAr="من استوديو التوليد والطباعة، افتح معاينة الورقة واضغط «💾 حفظ في خزينة الموقع» لتظهر هنا مقسمة حسب الصف الدراسي مع معاينة فورية ورابط مباشر."
         />

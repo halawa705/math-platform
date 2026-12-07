@@ -71,7 +71,7 @@ export default function StudioExamQuestionsInspectorCard({
   };
 
   return (
-    <StudioCollapsibleSectionCard icon="👁️" titleAr="معاينة وتعديل الأسئلة المستخرجة" summaryAr={summaryAr} defaultOpen>
+    <StudioCollapsibleSectionCard icon="eye" titleAr="معاينة وتعديل الأسئلة المستخرجة" summaryAr={summaryAr} defaultOpen>
       <div className="space-y-2.5 pt-2 max-h-[560px] overflow-y-auto pr-1">
         <StudioExamQuestionsShuffleBar
           mcqCount={mcqCount}
@@ -88,17 +88,17 @@ export default function StudioExamQuestionsInspectorCard({
             <div
               key={q.questionId}
               id={`exam-inspector-q-${q.questionId}`}
-              className={`p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 ${isEditing ? "ring-2 ring-indigo-500 border-indigo-400" : ""}`}
+              className={`p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 ${isEditing ? "ring-2 ring-[var(--brand-gold)]/55 border-[var(--brand-gold)]/45" : ""}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-black">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-indigo-900 dark:bg-teal-600 text-white">س{idx + 1}</span>
+                  <span className="px-2.5 py-0.5 rounded-lg bg-[var(--hero-bg)] text-[var(--hero-fg)]">س{idx + 1}</span>
                   <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[11px]">
                     {q.patternKind === "mcq" ? "اختر من متعدد" : "إجابة قصيرة / مقالي"}
                   </span>
-                  <span className="text-[11px] text-teal-700 dark:text-teal-300">({q.allocatedMarks} درجة)</span>
+                  <span className="text-[11px] text-[var(--brand-gold)]">({q.allocatedMarks} درجة)</span>
                   {q.lessonTitleArabic && (
-                    <span className="px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 text-[10px]">
+                    <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-[var(--brand-primary)] text-[10px]">
                       {q.lessonTitleArabic}
                     </span>
                   )}
@@ -119,7 +119,7 @@ export default function StudioExamQuestionsInspectorCard({
                     <button
                       type="button"
                       onClick={() => updateQuestion(q.questionId, shuffleSingleQuestionMcqChoices(q))}
-                      className="px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-[11px] font-black text-indigo-900 dark:text-teal-300 cursor-pointer"
+                      className="px-2 py-1 rounded-lg bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[11px] font-black text-[var(--brand-primary)] cursor-pointer"
                     >
                       🎲 خلط الخيارات
                     </button>
@@ -127,7 +127,7 @@ export default function StudioExamQuestionsInspectorCard({
                   <button
                     type="button"
                     onClick={() => setEditingId(isEditing ? null : q.questionId)}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-black text-indigo-800 dark:text-teal-300 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-black text-[var(--brand-primary)] cursor-pointer"
                   >
                     {isEditing ? "✓ تم" : "✏️ تعديل"}
                   </button>
@@ -236,7 +236,7 @@ export default function StudioExamQuestionsInspectorCard({
                   </div>
 
                   {(q.attachedGeometryFigure || q.graphSpec || q.rawSvgMarkup) && (
-                    <div className="my-1.5 p-2 rounded-xl bg-white text-slate-900 border-2 border-slate-200 dark:border-teal-400/50 shadow-xs flex flex-col items-center justify-center">
+                    <div className="my-1.5 p-2 rounded-xl bg-white text-slate-900 border-2 border-slate-200 dark:border-[var(--brand-gold)]/45 shadow-xs flex flex-col items-center justify-center">
                       <div
                         className="max-w-full overflow-x-auto flex justify-center bg-white rounded-lg"
                         dangerouslySetInnerHTML={{
@@ -281,7 +281,7 @@ export default function StudioExamQuestionsInspectorCard({
                   )}
 
                   {q.modelSolutionStepsArabic.length > 0 && (
-                    <div className="px-2.5 py-1.5 rounded-xl bg-teal-50/70 dark:bg-slate-800/60 border border-teal-200/60 dark:border-slate-700 text-[11px] font-bold text-teal-950 dark:text-teal-200">
+                    <div className="px-2.5 py-1.5 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-slate-800/60 border border-[var(--brand-gold)]/45 dark:border-slate-700 text-[11px] font-bold text-[var(--brand-gold)]">
                       <span className="font-black ml-1">💡 الحل:</span>
                       <SafeKaTeXBiDiMathRenderer text={q.modelSolutionStepsArabic.join(" ⇐ ")} numeralMode={q.numeralMode ?? "western"} notationLanguage={q.notationLanguage ?? "english"} />
                     </div>

@@ -43,7 +43,7 @@ export default function StudioGeometryLabPrintPreviewToggles({
         aria-pressed={primaryStrokeBoost}
         className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-black cursor-pointer transition-colors ${
           primaryStrokeBoost
-            ? "bg-teal-700 border-teal-700 text-white shadow-xs"
+            ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white shadow-xs"
             : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
         }`}
       >

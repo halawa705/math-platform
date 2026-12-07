@@ -76,7 +76,7 @@ export function PDFWatermarkSlidersGroup({
       <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="font-black text-slate-700 dark:text-slate-200">الحجم (تكبير/تصغير)</span>
-          <span className="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-900 dark:text-indigo-200 font-mono font-black">
+          <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-[var(--brand-primary)] font-mono font-black">
             {scalePct}%
           </span>
         </div>
@@ -90,7 +90,7 @@ export function PDFWatermarkSlidersGroup({
             value={scalePct}
             aria-label="حجم العلامة المائية"
             onChange={(e) => onChange({ watermarkScalePct: Math.max(40, Math.min(180, Number(e.target.value))) })}
-            className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+            className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[var(--brand-primary)]"
           />
           <span className="text-[10px] font-mono text-slate-500">180%</span>
         </div>
@@ -101,7 +101,7 @@ export function PDFWatermarkSlidersGroup({
               type="button"
               onClick={() => onChange({ watermarkScalePct: s })}
               className={`px-1.5 py-0.5 rounded text-[10.5px] font-mono font-black cursor-pointer ${
-                scalePct === s ? "bg-indigo-700 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                scalePct === s ? "bg-[var(--hero-bg)] text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
               }`}
             >
               {s}%

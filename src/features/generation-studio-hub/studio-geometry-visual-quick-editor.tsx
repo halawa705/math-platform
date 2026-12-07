@@ -96,7 +96,7 @@ export default function StudioGeometryVisualQuickEditor({
               key={act}
               type="button"
               onClick={() => commitFigure(transformGeometryFigureOrientation(geometryFigure, act))}
-              className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-950 border border-slate-300 dark:border-slate-700 text-[11px] font-black text-slate-800 dark:text-slate-100 cursor-pointer shrink-0"
+              className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 hover:bg-[var(--bg-surface-muted)] dark:bg-slate-800 dark:hover:bg-[var(--hero-bg)] border border-slate-300 dark:border-slate-700 text-[11px] font-black text-slate-800 dark:text-slate-100 cursor-pointer shrink-0"
             >
               {lbl}
             </button>
@@ -125,7 +125,7 @@ export default function StudioGeometryVisualQuickEditor({
             onClick={() => setActiveTab(id)}
             className={`min-h-[36px] px-3 rounded-lg text-[11px] font-black cursor-pointer border shrink-0 ${
               activeTab === id
-                ? "bg-indigo-900 border-indigo-900 text-white"
+                ? "bg-[var(--hero-bg)] border-[var(--brand-gold)]/45 text-white"
                 : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
             }`}
           >
@@ -183,7 +183,7 @@ export default function StudioGeometryVisualQuickEditor({
             const curPar = seg.parallelArrows ?? 0;
             return (
               <div key={seg.id} className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
-                <span className="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-900 dark:text-teal-300 font-black">{name}</span>
+                <span className="px-2 py-0.5 rounded bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-[var(--brand-primary)] font-black">{name}</span>
                 <input
                   type="text"
                   disabled={isLocked}
@@ -252,7 +252,7 @@ export default function StudioGeometryVisualQuickEditor({
           )}
           {geometryFigure.angles.map((ang, idx) => (
             <div key={ang.id} className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
-              <span className="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-900 dark:text-teal-300 font-black">
+              <span className="px-2 py-0.5 rounded bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-[var(--brand-primary)] font-black">
                 ∠{vertexLabelById.get(ang.vertexId) ?? ang.vertexId}
               </span>
               <input

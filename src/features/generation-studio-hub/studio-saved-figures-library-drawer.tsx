@@ -126,7 +126,7 @@ export default function StudioSavedFiguresLibraryDrawer({
         <button
           type="button"
           onClick={() => setIsOpen((v) => !v)}
-          className="min-h-[36px] px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-950 dark:text-teal-300 text-[11px] font-black cursor-pointer"
+          className="min-h-[36px] px-3 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[var(--brand-primary)] text-[11px] font-black cursor-pointer"
         >
           📚 مكتبة الرسومات المحفوظة ({records.length})
         </button>
@@ -171,7 +171,7 @@ export default function StudioSavedFiguresLibraryDrawer({
                   type="button"
                   onClick={() => setCategory(tab.id)}
                   className={`min-h-[34px] px-2.5 rounded-lg text-[10px] font-black cursor-pointer ${
-                    category === tab.id ? "bg-indigo-900 text-white" : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                    category === tab.id ? "bg-[var(--hero-bg)] text-white" : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                   }`}
                 >
                   {tab.labelAr}

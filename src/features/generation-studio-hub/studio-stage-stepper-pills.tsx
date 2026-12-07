@@ -46,7 +46,7 @@ export default function StudioStageStepperPills({
             onClick={() => onSelectStage(step.stageNum)}
             className={`min-h-[56px] px-1.5 py-2 rounded-2xl border flex flex-col items-center justify-center gap-1 transition cursor-pointer ${
               isActive
-                ? "border-teal-600 bg-teal-50 dark:bg-teal-950/30"
+                ? "border-[var(--brand-gold)]/45 bg-[var(--bg-surface-muted)] "
                 : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
             }`}
           >
@@ -55,7 +55,7 @@ export default function StudioStageStepperPills({
                 step.isFilled
                   ? "bg-emerald-500 text-white"
                   : isActive
-                    ? "bg-teal-700 text-white"
+                    ? "bg-[var(--brand-gold)] text-white"
                     : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
               }`}
             >

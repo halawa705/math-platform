@@ -48,14 +48,14 @@ export default function GradeDiagnosticPsychometricAndRemediationCard({
       {remediationPlan.length > 0 && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-black text-indigo-950 dark:text-teal-300">
+            <h3 className="text-xs font-black text-[var(--brand-primary)]">
               🩺 خطة العمل العلاجية والتدريسية المقترحة للمعلم
             </h3>
             {hasWeakTargets && (
               <button
                 type="button"
                 onClick={handleLaunchRemedial}
-                className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-indigo-900 hover:bg-indigo-800 dark:bg-teal-600 text-white text-[11px] font-black shadow-xs cursor-pointer"
+                className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-[11px] font-black shadow-xs cursor-pointer"
               >
                 ⚡ توليد شيت واجب علاجي بالاستوديو ⬅
               </button>
@@ -97,7 +97,7 @@ export default function GradeDiagnosticPsychometricAndRemediationCard({
               >
                 <div className="flex items-center justify-between font-black">
                   <span>س{q.displayOrderNumber} • {q.branchNameAr}</span>
-                  <span className="font-mono text-indigo-700 dark:text-teal-300">{q.masteryPct}٪ إتقان</span>
+                  <span className="font-mono text-[var(--brand-primary)]">{q.masteryPct}٪ إتقان</span>
                 </div>
                 <p className="text-slate-500 font-bold truncate">{q.promptSnippetAr}</p>
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-black">
@@ -108,7 +108,7 @@ export default function GradeDiagnosticPsychometricAndRemediationCard({
                     className={`px-2 py-0.5 rounded-lg ${
                       q.isFlaggedAmbiguous
                         ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
-                        : "bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-200"
+                        : "bg-[var(--bg-surface-muted)] text-[var(--brand-gold)]  "
                     }`}
                   >
                     تمييز {q.discriminationIndex ?? "—"} • {q.qualityFlagAr}

@@ -71,7 +71,7 @@ export default function ExamSessionFooterControls({
               type="button"
               disabled={!isSubmitted && isTraining && !isCurrentLocked}
               onClick={onNext}
-              className="min-h-[46px] px-5 rounded-2xl bg-indigo-900 dark:bg-teal-600 text-white text-xs font-black disabled:opacity-45 cursor-pointer"
+              className="min-h-[46px] px-5 rounded-2xl bg-[var(--hero-bg)] text-[var(--hero-fg)] text-xs font-black disabled:opacity-45 cursor-pointer"
             >
               {!isSubmitted && isTraining && !isCurrentLocked
                 ? "أكّد الإجابة للانتقال ⬅"
@@ -97,7 +97,7 @@ export default function ExamSessionFooterControls({
       </div>
 
       {confirmOpen && !isSubmitted && (
-        <div className="p-4 rounded-3xl bg-indigo-950 text-white space-y-3 text-center">
+        <div className="p-4 rounded-3xl bg-[var(--hero-bg)] text-white space-y-3 text-center">
           <p className="text-xs sm:text-sm font-black">
             أجبت على {answeredCount} من {totalQ} أسئلة — هل أنت متأكد من إنهاء وتصحيح هذا الاختبار؟
           </p>

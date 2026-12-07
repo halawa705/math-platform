@@ -88,7 +88,7 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
         <span className="text-[11px] font-black text-slate-700 dark:text-slate-300">
           معمل القوالب والرسوم التعليمية (SVG حتمي مباشر)
         </span>
-        <span className="text-xs font-black text-indigo-700 dark:text-indigo-400">
+        <span className="text-xs font-black text-[var(--brand-primary)]">
           {!svgMarkup ? "🔴 بانتظار بطاقة [شكل: {...}] صالحة" : hasError ? "🟡 تم الرسم مع تنبيه" : "🟢 شكل مطابق 100%"}
         </span>
       </div>
@@ -122,7 +122,7 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
             onClick={() => setActiveCategory(cat.id)}
             className={`min-h-[38px] px-3 rounded-xl border text-xs font-black shrink-0 cursor-pointer transition ${
               activeCategory === cat.id
-                ? "bg-teal-700 border-teal-700 text-white"
+                ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white"
                 : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
             }`}
           >
@@ -142,7 +142,7 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
             }}
             className={`min-h-[38px] px-3 rounded-xl border text-xs font-black shrink-0 cursor-pointer transition ${
               cardText.trim() === s.cardText
-                ? "bg-indigo-900 border-indigo-900 text-white"
+                ? "bg-[var(--hero-bg)] border-[var(--brand-gold)]/45 text-white"
                 : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
             }`}
           >
@@ -172,7 +172,7 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
                 setCopied(true);
                 window.setTimeout(() => setCopied(false), 1800);
               }}
-              className="min-h-[34px] px-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 text-[11px] font-black text-indigo-900 dark:text-teal-300 cursor-pointer"
+              className="min-h-[34px] px-2.5 rounded-lg bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[11px] font-black text-[var(--brand-primary)] cursor-pointer"
             >
               {copied ? "✓ تم النسخ" : "📋 نسخ البطاقة"}
             </button>

@@ -65,7 +65,7 @@ export default function StudioQualityGateSummaryCard({
       <div className="print:hidden px-3 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-emerald-900 dark:text-emerald-200">
         <span>🟢 فحص الجودة الرياضي: جميع الأسئلة ({report.totalQuestions}) جاهزة وسليمة للطباعة</span>
         {(report.protectedTheoryCount ?? 0) > 0 && (
-          <span title="أسئلة نظرية أو تطلب من الطالب الرسم بيده بدون تسريب الحل" className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-teal-700 dark:text-teal-300 text-[11px]">
+          <span title="أسئلة نظرية أو تطلب من الطالب الرسم بيده بدون تسريب الحل" className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-[var(--brand-gold)] text-[11px]">
             🛡️ محمي بلا رسم (نظري/يدوي): {report.protectedTheoryCount}
           </span>
         )}
@@ -98,7 +98,7 @@ export default function StudioQualityGateSummaryCard({
             </span>
           )}
           {(report.protectedTheoryCount ?? 0) > 0 && (
-            <span title="أسئلة نظرية أو رسم يدوي محمية عمداً من تسريب الحل" className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-teal-700 dark:text-teal-300">
+            <span title="أسئلة نظرية أو رسم يدوي محمية عمداً من تسريب الحل" className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-[var(--brand-gold)]">
               🛡️ محمي بلا رسم: {report.protectedTheoryCount}
             </span>
           )}
@@ -159,7 +159,7 @@ export default function StudioQualityGateSummaryCard({
                   <button
                     type="button"
                     onClick={() => onBoostFigureScale(item.questionId, item.formIdx)}
-                    className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-black shrink-0 cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold-hover)] text-white text-[11px] font-black shrink-0 cursor-pointer"
                   >
                     🔍 تكبير الشكل +15%
                   </button>
@@ -168,7 +168,7 @@ export default function StudioQualityGateSummaryCard({
                   <button
                     type="button"
                     onClick={() => onJumpToQuestion(item.questionId, item.formIdx)}
-                    className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-black shrink-0 cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-[11px] font-black shrink-0 cursor-pointer"
                   >
                     ✏️ عدّل السؤال
                   </button>

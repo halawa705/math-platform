@@ -122,7 +122,7 @@ export default function PDFPreviewTopActionBar({
       <button
         type="button"
         onClick={onPrintNow}
-        className="w-full min-h-[50px] rounded-xl bg-gradient-to-l from-purple-800 via-violet-700 to-indigo-800 hover:from-purple-700 hover:to-indigo-700 text-white text-sm font-black cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+        className="w-full min-h-[50px] rounded-xl bg-gradient-to-l from-purple-800 via-violet-700 to-[var(--hero-bg)] hover:from-purple-700 hover:to-[var(--hero-bg)] text-white text-sm font-black cursor-pointer flex items-center justify-center gap-2 shadow-sm"
       >
         <span>🖨️</span>
         <span>طباعة / تصدير A4 PDF</span>
@@ -146,7 +146,7 @@ export default function PDFPreviewTopActionBar({
         </button>
         <Link
           href="/library?tab=archive"
-          className="min-h-[44px] rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 text-teal-900 dark:text-teal-300 text-xs font-black flex items-center justify-center gap-1 px-2 truncate"
+          className="min-h-[44px] rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 text-[var(--brand-gold)] text-xs font-black flex items-center justify-center gap-1 px-2 truncate"
         >
           <span>🗂️</span>
           <span>عرض المحفوظات</span>

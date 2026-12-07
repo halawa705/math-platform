@@ -40,12 +40,12 @@ import StudioSavedDraftResumeBar from "./studio-saved-draft-resume-bar";
 export const MODULE_ID_TEACHER_GENERATION_STUDIO_VIEW = "teacher_generation_studio_view" as const;
 
 const STUDIO_TABS: readonly SegmentedTabItem[] = [
-  { id: "exam", labelAr: "اختبار", icon: "📄" },
-  { id: "forms", labelAr: "النماذج", icon: "📑" },
-  { id: "booklet", labelAr: "مذكرة", icon: "📘" },
-  { id: "review", labelAr: "مراجعة", icon: "🏆" },
-  { id: "worksheet", labelAr: "ورقة عمل", icon: "⚡" },
-  { id: "geometry_lab", labelAr: "معمل الأشكال", icon: "📐" },
+  { id: "exam", labelAr: "اختبار", icon: "file" },
+  { id: "forms", labelAr: "النماذج", icon: "layers" },
+  { id: "booklet", labelAr: "مذكرة", icon: "book" },
+  { id: "review", labelAr: "مراجعة", icon: "award" },
+  { id: "worksheet", labelAr: "ورقة عمل", icon: "zap" },
+  { id: "geometry_lab", labelAr: "معمل الأشكال", icon: "pen" },
 ];
 
 export default function TeacherGenerationStudioView() {
@@ -200,7 +200,7 @@ export default function TeacherGenerationStudioView() {
           <StudioSavedDraftResumeBar questionsCount={totalEditableQuestions} onOpenInspect={() => updatePane("inspect")} onOpenPreview={() => updatePane("preview")} />
         )}
 
-        <StudioCollapsibleSectionCard icon="🎯" titleAr="النطاق والدروس المستهدفة" summaryAr={contextSummary}>
+        <StudioCollapsibleSectionCard icon="target" titleAr="النطاق والدروس المستهدفة" summaryAr={contextSummary}>
           <StudioContextRibbonBar
             selectedGradeId={gradeId} selectedBranchId={branchId} selectedUnitTitle={unitTitle}
             selectedLessonTitle={lessonTitle} selectedLessonOrder={lessonOrder}

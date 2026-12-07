@@ -23,7 +23,7 @@ export default function CurriculumSavedUnitsList({
   if (units.length === 0) {
     return (
       <CalmEmptyStateCard
-        icon="📂"
+        icon="folder"
         titleAr={`لا توجد وحدات محفوظة بعد (${gradeNameAr})`}
         hintAr="انسخ البرومبت وافتح NotebookLM، ثم الصق الرد واعتمده لتظهر وحداتك ودروسك في كامل المنصة."
       />

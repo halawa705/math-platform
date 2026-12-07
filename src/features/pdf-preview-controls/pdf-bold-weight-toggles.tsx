@@ -31,14 +31,14 @@ export default function PDFBoldWeightToggles({
         aria-pressed={boldProseText}
         className={`min-h-[42px] px-3 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer inline-flex items-center gap-2 ${
           boldProseText
-            ? "bg-indigo-800 border-indigo-900 text-white shadow-xs"
+            ? "bg-[var(--hero-bg)] border-[var(--brand-gold)]/45 text-white shadow-xs"
             : "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70"
         }`}
       >
         <span
           className={`w-6 h-6 rounded-md flex items-center justify-center font-serif text-sm font-black border ${
             boldProseText
-              ? "bg-white text-indigo-900 border-white"
+              ? "bg-white text-[var(--brand-primary)] border-white"
               : "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700"
           }`}
         >
@@ -54,14 +54,14 @@ export default function PDFBoldWeightToggles({
         aria-pressed={boldMathExpressions}
         className={`min-h-[42px] px-3 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer inline-flex items-center gap-2 ${
           boldMathExpressions
-            ? "bg-teal-700 border-teal-800 text-white shadow-xs"
+            ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white shadow-xs"
             : "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70"
         }`}
       >
         <span
           className={`w-6 h-6 rounded-md flex items-center justify-center font-serif text-sm font-black border ${
             boldMathExpressions
-              ? "bg-white text-teal-900 border-white"
+              ? "bg-white text-[var(--brand-gold)] border-white"
               : "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700"
           }`}
         >

@@ -42,7 +42,7 @@ export default function StudioSchemaReferenceDownloadButton() {
       className={`min-h-[40px] px-3 rounded-xl border text-xs font-black cursor-pointer transition-all shrink-0 ${
         downloadedFeedback
           ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 text-emerald-800 dark:text-emerald-200"
-          : "bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100"
+          : "bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] border-[var(--brand-gold)]/45  text-[var(--brand-primary)]  hover:bg-[var(--bg-surface-muted)]"
       }`}
     >
       {downloadedFeedback

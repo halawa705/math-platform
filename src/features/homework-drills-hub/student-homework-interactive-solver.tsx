@@ -52,8 +52,8 @@ export default function StudentHomeworkInteractiveSolver({
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-2xl bg-gradient-to-l from-indigo-950 to-teal-900 text-white shadow-md space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-black text-teal-300">
+      <div className="p-4 rounded-2xl bg-gradient-to-l from-[var(--hero-bg)] to-[var(--brand-gold)] text-white shadow-md space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-black text-[var(--hero-muted)]">
           <span>{assignment.gradeNameArabic}</span>
           <span>{assignment.unitTitleArabic}</span>
         </div>
@@ -79,7 +79,7 @@ export default function StudentHomeworkInteractiveSolver({
         return (
           <div key={q.questionId} className="p-4 rounded-2xl platform-card space-y-3">
             <div className="flex items-center justify-between text-xs font-black">
-              <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-[var(--brand-primary)]">
                 السؤال {q.displayOrderNumber}
               </span>
               <span className="text-slate-400">{q.allocatedMarks} درجات</span>
@@ -108,7 +108,7 @@ export default function StudentHomeworkInteractiveSolver({
                       data-no-math-wrap="true"
                       onClick={() => setMcqSelections((prev) => ({ ...prev, [q.questionId]: cIdx }))}
                       className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-black transition cursor-pointer ${
-                        isSelected ? "border-teal-600 bg-teal-600 text-white shadow" : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        isSelected ? "border-[var(--brand-gold)]/45 bg-[var(--brand-gold)] text-white shadow" : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
                       }`}
                     >
                       <SafeKaTeXBiDiMathRenderer text={choice} numeralMode={q.numeralMode} notationLanguage={q.notationLanguage} />
@@ -180,7 +180,7 @@ export default function StudentHomeworkInteractiveSolver({
       <button
         type="button"
         onClick={() => setIsSubmitted(true)}
-        className="w-full min-h-[48px] py-3 rounded-2xl bg-gradient-to-l from-indigo-900 to-teal-700 text-white text-sm font-black shadow-lg cursor-pointer"
+        className="w-full min-h-[48px] py-3 rounded-2xl bg-gradient-to-l from-[var(--hero-bg)] to-[var(--brand-gold)] text-white text-sm font-black shadow-lg cursor-pointer"
       >
         تسليم الواجب التفاعلي وتصحيح الإجابات فوراً ✓
       </button>

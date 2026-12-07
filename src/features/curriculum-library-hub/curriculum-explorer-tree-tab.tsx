@@ -202,7 +202,7 @@ export default function CurriculumExplorerTreeTab({
       {activeGradeUnits.length === 0 ? (
         <div className="space-y-3">
           <CalmEmptyStateCard
-            icon="📂"
+            icon="folder"
             titleAr={`لا توجد وحدات أو دروس مسجلة بعد لـ (${gradeName})`}
             hintAr={`لم يتم استيراد منهج ${gradeName} حتى الآن. يمكنك النقر على الزر بالأسفل للانتقال لتبويب التقسيم ونسخ البرومبت إلى NotebookLM واعتماد المنهج في ثوانٍ.`}
           />

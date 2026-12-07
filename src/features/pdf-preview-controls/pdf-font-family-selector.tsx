@@ -31,7 +31,7 @@ export default function PDFFontFamilySelector({
       <select
         value={selectedFontId}
         onChange={(e) => onSelectFont(e.target.value as PrintFontFamilyId)}
-        className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-600 cursor-pointer"
+        className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[var(--brand-gold)]/45 cursor-pointer"
       >
         {fontsList.map((font) => (
           <option key={font.id} value={font.id}>

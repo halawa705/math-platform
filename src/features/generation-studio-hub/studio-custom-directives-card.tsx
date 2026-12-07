@@ -42,7 +42,7 @@ export default function StudioCustomDirectivesCard({
 
   return (
     <StudioCollapsibleSectionCard
-      icon="💡"
+      icon="lightbulb"
       titleAr="توجيهات المعلم الخاصة لـ NotebookLM (اختياري)"
       summaryAr={summary}
       defaultOpen={defaultOpen ?? customDirectives.trim().length > 0}

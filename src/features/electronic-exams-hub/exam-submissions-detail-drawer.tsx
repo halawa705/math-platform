@@ -80,7 +80,7 @@ export default function ExamSubmissionsDetailDrawer({
     return (
       <div className="space-y-2">
         {resetNotice && (
-          <div className="p-2.5 rounded-xl bg-teal-50 text-teal-900 text-xs font-black text-center">
+          <div className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)] text-[var(--brand-gold)] text-xs font-black text-center">
             {resetNotice}
           </div>
         )}
@@ -94,7 +94,7 @@ export default function ExamSubmissionsDetailDrawer({
   return (
     <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
       {resetNotice && (
-        <div className="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-900 dark:text-teal-200 text-xs font-black">
+        <div className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)] text-[var(--brand-gold)] text-xs font-black">
           {resetNotice}
         </div>
       )}
@@ -127,7 +127,7 @@ export default function ExamSubmissionsDetailDrawer({
                   ({sub.studentCode})
                 </span>
                 {isSibling && (
-                  <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 text-[10px]">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface-muted)] text-[var(--brand-primary)] dark:bg-[var(--hero-bg)] text-[10px]">
                     👨‍👧‍👦 إخوة
                   </span>
                 )}

@@ -36,7 +36,7 @@ export default function StudioStickyPrimaryActionBar({
         <button
           type="button"
           onClick={onPrimary}
-          className="flex-1 min-h-[48px] rounded-xl bg-gradient-to-l from-teal-700 to-emerald-600 text-white text-sm font-black cursor-pointer"
+          className="flex-1 min-h-[48px] rounded-xl bg-gradient-to-l from-[var(--brand-gold)] to-emerald-600 text-white text-sm font-black cursor-pointer"
         >
           {primaryLabelAr}
         </button>

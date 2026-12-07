@@ -8,6 +8,7 @@
 
 import React from "react";
 import type { PrintPaperTemplateId } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import PlatformVectorIcon, { type PlatformVectorIconName } from "@/core/design-system/platform-vector-icon-registry";
 
 export const MODULE_ID_PDF_PAPER_TEMPLATE_SELECTOR =
   "pdf_paper_template_selector" as const;
@@ -20,13 +21,13 @@ export interface PDFPaperTemplateSelectorProps {
 interface TemplateOption {
   readonly id: PrintPaperTemplateId;
   readonly labelAr: string;
-  readonly icon: string;
+  readonly icon: PlatformVectorIconName;
 }
 
 const TEMPLATE_OPTIONS: readonly TemplateOption[] = [
-  { id: "modern_editorial_handout", labelAr: "القالب المدرسي الحديث (مذكرة ومراجعة)", icon: "📘" },
-  { id: "classic_sovereign", labelAr: "القالب السيادي (المعاصر)", icon: "🏛️" },
-  { id: "official_school_exam", labelAr: "قالب ورقة الامتحان الرسمي", icon: "🏫" },
+  { id: "modern_editorial_handout", labelAr: "القالب المدرسي الحديث (مذكرة ومراجعة)", icon: "book" },
+  { id: "classic_sovereign", labelAr: "القالب السيادي (المعاصر)", icon: "landmark" },
+  { id: "official_school_exam", labelAr: "قالب ورقة الامتحان الرسمي", icon: "school" },
 ];
 
 export default function PDFPaperTemplateSelector({
@@ -47,11 +48,11 @@ export default function PDFPaperTemplateSelector({
             onClick={() => onSelectTemplate(opt.id)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
               isSelected
-                ? "bg-indigo-700 text-white shadow-xs"
+                ? "bg-[var(--hero-bg)] text-white shadow-xs"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
             }`}
           >
-            <span>{opt.icon}</span>
+            <PlatformVectorIcon name={opt.icon} className="w-3.5 h-3.5 shrink-0" />
             <span>{opt.labelAr}</span>
           </button>
         );

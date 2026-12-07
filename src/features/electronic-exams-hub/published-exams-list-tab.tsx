@@ -69,7 +69,7 @@ export default function PublishedExamsListTab() {
   if (exams.length === 0) {
     return (
       <CalmEmptyStateCard
-        icon="🎯"
+        icon="target"
         titleAr="لم تنشر أي اختبار إلكتروني بعد"
         hintAr="من الاستوديو: ولّد أسئلة الاختبار، عاينها، ثم اضغط «نشر كاختبار إلكتروني للطلاب»."
         actionHref="/studio"
@@ -104,7 +104,7 @@ export default function PublishedExamsListTab() {
               onClick={() => setFilter(tab.id)}
               className={`min-h-[40px] px-3.5 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer ${
                 filter === tab.id
-                  ? "bg-indigo-900 dark:bg-teal-600 text-white"
+                  ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
               }`}
             >
@@ -175,7 +175,7 @@ export default function PublishedExamsListTab() {
                 <button
                   type="button"
                   onClick={() => copyShareUrl(exam)}
-                  className="min-h-[42px] px-3.5 rounded-xl bg-indigo-900 dark:bg-teal-600 text-white text-xs font-black cursor-pointer"
+                  className="min-h-[42px] px-3.5 rounded-xl bg-[var(--hero-bg)] text-[var(--hero-fg)] text-xs font-black cursor-pointer"
                 >
                   {copiedId === exam.examId ? "✓ تم نسخ رابط الطلاب" : "🔗 نسخ رابط الاختبار للطلاب"}
                 </button>
@@ -234,7 +234,7 @@ export default function PublishedExamsListTab() {
                         });
                         refresh();
                       }}
-                      className="min-h-[42px] px-3.5 rounded-xl bg-teal-600 text-white text-xs font-black cursor-pointer"
+                      className="min-h-[42px] px-3.5 rounded-xl bg-[var(--brand-gold)] text-white text-xs font-black cursor-pointer"
                     >
                       🔄 إعادة فتح وتفعيل (٧ أيام)
                     </button>

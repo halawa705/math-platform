@@ -77,7 +77,7 @@ export default function StudioExamOnlinePublishPanel({
 
   return (
     <StudioCollapsibleSectionCard
-      icon="🚀"
+      icon="rocket"
       titleAr="نشر كاختبار إلكتروني للطلاب (تصحيح آلي)"
       summaryAr={`${gradeNameAr} • ${durationMinutes} دقيقة • يؤرشف بعد ${days} يوم`}
       defaultOpen
@@ -116,7 +116,7 @@ export default function StudioExamOnlinePublishPanel({
                 onClick={() => setPreset(p.id)}
                 className={`min-h-[44px] rounded-xl text-[11px] font-black cursor-pointer ${
                   preset === p.id
-                    ? "bg-teal-700 text-white"
+                    ? "bg-[var(--brand-gold)] text-white"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                 }`}
               >
@@ -142,7 +142,7 @@ export default function StudioExamOnlinePublishPanel({
             type="checkbox"
             checked={revealAnswers}
             onChange={(e) => setRevealAnswers(e.target.checked)}
-            className="w-4 h-4 accent-teal-600"
+            className="w-4 h-4 accent-[var(--brand-primary)]"
           />
         </label>
 
@@ -190,14 +190,14 @@ export default function StudioExamOnlinePublishPanel({
         )}
 
         {statusMessageAr && (
-          <p className="text-xs font-black text-teal-900 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/50 p-2.5 rounded-xl border border-teal-200 dark:border-teal-800">
+          <p className="text-xs font-black text-[var(--brand-gold)] bg-[var(--bg-surface-muted)] p-2.5 rounded-xl border border-[var(--brand-gold)]/45">
             {statusMessageAr}
           </p>
         )}
 
         {publishedExamInfo && (
-          <div className="p-3.5 rounded-2xl bg-indigo-50/90 dark:bg-slate-900 border-2 border-indigo-200 dark:border-teal-700/70 space-y-2.5">
-            <div className="text-xs font-black text-indigo-950 dark:text-teal-300">
+          <div className="p-3.5 rounded-2xl bg-[var(--bg-surface-muted)] dark:bg-slate-900 border-2 border-[var(--brand-gold)]/45 dark:border-[var(--brand-gold)]/45 space-y-2.5">
+            <div className="text-xs font-black text-[var(--brand-primary)]">
               🎉 الاختبار جاهز ومنشور! يمكنك مشاركة الرابط مع طلابك أو تجربته بنفسك الآن:
             </div>
             <div className="flex items-center gap-1.5">
@@ -211,7 +211,7 @@ export default function StudioExamOnlinePublishPanel({
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="min-h-[40px] px-3.5 rounded-xl bg-indigo-900 dark:bg-teal-600 text-white text-xs font-black cursor-pointer shrink-0"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[var(--hero-bg)] text-[var(--hero-fg)] text-xs font-black cursor-pointer shrink-0"
               >
                 {copiedLink ? "✓ تم النسخ" : "📋 نسخ الرابط"}
               </button>

@@ -156,7 +156,7 @@ export default function CurriculumNotebooklmSplitterTab({
 
       {/* الخطوة ١: اختيار الصف وربط NotebookLM ونسخ البرومبت */}
       <StudioCollapsibleSectionCard
-        icon="🧭"
+        icon="compass"
         titleAr="١. استخراج المنهج من NotebookLM"
         summaryAr={`${gradeName} • الفصل ${termNumber === 1 ? "الأول" : "الثاني"}`}
         defaultOpen
@@ -218,7 +218,7 @@ export default function CurriculumNotebooklmSplitterTab({
               setCopiedAndOpened(true);
               setTimeout(() => setCopiedAndOpened(false), 3000);
             }}
-            className="w-full min-h-[48px] rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-black cursor-pointer hover:opacity-90 transition-opacity"
+            className="w-full min-h-[48px] rounded-2xl bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] text-sm font-black cursor-pointer hover:opacity-90 transition-opacity"
           >
             {copiedAndOpened ? "✓ تم النسخ وفتح NotebookLM" : "نسخ البرومبت وفتح NotebookLM ↗"}
           </button>
@@ -227,7 +227,7 @@ export default function CurriculumNotebooklmSplitterTab({
 
       {/* الخطوة ٢: لصق رد NotebookLM */}
       <StudioCollapsibleSectionCard
-        icon="📥"
+        icon="download"
         titleAr={`٢. لصق رد تقسيم المنهج لـ (${gradeName})`}
         summaryAr="الصق الرد النصي المستخرج من نوت بوك لاعتماده في المنصة"
         defaultOpen

@@ -27,7 +27,7 @@ export default function GradeDiagnosticBranchesAndTiersCard({
 
   const tiers = [
     { label: "متفوق (≥ ٨٥٪)", count: studentTiers.excellentCount, tone: "bg-emerald-600 text-white" },
-    { label: "جيد (٧٠–٨٤٪)", count: studentTiers.goodCount, tone: "bg-teal-600 text-white" },
+    { label: "جيد (٧٠–٨٤٪)", count: studentTiers.goodCount, tone: "bg-[var(--brand-gold)] text-white" },
     { label: "يحتاج دعم (٥٠–٦٩٪)", count: studentTiers.needsSupportCount, tone: "bg-amber-500 text-slate-950" },
     { label: "تدخل عاجل (< ٥٠٪)", count: studentTiers.urgentInterventionCount, tone: "bg-rose-600 text-white" },
   ] as const;
@@ -51,7 +51,7 @@ export default function GradeDiagnosticBranchesAndTiersCard({
                 <div key={b.branchId} className="space-y-1">
                   <div className="flex items-center justify-between text-xs font-black">
                     <span className="truncate">
-                      <span className="font-mono text-indigo-700 dark:text-teal-300 ml-1">{b.symbolBadge}</span>
+                      <span className="font-mono text-[var(--brand-primary)] ml-1">{b.symbolBadge}</span>
                       {b.branchNameAr}
                     </span>
                     <span className="font-mono shrink-0">{b.masteryPct}٪</span>
@@ -96,7 +96,7 @@ export default function GradeDiagnosticBranchesAndTiersCard({
                       <div className="font-black truncate flex items-center gap-1">
                         <span>{st.studentNameAr}</span>
                         {st.isSibling && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[9px]">
+                          <span className="px-1.5 py-0.5 rounded-full bg-[var(--bg-surface-muted)] text-[var(--brand-primary)] text-[9px]">
                             👨‍👧‍👦 إخوة
                           </span>
                         )}

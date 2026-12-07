@@ -59,7 +59,7 @@ export default function StudioNumberStepperField({
               type="checkbox"
               checked={enabled}
               onChange={(e) => onToggleEnabled(e.target.checked)}
-              className="w-3.5 h-3.5 accent-indigo-700 dark:accent-teal-500 rounded cursor-pointer"
+              className="w-3.5 h-3.5 accent-[var(--brand-primary)] dark:accent-[var(--brand-primary)] rounded cursor-pointer"
               title={enabled ? "مفعّل: اضغط للاستبعاد" : "مستبعد: اضغط للتضمين"}
             />
           </label>
@@ -72,7 +72,7 @@ export default function StudioNumberStepperField({
           aria-label="زيادة"
           disabled={!enabled}
           onClick={() => onChange(clamp(value + 1))}
-          className={`w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-lg font-black text-indigo-900 dark:text-teal-300 ${
+          className={`w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-lg font-black text-[var(--brand-primary)]  ${
             enabled ? "cursor-pointer active:scale-95 shadow-xs" : "opacity-30 cursor-not-allowed"
           }`}
         >
@@ -94,7 +94,7 @@ export default function StudioNumberStepperField({
               onChange(clamp(value - 1));
             }
           }}
-          className={`flex-1 min-w-0 text-center text-lg font-black font-mono bg-transparent text-slate-900 dark:text-white border-0 focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded-lg p-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+          className={`flex-1 min-w-0 text-center text-lg font-black font-mono bg-transparent text-slate-900 dark:text-white border-0 focus:outline-none focus:ring-1 focus:ring-[var(--brand-gold)]/40 rounded-lg p-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
             !enabled ? "cursor-not-allowed" : "cursor-text"
           }`}
         />
@@ -103,7 +103,7 @@ export default function StudioNumberStepperField({
           aria-label="إنقاص"
           disabled={!enabled}
           onClick={() => onChange(clamp(value - 1))}
-          className={`w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-lg font-black text-indigo-900 dark:text-teal-300 ${
+          className={`w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-lg font-black text-[var(--brand-primary)]  ${
             enabled ? "cursor-pointer active:scale-95 shadow-xs" : "opacity-30 cursor-not-allowed"
           }`}
         >

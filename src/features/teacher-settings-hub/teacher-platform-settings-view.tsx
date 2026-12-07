@@ -87,7 +87,7 @@ export default function TeacherPlatformSettingsView() {
         </StudioCollapsibleSectionCard>
 
         <StudioCollapsibleSectionCard
-          icon="🛡️"
+          icon="shield"
           titleAr="شعار المنصة"
           summaryAr={identity.platformBrandName}
           defaultOpen
@@ -96,7 +96,7 @@ export default function TeacherPlatformSettingsView() {
         </StudioCollapsibleSectionCard>
 
         <StudioCollapsibleSectionCard
-          icon="👤"
+          icon="user"
           titleAr="بيانات المعلم والمطبوعات"
           summaryAr={identity.teacherFullName}
         >
@@ -104,7 +104,7 @@ export default function TeacherPlatformSettingsView() {
         </StudioCollapsibleSectionCard>
 
         <StudioCollapsibleSectionCard
-          icon="🎓"
+          icon="student"
           titleAr="الصفوف الدراسية"
           summaryAr={`${identity.enabledGradeIds.length} صفوف مفعّلة هذا العام`}
         >
@@ -112,7 +112,7 @@ export default function TeacherPlatformSettingsView() {
         </StudioCollapsibleSectionCard>
 
         <StudioCollapsibleSectionCard
-          icon="📘"
+          icon="book"
           titleAr="روابط دفاتر NotebookLM"
           summaryAr="رابط واحد لكل صف مفعّل"
         >

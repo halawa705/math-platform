@@ -160,7 +160,7 @@ export default function StudioCartesianGraphQuickEditor({
             type="button"
             disabled={isLocked}
             onClick={addPoint}
-            className="min-h-[30px] px-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-[10px] font-black text-indigo-900 dark:text-teal-300 cursor-pointer disabled:opacity-50"
+            className="min-h-[30px] px-2.5 rounded-lg bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[10px] font-black text-[var(--brand-primary)] cursor-pointer disabled:opacity-50"
           >
             ➕ إضافة نقطة
           </button>

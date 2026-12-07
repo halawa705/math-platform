@@ -35,7 +35,7 @@ export default function PDFDocumentEditionSegmentedSwitch({
           onClick={() => onChangeMode("questions_only")}
           className={`min-h-[40px] px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
             isStudent
-              ? "bg-indigo-900 text-white shadow-xs"
+              ? "bg-[var(--hero-bg)] text-white shadow-xs"
               : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200/60"
           }`}
         >

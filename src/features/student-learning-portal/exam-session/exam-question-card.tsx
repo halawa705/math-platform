@@ -110,7 +110,7 @@ export default function ExamQuestionCard({
     <div key={question.questionId} className={`exam-pop p-5 rounded-3xl bg-[var(--bg-surface)] border ${borderClass} shadow-[var(--shadow-card)] space-y-4`}>
       <div className="flex items-center justify-between gap-2 text-xs font-black">
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200">
+          <span className="px-2.5 py-1 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-[var(--brand-primary)]">
             السؤال {question.displayOrderNumber}
           </span>
           {showInstantResult && (
@@ -185,7 +185,7 @@ export default function ExamQuestionCard({
 
             let btnStyle = "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200";
             if (!showInstantResult && isPicked) {
-              btnStyle = "border-teal-600 bg-teal-600 text-white ring-2 ring-teal-400/50 scale-[1.02] shadow-md";
+              btnStyle = "border-[var(--brand-gold)]/45 bg-[var(--brand-gold)] text-white ring-2 ring-[var(--brand-gold)]/55 scale-[1.02] shadow-md";
             } else if (isCorrectChoice) {
               btnStyle = "border-emerald-600 bg-emerald-600 text-white shadow-md";
             } else if (isWrongPicked) {
@@ -241,7 +241,7 @@ export default function ExamQuestionCard({
                 ? "اكتب ملاحظة أو الناتج النهائي (اختياري مع صورة الحل)..."
                 : "اكتب الناتج النهائي أو الإجابة القصيرة هنا..."
             }
-            className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-teal-600 disabled:opacity-80"
+            className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-gold)]/45 disabled:opacity-80"
           />
           {!isReadOnly && question.attachedGeometryFigure?.coordinateGrid?.enabled && (
             <ExamCoordinateAnswerDrawer

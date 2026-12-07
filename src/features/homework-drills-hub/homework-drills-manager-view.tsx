@@ -25,7 +25,7 @@ export default function HomeworkDrillsManagerView() {
         onHomeworkPublished={() => setRefreshKey((prev) => prev + 1)}
       />
       <StudioCollapsibleSectionCard
-        icon="👁️"
+        icon="eye"
         titleAr="معاينة ما يراه الطالب"
         summaryAr="الواجبات المنشورة كما تظهر على هاتف الطالب"
       >

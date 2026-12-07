@@ -52,11 +52,11 @@ export default function ExamQuestionFigureZoomModal({
         </div>
         {modalSvg ? (
           <div
-            className="p-3 sm:p-4 rounded-2xl bg-white text-slate-900 border-2 border-indigo-200 dark:border-teal-400/70 flex items-center justify-center overflow-x-auto min-h-[260px] shadow-sm [&>svg]:w-full [&>svg]:max-w-[520px] [&>svg]:h-auto"
+            className="p-3 sm:p-4 rounded-2xl bg-white text-slate-900 border-2 border-[var(--brand-gold)]/45 dark:border-[var(--brand-gold)]/45 flex items-center justify-center overflow-x-auto min-h-[260px] shadow-sm [&>svg]:w-full [&>svg]:max-w-[520px] [&>svg]:h-auto"
             dangerouslySetInnerHTML={{ __html: modalSvg }}
           />
         ) : fallbackImageUrl ? (
-          <div className="p-3 rounded-2xl bg-white border-2 border-indigo-200 flex items-center justify-center">
+          <div className="p-3 rounded-2xl bg-white border-2 border-[var(--brand-gold)]/45 flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={fallbackImageUrl}
@@ -68,7 +68,7 @@ export default function ExamQuestionFigureZoomModal({
         <button
           type="button"
           onClick={onClose}
-          className="w-full min-h-[44px] rounded-2xl bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-black cursor-pointer shadow-sm"
+          className="w-full min-h-[44px] rounded-2xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer shadow-sm"
         >
           {closeLabelAr}
         </button>

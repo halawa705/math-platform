@@ -73,12 +73,12 @@ export default function StudioUniversalStatsChartEditor({
   const isHistogramLike = st.kind === "histogram" || st.kind === "bar_chart" || st.kind === "pie_chart";
 
   return (
-    <div className="p-2.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-300 dark:border-teal-800 space-y-2.5">
+    <div className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-black text-teal-950 dark:text-teal-200">
+        <span className="text-[11px] font-black text-[var(--brand-gold)]">
           {partialStatsSpec && !parsedQ.parsedKind ? "⚠️ بيانات الرسم محذوفة من المصدر — أدخلها هنا:" : "📊 محرر جميع الأشكال الإحصائية والبيانية"}
         </span>
-        <button type="button" onClick={() => setExpanded((v) => !v)} className="min-h-[38px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-teal-400 text-[11px] font-black text-teal-900 dark:text-teal-200 cursor-pointer">
+        <button type="button" onClick={() => setExpanded((v) => !v)} className="min-h-[38px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-[var(--brand-gold)]/45 text-[11px] font-black text-[var(--brand-gold)] cursor-pointer">
           {expanded ? "إخفاء محرر الإحصاء" : "➕ إضافة / تعديل رسم إحصائي"}
         </button>
       </div>
@@ -87,7 +87,7 @@ export default function StudioUniversalStatsChartEditor({
         <div className="space-y-2.5 pt-1">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {(["question", "solution"] as const).map((tgt) => (
-              <button key={tgt} type="button" onClick={() => switchTarget(tgt)} className={`min-h-[38px] px-3 rounded-xl text-[11px] font-black whitespace-nowrap border cursor-pointer ${target === tgt ? "bg-indigo-900 border-indigo-900 text-white" : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200"}`}>
+              <button key={tgt} type="button" onClick={() => switchTarget(tgt)} className={`min-h-[38px] px-3 rounded-xl text-[11px] font-black whitespace-nowrap border cursor-pointer ${target === tgt ? "bg-[var(--hero-bg)] border-[var(--brand-gold)]/45 text-white" : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200"}`}>
                 {tgt === "question" ? "📌 رسم داخل السؤال" : "📝 رسم داخل الحل"}
               </button>
             ))}
@@ -95,7 +95,7 @@ export default function StudioUniversalStatsChartEditor({
 
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {UNIVERSAL_STATS_CHART_TABS.map((t) => (
-              <button key={t.kind} type="button" disabled={isLocked} onClick={() => switchKind(t.kind)} className={`min-h-[40px] px-3 rounded-xl text-[11px] font-black whitespace-nowrap border cursor-pointer disabled:opacity-50 ${st.kind === t.kind ? "bg-teal-700 border-teal-700 text-white" : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"}`}>
+              <button key={t.kind} type="button" disabled={isLocked} onClick={() => switchKind(t.kind)} className={`min-h-[40px] px-3 rounded-xl text-[11px] font-black whitespace-nowrap border cursor-pointer disabled:opacity-50 ${st.kind === t.kind ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white" : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"}`}>
                 {t.labelAr}
               </button>
             ))}
@@ -113,13 +113,13 @@ export default function StudioUniversalStatsChartEditor({
                   <button type="button" disabled={isLocked || st.stemRows.length <= 2} onClick={() => commitState({ ...st, stemRows: st.stemRows.filter((_, i) => i !== idx) })} className="min-h-[40px] px-2.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-black disabled:opacity-40 cursor-pointer">✕</button>
                 </div>
               ))}
-              <button type="button" disabled={isLocked} onClick={() => setSt({ ...st, stemRows: [...st.stemRows, { stem: String(st.stemRows.length + 1), leavesText: "" }] })} className="min-h-[38px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-teal-300 text-teal-800 dark:text-teal-200 text-[11px] font-black cursor-pointer">+ إضافة ساق</button>
+              <button type="button" disabled={isLocked} onClick={() => setSt({ ...st, stemRows: [...st.stemRows, { stem: String(st.stemRows.length + 1), leavesText: "" }] })} className="min-h-[38px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-[var(--brand-gold)]/45 text-[var(--brand-gold)] text-[11px] font-black cursor-pointer">+ إضافة ساق</button>
             </div>
           )}
 
           {st.kind === "dot_plot" && (
             <div className="space-y-1">
-              <span className="text-[11px] font-black text-teal-900 dark:text-teal-200">أدخل جميع القيم مفصولة بفواصل (مثال: 1, 2, 2, 3, 3, 3, 4):</span>
+              <span className="text-[11px] font-black text-[var(--brand-gold)]">أدخل جميع القيم مفصولة بفواصل (مثال: 1, 2, 2, 3, 3, 3, 4):</span>
               <input type="text" dir="ltr" disabled={isLocked} value={st.dotValuesText} onChange={(e) => commitState({ ...st, dotValuesText: e.target.value })} placeholder="1, 2, 2, 3, 3, 3, 4" className="w-full min-h-[42px] px-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold text-left" />
             </div>
           )}
@@ -128,7 +128,7 @@ export default function StudioUniversalStatsChartEditor({
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
               {([["boxMin", "الحد الأدنى"], ["boxQ1", "الربيع الأول"], ["boxMedian", "الوسيط"], ["boxQ3", "الربيع الثالث"], ["boxMax", "الحد الأقصى"]] as const).map(([k, lbl]) => (
                 <label key={k} className="space-y-0.5">
-                  <span className="text-[10px] font-black text-teal-900 dark:text-teal-200 block">{lbl}</span>
+                  <span className="text-[10px] font-black text-[var(--brand-gold)] block">{lbl}</span>
                   <input type="text" inputMode="decimal" disabled={isLocked} value={st[k]} onChange={(e) => commitState({ ...st, [k]: e.target.value })} className="w-full min-h-[40px] px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold text-center" />
                 </label>
               ))}
@@ -138,7 +138,7 @@ export default function StudioUniversalStatsChartEditor({
           {isHistogramLike && (
             <div className="space-y-1.5">
               {st.kind === "bar_chart" && (
-                <label className="flex items-center gap-2 text-[11px] font-black text-teal-900 dark:text-teal-200">
+                <label className="flex items-center gap-2 text-[11px] font-black text-[var(--brand-gold)]">
                   <span>بداية المحور الرأسي (0 افتراضياً، أو مثلاً 3 للرسم المضلل):</span>
                   <input type="text" inputMode="decimal" disabled={isLocked} value={st.yMinText} onChange={(e) => commitState({ ...st, yMinText: e.target.value })} className="w-20 min-h-[38px] px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold text-center" />
                 </label>
@@ -150,7 +150,7 @@ export default function StudioUniversalStatsChartEditor({
                   <button type="button" disabled={isLocked || st.pairRows.length <= 2} onClick={() => commitState({ ...st, pairRows: st.pairRows.filter((_, i) => i !== idx) })} className="min-h-[40px] px-2.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-black disabled:opacity-40 cursor-pointer">✕</button>
                 </div>
               ))}
-              <button type="button" disabled={isLocked} onClick={() => setSt({ ...st, pairRows: [...st.pairRows, { label: st.kind === "histogram" ? "" : `فئة ${st.pairRows.length + 1}`, valueText: "" }] })} className="min-h-[38px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-teal-300 text-teal-800 dark:text-teal-200 text-[11px] font-black cursor-pointer">+ إضافة صف</button>
+              <button type="button" disabled={isLocked} onClick={() => setSt({ ...st, pairRows: [...st.pairRows, { label: st.kind === "histogram" ? "" : `فئة ${st.pairRows.length + 1}`, valueText: "" }] })} className="min-h-[38px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-[var(--brand-gold)]/45 text-[var(--brand-gold)] text-[11px] font-black cursor-pointer">+ إضافة صف</button>
             </div>
           )}
 
