@@ -44,7 +44,7 @@ export default function StudentPersonalDiagnosticsCard({
   const badge = TREND_BADGE[summary.trendStatus];
 
   return (
-    <section className="p-6 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 space-y-4">
+    <section className="p-6 rounded-3xl platform-card space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-black">🧭 تحليلي الشخصي: نقاط قوتي وما أحتاج لمراجعته</h2>

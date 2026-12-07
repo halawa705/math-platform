@@ -1,39 +1,23 @@
 @import "tailwindcss";
+@import "../core/design-system/velvet-cream-theme-tokens.css";
 @import "../math-pdf-core/styles/math-katex-and-pdf-print.css";
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
-
-:root {
-  --bg-canvas: #F8FAFC;
-  --bg-card: #FFFFFF;
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --accent-indigo: #312E81;
-  --accent-teal: #0D9488;
-}
-
-.dark {
-  --bg-canvas: #090D16;
-  --bg-card: #111827;
-  --text-primary: #F8FAFC;
-  --text-secondary: #94A3B8;
-  --accent-indigo: #818CF8;
-  --accent-teal: #2DD4BF;
-}
 
 html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
-  font-family: var(--font-almarai), var(--font-cairo), "Almarai", "Cairo", sans-serif;
+  font-family: var(--font-cairo), var(--font-ibm-plex), var(--font-almarai), "Cairo", "Almarai", sans-serif;
+  line-height: 1.65;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* شريط تمرير أفقي أنيق وعملي يظهر دائماً عند وجود عناصر تزيد عن عرض الشاشة مع دعم السحب */
+/* شريط تمرير أفقي أنيق متناغم مع الهوية الكريمية والذهبية */
 .no-scrollbar,
 .overflow-x-auto {
   scrollbar-width: thin;
-  scrollbar-color: rgba(100, 116, 139, 0.5) transparent;
+  scrollbar-color: color-mix(in srgb, var(--brand-gold) 38%, transparent) transparent;
 }
 .no-scrollbar::-webkit-scrollbar,
 .overflow-x-auto::-webkit-scrollbar {
@@ -45,16 +29,12 @@ body {
 }
 .no-scrollbar::-webkit-scrollbar-thumb,
 .overflow-x-auto::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.45);
+  background: color-mix(in srgb, var(--text-secondary) 35%, transparent);
   border-radius: 9999px;
 }
 .no-scrollbar::-webkit-scrollbar-thumb:hover,
 .overflow-x-auto::-webkit-scrollbar-thumb:hover {
-  background: rgba(79, 70, 229, 0.72);
-}
-.dark .no-scrollbar,
-.dark .overflow-x-auto {
-  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+  background: color-mix(in srgb, var(--brand-gold) 75%, transparent);
 }
 [data-hscroll-grabbing="1"] {
   cursor: grabbing !important;

@@ -68,11 +68,11 @@ export default function DriveArchivePreviewModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[94vh] flex flex-col rounded-2xl bg-[#F8FAFC] dark:bg-[#090D16] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+        className="w-full max-w-4xl max-h-[94vh] flex flex-col rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-hairline)] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* شريط علوي للتحكم والطباعة ونسخ رابط المذكرة داخل الموقع */}
-        <div className="p-3 sm:p-4 bg-white dark:bg-[#111827] border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div className="p-3 sm:p-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">
               {record.titleAr}
@@ -143,7 +143,7 @@ export default function DriveArchivePreviewModal({
               dangerouslySetInnerHTML={{ __html: record.htmlContent! }}
             />
           ) : (
-            <div className="my-10 p-6 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-center max-w-md space-y-3">
+            <div className="my-10 p-6 rounded-2xl platform-card text-center max-w-md space-y-3">
               <div className="text-3xl">📄</div>
               <h4 className="text-sm font-black">هذا السجل قديم وتم حفظه كعنوان فقط قبل تفعيل حفظ الصفحات</h4>
               <p className="text-xs font-bold text-slate-500 leading-relaxed">

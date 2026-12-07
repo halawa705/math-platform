@@ -107,7 +107,7 @@ export default function SavedBookletsReviewsArchiveTab() {
   return (
     <div className="space-y-3">
       {/* شريط خزينة المذكرات والاختبارات السحابية العلوي */}
-      <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shadow-2xs">
+      <div className="p-3.5 rounded-2xl platform-card flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-lg shrink-0">
             ☁️
@@ -151,7 +151,7 @@ export default function SavedBookletsReviewsArchiveTab() {
             className={`min-h-[38px] px-3.5 rounded-xl text-xs font-black cursor-pointer transition-colors shrink-0 ${
               effectiveGradeFilter === "all"
                 ? "bg-indigo-900 dark:bg-teal-600 text-white shadow-2xs"
-                : "bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
+                : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
             }`}
           >
             كل الصفوف ({kindFiltered.length})
@@ -167,7 +167,7 @@ export default function SavedBookletsReviewsArchiveTab() {
                 className={`min-h-[38px] px-3.5 rounded-xl text-xs font-black cursor-pointer transition-colors shrink-0 ${
                   isActive
                     ? "bg-indigo-900 dark:bg-teal-600 text-white shadow-2xs"
-                    : "bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
+                    : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
                 }`}
               >
                 {gradeName} ({count})

@@ -1,8 +1,10 @@
 /**
  * @file calm-labeled-input-field.tsx
- * @description حقل إدخال نصي هادئ موحد (تسمية صغيرة + حقل بارتفاع لمس 44px) يُستخدم في النماذج.
+ * @description حقل إدخال نصي هادئ موحد بالهوية الكريمية والذهبية (تسمية واضحة + حقل بارتفاع لمس 44px).
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md).
  */
+
+import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
 
 export const MODULE_ID_CALM_LABELED_INPUT_FIELD = "calm_labeled_input_field" as const;
 
@@ -25,7 +27,7 @@ export default function CalmLabeledInputField({
 }: CalmLabeledInputFieldProps) {
   return (
     <label className="block">
-      <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+      <span className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1.5">
         {labelAr}
       </span>
       <input
@@ -34,7 +36,7 @@ export default function CalmLabeledInputField({
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold outline-none focus:border-slate-400 dark:focus:border-slate-500"
+        className={PLATFORM_UI_SSOT.input}
       />
     </label>
   );

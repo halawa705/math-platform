@@ -43,7 +43,7 @@ export default function ExamTopProgressBar({
     totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0;
 
   return (
-    <div className="sticky top-2 z-20 p-3.5 rounded-3xl bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+    <div className="sticky top-2 z-20 p-3.5 rounded-3xl bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-hairline)] shadow-[var(--shadow-card)] space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">

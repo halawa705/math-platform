@@ -2,10 +2,9 @@
 
 /**
  * @file stealth-teacher-unlock-trigger.tsx
- * @description خاصية ذرية مستقلة: البوابة الخفية للمعلم المالك الوحيد للمنصة.
+ * @description خاصية ذرية مستقلة: البوابة الخفية للمعلم المالك الوحيد للمنصة بالهوية الكحلية المخملية والذهبية.
  * لا يظهر أي زر "دخول المعلم" للطلاب؛ يتم التفعيل عبر نقر شعار (∑) 5 مرات متتالية
- * أو كتابة البادئة السرية في حقل كود الطالب، فينبثق حقل الدخول للمعلم المالك (halawa / 123451).
- * يتحقق مباشرة عبر نقطة الخادم الآمنة `/api/auth/teacher-login`.
+ * أو كتابة البادئة السرية في حقل كود الطالب، مع التحقق المباشر عبر `/api/auth/teacher-login`.
  */
 
 import { useEffect, useState } from "react";
@@ -14,6 +13,8 @@ import {
   IDENTITY_UPDATED_EVENT_NAME,
   loadTeacherIdentitySSOT,
 } from "@/core/ssot/teacher-identity-ssot";
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
+import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
 
 export interface StealthTeacherUnlockTriggerProps {
   readonly isUnlocked: boolean;
@@ -87,7 +88,7 @@ export default function StealthTeacherUnlockTrigger({
       {/* الشعار الرياضي ∑ الذي يعمل كبوابة سرية عند النقر الخماسي */}
       <div
         onClick={handleEmblemClick}
-        className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-indigo-700 to-teal-600 text-white flex items-center justify-center text-3xl font-black shadow-lg select-none mb-3 overflow-hidden cursor-pointer hover:scale-105 active:scale-95 transition-transform"
+        className="w-16 h-16 rounded-3xl bg-[var(--hero-bg)] border-2 border-[var(--brand-gold)]/55 text-[var(--hero-fg)] flex items-center justify-center text-3xl font-black shadow-md select-none mb-3 overflow-hidden cursor-pointer hover:scale-105 active:scale-95 transition-transform"
       >
         {identity.platformLogoUrl ? (
           <img
@@ -96,20 +97,25 @@ export default function StealthTeacherUnlockTrigger({
             className="w-full h-full object-cover"
           />
         ) : (
-          <span>{identity.platformLogoSymbol || "🛡️"}</span>
+          <span className="font-serif leading-none">
+            {identity.platformLogoSymbol && identity.platformLogoSymbol !== "🛡️"
+              ? identity.platformLogoSymbol
+              : "∑"}
+          </span>
         )}
       </div>
 
       {isUnlocked && (
         <form
           onSubmit={handleTeacherSubmit}
-          className="w-full mt-3 p-4 rounded-2xl border-2 border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/40 space-y-2.5 shadow-md"
+          className="w-full mt-3 p-4 rounded-2xl border border-[var(--brand-gold)]/50 bg-[var(--bg-surface-muted)] space-y-2.5 shadow-sm"
         >
           <div className="flex items-center justify-between">
-            <p className="text-xs font-black text-amber-900 dark:text-amber-200">
-              🔐 بوابة المعلم المالك الحصري
+            <p className="text-xs font-black text-[var(--text-primary)] flex items-center gap-1.5">
+              <PlatformVectorIcon name="shield" className="w-4 h-4 text-[var(--brand-gold)]" />
+              <span>بوابة المعلم المالك الحصري</span>
             </p>
-            <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400">
+            <span className="text-[10px] font-bold text-[var(--brand-gold)]">
               أ/ إسلام حلاوة
             </span>
           </div>
@@ -120,7 +126,7 @@ export default function StealthTeacherUnlockTrigger({
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="اسم المستخدم (halawa)..."
-              className="w-full px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
+              className={PLATFORM_UI_SSOT.input}
             />
             <input
               type="password"
@@ -128,22 +134,23 @@ export default function StealthTeacherUnlockTrigger({
               onChange={(e) => setPassword(e.target.value)}
               placeholder="أدخل كلمة المرور (123451)..."
               autoFocus
-              className="w-full px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
+              className={PLATFORM_UI_SSOT.input}
             />
           </div>
 
           {authError && (
             <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
-              ⚠️ {authError}
+              {authError}
             </p>
           )}
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs font-black cursor-pointer transition disabled:opacity-50"
+            className={`${PLATFORM_UI_SSOT.goldButton} w-full disabled:opacity-50`}
           >
-            {isSubmitting ? "جاري التحقق الآمن..." : "فتح استوديو المعلم المالك ⬅"}
+            <span>{isSubmitting ? "جاري التحقق الآمن..." : "فتح استوديو المعلم المالك"}</span>
+            <PlatformVectorIcon name="chevron-left" className="w-4 h-4" />
           </button>
         </form>
       )}

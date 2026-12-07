@@ -2,9 +2,9 @@
 
 /**
  * @file top-four-centers-navigation-bar.tsx
- * @description شريط التنقل الموحد للمنصة مع التذييل الموحد (Footer SSOT):
+ * @description شريط التنقل الموحد للمنصة بالهوية الكريمية والكحلية المخملية والذهبية:
  * - يقرأ اسم المنصة، اسم المعلم، اللقب، ونص التذييل ديناميكياً من `teacher-identity-ssot.ts`.
- * - يفصل بين شريط تنقل المعلم (الرئيسية، الاستوديو، المنهج، الاختبارات، الإعدادات) وبين شريط بوابة الطالب.
+ * - يستبدل الإيموجي بأيقونات خطية موحدة من `PlatformVectorIcon` ويقدم شريط تنقل سفلي عائم أنيق للهاتف.
  */
 
 import { useState, useEffect } from "react";
@@ -17,6 +17,9 @@ import {
   clearRememberedSessionSSOT,
   type OwnerTeacherIdentity,
 } from "@/core/ssot/teacher-identity-ssot";
+import PlatformVectorIcon, {
+  type PlatformVectorIconName,
+} from "@/core/design-system/platform-vector-icon-registry";
 import GlobalThemeModeToggleButton from "./global-theme-mode-toggle-button";
 
 export const MODULE_ID_TOP_FOUR_CENTERS_NAVIGATION_BAR = "top_four_centers_navigation_bar" as const;
@@ -32,13 +35,13 @@ const TEACHER_NAV_ITEMS: readonly {
   readonly href: string;
   readonly titleAr: string;
   readonly shortMobileAr: string;
-  readonly icon: string;
+  readonly icon: PlatformVectorIconName;
 }[] = [
-  { id: "dashboard", href: "/dashboard", titleAr: "الرئيسية والتحليلات", shortMobileAr: "الرئيسية", icon: "📊" },
-  { id: "studio", href: "/studio", titleAr: "استوديو التوليد والطباعة", shortMobileAr: "الاستوديو", icon: "⚡" },
-  { id: "library", href: "/library", titleAr: "مستكشف المنهج والأرشيف", shortMobileAr: "المنهج", icon: "📐" },
-  { id: "assessments", href: "/assessments", titleAr: "الاختبارات والواجبات", shortMobileAr: "التقييمات", icon: "🎯" },
-  { id: "settings", href: "/settings", titleAr: "الإعدادات والصفوف", shortMobileAr: "الإعدادات", icon: "⚙️" },
+  { id: "dashboard", href: "/dashboard", titleAr: "الرئيسية والتحليلات", shortMobileAr: "الرئيسية", icon: "dashboard" },
+  { id: "studio", href: "/studio", titleAr: "استوديو التوليد والطباعة", shortMobileAr: "الاستوديو", icon: "studio" },
+  { id: "library", href: "/library", titleAr: "مستكشف المنهج والأرشيف", shortMobileAr: "المنهج", icon: "library" },
+  { id: "assessments", href: "/assessments", titleAr: "الاختبارات والواجبات", shortMobileAr: "التقييمات", icon: "assessments" },
+  { id: "settings", href: "/settings", titleAr: "الإعدادات والصفوف", shortMobileAr: "الإعدادات", icon: "settings" },
 ];
 
 export default function TopFourCentersNavigationBar({ activeCenter }: TopFourCentersNavigationBarProps) {
@@ -66,26 +69,32 @@ export default function TopFourCentersNavigationBar({ activeCenter }: TopFourCen
 
   return (
     <>
-      <header className="no-print sticky top-0 z-40 w-full backdrop-blur-xl bg-white/90 dark:bg-[#090D16]/90 border-b border-slate-200/80 dark:border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <header className="no-print sticky top-0 z-40 w-full backdrop-blur-xl bg-[var(--bg-surface)]/88 border-b border-[var(--border-hairline)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link href={isStudentMode ? "/student" : "/dashboard"} className="flex items-center gap-2.5 group focus:outline-none">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-900 via-indigo-800 to-teal-600 text-white flex items-center justify-center text-lg font-black shadow-sm overflow-hidden">
+            <div className="w-10 h-10 rounded-2xl bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[var(--hero-fg)] flex items-center justify-center text-lg font-black shadow-xs overflow-hidden transition-transform group-hover:scale-[1.03]">
               {identity.platformLogoUrl ? (
                 <img src={identity.platformLogoUrl} alt={identity.platformBrandName} className="w-full h-full object-cover" />
               ) : (
-                <span>{identity.platformLogoSymbol || "🛡️"}</span>
+                <span className="font-serif leading-none">
+                  {identity.platformLogoSymbol && identity.platformLogoSymbol !== "🛡️"
+                    ? identity.platformLogoSymbol
+                    : "∑"}
+                </span>
               )}
             </div>
-            <div>
-              <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-tight">{identity.platformBrandName}</div>
-              <div className="text-[11px] font-bold text-teal-700 dark:text-teal-400">
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-black text-[var(--text-primary)] leading-tight truncate">
+                {identity.platformBrandName}
+              </div>
+              <div className="text-[11px] font-bold text-[var(--brand-gold)] truncate">
                 {identity.teacherFullName}{identity.teacherNickname ? ` (${identity.teacherNickname})` : ""}
               </div>
             </div>
           </Link>
 
           {!isStudentMode && (
-            <nav className="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800">
+            <nav className="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
               {TEACHER_NAV_ITEMS.map((item) => {
                 const isActive = item.id === activeCenter;
                 return (
@@ -94,11 +103,11 @@ export default function TopFourCentersNavigationBar({ activeCenter }: TopFourCen
                     href={item.href}
                     className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
                       isActive
-                        ? "bg-indigo-900 dark:bg-teal-600 text-white shadow-sm"
-                        : "text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800"
+                        ? "bg-[var(--hero-bg)] text-[var(--hero-fg)] shadow-xs"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/80"
                     }`}
                   >
-                    <span>{item.icon}</span>
+                    <PlatformVectorIcon name={item.icon} className="w-3.5 h-3.5" />
                     <span>{item.titleAr}</span>
                   </Link>
                 );
@@ -110,34 +119,38 @@ export default function TopFourCentersNavigationBar({ activeCenter }: TopFourCen
             {!isStudentMode && (
               <Link
                 href="/student"
-                className="hidden sm:flex min-h-[38px] px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 text-xs font-black text-teal-800 dark:text-teal-300 items-center gap-1"
+                className="hidden sm:inline-flex min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] hover:border-[var(--brand-gold)]/60 text-xs font-black text-[var(--text-primary)] items-center gap-1.5 transition-colors"
               >
-                <span>🎓</span><span>معاينة شاشة الطالب</span>
+                <PlatformVectorIcon name="student" className="w-3.5 h-3.5 text-[var(--brand-gold)]" />
+                <span>معاينة شاشة الطالب</span>
               </Link>
             )}
             <GlobalThemeModeToggleButton />
             <button
               type="button"
               onClick={handleLogout}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 flex items-center gap-1 cursor-pointer"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-bold text-[var(--text-secondary)] hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 dark:hover:border-rose-900 flex items-center gap-1.5 cursor-pointer transition-colors"
               title="تسجيل الخروج"
             >
-              <span>🚪</span><span className="hidden sm:inline">خروج</span>
+              <PlatformVectorIcon name="logout" className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">خروج</span>
             </button>
           </div>
         </div>
       </header>
 
-      <div className="no-print fixed bottom-14 md:bottom-0 inset-x-0 z-20 pointer-events-none flex justify-center pb-1">
-        <span className="px-3 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/60 dark:border-slate-800/60 text-[10px] font-bold text-slate-500 dark:text-slate-400 shadow-2xs">
+      {/* شارة التذييل الموحدة لأجهزة سطح المكتب دون تداخل مع المحتوى على الهاتف */}
+      <div className="no-print hidden lg:flex fixed bottom-2 inset-x-0 z-20 pointer-events-none justify-center">
+        <span className="px-3.5 py-0.5 rounded-full bg-[var(--bg-surface)]/85 backdrop-blur-md border border-[var(--border-hairline)] text-[10px] font-bold text-[var(--text-secondary)] shadow-xs">
           {identity.footerText}
         </span>
       </div>
 
+      {/* شريط التنقل العائم على الهاتف */}
       {!isStudentMode && (
         <nav
           aria-label="التنقل السريع للهاتف"
-          className="no-print lg:hidden fixed bottom-0 inset-x-0 z-50 backdrop-blur-xl bg-white/95 dark:bg-[#090D16]/95 border-t border-slate-200 dark:border-slate-800 px-1.5 py-1 flex items-center justify-around shadow-2xl"
+          className="no-print lg:hidden fixed bottom-3 inset-x-3 z-50 rounded-3xl platform-floating-dock p-1.5 flex items-center gap-1"
         >
           {TEACHER_NAV_ITEMS.map((item) => {
             const isActive = item.id === activeCenter;
@@ -145,12 +158,14 @@ export default function TopFourCentersNavigationBar({ activeCenter }: TopFourCen
               <Link
                 key={item.id}
                 href={item.href}
-                className={`min-h-[46px] flex-1 py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-black transition-all ${
-                  isActive ? "bg-indigo-900/10 dark:bg-teal-500/15 text-indigo-900 dark:text-teal-300" : "text-slate-500 dark:text-slate-400"
+                className={`min-h-[46px] flex-1 py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-black transition-all ${
+                  isActive
+                    ? "bg-[var(--hero-bg)] text-[var(--hero-fg)] shadow-xs"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                <span className="text-sm leading-none">{item.icon}</span>
-                <span className="truncate max-w-[64px]">{item.shortMobileAr}</span>
+                <PlatformVectorIcon name={item.icon} className="w-4 h-4" strokeWidth={isActive ? 2.3 : 1.9} />
+                <span className="truncate max-w-[60px]">{item.shortMobileAr}</span>
               </Link>
             );
           })}

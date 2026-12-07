@@ -31,7 +31,7 @@ export default function StudentAssignedVideosTab({
 
   if (lectures.length === 0) {
     return (
-      <div className="p-8 rounded-3xl bg-white dark:bg-[#111827] border border-dashed border-slate-300 dark:border-slate-800 text-center space-y-1.5">
+      <div className="p-8 rounded-3xl bg-[var(--bg-surface)] border border-dashed border-[var(--border-strong)] text-center space-y-1.5">
         <div className="text-2xl">🎬</div>
         <h3 className="text-sm font-black text-slate-800 dark:text-slate-200">
           لا توجد محاضرات مضافة لصفك بعد
@@ -48,7 +48,7 @@ export default function StudentAssignedVideosTab({
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+      <div className="p-4 rounded-3xl platform-card space-y-3">
         <h3 className="text-sm sm:text-base font-black">{current.titleAr}</h3>
         {embedUrl ? (
           <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black">
@@ -81,7 +81,7 @@ export default function StudentAssignedVideosTab({
               className={`p-3.5 rounded-2xl border text-right text-xs font-black cursor-pointer transition ${
                 l.lectureId === current.lectureId
                   ? "border-teal-600 bg-teal-50/70 dark:bg-teal-950/30"
-                  : "border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827]"
+                  : "border-[var(--border-hairline)] bg-[var(--bg-surface)]"
               }`}
             >
               {l.titleAr}

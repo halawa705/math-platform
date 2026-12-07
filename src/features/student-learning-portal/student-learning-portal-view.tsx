@@ -2,14 +2,16 @@
 
 /**
  * @file student-learning-portal-view.tsx
- * @description بوابة الطالب: تعتمد على هوية الطالب المسجل فعلياً (جلسة الدخول)، وتعرض صفحة رئيسية هادئة
- * تبدأ بقاعة المتميزين لصفه فقط ثم رسماً بيانياً لدرجاته الفعلية. لا توجد أي بيانات وهمية.
+ * @description بوابة الطالب بالهوية الكريمية والكحلية المخملية والذهبية: تعتمد على هوية الطالب المسجل فعلياً
+ * وتبدأ بترويسة راقية ثم قاعة المتميزين ثلاثية الأبعاد لصفه ودرجاته الفعلية. لا توجد أي بيانات وهمية.
  */
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import TopFourCentersNavigationBar from "@/components/global-ui/top-four-centers-navigation-bar";
 import SegmentedWorkspaceTabsBar, { type SegmentedTabItem } from "@/components/global-ui/segmented-workspace-tabs-bar";
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
+import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
 import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
@@ -47,11 +49,11 @@ import StudentPersonalDiagnosticsCard from "./student-personal-diagnostics-card"
 export const MODULE_ID_STUDENT_LEARNING_PORTAL_VIEW = "student_learning_portal_view" as const;
 
 const STUDENT_PORTAL_TABS: readonly SegmentedTabItem[] = [
-  { id: "overview", labelAr: "الرئيسية", subtitleAr: "المتميزون ودرجاتي", icon: "📊" },
-  { id: "live_exam", labelAr: "الاختبار", subtitleAr: "حل فوري", icon: "🎯" },
-  { id: "homework", labelAr: "الواجب", subtitleAr: "تدريب بالخطوات", icon: "📝" },
-  { id: "booklets", labelAr: "المذكرات", subtitleAr: "ملفات الدروس", icon: "📘" },
-  { id: "videos", labelAr: "المحاضرات", subtitleAr: "فيديو الشرح", icon: "🎬" },
+  { id: "overview", labelAr: "الرئيسية", subtitleAr: "المتميزون ودرجاتي", icon: "dashboard" },
+  { id: "live_exam", labelAr: "الاختبار", subtitleAr: "حل فوري", icon: "target" },
+  { id: "homework", labelAr: "الواجب", subtitleAr: "تدريب بالخطوات", icon: "pen" },
+  { id: "booklets", labelAr: "المذكرات", subtitleAr: "ملفات الدروس", icon: "book" },
+  { id: "videos", labelAr: "المحاضرات", subtitleAr: "فيديو الشرح", icon: "video" },
 ];
 
 export default function StudentLearningPortalView() {
@@ -177,23 +179,25 @@ export default function StudentLearningPortalView() {
   if (!ready) return null;
 
   return (
-    <div dir="rtl" className="min-h-screen pb-28 md:pb-14 bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100">
+    <div dir="rtl" className={PLATFORM_UI_SSOT.pageShell}>
       <TopFourCentersNavigationBar activeCenter="student" />
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+        <section className="platform-hero-banner rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg sm:text-xl font-black">{isTeacherPreview ? "معاينة شاشة الطالب" : `أهلاً ${studentName}`}</h1>
-            <p className="text-xs font-bold text-teal-700 dark:text-teal-400">{gradeName}</p>
+            <h1 className="text-lg sm:text-xl font-black">
+              {isTeacherPreview ? "معاينة شاشة الطالب" : `أهلاً ${studentName}`}
+            </h1>
+            <p className="text-xs font-bold text-[var(--hero-muted)]">{gradeName}</p>
           </div>
           {isTeacherPreview ? (
             <select
               value={studentGradeId}
               onChange={(e) => setStudentGradeId(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-black"
+              className="px-3 py-2 rounded-xl border border-white/20 bg-white/12 text-[var(--hero-fg)] text-xs font-black outline-none"
             >
               {enabledGrades.map((g) => (
-                <option key={g.id} value={g.id}>{g.nameArabic}</option>
+                <option key={g.id} value={g.id} className="text-slate-900">{g.nameArabic}</option>
               ))}
             </select>
           ) : (
@@ -203,19 +207,23 @@ export default function StudentLearningPortalView() {
                 clearRememberedSessionSSOT();
                 void fetch("/api/auth/student-logout", { method: "POST" }).finally(() => router.replace("/"));
               }}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-[11px] font-black text-slate-600 dark:text-slate-300 cursor-pointer"
+              className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-[var(--hero-fg)] text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              🚪 تبديل الحساب
+              <PlatformVectorIcon name="logout" className="w-3.5 h-3.5" />
+              <span>تبديل الحساب</span>
             </button>
           )}
-        </div>
+        </section>
 
         <SegmentedWorkspaceTabsBar tabs={STUDENT_PORTAL_TABS} activeTabId={activeTabId} onSelectTab={setActiveTabId} />
 
         {activeTabId === "overview" && metric && (
-          <div className="space-y-6">
-            <section className="p-6 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 space-y-4">
-              <h2 className="text-base font-black">👑 قاعة المتميزين</h2>
+          <div className="space-y-5">
+            <section className="platform-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <h2 className="text-base font-black text-[var(--text-primary)] flex items-center gap-2">
+                <PlatformVectorIcon name="crown" className="w-5 h-5 text-[var(--brand-gold)]" />
+                <span>قاعة المتميزين</span>
+              </h2>
               <HonorRollPodium
                 gradeNameAr={gradeName}
                 entries={metric.topThreeHonorRoll}
@@ -225,10 +233,13 @@ export default function StudentLearningPortalView() {
               />
             </section>
 
-            <section className="p-6 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 space-y-4">
-              <h2 className="text-base font-black">📈 درجاتي مقارنة بمتوسط صفي</h2>
+            <section className="platform-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <h2 className="text-base font-black text-[var(--text-primary)] flex items-center gap-2">
+                <PlatformVectorIcon name="trending" className="w-5 h-5 text-[var(--brand-primary)]" />
+                <span>درجاتي مقارنة بمتوسط صفي</span>
+              </h2>
               {history.length === 0 ? (
-                <p className="text-xs font-bold text-slate-500 py-4 text-center">
+                <p className="text-xs font-bold text-[var(--text-secondary)] py-4 text-center">
                   {isTeacherPreview ? "تظهر هنا درجات الطالب الفعلية بعد أدائه للاختبارات." : "لم تؤدِّ أي اختبار بعد. ستظهر درجاتك هنا بعد أول اختبار."}
                 </p>
               ) : (
@@ -236,14 +247,14 @@ export default function StudentLearningPortalView() {
                   {history.map((item, idx) => (
                     <div key={idx} className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs font-black">
-                        <span className="truncate">{item.examTitleAr}</span>
-                        <span className="text-teal-700 dark:text-teal-400 shrink-0">
-                          {item.studentPercentage}٪ <span className="text-slate-400">/ متوسط الصف {item.classAveragePercentage}٪</span>
+                        <span className="truncate text-[var(--text-primary)]">{item.examTitleAr}</span>
+                        <span className="text-[var(--brand-gold)] shrink-0">
+                          {item.studentPercentage}٪ <span className="text-[var(--text-secondary)]">/ متوسط الصف {item.classAveragePercentage}٪</span>
                         </span>
                       </div>
-                      <div className="relative h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                        <div style={{ width: `${item.studentPercentage}%` }} className="absolute inset-y-0 right-0 rounded-full bg-gradient-to-l from-teal-500 to-emerald-600" />
-                        <div style={{ right: `${item.classAveragePercentage}%` }} className="absolute inset-y-0 w-0.5 bg-slate-500" title="متوسط الصف" />
+                      <div className="relative h-3 rounded-full bg-[var(--bg-surface-muted)] overflow-hidden">
+                        <div style={{ width: `${item.studentPercentage}%` }} className="absolute inset-y-0 right-0 rounded-full bg-[var(--brand-gold)]" />
+                        <div style={{ right: `${item.classAveragePercentage}%` }} className="absolute inset-y-0 w-0.5 bg-[var(--brand-primary)]" title="متوسط الصف" />
                       </div>
                     </div>
                   ))}
@@ -273,7 +284,7 @@ export default function StudentLearningPortalView() {
         )}
       </main>
 
-      <footer className="max-w-4xl mx-auto w-full px-4 pt-10 text-center text-xs font-bold text-slate-400">{footerText}</footer>
+      <footer className="max-w-4xl mx-auto w-full px-4 pt-10 text-center text-xs font-bold text-[var(--text-secondary)]">{footerText}</footer>
     </div>
   );
 }

@@ -1,0 +1,132 @@
+/**
+ * @file velvet-cream-theme-tokens.css
+ * @description المصدر الوحيد للحقيقة (SSOT) لهوية المنصة البصرية: الكريمي الدافئ + الكحلي المخملي + الذهبي العتيق.
+ * يضبط الوضع الفاتح (Warm Cream) والداكن (Midnight Velvet) عبر CSS Custom Properties و Tailwind @theme inline،
+ * دون المساس نهائياً بورقة طباعة الـ A4 البيضاء (#ffffff !important).
+ */
+
+:root {
+  --bg-canvas: #F8F4EC;
+  --bg-surface: #FFFDF9;
+  --bg-surface-muted: #EFE9DC;
+  --border-hairline: #E2D9C8;
+  --border-strong: #CFC2AA;
+
+  --text-primary: #191B22;
+  --text-secondary: #66635B;
+
+  --brand-primary: #182644;
+  --brand-primary-hover: #22355E;
+  --brand-primary-fg: #FFFDF9;
+
+  --brand-gold: #C68B2C;
+  --brand-gold-hover: #AD7620;
+  --brand-gold-fg: #FFFFFF;
+
+  --brand-teal: #1E6B63;
+
+  --hero-bg: #182644;
+  --hero-fg: #FFFDF9;
+  --hero-muted: #BFCBE3;
+
+  --podium-first-bg: #FBF3DF;
+  --podium-first-border: #C68B2C;
+  --podium-other-bg: #F3EDE1;
+
+  --shadow-card: 0 2px 12px rgba(24, 38, 68, 0.045);
+  --shadow-dock: 0 10px 28px rgba(24, 38, 68, 0.12);
+}
+
+.dark,
+[data-theme="dark"] {
+  --bg-canvas: #101218;
+  --bg-surface: #181C26;
+  --bg-surface-muted: #222836;
+  --border-hairline: #2E3648;
+  --border-strong: #3E4963;
+
+  --text-primary: #F8F4EC;
+  --text-secondary: #9CA3B5;
+
+  --brand-primary: #7C9BFF;
+  --brand-primary-hover: #93ADFF;
+  --brand-primary-fg: #0E1320;
+
+  --brand-gold: #E2AD4B;
+  --brand-gold-hover: #EDBC63;
+  --brand-gold-fg: #101218;
+
+  --brand-teal: #34BFA9;
+
+  --hero-bg: #1F3159;
+  --hero-fg: #F8F4EC;
+  --hero-muted: #B7C6EA;
+
+  --podium-first-bg: #262116;
+  --podium-first-border: #E2AD4B;
+  --podium-other-bg: #202533;
+
+  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.28);
+  --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-muted: var(--bg-surface-muted);
+  --color-hairline: var(--border-hairline);
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-secondary);
+  --color-brand: var(--brand-primary);
+  --color-brand-fg: var(--brand-primary-fg);
+  --color-gold: var(--brand-gold);
+  --color-gold-fg: var(--brand-gold-fg);
+  --color-teal-accent: var(--brand-teal);
+}
+
+.platform-page-shell {
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.platform-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+}
+
+.platform-card-muted {
+  background-color: var(--bg-surface-muted);
+  border: 1px solid var(--border-hairline);
+}
+
+.platform-hero-banner {
+  background-color: var(--hero-bg);
+  color: var(--hero-fg);
+  border: 1px solid color-mix(in srgb, var(--brand-gold) 30%, transparent);
+  box-shadow: var(--shadow-dock);
+}
+
+.platform-floating-dock {
+  background-color: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-dock);
+  backdrop-filter: blur(18px);
+}
+
+.platform-math-grid-bg {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--brand-primary) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--brand-primary) 5%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@media print {
+  .platform-page-shell,
+  .platform-math-grid-bg {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+}

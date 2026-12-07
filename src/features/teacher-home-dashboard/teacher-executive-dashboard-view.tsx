@@ -2,17 +2,19 @@
 
 /**
  * @file teacher-executive-dashboard-view.tsx
- * @description الصفحة الرئيسية الهادئة للمعلم (`/dashboard`) بتصميم ذري مرتب:
- * ١. شريط مؤشرات واحد (المسجلون، المسلّمون، بانتظار المراجعة، متوسط الدرجات).
- * ٢. قاعة المتميزين (أول ٣ طلاب في كل صف) مع محدد الصفوف.
- * ٣. لوحة تشخيص نقاط القوة والضعف العميقة (لآخر اختبار ولجميع الاختبارات).
- * ٤. لوحة التحليلات العامة (مقارنة الصفوف / المشاركة / توزيع الدرجات).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 195 سطراً).
+ * @description الصفحة الرئيسية الهادئة الفخمة للمعلم (`/dashboard`) بالهوية الكريمية والكحلية المخملية والذهبية:
+ * ١. بطاقة افتتاحية راقية (Editorial Hero Card) تعرض متوسط الأداء العام وشريط التقدم الذهبي وروابط العمل السريعة.
+ * ٢. شريط Bento ثلاثي للمؤشرات (المسجلون، التسليمات، بانتظار المراجعة).
+ * ٣. منصة قاعة المتميزين ثلاثية الأبعاد مع محدد الصفوف.
+ * ٤. بطاقتا إطلاق سريعتان (الاستوديو + الاختبارات) ولوحة التحليلات والتشخيص العميق.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md).
  */
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import TopFourCentersNavigationBar from "@/components/global-ui/top-four-centers-navigation-bar";
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
+import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
 import {
   DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
   IDENTITY_UPDATED_EVENT_NAME,
@@ -101,61 +103,132 @@ export default function TeacherExecutiveDashboardView() {
   const participationRate = totalRegistered > 0 ? Math.min(100, Math.round((totalSubmitted / totalRegistered) * 100)) : 0;
   const activeMetric = metrics.find((m) => m.gradeId === selectedGradeId) || metrics[0];
 
-  const kpis: readonly { label: string; value: string; tone: string }[] = [
-    { label: "الطلاب المسجلون", value: String(totalRegistered), tone: "text-slate-900 dark:text-white" },
-    { label: "سلّموا الاختبارات", value: String(totalSubmitted), tone: "text-teal-700 dark:text-teal-400" },
-    { label: "بانتظار المراجعة", value: String(totalUnreviewed), tone: "text-amber-600 dark:text-amber-400" },
-    { label: "متوسط الدرجات", value: overallAverage === null ? "—" : `${overallAverage}٪`, tone: "text-indigo-700 dark:text-indigo-400" },
-  ];
+  const kpis = [
+    { label: "الطلاب المسجلون", value: String(totalRegistered), icon: "users", highlight: false },
+    { label: "تسليم مكتمل", value: String(totalSubmitted), icon: "check", highlight: false },
+    { label: "بانتظار المراجعة", value: String(totalUnreviewed), icon: "clock", highlight: totalUnreviewed > 0 },
+  ] as const;
 
   return (
-    <div dir="rtl" className="min-h-screen pb-28 md:pb-14 bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100">
+    <div dir="rtl" className={PLATFORM_UI_SSOT.pageShell}>
       <TopFourCentersNavigationBar activeCenter="dashboard" />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 space-y-8">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-black">
-              {identity.teacherFullName}{identity.teacherNickname ? ` (${identity.teacherNickname})` : ""}
-            </h1>
-            <p className="text-xs font-bold text-slate-500 flex items-center gap-2">
-              <span>نظرة سريعة على {identity.platformBrandName}</span>
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black ${
-                  isRealtimeConnected ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-slate-200 dark:bg-slate-800 text-slate-500"
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
+        {/* 1. بطاقة النخبة الافتتاحية (Editorial Hero Card) */}
+        <section className="platform-hero-banner rounded-3xl p-5 sm:p-7 relative overflow-hidden space-y-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-14 -top-14 w-52 h-52 rounded-full border border-white/10"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-5 -top-5 w-32 h-32 rounded-full bg-white/[0.04] border border-[var(--brand-gold)]/25"
+          />
+
+          <div className="relative flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <h1 className="text-lg sm:text-2xl font-black tracking-tight">
+                {identity.teacherFullName}{identity.teacherNickname ? ` (${identity.teacherNickname})` : ""}
+              </h1>
+              <p className="text-xs font-bold text-[var(--hero-muted)]">
+                لوحة النخبة والمتابعة — {identity.platformBrandName}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-black text-emerald-100">
+              <span className={`w-2 h-2 rounded-full ${isRealtimeConnected ? "bg-emerald-400 animate-pulse" : "bg-amber-300"}`} />
+              {isRealtimeConnected ? "بث لحظي نشط" : "مزامنة دورية"}
+            </span>
+          </div>
+
+          <div className="relative space-y-2">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-bold text-[var(--hero-muted)]">متوسط الأداء العام</div>
+                <div className="text-3xl sm:text-4xl font-black tracking-tight leading-none mt-1">
+                  {overallAverage === null ? "—" : `${overallAverage}٪`}
+                </div>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-[var(--brand-gold)]/22 border border-[var(--brand-gold)]/45 text-[11px] font-black text-amber-100">
+                نسبة المشاركة {participationRate}٪
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-white/15 overflow-hidden">
+              <div
+                style={{ width: `${overallAverage ?? 0}%` }}
+                className="h-full rounded-full bg-[var(--brand-gold)] transition-all duration-500"
+              />
+            </div>
+          </div>
+
+          <div className="relative grid grid-cols-2 gap-2.5 pt-1">
+            <Link
+              href="/assessments"
+              className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold-hover)] text-[var(--brand-gold-fg)] text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-sm transition-colors"
+            >
+              <PlatformVectorIcon name="target" className="w-4 h-4" />
+              <span>الاختبارات الحية</span>
+            </Link>
+            <Link
+              href="/studio"
+              className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-white/12 hover:bg-white/18 border border-white/20 text-[var(--hero-fg)] text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-colors"
+            >
+              <PlatformVectorIcon name="studio" className="w-4 h-4" />
+              <span>استوديو الطباعة</span>
+            </Link>
+          </div>
+        </section>
+
+        {/* 2. شريط Bento الثلاثي للمؤشرات */}
+        <section className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          {kpis.map((k) => (
+            <div
+              key={k.label}
+              className={`rounded-2xl p-3.5 sm:p-4 text-center space-y-1.5 border transition-colors ${
+                k.highlight
+                  ? "bg-[var(--bg-surface-muted)] border-[var(--brand-gold)]/60"
+                  : "platform-card"
+              }`}
+            >
+              <div
+                className={`w-8 h-8 mx-auto rounded-full flex items-center justify-center ${
+                  k.highlight
+                    ? "bg-[var(--brand-gold)]/15 text-[var(--brand-gold)]"
+                    : "bg-[var(--brand-primary)]/10 text-[var(--brand-primary)]"
                 }`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${isRealtimeConnected ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
-                {isRealtimeConnected ? "بث لحظي نشط (Realtime)" : "مزامنة دورية"}
-              </span>
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/assessments" className="px-4 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-black">الاختبارات</Link>
-            <Link href="/studio" className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-black">الاستوديو</Link>
-          </div>
-        </header>
-
-        <section className="grid grid-cols-2 lg:grid-cols-4 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 divide-x divide-x-reverse divide-slate-100 dark:divide-slate-800 overflow-hidden">
-          {kpis.map((k) => (
-            <div key={k.label} className="p-5 space-y-1 text-center">
-              <div className={`text-3xl font-black font-mono ${k.tone}`}>{k.value}</div>
-              <div className="text-[11px] font-bold text-slate-500">{k.label}</div>
+                <PlatformVectorIcon name={k.icon} className="w-4 h-4" />
+              </div>
+              <div
+                className={`text-xl sm:text-2xl font-black leading-none ${
+                  k.highlight ? "text-[var(--brand-gold)]" : "text-[var(--text-primary)]"
+                }`}
+              >
+                {k.value}
+              </div>
+              <div className="text-[10px] sm:text-xs font-bold text-[var(--text-secondary)]">
+                {k.label}
+              </div>
             </div>
           ))}
         </section>
 
-        <section className="p-6 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 space-y-5">
+        {/* 3. قاعة المتميزين ثلاثية الأبعاد */}
+        <section className="platform-card rounded-3xl p-5 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-black">👑 قاعة المتميزين</h2>
+            <h2 className="text-base font-black text-[var(--text-primary)] flex items-center gap-2">
+              <PlatformVectorIcon name="crown" className="w-5 h-5 text-[var(--brand-gold)]" />
+              <span>قاعة المتميزين</span>
+            </h2>
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {enabledGrades.map((g) => (
                 <button
                   key={g.id}
                   type="button"
                   onClick={() => setSelectedGradeId(g.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer transition ${
-                    selectedGradeId === g.id ? "bg-indigo-900 text-white dark:bg-teal-600" : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300"
+                  className={`px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap cursor-pointer transition ${
+                    selectedGradeId === g.id
+                      ? "bg-[var(--hero-bg)] text-[var(--hero-fg)] shadow-2xs"
+                      : "bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {g.nameArabic}
@@ -173,6 +246,28 @@ export default function TeacherExecutiveDashboardView() {
               showStudentCodes
             />
           )}
+        </section>
+
+        {/* 4. بطاقتا الوصول السريع */}
+        <section className="grid grid-cols-2 gap-3">
+          <Link href="/studio" className={`${PLATFORM_UI_SSOT.cardInteractive} p-4 flex items-center gap-3`}>
+            <div className="w-10 h-10 rounded-2xl bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] flex items-center justify-center shrink-0">
+              <PlatformVectorIcon name="printer" className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-black text-[var(--text-primary)] truncate">استوديو الطباعة</div>
+              <div className="text-[10px] sm:text-[11px] font-bold text-[var(--text-secondary)] truncate">مذكرات واختبارات A4</div>
+            </div>
+          </Link>
+          <Link href="/library" className={`${PLATFORM_UI_SSOT.cardInteractive} p-4 flex items-center gap-3`}>
+            <div className="w-10 h-10 rounded-2xl bg-[var(--brand-gold)]/15 text-[var(--brand-gold)] flex items-center justify-center shrink-0">
+              <PlatformVectorIcon name="library" className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-black text-[var(--text-primary)] truncate">مستكشف المنهج</div>
+              <div className="text-[10px] sm:text-[11px] font-bold text-[var(--text-secondary)] truncate">الوحدات والأرشيف</div>
+            </div>
+          </Link>
         </section>
 
         {activeMetric && (

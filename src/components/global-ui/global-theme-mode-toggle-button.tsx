@@ -2,8 +2,8 @@
 
 /**
  * @file global-theme-mode-toggle-button.tsx
- * @description زر التبديل الموحد بين الوضع الفاتح (Editorial Ivory) والوضع الداكن (Deep Obsidian).
- * يعتمد حصرياً على مصدر الحقيقة `theme-mode-ssot.ts` ليطبق على جميع صفحات وتبويبات المنصة.
+ * @description زر التبديل الموحد بين الوضع الكريمي الفاتح (Warm Cream) والوضع الكحلي الداكن (Midnight Velvet).
+ * يعتمد حصرياً على مصدر الحقيقة `theme-mode-ssot.ts` وأيقونات `PlatformVectorIcon`.
  */
 
 import { useEffect, useState } from "react";
@@ -12,6 +12,7 @@ import {
   resolveActiveThemeModeSSOT,
   type PlatformThemeMode,
 } from "@/core/ssot/theme-mode-ssot";
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 
 export default function GlobalThemeModeToggleButton() {
   const [mode, setMode] = useState<PlatformThemeMode>("light");
@@ -32,10 +33,14 @@ export default function GlobalThemeModeToggleButton() {
     <button
       type="button"
       onClick={handleToggle}
-      title={mode === "light" ? "التبديل إلى الوضع الداكن" : "التبديل إلى الوضع الفاتح"}
-      className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
+      title={mode === "light" ? "التبديل إلى الوضع الداكن" : "التبديل إلى الوضع الكريمي"}
+      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-muted)] text-xs font-extrabold text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
     >
-      {mode === "light" ? "🌙 الوضع الداكن" : "☀️ الوضع الفاتح"}
+      <PlatformVectorIcon
+        name={mode === "light" ? "moon" : "sun"}
+        className="w-3.5 h-3.5 text-[var(--brand-gold)]"
+      />
+      <span>{mode === "light" ? "ليلي" : "نهاري"}</span>
     </button>
   );
 }

@@ -172,7 +172,7 @@ export default function TeacherGenerationStudioView() {
   const contextSummary = `${grade.nameArabic} • ${targetedScopeText || `${unitTitle || "الوحدة"} • ${lessonTitle}`}`;
 
   return (
-    <div dir="rtl" className="min-h-screen overflow-x-hidden pb-28 md:pb-12 bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100">
+    <div dir="rtl" className="platform-page-shell min-h-screen overflow-x-hidden pb-28 md:pb-12">
       <TopFourCentersNavigationBar activeCenter="studio" />
       <main className="max-w-3xl mx-auto px-3 sm:px-5 pt-4 space-y-3">
         <header className="px-1 flex flex-wrap items-center justify-between gap-2">

@@ -62,7 +62,7 @@ export default function DriveArchiveGradeGroupCard({
   };
 
   return (
-    <section className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs">
+    <section className="rounded-2xl platform-card overflow-hidden">
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}

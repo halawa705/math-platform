@@ -31,7 +31,7 @@ export default function ExamModeSelectionGate({
   onSelectMode,
 }: ExamModeSelectionGateProps) {
   return (
-    <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+    <div className="p-5 sm:p-6 rounded-3xl platform-card space-y-5">
       <div className="space-y-2 text-center">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-teal-300 text-xs font-black">
           <span>🎯</span>

@@ -90,7 +90,7 @@ export default function HomeworkAssignmentBuilder({ onHomeworkPublished }: Homew
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-4">
+    <div className="p-4 rounded-2xl platform-card space-y-4">
       <div className="space-y-3">
         <div>
           <h3 className="text-sm font-black text-slate-900 dark:text-white">📝 إعداد ونشر واجب تفاعلي</h3>

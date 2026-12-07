@@ -40,7 +40,7 @@ export default function StudioPrintableQuestionPreviewCard({
       {(q.geometryFigure || q.graphSpec || q.rawSvgMarkup) && (
         <div className="flex flex-col items-center gap-1 py-1">
           <button type="button" onClick={() => onZoomFigure(q, displayNumber)} title="انقر لتكبير الشكل" className="rounded-2xl bg-white p-2 border border-slate-200 dark:border-slate-700 shadow-xs inline-flex items-center justify-center cursor-pointer hover:border-indigo-400 transition">
-            <EmbeddedGeometrySVGDocker geometryFigure={q.geometryFigure} graphSpec={q.graphSpec} rawSvgMarkup={q.rawSvgMarkup} borderHex="#CBD5E1" softSurfaceHex="#F8FAFC" primaryHex="#0F172A" accentHex="#C81E1E" numeralMode={numeralMode} notationLanguage={notationLanguage} columnsCount={1} />
+            <EmbeddedGeometrySVGDocker geometryFigure={q.geometryFigure} graphSpec={q.graphSpec} rawSvgMarkup={q.rawSvgMarkup} borderHex="#CBD5E1" softSurfaceHex="#FFFFFF" primaryHex="#0F172A" accentHex="#C81E1E" numeralMode={numeralMode} notationLanguage={notationLanguage} columnsCount={1} />
           </button>
           <button type="button" onClick={() => onZoomFigure(q, displayNumber)} className="text-[11px] font-black text-indigo-700 dark:text-teal-300 cursor-pointer hover:underline">
             🔍 تكبير الشكل

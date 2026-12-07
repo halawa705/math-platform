@@ -2,9 +2,8 @@
 
 /**
  * @file unified-portal-login-view.tsx
- * @description الصفحة الموحدة لتسجيل الدخول وإنشاء حساب الطالب (Mobile-First):
- * - تتحقق تلقائياً من جلسة «تذكرني» للمعلم عبر فحص الكوكي المشفر بالخادم (`/api/auth/teacher-session-check`)
- *   أو جلسة الطالب لتوجيهه فوراً دون طلب الكود كل مرة.
+ * @description الصفحة الموحدة لتسجيل الدخول وإنشاء حساب الطالب بالهوية الكريمية والكحلية المخملية والذهبية:
+ * - تتحقق تلقائياً من جلسة «تذكرني» للمعلم أو الطالب لتوجيهه فوراً.
  * - تقرأ الهوية والتذييل من مصدر الحقيقة الموحد `loadTeacherIdentitySSOT`.
  */
 
@@ -72,18 +71,18 @@ export default function UnifiedPortalLoginView() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen flex flex-col justify-between p-4 sm:p-6 bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 relative overflow-hidden"
+      className="platform-page-shell platform-math-grid-bg min-h-screen flex flex-col justify-between p-4 sm:p-6 relative overflow-hidden"
     >
       {/* شريط علوي هادئ */}
       <div className="max-w-5xl w-full mx-auto flex items-center justify-between z-10">
-        <span className="px-3.5 py-1.5 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-700 dark:text-teal-300 text-xs font-black">
+        <span className="px-3.5 py-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--brand-primary)] text-xs font-black shadow-2xs">
           {identity.platformBrandName}
         </span>
         <GlobalThemeModeToggleButton />
       </div>
 
       {/* بطاقة الدخول والتسجيل المركزية الهادئة */}
-      <div className="my-auto max-w-md w-full mx-auto p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 shadow-xl space-y-6 z-10">
+      <div className="my-auto max-w-md w-full mx-auto p-6 sm:p-8 rounded-3xl platform-card space-y-6 z-10">
         <div className="text-center space-y-1.5">
           <StealthTeacherUnlockTrigger
             isUnlocked={isTeacherStealthOpen}
@@ -96,10 +95,10 @@ export default function UnifiedPortalLoginView() {
               router.push("/dashboard");
             }}
           />
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)]">
             {identity.platformBrandName}
           </h1>
-          <p className="text-xs font-extrabold text-teal-700 dark:text-teal-400">
+          <p className="text-xs font-extrabold text-[var(--brand-gold)]">
             {identity.teacherFullName}
             {identity.teacherNickname ? ` (${identity.teacherNickname})` : ""} —{" "}
             {identity.teacherTitle}
@@ -127,7 +126,7 @@ export default function UnifiedPortalLoginView() {
         />
       </div>
 
-      <footer className="text-center text-xs font-bold text-slate-500 dark:text-slate-400 z-10">
+      <footer className="text-center text-xs font-bold text-[var(--text-secondary)] z-10">
         {identity.footerText}
       </footer>
     </main>

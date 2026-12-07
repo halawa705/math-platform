@@ -38,7 +38,7 @@ export default function GradeDeepDiagnosticAnalyticsPanel({
     scope === "latest" ? latestExamReport?.professional ?? null : cumulativeReport.professional;
 
   return (
-    <section className="p-6 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 space-y-5">
+    <section className="p-6 rounded-3xl platform-card space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-black">🧠 تشخيص نقاط القوة والضعف — {gradeNameAr}</h2>

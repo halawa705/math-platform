@@ -51,7 +51,7 @@ export default function TeacherPlatformSettingsView() {
   return (
     <div
       dir="rtl"
-      className="min-h-screen overflow-x-hidden pb-28 md:pb-12 bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100"
+      className="platform-page-shell min-h-screen overflow-x-hidden pb-28 md:pb-12"
     >
       <TopFourCentersNavigationBar activeCenter="settings" />
 

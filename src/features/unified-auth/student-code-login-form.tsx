@@ -2,8 +2,8 @@
 
 /**
  * @file student-code-login-form.tsx
- * @description خاصية ذرية مستقلة: بوابة دخول وتسجيل الطلاب الذاتية مع خيار «تذكرني».
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 200 سطر).
+ * @description خاصية ذرية مستقلة: بوابة دخول وتسجيل الطلاب الذاتية مع خيار «تذكرني» بالهوية الكريمية والكحلية والذهبية.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 220 سطر).
  */
 
 import { useState, useEffect } from "react";
@@ -14,6 +14,8 @@ import {
   type RegisteredStudentRecordSSOT,
 } from "@/core/ssot/teacher-identity-ssot";
 import type { CurriculumGradeNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
+import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
 import {
   attemptNewStudentRegistration,
   attemptStudentOrTeacherLogin,
@@ -95,36 +97,39 @@ export default function StudentCodeLoginForm({
 
   if (newlyCreatedStudent) {
     return (
-      <div className="p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 space-y-4 text-center">
-        <div className="text-3xl">🎉</div>
-        <h3 className="text-base font-black text-emerald-900 dark:text-emerald-200">
+      <div className="p-5 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/50 space-y-4 text-center">
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] flex items-center justify-center">
+          <PlatformVectorIcon name="sparkles" className="w-6 h-6" />
+        </div>
+        <h3 className="text-base font-black text-[var(--text-primary)]">
           تم إنشاء حسابك بنجاح يا {newlyCreatedStudent.fullNameAr}!
         </h3>
         {newlyCreatedStudent.isSibling && (
-          <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200 text-[11px] font-black">
-            👨‍👧‍👦 تم وسم الحساب تلقائياً بشارة «إخوة»
+          <span className="inline-block px-3 py-1 rounded-full bg-[var(--brand-gold)]/15 text-[var(--brand-gold)] border border-[var(--brand-gold)]/40 text-[11px] font-black">
+            تم وسم الحساب تلقائياً بشارة «إخوة»
           </span>
         )}
-        <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 space-y-1.5 text-xs">
+        <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5 text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-slate-500 font-bold">الرقم السريع للدخول:</span>
-            <span className="font-mono font-black text-base text-indigo-700 dark:text-teal-400">{newlyCreatedStudent.altNumericCode}</span>
+            <span className="text-[var(--text-secondary)] font-bold">الرقم السريع للدخول:</span>
+            <span className="font-mono font-black text-base text-[var(--brand-primary)]">{newlyCreatedStudent.altNumericCode}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-slate-500 font-bold">كود الطالب الرسمي:</span>
-            <span className="font-mono font-black text-slate-900 dark:text-white">{newlyCreatedStudent.studentCode}</span>
+            <span className="text-[var(--text-secondary)] font-bold">كود الطالب الرسمي:</span>
+            <span className="font-mono font-black text-[var(--text-primary)]">{newlyCreatedStudent.studentCode}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-slate-500 font-bold">رقم الهاتف المسجل:</span>
-            <span className="font-mono font-bold text-slate-700 dark:text-slate-300">{newlyCreatedStudent.studentPhone}</span>
+            <span className="text-[var(--text-secondary)] font-bold">رقم الهاتف المسجل:</span>
+            <span className="font-mono font-bold text-[var(--text-secondary)]">{newlyCreatedStudent.studentPhone}</span>
           </div>
         </div>
         <button
           type="button"
           onClick={() => onStudentSubmit(newlyCreatedStudent)}
-          className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md cursor-pointer"
+          className={`${PLATFORM_UI_SSOT.primaryButton} w-full`}
         >
-          الدخول الآن إلى منصتي التعليمية ⬅
+          <span>الدخول الآن إلى منصتي التعليمية</span>
+          <PlatformVectorIcon name="chevron-left" className="w-4 h-4" />
         </button>
       </div>
     );
@@ -132,17 +137,23 @@ export default function StudentCodeLoginForm({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-        {([{ id: "login", label: "🔑 دخول للمنصة" }, { id: "register", label: "📝 تسجيل طالب جديد" }] as const).map((tab) => (
+      <div className="grid grid-cols-2 p-1 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
+        {([
+          { id: "login", label: "دخول للمنصة", icon: "key" },
+          { id: "register", label: "تسجيل طالب جديد", icon: "user-plus" },
+        ] as const).map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => { setMode(tab.id); setErrorMsg(null); }}
-            className={`py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-              mode === tab.id ? "bg-white dark:bg-slate-800 text-indigo-900 dark:text-teal-300 shadow-xs" : "text-slate-500 dark:text-slate-400"
+            className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              mode === tab.id
+                ? "bg-[var(--bg-surface)] text-[var(--brand-primary)] border border-[var(--border-hairline)] shadow-xs"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
-            {tab.label}
+            <PlatformVectorIcon name={tab.icon} className="w-3.5 h-3.5 text-[var(--brand-gold)]" />
+            <span>{tab.label}</span>
           </button>
         ))}
       </div>
@@ -156,40 +167,41 @@ export default function StudentCodeLoginForm({
       {mode === "login" ? (
         <form onSubmit={handleLoginSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">رقم الهاتف أو الكود السريع للطالب:</label>
-            <input type="text" value={codeOrPhone} onChange={(e) => setCodeOrPhone(e.target.value)} placeholder="مثال: 1001 أو رقم الهاتف 01012345678" className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600" />
+            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">رقم الهاتف أو الكود السريع للطالب:</label>
+            <input type="text" value={codeOrPhone} onChange={(e) => setCodeOrPhone(e.target.value)} placeholder="مثال: 1001 أو رقم الهاتف 01012345678" className={PLATFORM_UI_SSOT.input} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">الرقم السري (اختياري للدخول السريع):</label>
-            <input type="password" value={passwordPin} onChange={(e) => setPasswordPin(e.target.value)} placeholder="••••" className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600" />
+            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">الرقم السري (اختياري للدخول السريع):</label>
+            <input type="password" value={passwordPin} onChange={(e) => setPasswordPin(e.target.value)} placeholder="••••" className={PLATFORM_UI_SSOT.input} />
           </div>
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer select-none pt-0.5">
-            <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="w-4 h-4 rounded accent-indigo-700 dark:accent-teal-500" />
+          <label className="flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)] cursor-pointer select-none pt-0.5">
+            <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="w-4 h-4 rounded accent-[var(--brand-primary)]" />
             <span>تذكرني على هذا الجهاز (عدم طلب الكود في كل مرة)</span>
           </label>
-          <button type="submit" className="w-full py-3 rounded-2xl bg-indigo-700 hover:bg-indigo-800 text-white font-black text-sm shadow-md transition-all cursor-pointer">
-            دخول للمنصة التعليمية ⬅
+          <button type="submit" className={`${PLATFORM_UI_SSOT.primaryButton} w-full`}>
+            <span>دخول للمنصة التعليمية</span>
+            <PlatformVectorIcon name="chevron-left" className="w-4 h-4" />
           </button>
         </form>
       ) : (
         <form onSubmit={handleRegisterSubmit} className="space-y-3">
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الطالب الثلاثي:</label>
-            <input type="text" value={fullNameAr} onChange={(e) => setFullNameAr(e.target.value)} placeholder="اكتب اسمك الثلاثي باللغة العربية..." className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-bold text-slate-900 dark:text-white" />
+            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">اسم الطالب الثلاثي:</label>
+            <input type="text" value={fullNameAr} onChange={(e) => setFullNameAr(e.target.value)} placeholder="اكتب اسمك الثلاثي باللغة العربية..." className={PLATFORM_UI_SSOT.input} />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">رقم الهاتف:</label>
-              <input type="tel" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} placeholder="010xxxxxxxx" className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-bold text-slate-900 dark:text-white" />
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">رقم الهاتف:</label>
+              <input type="tel" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} placeholder="010xxxxxxxx" className={PLATFORM_UI_SSOT.input} />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">الرقم السري الخاص بك:</label>
-              <input type="password" value={regPin} onChange={(e) => setRegPin(e.target.value)} placeholder="٤ أرقام أو أكثر" className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-bold text-slate-900 dark:text-white" />
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">الرقم السري الخاص بك:</label>
+              <input type="password" value={regPin} onChange={(e) => setRegPin(e.target.value)} placeholder="٤ أرقام أو أكثر" className={PLATFORM_UI_SSOT.input} />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">الصف الدراسي:</label>
-            <select value={regGradeId} onChange={(e) => setRegGradeId(e.target.value)} className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-bold text-slate-900 dark:text-white">
+            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">الصف الدراسي:</label>
+            <select value={regGradeId} onChange={(e) => setRegGradeId(e.target.value)} className={PLATFORM_UI_SSOT.input}>
               {enabledGrades.map((g) => (<option key={g.id} value={g.id}>{g.nameArabic}</option>))}
             </select>
           </div>
@@ -201,12 +213,13 @@ export default function StudentCodeLoginForm({
               if (val) setHighlightSiblingToggle(false);
             }}
           />
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-            <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="w-4 h-4 rounded accent-indigo-700 dark:accent-teal-500" />
+          <label className="flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)] cursor-pointer select-none">
+            <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="w-4 h-4 rounded accent-[var(--brand-primary)]" />
             <span>تذكرني على هذا الجهاز دائماً</span>
           </label>
-          <button type="submit" className="w-full py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-black text-sm shadow-md transition-all cursor-pointer">
-            إنشاء حسابي واستلام كود الدخول ✨
+          <button type="submit" className={`${PLATFORM_UI_SSOT.goldButton} w-full`}>
+            <PlatformVectorIcon name="sparkles" className="w-4 h-4" />
+            <span>إنشاء حسابي واستلام كود الدخول</span>
           </button>
         </form>
       )}

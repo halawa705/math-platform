@@ -2,10 +2,11 @@
 
 /**
  * @file honor-roll-podium.tsx
- * @description منصة التتويج الموحدة لقاعة المتميزين (أول ٣ طلاب في صف واحد) تُستخدم في لوحة المعلم وبوابة الطالب.
- * تعرض دائماً ثلاثة أماكن واضحة: الطالب المتأهل (≥ ٧٠٪) أو مكان فارغ بانتظار متأهل جديد.
+ * @description منصة التتويج الموحدة ثلاثية الأبعاد لقاعة المتميزين بالهوية الكريمية والكحلية المخملية والذهبية.
+ * تعرض المراكز الثلاثة بتدرج بصري أنيق (الأول بالمنتصف مرتفعاً بإطار ذهبي) متناغم مع الوضعين النهاري والليلي.
  */
 
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import type { HonorStudentEntry } from "./grade-honor-roll-ssot";
 
 export interface HonorRollPodiumProps {
@@ -17,12 +18,10 @@ export interface HonorRollPodiumProps {
   readonly showStudentCodes?: boolean;
 }
 
-const MEDALS = ["🥇", "🥈", "🥉"] as const;
-const RANK_LABELS = ["المركز الأول", "المركز الثاني", "المركز الثالث"] as const;
-const SLOT_TONES = [
-  "from-amber-100/80 to-white border-amber-300",
-  "from-slate-100 to-white border-slate-300",
-  "from-orange-100/70 to-white border-orange-300",
+const PODIUM_SLOTS = [
+  { index: 1, rankNum: "٢", rankLabel: "المركز الثاني", isFirst: false },
+  { index: 0, rankNum: "١", rankLabel: "المركز الأول", isFirst: true },
+  { index: 2, rankNum: "٣", rankLabel: "المركز الثالث", isFirst: false },
 ] as const;
 
 export default function HonorRollPodium({
@@ -34,50 +33,98 @@ export default function HonorRollPodium({
   showStudentCodes = false,
 }: HonorRollPodiumProps) {
   return (
-    <div className="space-y-3">
-      <p className="text-xs font-bold text-slate-500">
+    <div className="space-y-4">
+      <p className="text-xs font-bold text-[var(--text-secondary)]">
         {hasActiveExam
           ? `${gradeNameAr} — ${activeExamTitleAr} • تتحدث تلقائياً بعد كل تسليم (من ${minPercentage}٪ فأكثر)`
           : `${gradeNameAr} — لا يوجد اختبار نشط؛ ستظهر القاعة فور نشر اختبار جديد`}
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {[0, 1, 2].map((slot) => {
-          const entry = hasActiveExam ? entries[slot] : undefined;
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        {PODIUM_SLOTS.map(({ index, rankNum, rankLabel, isFirst }) => {
+          const entry = hasActiveExam ? entries[index] : undefined;
+
           if (!entry) {
             return (
               <div
-                key={slot}
-                className="p-5 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 text-center space-y-1 bg-slate-50/60 dark:bg-slate-900/40"
+                key={index}
+                className={`rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-muted)]/55 text-center space-y-1.5 ${
+                  isFirst ? "px-4 py-7 sm:order-2" : index === 1 ? "px-4 py-5 sm:order-1" : "px-4 py-4 sm:order-3"
+                }`}
               >
-                <div className="text-2xl opacity-40">{MEDALS[slot]}</div>
-                <div className="text-xs font-black text-slate-400">{RANK_LABELS[slot]}</div>
-                <div className="text-[11px] font-bold text-slate-400">في انتظار طالب متأهل</div>
+                <div className="w-8 h-8 mx-auto rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex items-center justify-center text-xs font-black text-[var(--text-secondary)]">
+                  {rankNum}
+                </div>
+                <div className="text-xs font-black text-[var(--text-secondary)]">{rankLabel}</div>
+                <div className="text-[11px] font-bold text-[var(--text-secondary)]/75">
+                  في انتظار طالب متأهل
+                </div>
               </div>
             );
           }
+
           return (
             <div
-              key={slot}
-              className={`p-5 rounded-2xl border-2 bg-gradient-to-b text-center space-y-1.5 shadow-xs ${SLOT_TONES[slot]}`}
+              key={index}
+              style={{
+                backgroundColor: isFirst ? "var(--podium-first-bg)" : "var(--podium-other-bg)",
+                borderColor: isFirst ? "var(--podium-first-border)" : "var(--border-hairline)",
+              }}
+              className={`rounded-2xl border text-center space-y-2 transition-transform ${
+                isFirst
+                  ? "px-4 pt-6 pb-5 border-[1.5px] shadow-sm sm:order-2"
+                  : index === 1
+                    ? "px-4 pt-4 pb-4 sm:order-1"
+                    : "px-4 pt-3.5 pb-3.5 sm:order-3"
+              }`}
             >
-              <div className="text-3xl">{MEDALS[slot]}</div>
-              <div className="text-[11px] font-black text-slate-500">{RANK_LABELS[slot]}</div>
-              <div className="text-sm font-black text-slate-900 leading-snug">
+              <div
+                className={`mx-auto rounded-full flex items-center justify-center font-black ${
+                  isFirst
+                    ? "w-10 h-10 bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] shadow-xs"
+                    : "w-8 h-8 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] text-xs"
+                }`}
+              >
+                {isFirst ? (
+                  <PlatformVectorIcon name="crown" className="w-5 h-5" />
+                ) : (
+                  rankNum
+                )}
+              </div>
+
+              <div
+                className={`text-[11px] font-black ${
+                  isFirst ? "text-[var(--brand-gold)]" : "text-[var(--text-secondary)]"
+                }`}
+              >
+                {rankLabel}
+              </div>
+
+              <div className="text-sm font-black text-[var(--text-primary)] leading-snug">
                 {entry.studentNameAr}
               </div>
+
               {showStudentCodes && (
-                <div className="text-[10px] font-mono font-bold text-slate-400 flex items-center justify-center gap-1.5 flex-wrap">
+                <div className="text-[10px] font-mono font-bold text-[var(--text-secondary)] flex items-center justify-center gap-1.5 flex-wrap">
                   <span>كود: {entry.studentCode}</span>
                   {entry.isSibling && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-sans">
-                      👨‍👧‍👦 إخوة
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--brand-primary)] font-sans font-extrabold">
+                      إخوة
                     </span>
                   )}
                 </div>
               )}
-              <div className="inline-block px-3 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-black">
-                {entry.averagePercentage}٪
+
+              <div>
+                <span
+                  className={`inline-block px-3 py-0.5 rounded-full text-xs font-black ${
+                    isFirst
+                      ? "bg-[var(--brand-gold)] text-[var(--brand-gold-fg)]"
+                      : "bg-[var(--brand-primary)]/12 text-[var(--brand-primary)]"
+                  }`}
+                >
+                  {entry.averagePercentage}٪
+                </span>
               </div>
             </div>
           );

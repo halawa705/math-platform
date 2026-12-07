@@ -107,7 +107,7 @@ export default function ExamQuestionCard({
   const modalSvg = renderSvgBox(modalWidthPx, modalHeightPx);
 
   return (
-    <div key={question.questionId} className={`exam-pop p-5 rounded-3xl bg-white dark:bg-[#111827] border ${borderClass} shadow-sm space-y-4`}>
+    <div key={question.questionId} className={`exam-pop p-5 rounded-3xl bg-[var(--bg-surface)] border ${borderClass} shadow-[var(--shadow-card)] space-y-4`}>
       <div className="flex items-center justify-between gap-2 text-xs font-black">
         <div className="flex items-center gap-2">
           <span className="px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200">
@@ -159,7 +159,7 @@ export default function ExamQuestionCard({
               requiredToFindAr={question.requiredToProveOrFindArabic}
               primaryHex="#312E81"
               secondaryHex="#0D9488"
-              softSurfaceHex="#F8FAFC"
+              softSurfaceHex="#FFFFFF"
               solvedBorderHex="#99F6E4"
               numeralMode={numeralMode}
               notationLanguage={notationLanguage}

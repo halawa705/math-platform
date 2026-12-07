@@ -23,7 +23,7 @@ export default function RootPlatformLayout({
           content="width=device-width, initial-scale=1, maximum-scale=5"
         />
       </head>
-      <body className="bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 antialiased selection:bg-teal-500/20 selection:text-teal-700 dark:selection:text-teal-300">
+      <body className="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased selection:bg-[var(--brand-gold)]/20 selection:text-[var(--brand-primary)]">
         <GlobalHorizontalScrollEnhancer />
         {children}
       </body>

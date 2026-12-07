@@ -91,7 +91,7 @@ export default function PublishedExamsListTab() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-2xl platform-card">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {([
             { id: "all", label: `📋 الكل (${exams.length})` },
@@ -122,7 +122,7 @@ export default function PublishedExamsListTab() {
       </div>
 
       {visibleExams.length === 0 ? (
-        <div className="p-8 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-center text-xs font-black text-slate-500">
+        <div className="p-8 rounded-2xl platform-card text-center text-xs font-black text-[var(--text-secondary)]">
           {filter === "archived"
             ? "لا توجد اختبارات في الأرشيف حالياً. عندما ينتهي مؤقت عرض أي اختبار ينتقل إلى هنا تلقائياً."
             : "لا توجد اختبارات نشطة حالياً. يمكنك إعادة تفعيل أي اختبار من تبويب الأرشيف أو نشر اختبار جديد."}
@@ -140,7 +140,7 @@ export default function PublishedExamsListTab() {
           return (
             <article
               key={exam.examId}
-              className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-3"
+              className="p-4 rounded-2xl platform-card space-y-3"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

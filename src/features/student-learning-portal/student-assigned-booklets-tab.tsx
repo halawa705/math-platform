@@ -42,7 +42,7 @@ export default function StudentAssignedBookletsTab({
 
   if (records.length === 0) {
     return (
-      <div className="p-8 rounded-3xl bg-white dark:bg-[#111827] border border-dashed border-slate-300 dark:border-slate-800 text-center space-y-1.5">
+      <div className="p-8 rounded-3xl bg-[var(--bg-surface)] border border-dashed border-[var(--border-strong)] text-center space-y-1.5">
         <div className="text-2xl">📘</div>
         <h3 className="text-sm font-black text-slate-800 dark:text-slate-200">
           لا توجد مذكرات محفوظة لصفك بعد
@@ -60,7 +60,7 @@ export default function StudentAssignedBookletsTab({
         {records.map((bk) => (
           <div
             key={bk.id}
-            className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3"
+            className="p-4 rounded-2xl platform-card flex flex-col justify-between gap-3"
           >
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">

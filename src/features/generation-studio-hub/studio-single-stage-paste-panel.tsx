@@ -43,7 +43,7 @@ export default function StudioSingleStagePastePanel({
   const [isPromptVisible, setIsPromptVisible] = useState<boolean>(false);
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-4 space-y-4">
+    <div className="rounded-2xl platform-card p-4 space-y-4">
       <div>
         <h3 className="text-sm font-black text-slate-900 dark:text-white">{stageTitleAr}</h3>
         <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">

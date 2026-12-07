@@ -2,13 +2,13 @@
 
 /**
  * @file segmented-workspace-tabs-bar.tsx
- * @description شريط التبويبات الموحد فائق الأناقة للتنقل بين المهام داخل الصفحة الواحدة دون إعادة تحميل.
- * مصمم بأولوية الهاتف المحمول (Mobile-First Horizontal Snap Scroll + 44px Touch Targets).
+ * @description شريط التبويبات الموحد بالهوية الكريمية والكحلية المخملية والذهبية.
+ * مصمم بأولوية الهاتف المحمول (Mobile-First Horizontal Snap Scroll + 44px Touch Targets) مع أيقونات خطية موحدة.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md).
  */
 
-
 import { useEffect, useRef, useState } from "react";
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 
 export const MODULE_ID_SEGMENTED_WORKSPACE_TABS_BAR =
   "segmented_workspace_tabs_bar" as const;
@@ -56,83 +56,82 @@ export default function SegmentedWorkspaceTabsBar({
   };
 
   return (
-    <div className="space-y-1 w-full">
-      <div className="relative flex items-center gap-1 w-full">
-      {hasOverflow && (
-        <button
-          type="button"
-          aria-label="تمرير التبويبات لليمين"
-          onClick={() => scrollTabsBy(180)}
-          className="shrink-0 min-h-[42px] w-8 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-black text-base flex items-center justify-center shadow-xs cursor-pointer"
+    <div className="space-y-1.5 w-full">
+      <div className="relative flex items-center gap-1.5 w-full">
+        {hasOverflow && (
+          <button
+            type="button"
+            aria-label="تمرير التبويبات لليمين"
+            onClick={() => scrollTabsBy(180)}
+            className="shrink-0 min-h-[42px] w-8 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] flex items-center justify-center shadow-2xs cursor-pointer hover:border-[var(--brand-gold)]/60 transition-colors"
+          >
+            <PlatformVectorIcon name="chevron-right" className="w-4 h-4" />
+          </button>
+        )}
+        <div
+          ref={scrollerRef}
+          role="tablist"
+          aria-label="تبويبات مساحة العمل"
+          className="w-full min-w-0 overflow-x-auto lg:overflow-visible lg:flex-wrap snap-x snap-mandatory p-1.5 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] flex items-center gap-1.5"
         >
-          ›
-        </button>
-      )}
-      <div
-        ref={scrollerRef}
-        role="tablist"
-        aria-label="تبويبات مساحة العمل"
-        className="w-full min-w-0 overflow-x-auto lg:overflow-visible lg:flex-wrap snap-x snap-mandatory p-1.5 rounded-2xl bg-slate-200/75 dark:bg-slate-900/90 border border-slate-300/70 dark:border-slate-800 flex items-center gap-1.5"
-      >
-        {tabs.map((tab) => {
-          const isActive = tab.id === activeTabId;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => onSelectTab(tab.id)}
-              className={`snap-start shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs sm:text-sm font-black transition-all cursor-pointer ${
-                isActive
-                  ? "bg-gradient-to-l from-indigo-900 to-teal-700 text-white shadow-md scale-[1.01]"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70"
-              }`}
-            >
-              <span className="text-base leading-none">{tab.icon}</span>
-              <div className="text-right">
-                <div className="leading-tight whitespace-nowrap">{tab.labelAr}</div>
-                {tab.subtitleAr && (
-                  <div
-                    className={`text-[10px] font-bold hidden sm:block ${
+          {tabs.map((tab) => {
+            const isActive = tab.id === activeTabId;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onSelectTab(tab.id)}
+                className={`snap-start shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs sm:text-sm font-black transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-[var(--bg-surface)] text-[var(--brand-primary)] border border-[var(--border-hairline)] shadow-xs"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/55 border border-transparent"
+                }`}
+              >
+                <PlatformVectorIcon
+                  name={tab.icon}
+                  className={`w-4 h-4 shrink-0 ${
+                    isActive ? "text-[var(--brand-gold)]" : "text-[var(--text-secondary)]"
+                  }`}
+                />
+                <div className="text-right">
+                  <div className="leading-tight whitespace-nowrap">{tab.labelAr}</div>
+                  {tab.subtitleAr && (
+                    <div className="text-[10px] font-bold hidden sm:block text-[var(--text-secondary)]">
+                      {tab.subtitleAr}
+                    </div>
+                  )}
+                </div>
+                {tab.badgeText && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                       isActive
-                        ? "text-teal-100"
-                        : "text-slate-500 dark:text-slate-400"
+                        ? "bg-[var(--brand-gold)] text-[var(--brand-gold-fg)]"
+                        : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-hairline)]"
                     }`}
                   >
-                    {tab.subtitleAr}
-                  </div>
+                    {tab.badgeText}
+                  </span>
                 )}
-              </div>
-              {tab.badgeText && (
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                    isActive
-                      ? "bg-amber-400 text-slate-950"
-                      : "bg-slate-300 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                  }`}
-                >
-                  {tab.badgeText}
-                </span>
-              )}
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
+        {hasOverflow && (
+          <button
+            type="button"
+            aria-label="تمرير التبويبات لليسار"
+            onClick={() => scrollTabsBy(-180)}
+            className="shrink-0 min-h-[42px] w-8 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] flex items-center justify-center shadow-2xs cursor-pointer hover:border-[var(--brand-gold)]/60 transition-colors"
+          >
+            <PlatformVectorIcon name="chevron-left" className="w-4 h-4" />
+          </button>
+        )}
       </div>
       {hasOverflow && (
-        <button
-          type="button"
-          aria-label="تمرير التبويبات لليسار"
-          onClick={() => scrollTabsBy(-180)}
-          className="shrink-0 min-h-[42px] w-8 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-black text-base flex items-center justify-center shadow-xs cursor-pointer"
-        >
-          ‹
-        </button>
-      )}
-      </div>
-      {hasOverflow && (
-        <div className="lg:hidden flex items-center justify-center text-[10px] font-bold text-slate-500 dark:text-slate-400">
-          ↔ اسحب التبويبات أو استخدم الأسهم لعرض جميع الأقسام ({tabs.length})
+        <div className="lg:hidden flex items-center justify-center text-[10px] font-bold text-[var(--text-secondary)]">
+          اسحب التبويبات أو استخدم الأسهم لعرض جميع الأقسام ({tabs.length})
         </div>
       )}
     </div>

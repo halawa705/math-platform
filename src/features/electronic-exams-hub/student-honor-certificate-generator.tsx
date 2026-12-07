@@ -30,7 +30,7 @@ export default function StudentHonorCertificateGenerator({
   useEffect(() => setIdentity(loadTeacherIdentitySSOT()), []);
 
   return (
-    <div className="p-5 rounded-3xl bg-gradient-to-br from-amber-50 via-white to-teal-50 dark:from-slate-900 dark:via-[#111827] dark:to-teal-950/40 border-2 border-amber-400/70 shadow-lg text-center space-y-2">
+    <div className="p-5 rounded-3xl bg-gradient-to-br from-amber-50 via-[var(--bg-surface)] to-[var(--bg-surface-muted)] dark:from-[#262116] dark:via-[#181C26] dark:to-[#1F3159]/40 border-2 border-[var(--brand-gold)]/70 shadow-lg text-center space-y-2">
       <div className="text-2xl">🏆</div>
       <div className="text-xs font-black text-amber-700 dark:text-amber-400">
         شهادة تفوق وإتقان في الرياضيات — {identity.platformBrandName}

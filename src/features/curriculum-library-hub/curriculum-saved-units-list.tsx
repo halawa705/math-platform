@@ -35,7 +35,7 @@ export default function CurriculumSavedUnitsList({
       {units.map((unit) => (
         <li
           key={unit.id}
-          className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 overflow-hidden"
+          className="rounded-2xl platform-card overflow-hidden"
         >
           <details className="group">
             <summary className="min-h-[52px] px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer list-none">

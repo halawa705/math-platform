@@ -1,10 +1,12 @@
 /**
  * @file calm-empty-state-card.tsx
- * @description بطاقة حالة فارغة هادئة موحدة: أيقونة صغيرة + عنوان + توجيه + رابط اختياري للخطوة التالية.
+ * @description بطاقة حالة فارغة هادئة موحدة بالهوية الكريمية والذهبية: أيقونة خطية + عنوان + توجيه + رابط اختياري.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md).
  */
 
 import Link from "next/link";
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
+import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
 
 export const MODULE_ID_CALM_EMPTY_STATE_CARD = "calm_empty_state_card" as const;
 
@@ -24,17 +26,22 @@ export default function CalmEmptyStateCard({
   actionLabelAr,
 }: CalmEmptyStateCardProps) {
   return (
-    <div className="px-5 py-8 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 text-center space-y-1.5">
-      <div className="text-2xl leading-none">{icon}</div>
-      <h3 className="text-sm font-black">{titleAr}</h3>
-      {hintAr && <p className="text-[11px] font-bold text-slate-500 max-w-sm mx-auto">{hintAr}</p>}
+    <div className="px-5 py-9 rounded-3xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/70 text-center space-y-2">
+      <div className="w-11 h-11 mx-auto rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--brand-gold)]">
+        <PlatformVectorIcon name={icon} className="w-5 h-5" />
+      </div>
+      <h3 className="text-sm font-black text-[var(--text-primary)]">{titleAr}</h3>
+      {hintAr && (
+        <p className="text-xs font-bold text-[var(--text-secondary)] max-w-sm mx-auto leading-relaxed">
+          {hintAr}
+        </p>
+      )}
       {actionHref && actionLabelAr && (
-        <Link
-          href={actionHref}
-          className="inline-flex items-center min-h-[44px] mt-2 px-5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-black"
-        >
-          {actionLabelAr}
-        </Link>
+        <div className="pt-1">
+          <Link href={actionHref} className={PLATFORM_UI_SSOT.primaryButton}>
+            {actionLabelAr}
+          </Link>
+        </div>
       )}
     </div>
   );

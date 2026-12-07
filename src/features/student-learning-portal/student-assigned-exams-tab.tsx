@@ -100,7 +100,7 @@ export default function StudentAssignedExamsTab({
 
   if (!exam || exam.questions.length === 0) {
     return (
-      <div className="p-10 rounded-3xl bg-white dark:bg-[#111827] border border-dashed border-slate-300 dark:border-slate-800 text-center space-y-1.5">
+      <div className="p-10 rounded-3xl bg-[var(--bg-surface)] border border-dashed border-[var(--border-strong)] text-center space-y-1.5">
         <div className="text-3xl">🎯</div>
         <h3 className="text-sm font-black text-slate-800 dark:text-slate-200">لا يوجد اختبار نشط لهذا الصف الآن</h3>
         <p className="text-xs font-bold text-slate-500">سيظهر الاختبار هنا فور نشره من الاستوديو.</p>
@@ -147,7 +147,7 @@ export default function StudentAssignedExamsTab({
               className={`min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-black whitespace-nowrap cursor-pointer transition ${
                 exam.examId === e.examId
                   ? "bg-indigo-900 text-white dark:bg-teal-600 shadow-xs"
-                  : "bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
+                  : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-hairline)]"
               }`}
             >
               🎯 {e.titleAr} {e.status === "archived" ? "(مؤرشف)" : ""}

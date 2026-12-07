@@ -1,6 +1,6 @@
 /**
  * @file calm-page-title-header.tsx
- * @description ترويسة عنوان هادئة موحدة لصفحات المراكز (عنوان + سطر توجيهي واحد) بنفس روح استوديو التوليد.
+ * @description ترويسة عنوان هادئة موحدة لصفحات المراكز بالهوية الكريمية والكحلية والذهبية.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md).
  */
 
@@ -13,9 +13,16 @@ export interface CalmPageTitleHeaderProps {
 
 export default function CalmPageTitleHeader({ titleAr, hintAr }: CalmPageTitleHeaderProps) {
   return (
-    <header className="px-1">
-      <h1 className="text-lg font-black">{titleAr}</h1>
-      {hintAr && <p className="text-[11px] font-bold text-slate-500">{hintAr}</p>}
+    <header className="px-1 space-y-0.5">
+      <div className="flex items-center gap-2">
+        <span className="w-1.5 h-5 rounded-full bg-[var(--brand-gold)] shrink-0" aria-hidden="true" />
+        <h1 className="text-lg sm:text-xl font-black text-[var(--text-primary)] tracking-tight">
+          {titleAr}
+        </h1>
+      </div>
+      {hintAr && (
+        <p className="text-xs font-bold text-[var(--text-secondary)] pr-3.5">{hintAr}</p>
+      )}
     </header>
   );
 }

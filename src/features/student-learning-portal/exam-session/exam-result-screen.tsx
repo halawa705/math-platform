@@ -47,7 +47,7 @@ export default function ExamResultScreen({
   const offset = circumference - (percentageScore / 100) * circumference;
 
   return (
-    <div className="relative p-6 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-4 overflow-hidden">
+    <div className="relative p-6 rounded-3xl platform-card text-center space-y-4 overflow-hidden">
       {isHonor && <ExamConfettiBurst />}
 
       <div className="relative mx-auto w-32 h-32 flex items-center justify-center">

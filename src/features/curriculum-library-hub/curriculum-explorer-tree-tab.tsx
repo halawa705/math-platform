@@ -111,7 +111,7 @@ export default function CurriculumExplorerTreeTab({
   return (
     <div className="space-y-4">
       {/* قائمة منسدلة لاختيار الصف الدراسي وقراءة بياناته من الـ SSOT */}
-      <section aria-label="اختيار الصف الدراسي" className="p-3.5 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+      <section aria-label="اختيار الصف الدراسي" className="p-3.5 rounded-2xl platform-card space-y-2">
         <div className="flex items-center justify-between gap-2 px-0.5">
           <label htmlFor="curriculum-grade-select" className="text-xs font-black text-slate-800 dark:text-slate-200">
             اختر الصف الدراسي لاستعراض منهجه:
@@ -139,7 +139,7 @@ export default function CurriculumExplorerTreeTab({
       </section>
 
       {/* بطاقة معلومات وتحكم الصف المختار */}
-      <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      <div className="p-3.5 rounded-2xl platform-card flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-base font-black text-slate-900 dark:text-white">

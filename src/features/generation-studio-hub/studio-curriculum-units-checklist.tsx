@@ -172,7 +172,7 @@ export default function StudioCurriculumUnitsChecklist({
               key={unit.id}
               className={`rounded-xl border transition-colors ${
                 isUnitChecked || checkedLessonsCount > 0
-                  ? "bg-white dark:bg-[#111827] border-indigo-200 dark:border-indigo-900/60 shadow-xs"
+                  ? "bg-[var(--bg-surface)] border-[var(--brand-gold)]/50 shadow-xs"
                   : "bg-white/60 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800/80"
               }`}
             >

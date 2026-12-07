@@ -47,7 +47,7 @@ export default function VideoLecturesQuickManagerTab() {
     <div className="space-y-3">
       <form
         onSubmit={handleAdd}
-        className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-3"
+        className="p-4 rounded-2xl platform-card space-y-3"
       >
         <label className="block">
           <span className="block text-[11px] font-bold text-slate-500 mb-1">الصف</span>
@@ -86,7 +86,7 @@ export default function VideoLecturesQuickManagerTab() {
           {videos.map((v) => (
             <li
               key={v.lectureId}
-              className="px-4 py-2 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
+              className="px-4 py-2 rounded-2xl platform-card flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
                 <div className="text-xs font-black truncate">{v.titleAr}</div>

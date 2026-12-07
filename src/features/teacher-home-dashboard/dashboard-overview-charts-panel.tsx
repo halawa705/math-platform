@@ -49,7 +49,7 @@ export default function DashboardOverviewChartsPanel({
   const maxBar = Math.max(1, ...metrics.map((m) => Math.max(m.registeredCount, m.completedExamsCount)));
 
   return (
-    <section className="p-6 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 space-y-5">
+    <section className="p-6 rounded-3xl platform-card space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-black">📊 التحليلات العامة</h2>
         <div className="grid grid-cols-3 p-1 rounded-xl bg-slate-100 dark:bg-slate-900">

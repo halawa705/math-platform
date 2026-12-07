@@ -42,7 +42,7 @@ export default function StudentHomeworkInteractiveSolver({
 
   if (!assignment) {
     return (
-      <div className="p-8 rounded-3xl bg-white dark:bg-[#111827] border border-dashed border-slate-300 dark:border-slate-800 text-center space-y-1.5">
+      <div className="p-8 rounded-3xl bg-[var(--bg-surface)] border border-dashed border-[var(--border-strong)] text-center space-y-1.5">
         <div className="text-2xl">📝</div>
         <h3 className="text-sm font-black text-slate-800 dark:text-slate-200">لا يوجد واجب منشور حالياً</h3>
         <p className="text-xs font-bold text-slate-500">سيظهر الواجب هنا فور نشره من المعلم.</p>
@@ -77,7 +77,7 @@ export default function StudentHomeworkInteractiveSolver({
         });
 
         return (
-          <div key={q.questionId} className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <div key={q.questionId} className="p-4 rounded-2xl platform-card space-y-3">
             <div className="flex items-center justify-between text-xs font-black">
               <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200">
                 السؤال {q.displayOrderNumber}
