@@ -70,6 +70,72 @@
   --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
+/* الثيم الثاني: الكريمي الدافئ + الزمردي الملكي والنحاسي (Warm Cream + Deep Emerald & Copper) */
+[data-palette="emerald_copper"] {
+  --bg-canvas: #F7F2E8;
+  --bg-surface: #FFFDF9;
+  --bg-surface-muted: #EFE7D8;
+  --border-hairline: #E4D8C4;
+  --border-strong: #D0C0A6;
+
+  --text-primary: #1C1917;
+  --text-secondary: #6E6559;
+
+  --brand-primary: #133C36;
+  --brand-primary-hover: #1A4E46;
+  --brand-primary-fg: #FFFDF9;
+
+  --brand-gold: #C46534;
+  --brand-gold-hover: #AD5427;
+  --brand-gold-fg: #FFFFFF;
+
+  --brand-teal: #1E6B63;
+
+  --hero-bg: #133C36;
+  --hero-fg: #FFFDF9;
+  --hero-muted: #B7D5CF;
+
+  --podium-first-bg: #FCF4DF;
+  --podium-first-border: #C89328;
+  --podium-other-bg: #F4EDE0;
+
+  --shadow-card: 0 2px 12px rgba(19, 60, 54, 0.05);
+  --shadow-dock: 0 10px 28px rgba(19, 60, 54, 0.14);
+}
+
+.dark[data-palette="emerald_copper"],
+[data-theme="dark"][data-palette="emerald_copper"] {
+  --bg-canvas: #12110E;
+  --bg-surface: #1C1A16;
+  --bg-surface-muted: #26231D;
+  --border-hairline: #342F27;
+  --border-strong: #4A4236;
+
+  --text-primary: #F7F2E8;
+  --text-secondary: #A69E92;
+
+  --brand-primary: #2DD4A8;
+  --brand-primary-hover: #4DE0B8;
+  --brand-primary-fg: #0A231E;
+
+  --brand-gold: #E0864B;
+  --brand-gold-hover: #EC9860;
+  --brand-gold-fg: #12110E;
+
+  --brand-teal: #2DD4A8;
+
+  --hero-bg: #194D44;
+  --hero-fg: #F7F2E8;
+  --hero-muted: #A7D7CE;
+
+  --podium-first-bg: #282215;
+  --podium-first-border: #E5B54F;
+  --podium-other-bg: #24211B;
+
+  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.3);
+  --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.48);
+}
+
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);

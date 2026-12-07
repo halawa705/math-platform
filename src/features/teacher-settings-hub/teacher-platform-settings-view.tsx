@@ -21,6 +21,13 @@ import SettingsPlatformLogoSection from "./settings-platform-logo-section";
 import SettingsTeacherIdentitySection from "./settings-teacher-identity-section";
 import SettingsEnabledGradesSection from "./settings-enabled-grades-section";
 import SettingsNotebooklmLinksSection from "./settings-notebooklm-links-section";
+import SettingsThemePaletteSection from "./settings-theme-palette-section";
+import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
+import {
+  PALETTE_UPDATED_EVENT_NAME,
+  PLATFORM_PALETTE_PRESETS_SSOT,
+  resolveActivePalettePresetSSOT,
+} from "@/core/design-system/platform-palette-preset-ssot";
 
 export const MODULE_ID_TEACHER_PLATFORM_SETTINGS_VIEW =
   "teacher_platform_settings_view" as const;
@@ -30,10 +37,19 @@ export default function TeacherPlatformSettingsView() {
     DEFAULT_OWNER_TEACHER_IDENTITY_SSOT
   );
   const [isSaved, setIsSaved] = useState<boolean>(false);
+  const [activePaletteName, setActivePaletteName] = useState<string>(PLATFORM_PALETTE_PRESETS_SSOT[0].nameAr);
 
   useEffect(() => {
     setIdentity(loadTeacherIdentitySSOT());
     void refreshTeacherIdentityFromSupabaseSSOT().then((synced) => setIdentity(synced));
+    const syncPaletteName = () => {
+      const id = resolveActivePalettePresetSSOT();
+      const found = PLATFORM_PALETTE_PRESETS_SSOT.find((p) => p.id === id);
+      if (found) setActivePaletteName(found.nameAr);
+    };
+    syncPaletteName();
+    window.addEventListener(PALETTE_UPDATED_EVENT_NAME, syncPaletteName);
+    return () => window.removeEventListener(PALETTE_UPDATED_EVENT_NAME, syncPaletteName);
   }, []);
 
   const applyAndPersist = (next: OwnerTeacherIdentity) => {
@@ -60,6 +76,15 @@ export default function TeacherPlatformSettingsView() {
           titleAr="الإعدادات والصفوف"
           hintAr="كل تعديل يُحفظ فوراً وينعكس في الشريط العلوي والتذييل والمطبوعات"
         />
+
+        <StudioCollapsibleSectionCard
+          icon="palette"
+          titleAr="المظهر وألوان المنصة"
+          summaryAr={activePaletteName}
+          defaultOpen
+        >
+          <SettingsThemePaletteSection />
+        </StudioCollapsibleSectionCard>
 
         <StudioCollapsibleSectionCard
           icon="🛡️"
@@ -97,7 +122,7 @@ export default function TeacherPlatformSettingsView() {
         <button
           type="button"
           onClick={handleSave}
-          className="w-full min-h-[48px] rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-black cursor-pointer"
+          className={`${PLATFORM_UI_SSOT.primaryButton} w-full min-h-[48px]`}
         >
           {isSaved ? "✓ تم الحفظ" : "حفظ الإعدادات"}
         </button>

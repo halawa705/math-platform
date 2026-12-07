@@ -12,6 +12,10 @@ import {
   resolveActiveThemeModeSSOT,
   type PlatformThemeMode,
 } from "@/core/ssot/theme-mode-ssot";
+import {
+  applyPalettePresetSSOT,
+  resolveActivePalettePresetSSOT,
+} from "@/core/design-system/platform-palette-preset-ssot";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 
 export default function GlobalThemeModeToggleButton() {
@@ -21,6 +25,7 @@ export default function GlobalThemeModeToggleButton() {
     const initial = resolveActiveThemeModeSSOT();
     setMode(initial);
     applyThemeModeSSOT(initial);
+    applyPalettePresetSSOT(resolveActivePalettePresetSSOT());
   }, []);
 
   const handleToggle = () => {

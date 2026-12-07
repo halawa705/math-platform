@@ -8,8 +8,10 @@
  */
 
 import {
+  AlertTriangle,
   Award,
   BookOpen,
+  Brain,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -27,7 +29,9 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  Palette,
   PenTool,
+  Pin,
   Plus,
   Printer,
   Settings,
@@ -82,7 +86,11 @@ export type PlatformVectorIconName =
   | "chevron-down"
   | "chevron-left"
   | "chevron-right"
-  | "pen";
+  | "pen"
+  | "palette"
+  | "brain"
+  | "alert"
+  | "pin";
 
 const LEGACY_EMOJI_TO_ICON_MAP: Record<string, PlatformVectorIconName> = {
   "📊": "dashboard",
@@ -109,6 +117,11 @@ const LEGACY_EMOJI_TO_ICON_MAP: Record<string, PlatformVectorIconName> = {
   "✨": "sparkles",
   "🎉": "sparkles",
   "🔐": "shield",
+  "🎨": "palette",
+  "🧠": "brain",
+  "⚠️": "alert",
+  "📌": "pin",
+  "✅": "check",
 };
 
 const ICON_COMPONENTS: Record<PlatformVectorIconName, React.ComponentType<LucideProps>> = {
@@ -147,6 +160,10 @@ const ICON_COMPONENTS: Record<PlatformVectorIconName, React.ComponentType<Lucide
   "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,
   pen: PenTool,
+  palette: Palette,
+  brain: Brain,
+  alert: AlertTriangle,
+  pin: Pin,
 };
 
 export interface PlatformVectorIconProps {

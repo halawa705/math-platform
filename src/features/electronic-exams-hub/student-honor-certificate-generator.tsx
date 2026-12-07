@@ -2,10 +2,11 @@
 
 /**
  * @file student-honor-certificate-generator.tsx
- * @description مولد شهادات التقدير والتفوق الرياضي للطلاب بعد اجتياز الاختبار الإلكتروني (الهوية من الإعدادات الحية).
+ * @description مولد شهادات التقدير والتفوق الرياضي للطلاب بعد اجتياز الاختبار الإلكتروني بالهوية الموحدة والأيقونات الخطية.
  */
 
 import { useEffect, useState } from "react";
+import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import {
   DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
   loadTeacherIdentitySSOT,
@@ -30,21 +31,23 @@ export default function StudentHonorCertificateGenerator({
   useEffect(() => setIdentity(loadTeacherIdentitySSOT()), []);
 
   return (
-    <div className="p-5 rounded-3xl bg-gradient-to-br from-amber-50 via-[var(--bg-surface)] to-[var(--bg-surface-muted)] dark:from-[#262116] dark:via-[#181C26] dark:to-[#1F3159]/40 border-2 border-[var(--brand-gold)]/70 shadow-lg text-center space-y-2">
-      <div className="text-2xl">🏆</div>
-      <div className="text-xs font-black text-amber-700 dark:text-amber-400">
+    <div className="p-6 rounded-3xl bg-gradient-to-br from-[var(--bg-surface-muted)] via-[var(--bg-surface)] to-[var(--podium-first-bg)] border-2 border-[var(--brand-gold)]/70 shadow-lg text-center space-y-2.5">
+      <div className="w-12 h-12 mx-auto rounded-full bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] flex items-center justify-center shadow-sm">
+        <PlatformVectorIcon name="award" className="w-6 h-6" />
+      </div>
+      <div className="text-xs font-black text-[var(--brand-gold)]">
         شهادة تفوق وإتقان في الرياضيات — {identity.platformBrandName}
       </div>
-      <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+      <h4 className="text-base sm:text-lg font-black text-[var(--text-primary)]">
         الطالب المتفوق: {studentNameArabic}
       </h4>
-      <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+      <p className="text-xs font-bold text-[var(--text-secondary)]">
         اجتاز بنجاح ({examTitleArabic}) بنسبة إتقان{" "}
-        <span className="font-black text-teal-700 dark:text-teal-300">
+        <span className="font-black text-[var(--brand-primary)]">
           {toEasternNumeralsSSOT(percentageScore)}٪
         </span>
       </p>
-      <div className="pt-1 text-[11px] font-extrabold text-slate-500">
+      <div className="pt-1 text-[11px] font-extrabold text-[var(--text-secondary)]">
         إشراف: {identity.teacherFullName}
       </div>
     </div>
