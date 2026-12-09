@@ -18,6 +18,15 @@ export const MODULE_ID_STUDENT_AUTH_SUBMISSION_HELPER =
 export type LoginAttemptOutcome =
   | { readonly kind: "teacher" }
   | { readonly kind: "student"; readonly student: RegisteredStudentRecordSSOT }
+  | {
+      readonly kind: "requires_new_pin";
+      readonly student: {
+        readonly studentCode: string;
+        readonly altNumericCode: string;
+        readonly fullNameAr: string;
+        readonly gradeId: string;
+      };
+    }
   | { readonly kind: "error"; readonly message: string };
 
 export async function attemptStudentOrTeacherLogin(params: {
@@ -68,9 +77,21 @@ export async function attemptStudentOrTeacherLogin(params: {
     });
     const data = (await studentRes.json()) as {
       success: boolean;
+      requiresNewPin?: boolean;
       student?: RegisteredStudentRecordSSOT;
       error?: string;
     };
+    if (data.requiresNewPin && data.student) {
+      return {
+        kind: "requires_new_pin",
+        student: {
+          studentCode: data.student.studentCode,
+          altNumericCode: data.student.altNumericCode,
+          fullNameAr: data.student.fullNameAr,
+          gradeId: data.student.gradeId,
+        },
+      };
+    }
     if (studentRes.ok && data.success && data.student) {
       saveRememberedSessionSSOT(
         {

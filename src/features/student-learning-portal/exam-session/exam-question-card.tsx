@@ -101,7 +101,7 @@ export default function ExamQuestionCard({
 
   const renderSvgBox = (widthPx: number, heightPx: number) =>
     hasSvgSource
-      ? renderQuestionFigureSvg(question, { widthPx, heightPx, numeralMode, notationLanguage, backgroundColorHex: "#FFFFFF", strokeColorHex: "#0F172A", accentColorHex: "#0D9488" })
+      ? renderQuestionFigureSvg(question, { widthPx, heightPx, numeralMode, notationLanguage, backgroundColorHex: "#FFFFFF", strokeColorHex: "#182644", accentColorHex: "#C68B2C" })
       : null;
   const cardSvg = renderSvgBox(cardWidthPx, cardHeightPx);
   const modalSvg = renderSvgBox(modalWidthPx, modalHeightPx);
@@ -157,10 +157,10 @@ export default function ExamQuestionCard({
             <QuestionGivenRequiredBadges
               givenDataAr={question.givenDataArabic?.join(" ، ")}
               requiredToFindAr={question.requiredToProveOrFindArabic}
-              primaryHex="#312E81"
-              secondaryHex="#0D9488"
+              primaryHex="#182644"
+              secondaryHex="#C68B2C"
               softSurfaceHex="#FFFFFF"
-              solvedBorderHex="#99F6E4"
+              solvedBorderHex="#E2D9C8"
               numeralMode={numeralMode}
               notationLanguage={notationLanguage}
             />
@@ -253,7 +253,11 @@ export default function ExamQuestionCard({
           )}
           {!isReadOnly && (
             <StudentVirtualMathKeypad
+              currentValue={textVal}
+              notationLanguage={notationLanguage}
+              numeralMode={numeralMode}
               onInsertSymbol={(sym) => onChangeAnswer({ text: textVal + sym })}
+              onBackspace={() => onChangeAnswer({ text: textVal.slice(0, -1) })}
               onClear={() => onChangeAnswer({ text: "" })}
             />
           )}

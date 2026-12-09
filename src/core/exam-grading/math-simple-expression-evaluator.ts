@@ -1,11 +1,16 @@
 /**
  * @file math-simple-expression-evaluator.ts
- * @description مقيّم تعبيرات عددية بسيطة وآمن (بدون eval): + - * / ^ وأقواس و sqrt(x) و pi والأعداد العشرية.
+ * @description مقيّم تعبيرات عددية بسيطة وآمن (بدون eval): + - * / ^ وأقواس و sqrt(x) و cbrt(x) و pi والأعداد العشرية.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 140 سطراً).
  */
 export const MODULE_ID_MATH_SIMPLE_EXPRESSION_EVALUATOR = "math_simple_expression_evaluator" as const;
 
-type Tok = { t: "num"; v: number } | { t: "op"; v: string } | { t: "fn" } | { t: "lp" } | { t: "rp" };
+type Tok =
+  | { t: "num"; v: number }
+  | { t: "op"; v: string }
+  | { t: "fn"; v: "sqrt" | "cbrt" }
+  | { t: "lp" }
+  | { t: "rp" };
 
 function tokenize(src: string): Tok[] | null {
   const out: Tok[] = [];
@@ -20,7 +25,10 @@ function tokenize(src: string): Tok[] | null {
       out.push({ t: "num", v: n });
       i = j;
     } else if (src.startsWith("sqrt", i)) {
-      out.push({ t: "fn" });
+      out.push({ t: "fn", v: "sqrt" });
+      i += 4;
+    } else if (src.startsWith("cbrt", i)) {
+      out.push({ t: "fn", v: "cbrt" });
       i += 4;
     } else if (src.startsWith("pi", i)) {
       out.push({ t: "num", v: Math.PI });
@@ -52,7 +60,7 @@ export function evaluateSimpleMathExpression(input: string): number | null {
       output.push(tk.v); prevIsValue = true;
     } else if (tk.t === "fn") {
       if (prevIsValue) stack.push("*");
-      stack.push("sqrt"); prevIsValue = false;
+      stack.push(tk.v); prevIsValue = false;
     } else if (tk.t === "lp") {
       if (prevIsValue) stack.push("*");
       stack.push("("); prevIsValue = false;
@@ -60,7 +68,9 @@ export function evaluateSimpleMathExpression(input: string): number | null {
       while (stack.length && stack[stack.length - 1] !== "(") output.push(stack.pop()!);
       if (!stack.length) return null;
       stack.pop();
-      if (stack[stack.length - 1] === "sqrt") output.push(stack.pop()!);
+      if (stack[stack.length - 1] === "sqrt" || stack[stack.length - 1] === "cbrt") {
+        output.push(stack.pop()!);
+      }
       prevIsValue = true;
     } else {
       let op = tk.v;
@@ -69,7 +79,7 @@ export function evaluateSimpleMathExpression(input: string): number | null {
       }
       while (stack.length) {
         const top = stack[stack.length - 1];
-        if (top === "(" || top === "sqrt") break;
+        if (top === "(" || top === "sqrt" || top === "cbrt") break;
         const higher = PREC[top] > PREC[op] || (PREC[top] === PREC[op] && !RIGHT.has(op));
         if (higher) output.push(stack.pop()!); else break;
       }
@@ -84,10 +94,10 @@ export function evaluateSimpleMathExpression(input: string): number | null {
   const st: number[] = [];
   for (const item of output) {
     if (typeof item === "number") { st.push(item); continue; }
-    if (item === "u" || item === "sqrt") {
+    if (item === "u" || item === "sqrt" || item === "cbrt") {
       const a = st.pop(); if (a === undefined) return null;
       if (item === "sqrt" && a < 0) return null;
-      st.push(item === "u" ? -a : Math.sqrt(a));
+      st.push(item === "u" ? -a : item === "sqrt" ? Math.sqrt(a) : Math.cbrt(a));
     } else {
       const b = st.pop(); const a = st.pop();
       if (a === undefined || b === undefined) return null;

@@ -21,6 +21,9 @@ import {
   attemptStudentOrTeacherLogin,
 } from "./student-auth-submission-helper";
 import StudentSiblingConsentToggle from "./student-sibling-consent-toggle";
+import StudentPinResetInlinePanel, {
+  type ApprovedResetStudentInfo,
+} from "./student-pin-reset-inline-panel";
 
 interface StudentCodeLoginFormProps {
   readonly onStudentSubmit: (student: RegisteredStudentRecordSSOT) => void;
@@ -46,6 +49,8 @@ export default function StudentCodeLoginForm({
   const [isSiblingAccount, setIsSiblingAccount] = useState(false);
   const [highlightSiblingToggle, setHighlightSiblingToggle] = useState(false);
   const [newlyCreatedStudent, setNewlyCreatedStudent] = useState<RegisteredStudentRecordSSOT | null>(null);
+  const [isResetOpen, setIsResetOpen] = useState(false);
+  const [approvedResetStudent, setApprovedResetStudent] = useState<ApprovedResetStudentInfo | null>(null);
 
   useEffect(() => {
     const syncGrades = () => {
@@ -66,6 +71,11 @@ export default function StudentCodeLoginForm({
     if (out.kind === "teacher") {
       if (onDirectTeacherLogin) onDirectTeacherLogin();
       else onStealthCodeDetected();
+      return;
+    }
+    if (out.kind === "requires_new_pin") {
+      setApprovedResetStudent(out.student);
+      setIsResetOpen(true);
       return;
     }
     if (out.kind === "error") {
@@ -164,7 +174,18 @@ export default function StudentCodeLoginForm({
         </div>
       )}
 
-      {mode === "login" ? (
+      {isResetOpen ? (
+        <StudentPinResetInlinePanel
+          initialApprovedStudent={approvedResetStudent}
+          rememberMe={rememberMe}
+          onResetCompleted={(student) => onStudentSubmit(student)}
+          onCancel={() => {
+            setIsResetOpen(false);
+            setApprovedResetStudent(null);
+            setErrorMsg(null);
+          }}
+        />
+      ) : mode === "login" ? (
         <form onSubmit={handleLoginSubmit} className="space-y-3.5">
           <div>
             <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">رقم الهاتف أو الكود السريع للطالب:</label>
@@ -174,10 +195,23 @@ export default function StudentCodeLoginForm({
             <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">الرقم السري (اختياري للدخول السريع):</label>
             <input type="password" value={passwordPin} onChange={(e) => setPasswordPin(e.target.value)} placeholder="••••" className={PLATFORM_UI_SSOT.input} />
           </div>
-          <label className="flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)] cursor-pointer select-none pt-0.5">
-            <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="w-4 h-4 rounded accent-[var(--brand-primary)]" />
-            <span>تذكرني على هذا الجهاز (عدم طلب الكود في كل مرة)</span>
-          </label>
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <label className="flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)] cursor-pointer select-none">
+              <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="w-4 h-4 rounded accent-[var(--brand-primary)]" />
+              <span>تذكرني على هذا الجهاز</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setApprovedResetStudent(null);
+                setIsResetOpen(true);
+                setErrorMsg(null);
+              }}
+              className="text-xs font-black text-[var(--brand-gold)] hover:underline cursor-pointer"
+            >
+              نسيت الرقم السري أو الكود؟
+            </button>
+          </div>
           <button type="submit" className={`${PLATFORM_UI_SSOT.primaryButton} w-full`}>
             <span>دخول للمنصة التعليمية</span>
             <PlatformVectorIcon name="chevron-left" className="w-4 h-4" />

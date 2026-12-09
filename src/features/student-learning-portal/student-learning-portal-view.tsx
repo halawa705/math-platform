@@ -46,11 +46,13 @@ import StudentAssignedVideosTab from "./student-assigned-videos-tab";
 import StudentAssignedBookletsTab from "./student-assigned-booklets-tab";
 import StudentAssignedHomeworkTab from "./student-assigned-homework-tab";
 import StudentPersonalDiagnosticsCard from "./student-personal-diagnostics-card";
+import StudentGradesLedgerTab from "./student-grades-ledger-tab";
 
 export const MODULE_ID_STUDENT_LEARNING_PORTAL_VIEW = "student_learning_portal_view" as const;
 
 const STUDENT_PORTAL_TABS: readonly SegmentedTabItem[] = [
   { id: "overview", labelAr: "الرئيسية", subtitleAr: "المتميزون ودرجاتي", icon: "dashboard" },
+  { id: "grades", labelAr: "درجاتي", subtitleAr: "السجل والمجموع", icon: "award" },
   { id: "live_exam", labelAr: "الاختبار", subtitleAr: "حل فوري", icon: "target" },
   { id: "homework", labelAr: "الواجب", subtitleAr: "تدريب بالخطوات", icon: "pen" },
   { id: "booklets", labelAr: "المذكرات", subtitleAr: "ملفات الدروس", icon: "book" },
@@ -189,7 +191,14 @@ export default function StudentLearningPortalView() {
             <h1 className="text-lg sm:text-xl font-black">
               {isTeacherPreview ? "معاينة شاشة الطالب" : `أهلاً ${studentName}`}
             </h1>
-            <p className="text-xs font-bold text-[var(--hero-muted)]">{gradeName}</p>
+            <p className="text-xs font-bold text-[var(--hero-muted)] flex flex-wrap items-center gap-2">
+              <span>{gradeName}</span>
+              {studentCode && !isTeacherPreview && (
+                <span className="px-2 py-0.5 rounded-full bg-white/12 border border-white/15 font-mono text-[11px] text-[var(--hero-fg)]">
+                  كودك: {studentCode.replace(/^MATH-/i, "")}
+                </span>
+              )}
+            </p>
           </div>
           {isTeacherPreview ? (
             <select
@@ -269,6 +278,11 @@ export default function StudentLearningPortalView() {
           </div>
         )}
 
+        {activeTabId === "grades" && (
+          <div key="grades" className="platform-fade-in">
+            <StudentGradesLedgerTab history={history} isTeacherPreview={isTeacherPreview} />
+          </div>
+        )}
         {activeTabId === "live_exam" && (
           <div key="live_exam" className="platform-fade-in">
             <StudentAssignedExamsTab studentCode={studentCode} studentNameAr={studentName} gradeId={studentGradeId} initialExamId={targetExamId} isTeacherPreview={isTeacherPreview} />

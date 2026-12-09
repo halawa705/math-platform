@@ -42,9 +42,23 @@ export interface GradeAnalyticsMetric {
 }
 
 export interface StudentExamHistoryItem {
+  readonly examId: string;
   readonly examTitleAr: string;
   readonly studentPercentage: number;
   readonly classAveragePercentage: number;
+  readonly earnedMarks: number;
+  readonly allocatedMarks: number;
+  readonly submittedAtIso: string;
+  readonly isReviewedByTeacher: boolean;
+  readonly hasPendingEssay: boolean;
+  readonly isArchived: boolean;
+}
+
+export interface StudentCumulativeGradesSummary {
+  readonly examsCount: number;
+  readonly totalEarnedMarks: number;
+  readonly totalAllocatedMarks: number;
+  readonly cumulativePercentage: number;
 }
 
 export function getGradeAnalyticsAndHonorRollSSOT(
@@ -128,7 +142,7 @@ export function loadStudentExamHistorySSOT(
 ): readonly StudentExamHistoryItem[] {
   const cleanCode = studentCode.trim().toUpperCase();
   const all = loadAllExamSubmissionsSSOT();
-  const titles = new Map(loadAllPublishedExamsSSOT().map((e) => [e.examId, e.titleAr]));
+  const examMap = new Map(loadAllPublishedExamsSSOT().map((e) => [e.examId, e]));
   return all
     .filter((s) => s.studentCode.toUpperCase() === cleanCode)
     .sort((a, b) => a.submittedAtIso.localeCompare(b.submittedAtIso))
@@ -137,10 +151,52 @@ export function loadStudentExamHistorySSOT(
       const avg = Math.round(
         peers.reduce((acc, s) => acc + s.percentageScore, 0) / Math.max(1, peers.length)
       );
+      const examMeta = examMap.get(mine.examId);
+      const totalFromMeta = examMeta
+        ? examMeta.questions.reduce((sum, q) => sum + (q.allocatedMarks || 0), 0)
+        : 0;
+      const allocatedMarks =
+        mine.resultJson?.totalAllocatedMarks && mine.resultJson.totalAllocatedMarks > 0
+          ? mine.resultJson.totalAllocatedMarks
+          : totalFromMeta > 0
+            ? totalFromMeta
+            : 100;
+      const earnedMarks =
+        typeof mine.resultJson?.totalEarnedMarks === "number"
+          ? mine.resultJson.totalEarnedMarks
+          : Math.round((mine.percentageScore * allocatedMarks) / 100);
+      const hasPendingEssay = Boolean(
+        !mine.isReviewedByTeacher &&
+          mine.resultJson?.items?.some((item) => item.pendingTeacherReview)
+      );
       return {
-        examTitleAr: titles.get(mine.examId) || mine.examTitleAr,
+        examId: mine.examId,
+        examTitleAr: examMeta?.titleAr || mine.examTitleAr,
         studentPercentage: mine.percentageScore,
         classAveragePercentage: avg,
+        earnedMarks,
+        allocatedMarks,
+        submittedAtIso: mine.submittedAtIso,
+        isReviewedByTeacher: mine.isReviewedByTeacher,
+        hasPendingEssay,
+        isArchived: examMeta ? examMeta.status === "archived" : false,
       };
     });
+}
+
+export function computeStudentCumulativeGradesSSOT(
+  history: readonly StudentExamHistoryItem[]
+): StudentCumulativeGradesSummary {
+  const totalEarnedMarks = history.reduce((sum, h) => sum + h.earnedMarks, 0);
+  const totalAllocatedMarks = history.reduce((sum, h) => sum + h.allocatedMarks, 0);
+  const cumulativePercentage =
+    totalAllocatedMarks > 0
+      ? Math.round((totalEarnedMarks / totalAllocatedMarks) * 100)
+      : 0;
+  return {
+    examsCount: history.length,
+    totalEarnedMarks,
+    totalAllocatedMarks,
+    cumulativePercentage,
+  };
 }

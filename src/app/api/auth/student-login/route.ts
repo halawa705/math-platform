@@ -11,6 +11,7 @@ import {
   STUDENT_AUTH_COOKIE_NAME,
 } from "@/core/auth/student-auth-server-ssot";
 import { isStudentCodeSiblingServer } from "@/core/auth/exam-attempt-state-server-store";
+import { findStudentPinResetRequestServer } from "@/core/auth/student-pin-reset-server-store";
 import { normalizeStudentPhoneNumber } from "@/core/auth/student-phone-and-name-normalizer";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 
@@ -92,6 +93,21 @@ export async function POST(request: Request) {
     let studentRow: StudentLoginDbRow = rows[0];
     if (rows.length > 1) {
       if (!pin) {
+        for (const r of rows) {
+          const approvedReq = await findStudentPinResetRequestServer(r.student_code);
+          if (approvedReq?.status === "approved") {
+            return NextResponse.json({
+              success: false,
+              requiresNewPin: true,
+              student: {
+                studentCode: r.student_code,
+                altNumericCode: r.alt_numeric_code || r.student_code.replace(/^MATH-/i, ""),
+                fullNameAr: r.full_name,
+                gradeId: r.grade_id,
+              },
+            });
+          }
+        }
         return NextResponse.json(
           {
             success: false,
@@ -103,6 +119,21 @@ export async function POST(request: Request) {
       }
       const pinMatches = rows.filter((r) => r.pin_code === pin);
       if (pinMatches.length === 0) {
+        for (const r of rows) {
+          const approvedReq = await findStudentPinResetRequestServer(r.student_code);
+          if (approvedReq?.status === "approved") {
+            return NextResponse.json({
+              success: false,
+              requiresNewPin: true,
+              student: {
+                studentCode: r.student_code,
+                altNumericCode: r.alt_numeric_code || r.student_code.replace(/^MATH-/i, ""),
+                fullNameAr: r.full_name,
+                gradeId: r.grade_id,
+              },
+            });
+          }
+        }
         return NextResponse.json(
           { success: false, error: "الرقم السري غير صحيح لأي من حسابات هذا الرقم." },
           { status: 401 }
@@ -119,11 +150,37 @@ export async function POST(request: Request) {
         );
       }
       studentRow = pinMatches[0];
-    } else if (studentRow.pin_code && studentRow.pin_code !== pin) {
-      return NextResponse.json(
-        { success: false, error: "الرقم السري غير صحيح." },
-        { status: 401 }
-      );
+    } else {
+      const resetReq = await findStudentPinResetRequestServer(studentRow.student_code);
+      if (resetReq?.status === "approved") {
+        return NextResponse.json({
+          success: false,
+          requiresNewPin: true,
+          student: {
+            studentCode: studentRow.student_code,
+            altNumericCode:
+              studentRow.alt_numeric_code || studentRow.student_code.replace(/^MATH-/i, ""),
+            fullNameAr: studentRow.full_name,
+            gradeId: studentRow.grade_id,
+          },
+        });
+      }
+      if (studentRow.pin_code && studentRow.pin_code !== pin) {
+        if (resetReq?.status === "pending") {
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                "طلب استعادة الرقم السري الخاص بك ما زال بانتظار موافقة المعلم. جرّب الدخول فور موافقته.",
+            },
+            { status: 403 }
+          );
+        }
+        return NextResponse.json(
+          { success: false, error: "الرقم السري غير صحيح." },
+          { status: 401 }
+        );
+      }
     }
 
     const isSibling = await isStudentCodeSiblingServer(studentRow.student_code);
