@@ -43,6 +43,7 @@ import {
   Rocket,
   School,
   Settings,
+  Share2,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -109,7 +110,8 @@ export type PlatformVectorIconName =
   | "eye"
   | "tag"
   | "landmark"
-  | "school";
+  | "school"
+  | "share";
 
 const ICON_COMPONENTS: Record<PlatformVectorIconName, React.ComponentType<LucideProps>> = {
   dashboard: LayoutDashboard,
@@ -161,6 +163,7 @@ const ICON_COMPONENTS: Record<PlatformVectorIconName, React.ComponentType<Lucide
   tag: Tag,
   landmark: Landmark,
   school: School,
+  share: Share2,
 };
 
 export interface PlatformVectorIconProps {

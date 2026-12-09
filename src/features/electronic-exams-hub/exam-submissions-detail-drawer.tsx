@@ -91,8 +91,33 @@ export default function ExamSubmissionsDetailDrawer({
     );
   }
 
+  const timedSubmissions = submissions.filter((s) => Boolean(s.startedAtIso));
+  const avgSolveMinutes =
+    timedSubmissions.length > 0
+      ? Math.max(
+          1,
+          Math.round(
+            timedSubmissions.reduce(
+              (sum, s) =>
+                sum + Math.max(0, Date.parse(s.submittedAtIso) - Date.parse(s.startedAtIso!)),
+              0
+            ) /
+              timedSubmissions.length /
+              60_000
+          )
+        )
+      : null;
+
   return (
     <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
+      {avgSolveMinutes !== null && (
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-[11px] font-bold text-[var(--text-secondary)]">
+          <span>المتسلمون: {submissions.length} طالب</span>
+          <span className="font-black text-[var(--brand-primary)]">
+            متوسط وقت الحل: {avgSolveMinutes} د
+          </span>
+        </div>
+      )}
       {resetNotice && (
         <div className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)] text-[var(--brand-gold)] text-xs font-black">
           {resetNotice}
@@ -101,16 +126,24 @@ export default function ExamSubmissionsDetailDrawer({
       {submissions.map((sub) => {
         const isOpen = selectedSubId === sub.submissionId;
         const durationMs = (exam.durationMinutes || 60) * 60_000;
-        const isLate =
-          Boolean(sub.startedAtIso) &&
-          Date.parse(sub.submittedAtIso) - Date.parse(sub.startedAtIso!) >
-            durationMs;
+        const elapsedMs = sub.startedAtIso
+          ? Math.max(0, Date.parse(sub.submittedAtIso) - Date.parse(sub.startedAtIso))
+          : null;
+        const elapsedMinutes =
+          elapsedMs !== null ? Math.round(elapsedMs / 60_000) : null;
+        const solveTimeLabel =
+          elapsedMinutes === null
+            ? null
+            : elapsedMinutes < 1
+              ? "< ١ د"
+              : `${elapsedMinutes} د`;
+        const isLate = elapsedMs !== null && elapsedMs > durationMs;
         const isSibling = siblingCodeSet.has(sub.studentCode.toUpperCase());
 
         return (
           <div
             key={sub.submissionId}
-            className="rounded-xl border border-[var(--border-hairline)] bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2"
+            className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)]/70 p-3 space-y-2"
           >
             <button
               type="button"
@@ -137,7 +170,12 @@ export default function ExamSubmissionsDetailDrawer({
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                {solveTimeLabel && (
+                  <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[10px] font-bold text-[var(--text-secondary)]">
+                    وقت الحل: {solveTimeLabel}
+                  </span>
+                )}
                 <span
                   className={`px-2.5 py-0.5 rounded-lg ${
                     sub.percentageScore >= 70
@@ -147,7 +185,12 @@ export default function ExamSubmissionsDetailDrawer({
                 >
                   {sub.percentageScore}٪
                 </span>
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-[var(--text-secondary)]">
+                  {new Date(sub.submittedAtIso).toLocaleDateString("ar-EG", {
+                    day: "numeric",
+                    month: "short",
+                  })}{" "}
+                  •{" "}
                   {new Date(sub.submittedAtIso).toLocaleTimeString("ar-EG", {
                     hour: "2-digit",
                     minute: "2-digit",

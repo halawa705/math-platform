@@ -118,3 +118,30 @@ export function exportStudentGradesLedgerReportPdf(params: {
   win.document.close();
   return true;
 }
+
+export function buildStudentGradesWhatsAppUrl(params: {
+  readonly studentNameAr: string;
+  readonly studentCode?: string;
+  readonly gradeNameAr: string;
+  readonly history: readonly StudentExamHistoryItem[];
+  readonly summary: StudentCumulativeGradesSummary;
+}): string {
+  const identity = loadTeacherIdentitySSOT();
+  const quickCode = params.studentCode ? params.studentCode.replace(/^MATH-/i, "") : "—";
+  const lines = [
+    `*${identity.platformBrandName}* — تقرير درجات الطالب`,
+    `الطالب: ${params.studentNameAr || "طالب المنصة"} (${params.gradeNameAr || "—"})`,
+    `الكود: ${quickCode}`,
+    "",
+    ...params.history.map((item, idx) => {
+      const d = item.submittedAtIso
+        ? new Date(item.submittedAtIso).toLocaleDateString("ar-EG", { month: "short", day: "numeric" })
+        : "—";
+      return `${idx + 1}. ${item.examTitleAr} (${d}): ${item.earnedMarks}/${item.allocatedMarks} (${item.studentPercentage}٪)`;
+    }),
+    "",
+    `المجموع التراكمي حتى الآن: *${params.summary.totalEarnedMarks} / ${params.summary.totalAllocatedMarks}* (${params.summary.cumulativePercentage}٪)`,
+    `إشراف: ${identity.teacherFullName}`,
+  ];
+  return `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
+}
