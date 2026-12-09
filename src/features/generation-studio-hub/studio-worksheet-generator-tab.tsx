@@ -35,6 +35,7 @@ import StudioSavedFiguresLibraryDrawer from "./studio-saved-figures-library-draw
 import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
 import StudioWorksheetPageTargetControl from "./studio-worksheet-page-target-control";
 import StudioWorksheetQuestionsCountCard from "./studio-worksheet-questions-count-card";
+import StudioWorksheetPublishToStudentsBar from "./studio-worksheet-publish-to-students-bar";
 
 export const MODULE_ID_STUDIO_WORKSHEET_GENERATOR_TAB =
   "studio_worksheet_generator_tab" as const;
@@ -89,6 +90,7 @@ export default function StudioWorksheetGeneratorTab({
   const [reply, setReply] = useState(initial.savedReply || "");
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [lastParsedQuestions, setLastParsedQuestions] = useState<readonly PrintableMathQuestionItem[]>([]);
 
   const persist = (p: Partial<ReturnType<typeof loadStudioWorksheetSettingsSSOT>>) =>
     saveStudioWorksheetSettingsSSOT(p);
@@ -168,6 +170,7 @@ export default function StudioWorksheetGeneratorTab({
       })
     );
     onApplyParsedQuestionsToSheet?.(withLines);
+    setLastParsedQuestions(withLines);
 
     // مزامنة نمط مساحات الحل للمعاينة مع الحفاظ على القالب المختار
     const currentPrint = loadPersistedPDFPrintSettingsSSOT();
@@ -275,6 +278,8 @@ export default function StudioWorksheetGeneratorTab({
           }}
         />
       </div>
+
+      <StudioWorksheetPublishToStudentsBar gradeId={gradeId} gradeNameAr={gradeNameAr} branchNameAr={branchNameAr} lessonsScopeAr={activeScopeDisplay} parsedQuestions={lastParsedQuestions} />
 
       <StudioStickyPrimaryActionBar
         primaryLabelAr="⚡ تصيير ورقة العمل ومعاينتها"

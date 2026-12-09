@@ -273,7 +273,7 @@ export default function StudentLearningPortalView() {
             </section>
 
             {personalDiagnostics && (
-              <StudentPersonalDiagnosticsCard summary={personalDiagnostics} />
+              <StudentPersonalDiagnosticsCard summary={personalDiagnostics} gradeId={studentGradeId} onOpenBooklets={() => setActiveTabId("booklets")} />
             )}
           </div>
         )}

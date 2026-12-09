@@ -1,7 +1,8 @@
 /**
  * @file student-personal-diagnostics-calculator.ts
- * @description حاسبة التشخيص الشخصي لنقاط القوة والضعف واتجاه الأداء لكل طالب عبر اختباراته.
- * @invariant ملف نقي مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 105 سطراً).
+ * @description حاسبة التشخيص الشخصي لنقاط القوة والضعف واتجاه الأداء لكل طالب عبر اختباراته،
+ * مع تجميع الدروس التي أخطأ فيها الطالب شخصياً ومقترح المراجعة القادمة.
+ * @invariant ملف نقي مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 145 سطراً).
  */
 
 import { MATH_BRANCHES_SSOT, type MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
@@ -11,17 +12,26 @@ import {
   inferMathBranchIdForQuestion,
   type BranchMasteryStat,
 } from "./exam-diagnostic-metrics-calculator";
+import { normalizeLessonKeyForRemediation } from "./lesson-mastery-and-trend-aggregator";
 
 export const MODULE_ID_STUDENT_PERSONAL_DIAGNOSTICS_CALCULATOR =
   "student_personal_diagnostics_calculator" as const;
+
+export interface StudentPersonalLessonStat {
+  readonly lessonKey: string;
+  readonly lessonTitleAr: string;
+  readonly masteryPct: number;
+  readonly wrongCount: number;
+  readonly totalCount: number;
+}
 
 export interface StudentPersonalDiagnosticSummary {
   readonly totalExamsTaken: number;
   readonly personalAveragePct: number;
   readonly trendStatus: "improving" | "stable" | "declining" | "single";
   readonly branchMasteries: readonly BranchMasteryStat[];
-  readonly strengthLessons: readonly { readonly lessonTitleAr: string; readonly masteryPct: number }[];
-  readonly weaknessLessons: readonly { readonly lessonTitleAr: string; readonly masteryPct: number }[];
+  readonly strengthLessons: readonly StudentPersonalLessonStat[];
+  readonly weaknessLessons: readonly StudentPersonalLessonStat[];
   readonly nextFocusTipAr: string;
 }
 
@@ -61,18 +71,23 @@ export function computeStudentPersonalDiagnostics(params: {
           : "stable";
 
   const branchAgg = new Map<MathBranchId, { qIds: Set<string>; correct: number; total: number }>();
-  const lessonAgg = new Map<string, { correct: number; total: number }>();
+  const lessonAgg = new Map<string, { displayTitleAr: string; correct: number; total: number }>();
   const examMap = new Map(params.exams.map((e) => [e.examId, e]));
 
   for (const sub of mine) {
     const exam = examMap.get(sub.examId);
     for (const it of sub.resultJson?.items ?? []) {
       const q = exam?.questions.find((qq) => qq.questionId === it.questionId);
-      const lesson = q?.lessonTitleArabic || sub.examTitleAr.replace(/^اختبار\s*—\s*/, "");
-      const lCur = lessonAgg.get(lesson) ?? { correct: 0, total: 0 };
+      const rawLesson = (q?.lessonTitleArabic || sub.examTitleAr)
+        .replace(/^اختبار\s*(?:إلكتروني\s*)?[—\-:]\s*/i, "")
+        .trim() || "مراجعة عامة";
+      const lessonKey = normalizeLessonKeyForRemediation(rawLesson) || rawLesson;
+      const lCur = lessonAgg.get(lessonKey) ?? { displayTitleAr: rawLesson, correct: 0, total: 0 };
+      if (rawLesson.length > lCur.displayTitleAr.length) lCur.displayTitleAr = rawLesson;
       lCur.total += 1;
       if (it.isCorrect) lCur.correct += 1;
-      lessonAgg.set(lesson, lCur);
+      lessonAgg.set(lessonKey, lCur);
+
       if (q) {
         const bId = inferMathBranchIdForQuestion(q, sub.examTitleAr);
         const bCur = branchAgg.get(bId) ?? { qIds: new Set<string>(), correct: 0, total: 0 };
@@ -99,15 +114,27 @@ export function computeStudentPersonalDiagnostics(params: {
     })
     .sort((a, b) => b.masteryPct - a.masteryPct);
 
-  const lessons = Array.from(lessonAgg.entries()).map(([lessonTitleAr, l]) => ({
-    lessonTitleAr,
-    masteryPct: l.total > 0 ? Math.round((l.correct / l.total) * 100) : 0,
-  }));
-  const strengthLessons = lessons.filter((l) => l.masteryPct >= 80).sort((a, b) => b.masteryPct - a.masteryPct).slice(0, 4);
-  const weaknessLessons = lessons.filter((l) => l.masteryPct < 70).sort((a, b) => a.masteryPct - b.masteryPct).slice(0, 4);
+  const lessons: StudentPersonalLessonStat[] = Array.from(lessonAgg.entries()).map(
+    ([lessonKey, l]) => ({
+      lessonKey,
+      lessonTitleAr: l.displayTitleAr,
+      masteryPct: l.total > 0 ? Math.round((l.correct / l.total) * 100) : 0,
+      wrongCount: l.total - l.correct,
+      totalCount: l.total,
+    })
+  );
+
+  const strengthLessons = lessons
+    .filter((l) => l.masteryPct >= 80)
+    .sort((a, b) => b.masteryPct - a.masteryPct)
+    .slice(0, 6);
+  const weaknessLessons = lessons
+    .filter((l) => l.masteryPct < 75 || l.wrongCount > 0 && l.masteryPct < 80)
+    .sort((a, b) => a.masteryPct - b.masteryPct || b.wrongCount - a.wrongCount)
+    .slice(0, 10);
 
   const nextFocusTipAr = weaknessLessons[0]
-    ? `ركّز اليوم على مراجعة «${weaknessLessons[0].lessonTitleAr}» وحل تدريب إضافي في وضع التدريب الفوري لرفع إتقانك من ${weaknessLessons[0].masteryPct}٪ إلى فوق ٨٥٪.`
+    ? `ركّز على مراجعة «${weaknessLessons[0].lessonTitleAr}» وحل أوراق المراجعة المتاحة لك لرفع إتقانك من ${weaknessLessons[0].masteryPct}٪ إلى فوق ٨٥٪.`
     : "أداؤك رائع عبر كل الدروس! حافظ على هذا المستوى وحل تدريباً إضافياً لتثبيت القوانين.";
 
   return {
