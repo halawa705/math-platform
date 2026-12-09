@@ -1,11 +1,16 @@
 /**
  * @file remedial-worksheet-studio-launcher.ts
- * @description جسر الترحيل التآزري من تشخيص نقاط الضعف إلى استوديو توليد ورقة العمل العلاجية (`/studio`).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 70 سطراً).
+ * @description جسر الترحيل التآزري من صفحة التحليلات إلى استوديو ورقة العمل العلاجية ونوت بوك للصف.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 135 سطراً).
  */
 
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import type { PsychometricQuestionDiagnostic } from "@/core/exam-grading/exam-diagnostic-metrics-calculator";
+import type { LessonMasteryDiagnosticItem } from "@/core/exam-grading/lesson-mastery-and-trend-aggregator";
+import { buildRemedialWorksheetNotebookLMPrompt } from "@math-pdf-core/prompts/remedial-worksheet-prompt-builder";
+import { loadPersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import { copyPromptAndOpenGradeNotebookLmSSOT, loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
+import type { RemedialPromptGradePrefs } from "@/core/ssot/remedial-lesson-review-state-ssot";
 import {
   saveStudioGlobalContextSSOT,
   saveStudioWorksheetSettingsSSOT,
@@ -51,27 +56,88 @@ export function buildRemedialWorksheetDirectives(params: {
   return { branchId, lessonTitle, customDirectives };
 }
 
-export function prepareRemedialWorksheetInStudio(params: {
+export async function launchRemedialWorksheetWorkflow(params: {
   readonly gradeId: string;
-  readonly weakestQuestions: readonly PsychometricQuestionDiagnostic[];
-}): void {
-  const built = buildRemedialWorksheetDirectives({
-    weakestQuestions: params.weakestQuestions,
+  readonly gradeNameAr: string;
+  readonly weakLessons: readonly LessonMasteryDiagnosticItem[];
+  readonly prefs: RemedialPromptGradePrefs;
+  readonly openNotebook?: boolean;
+}): Promise<{
+  readonly prompt: string;
+  readonly copied: boolean;
+  readonly openedUrl: string;
+  readonly gradeNotebookUrl: string;
+}> {
+  const { gradeId, gradeNameAr, weakLessons, prefs, openNotebook = true } = params;
+  const effectiveMcq = prefs.mcqEnabled ? prefs.mcqCount : 0;
+  const effectiveEssay = prefs.essayEnabled ? prefs.essayCount : 0;
+  const notationLanguage = loadPersistedPDFPrintSettingsSSOT().notationLanguage ?? "english";
+
+  const prompt = buildRemedialWorksheetNotebookLMPrompt({
+    gradeId,
+    gradeNameArabic: gradeNameAr,
+    lessons: weakLessons.map((l) => ({
+      lessonTitleAr: l.lessonTitleAr,
+      branchId: l.branchId,
+      examineeErrorPct: l.examineeErrorPct,
+      topCommonMistakeAr: l.topCommonMistakeAr,
+    })),
+    mcqCount: effectiveMcq,
+    essayCount: effectiveEssay,
+    notationLanguage,
   });
+
+  const primaryBranch: MathBranchId = weakLessons[0]?.branchId ?? "algebra";
+  const lessonNames = weakLessons.map((l) => l.lessonTitleAr).slice(0, 3);
+  const scopeTitle =
+    lessonNames.length > 0
+      ? `مراجعة أخطاء — ${lessonNames.join(" و ")}${weakLessons.length > 3 ? " وغيرها" : ""}`
+      : "ورقة عمل علاجية — مراجعة الأخطاء";
+
+  const customDirectives = weakLessons
+    .map(
+      (l) =>
+        `${l.lessonTitleAr} (${l.examineeErrorPct}٪ خطأ${l.topCommonMistakeAr ? ` - ${l.topCommonMistakeAr}` : ""})`
+    )
+    .join(" | ");
+
   saveStudioGlobalContextSSOT({
     activeTabId: "worksheet",
-    gradeId: params.gradeId,
-    branchId: built.branchId,
-    lessonTitle: built.lessonTitle,
-    targetedScopeText: built.lessonTitle,
-    sheetTitle: built.lessonTitle,
+    activePane: "builder",
+    gradeId,
+    branchId: primaryBranch,
+    unitTitle: "مراجعة أخطاء الاختبارات",
+    lessonTitle: scopeTitle,
+    targetedScopeText: scopeTitle,
+    sheetTitle: `${gradeNameAr} — ${scopeTitle}`,
+    selectedUnitIds: [],
+    selectedLessonIds: [],
   });
+
   saveStudioWorksheetSettingsSSOT({
-    mcqCount: 8,
-    mcqEnabled: true,
-    essayCount: 4,
-    essayEnabled: true,
-    targetedUnitsOrLessons: built.lessonTitle,
-    customDirectives: built.customDirectives,
+    mcqEnabled: prefs.mcqEnabled,
+    mcqCount: prefs.mcqCount,
+    essayEnabled: prefs.essayEnabled,
+    essayCount: prefs.essayCount,
+    targetedUnitsOrLessons: scopeTitle,
+    customDirectives: customDirectives
+      ? `معالجة أخطاء الطلاب حتى الإتقان في: ${customDirectives}`
+      : "معالجة أخطاء الطلاب حتى إتقان المهارات المستهدفة.",
+    savedReply: "",
   });
+
+  const gradeNotebookUrl =
+    loadTeacherIdentitySSOT().notebookLmUrlsByGrade[gradeId]?.trim() ||
+    "https://notebooklm.google.com/";
+
+  const result = await copyPromptAndOpenGradeNotebookLmSSOT(gradeId, prompt, {
+    openNotebook,
+  });
+
+  return {
+    prompt,
+    copied: result.copied,
+    openedUrl: result.openedUrl,
+    gradeNotebookUrl,
+  };
 }

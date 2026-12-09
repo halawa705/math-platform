@@ -2,18 +2,33 @@
 
 /**
  * @file grade-deep-diagnostic-analytics-panel.tsx
- * @description لوحة تشخيص نقاط القوة والضعف للصف الدراسي (تحليل آخر اختبار + التحليل التراكمي لجميع الاختبارات)
- * بالهوية الموحدة والأيقونات الخطية.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 215 سطراً).
+ * @description لوحة تشخيص نقاط القوة والضعف للصف الدراسي (حسب الدروس + الفروع + اختيار اختبار محدد + طباعة A4)
+ * مع كارت صناعة برومبت ورقة العمل العلاجية المرن القابل للطي والفتح ووسم الدروس المراجَعة.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 295 سطراً).
  */
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
-import { analyzeGradeLatestAndCumulativeDiagnostics } from "./exam-strengths-weaknesses-analyzer";
+import {
+  loadRemedialPrefsForGradeSSOT,
+  loadReviewedLessonsMapForGradeSSOT,
+  refreshRemedialReviewStateFromSupabaseSSOT,
+  REMEDIAL_REVIEW_STATE_UPDATED_EVENT,
+  type RemedialPromptGradePrefs,
+  type ReviewedLessonTagRecord,
+} from "@/core/ssot/remedial-lesson-review-state-ssot";
+import {
+  analyzeGradeLatestAndCumulativeDiagnostics,
+  buildSingleExamDiagnosticReport,
+} from "./exam-strengths-weaknesses-analyzer";
+import GradeRemedialPromptCollapsibleCard from "./grade-remedial-prompt-collapsible-card";
+import GradeLessonMasteryBreakdownCard from "./grade-lesson-mastery-breakdown-card";
 import GradeDiagnosticBranchesAndTiersCard from "./grade-diagnostic-branches-and-tiers-card";
 import GradeDiagnosticPsychometricAndRemediationCard from "./grade-diagnostic-psychometric-and-remediation-card";
+import { printGradeDiagnosticReportA4 } from "./grade-diagnostic-pdf-report-exporter";
 
-export const MODULE_ID_GRADE_DEEP_DIAGNOSTIC_ANALYTICS_PANEL = "grade_deep_diagnostic_analytics_panel" as const;
+export const MODULE_ID_GRADE_DEEP_DIAGNOSTIC_ANALYTICS_PANEL =
+  "grade_deep_diagnostic_analytics_panel" as const;
 
 export interface GradeDeepDiagnosticAnalyticsPanelProps {
   readonly gradeId: string;
@@ -26,97 +41,202 @@ export default function GradeDeepDiagnosticAnalyticsPanel({
   gradeNameAr,
   refreshTick,
 }: GradeDeepDiagnosticAnalyticsPanelProps) {
-  const [scope, setScope] = useState<"latest" | "cumulative">("latest");
+  const [scopeMode, setScopeMode] = useState<"latest" | "cumulative" | "specific">("latest");
+  const [specificExamId, setSpecificExamId] = useState<string>("");
+  const [prefs, setPrefs] = useState<RemedialPromptGradePrefs>(() =>
+    loadRemedialPrefsForGradeSSOT(gradeId)
+  );
+  const [reviewedMap, setReviewedMap] = useState<Readonly<Record<string, ReviewedLessonTagRecord>>>(
+    () => loadReviewedLessonsMapForGradeSSOT(gradeId)
+  );
+
+  useEffect(() => {
+    const syncReviewState = () => {
+      setPrefs(loadRemedialPrefsForGradeSSOT(gradeId));
+      setReviewedMap(loadReviewedLessonsMapForGradeSSOT(gradeId));
+    };
+    syncReviewState();
+    void refreshRemedialReviewStateFromSupabaseSSOT();
+    window.addEventListener(REMEDIAL_REVIEW_STATE_UPDATED_EVENT, syncReviewState);
+    return () => {
+      window.removeEventListener(REMEDIAL_REVIEW_STATE_UPDATED_EVENT, syncReviewState);
+    };
+  }, [gradeId]);
 
   const { latestExamReport, cumulativeReport } = useMemo(() => {
     void refreshTick;
-    return analyzeGradeLatestAndCumulativeDiagnostics(gradeId);
-  }, [gradeId, refreshTick]);
+    return analyzeGradeLatestAndCumulativeDiagnostics(gradeId, prefs.errorThresholdPct);
+  }, [gradeId, refreshTick, prefs.errorThresholdPct]);
 
-  const strengths = scope === "latest" ? latestExamReport?.strengthQuestions ?? [] : cumulativeReport.topStrengthsAcrossExams;
-  const weaknesses = scope === "latest" ? latestExamReport?.weaknessQuestions ?? [] : cumulativeReport.topWeaknessesAcrossExams;
+  const specificReport = useMemo(() => {
+    void refreshTick;
+    if (scopeMode !== "specific" || !specificExamId) return null;
+    return buildSingleExamDiagnosticReport({
+      examId: specificExamId,
+      gradeId,
+      errorThresholdPct: prefs.errorThresholdPct,
+    });
+  }, [scopeMode, specificExamId, gradeId, refreshTick, prefs.errorThresholdPct]);
+
+  const activeSingleReport =
+    scopeMode === "specific" ? specificReport : scopeMode === "latest" ? latestExamReport : null;
+
+  const activeLessonMastery =
+    scopeMode === "cumulative"
+      ? cumulativeReport.lessonMastery
+      : activeSingleReport?.lessonMastery ?? { allLessons: [], weakLessons: [], masteredLessons: [] };
+
   const activeProfessional =
-    scope === "latest" ? latestExamReport?.professional ?? null : cumulativeReport.professional;
+    scopeMode === "cumulative"
+      ? cumulativeReport.professional
+      : activeSingleReport?.professional ?? null;
+
+  const pendingWeakLessons = useMemo(
+    () => activeLessonMastery.weakLessons.filter((l) => !reviewedMap[l.lessonKey]),
+    [activeLessonMastery.weakLessons, reviewedMap]
+  );
+
+  const reviewedWeakCount = activeLessonMastery.weakLessons.length - pendingWeakLessons.length;
+
+  const activeScopeLabelAr =
+    scopeMode === "cumulative"
+      ? `جميع اختبارات الصف (${cumulativeReport.totalExamsCount})`
+      : activeSingleReport?.examTitleAr || "آخر اختبار";
 
   return (
-    <section className="p-6 rounded-3xl platform-card space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="p-4 sm:p-6 rounded-3xl platform-card space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-black text-[var(--text-primary)] flex items-center gap-2">
             <PlatformVectorIcon name="brain" className="w-5 h-5 text-[var(--brand-gold)]" />
-            <span>تشخيص نقاط القوة والضعف — {gradeNameAr}</span>
+            <span>تشخيص الدروس والأخطاء — {gradeNameAr}</span>
           </h2>
           <p className="text-xs font-bold text-[var(--text-secondary)]">
-            تحليل ذري لإجابات الطلاب في كل سؤال لتحديد المفاهيم المتقنة والأسئلة التي تحتاج مراجعة
+            تحديد الدروس المتقنة والدروس التي يخطئ فيها الطلاب مع صناعة برومبت ورقة العمل العلاجية
           </p>
         </div>
 
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
-          {([
-            { id: "latest", label: "آخر اختبار", icon: "target" },
-            { id: "cumulative", label: `جميع اختبارات الصف (${cumulativeReport.totalExamsCount})`, icon: "trending" },
-          ] as const).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setScope(tab.id)}
-              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition ${
-                scope === tab.id
-                  ? "bg-[var(--bg-surface)] text-[var(--brand-primary)] border border-[var(--border-hairline)] shadow-xs"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
+            {([
+              { id: "latest", label: "آخر اختبار", icon: "target" },
+              { id: "cumulative", label: `كل الاختبارات (${cumulativeReport.totalExamsCount})`, icon: "trending" },
+            ] as const).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setScopeMode(tab.id)}
+                className={`min-h-[38px] px-3 py-1 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                  scopeMode === tab.id
+                    ? "bg-[var(--bg-surface)] text-[var(--brand-primary)] border border-[var(--border-hairline)] shadow-xs"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <PlatformVectorIcon name={tab.icon} className="w-3.5 h-3.5 text-[var(--brand-gold)]" />
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+
+          {cumulativeReport.examOptions.length > 0 && (
+            <select
+              aria-label="اختيار اختبار محدد للتحليل"
+              value={scopeMode === "specific" ? specificExamId : ""}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (!val) {
+                  setScopeMode("latest");
+                  setSpecificExamId("");
+                } else {
+                  setSpecificExamId(val);
+                  setScopeMode("specific");
+                }
+              }}
+              className="min-h-[40px] max-w-[210px] px-3 py-1.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-xs font-black text-[var(--text-primary)] cursor-pointer"
             >
-              <PlatformVectorIcon name={tab.icon} className="w-3.5 h-3.5 text-[var(--brand-gold)]" />
-              <span>{tab.label}</span>
+              <option value="">اختر اختباراً محدداً...</option>
+              {cumulativeReport.examOptions.map((opt) => (
+                <option key={opt.examId} value={opt.examId}>
+                  {opt.titleAr} ({opt.submissionsCount} تسليم){opt.isArchived ? " [مؤرشف]" : ""}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {activeLessonMastery.allLessons.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                printGradeDiagnosticReportA4({
+                  gradeNameAr,
+                  scopeLabelAr: activeScopeLabelAr,
+                  errorThresholdPct: prefs.errorThresholdPct,
+                  weakLessons: activeLessonMastery.weakLessons,
+                  masteredLessons: activeLessonMastery.masteredLessons,
+                  reviewedMap,
+                  branchStats: activeProfessional?.branchStats ?? [],
+                  atRiskStudents: activeProfessional?.studentTiers.atRiskStudents ?? [],
+                })
+              }
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-xs font-black text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer hover:border-[var(--brand-gold)]"
+            >
+              <PlatformVectorIcon name="printer" className="w-3.5 h-3.5 text-[var(--brand-gold)]" />
+              <span>تقرير A4</span>
             </button>
-          ))}
+          )}
         </div>
       </div>
 
-      {scope === "latest" ? (
-        !latestExamReport || latestExamReport.questionStats.length === 0 ? (
+      <GradeRemedialPromptCollapsibleCard
+        gradeId={gradeId}
+        gradeNameAr={gradeNameAr}
+        prefs={prefs}
+        pendingWeakLessons={pendingWeakLessons}
+        reviewedWeakLessonsCount={reviewedWeakCount}
+        onPrefsChanged={setPrefs}
+      />
+
+      {scopeMode !== "cumulative" ? (
+        !activeSingleReport || activeSingleReport.questionStats.length === 0 ? (
           <div className="p-8 rounded-2xl bg-[var(--bg-surface-muted)]/60 border border-[var(--border-hairline)] text-center text-xs font-bold text-[var(--text-secondary)]">
-            سيظهر التشخيص التفصيلي للأسئلة فور قيام طلاب {gradeNameAr} بتسليم أحدث اختبار إلكتروني.
+            سيظهر تشخيص الدروس والأسئلة فور قيام طلاب {gradeNameAr} بتسليم هذا الاختبار.
           </div>
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black text-[var(--text-primary)]">
               <span className="flex items-center gap-1.5">
                 <PlatformVectorIcon name="pin" className="w-3.5 h-3.5 text-[var(--brand-gold)]" />
-                <span>{latestExamReport.examTitleAr}</span>
+                <span>{activeSingleReport.examTitleAr}</span>
               </span>
               <span className="text-[var(--text-secondary)]">
-                {latestExamReport.submissionsCount} طالب سلّم • متوسط الاختبار:{" "}
-                <strong className="text-[var(--brand-gold)]">{latestExamReport.averageScorePct}٪</strong>
+                {activeSingleReport.submissionsCount} طالب سلّم • متوسط الاختبار:{" "}
+                <strong className="text-[var(--brand-gold)]">{activeSingleReport.averageScorePct}٪</strong>
               </span>
             </div>
 
-            <div className="space-y-2">
-              <div className="text-[11px] font-extrabold text-[var(--text-secondary)] flex items-center gap-1.5">
-                <PlatformVectorIcon name="dashboard" className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
-                <span>نسبة الإجابة الصحيحة لكل سؤال في الاختبار:</span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                {latestExamReport.questionStats.map((q) => {
-                  const tone = q.masteryPct >= 80
-                    ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200"
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
+              {activeSingleReport.questionStats.map((q) => {
+                const tone =
+                  q.masteryPct >= 80
+                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
                     : q.errorPct >= 40
-                      ? "border-rose-300 bg-rose-50/60 dark:border-rose-800 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200"
-                      : "border-amber-300 bg-amber-50/60 dark:border-amber-800 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200";
-                  const barTone = q.masteryPct >= 80 ? "bg-emerald-600" : q.errorPct >= 40 ? "bg-rose-600" : "bg-amber-500";
-                  return (
-                    <div key={q.questionId} className={`p-2.5 rounded-2xl border ${tone} space-y-1`}>
-                      <div className="flex items-center justify-between text-xs font-black">
-                        <span>سؤال {q.displayOrderNumber}</span>
-                        <span className="font-mono">{q.masteryPct}٪ صح</span>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-black/10 overflow-hidden">
-                        <div className={`h-full ${barTone}`} style={{ width: `${q.masteryPct}%` }} />
-                      </div>
+                      ? "border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-200"
+                      : "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200";
+                const barTone =
+                  q.masteryPct >= 80 ? "bg-emerald-600" : q.errorPct >= 40 ? "bg-rose-600" : "bg-amber-500";
+                return (
+                  <div key={q.questionId} className={`p-2.5 rounded-2xl border ${tone} space-y-1`}>
+                    <div className="flex items-center justify-between text-xs font-black">
+                      <span>سؤال {q.displayOrderNumber}</span>
+                      <span className="font-mono">{q.masteryPct}٪ صح</span>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="text-[10px] font-bold opacity-80 truncate">{q.lessonTitleAr}</div>
+                    <div className="w-full h-1.5 rounded-full bg-black/10 overflow-hidden">
+                      <div className={`h-full ${barTone}`} style={{ width: `${q.masteryPct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )
@@ -129,7 +249,8 @@ export default function GradeDeepDiagnosticAnalyticsPanel({
           <div className="text-xs font-black text-[var(--text-primary)] flex items-center gap-1.5">
             <PlatformVectorIcon name="trending" className="w-4 h-4 text-[var(--brand-gold)]" />
             <span>
-              تطور متوسط درجات {gradeNameAr} عبر الاختبارات ({cumulativeReport.totalSubmissionsCount} تسليم إجمالي • المتوسط العام {cumulativeReport.overallAveragePct}٪):
+              تطور متوسط درجات {gradeNameAr} عبر الاختبارات ({cumulativeReport.totalSubmissionsCount} تسليم إجمالي • المتوسط العام{" "}
+              {cumulativeReport.overallAveragePct}٪):
             </span>
           </div>
           <div className="h-40 flex items-end justify-around gap-3 pt-4 border-b border-[var(--border-hairline)]">
@@ -149,65 +270,22 @@ export default function GradeDeepDiagnosticAnalyticsPanel({
         </div>
       )}
 
-      {(strengths.length > 0 || weaknesses.length > 0) && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-          <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/70 space-y-2.5">
-            <h3 className="text-xs font-black text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
-              <PlatformVectorIcon name="check" className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>نقاط قوة الطلاب (أسئلة متقنة بلا أخطاء تذكر)</span>
-            </h3>
-            {strengths.length === 0 ? (
-              <p className="text-xs font-bold text-emerald-800/70 dark:text-emerald-300/70">لم يتجاوز أي سؤال نسبة إتقان ٨٠٪ حتى الآن.</p>
-            ) : (
-              <ul className="space-y-2 text-xs font-bold text-emerald-950 dark:text-emerald-100">
-                {strengths.map((q) => (
-                  <li key={q.questionId} className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-emerald-200/80 dark:border-emerald-800/60">
-                    <div className="flex items-center justify-between font-black">
-                      <span>سؤال {q.displayOrderNumber} ({q.lessonTitleAr})</span>
-                      <span className="text-emerald-700 dark:text-emerald-400">{q.masteryPct}٪ إتقان</span>
-                    </div>
-                    <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">{q.promptSnippetAr}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-800/70 space-y-2.5">
-            <h3 className="text-xs font-black text-rose-900 dark:text-rose-200 flex items-center gap-1.5">
-              <PlatformVectorIcon name="alert" className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-              <span>نقاط ضعف الطلاب (أسئلة أخطأ فيها معظم الطلاب)</span>
-            </h3>
-            {weaknesses.length === 0 ? (
-              <p className="text-xs font-bold text-rose-800/70 dark:text-rose-300/70">ممتاز! لا توجد أسئلة تجاوزت نسبة الخطأ فيها ٤٠٪.</p>
-            ) : (
-              <ul className="space-y-2 text-xs font-bold text-rose-950 dark:text-rose-100">
-                {weaknesses.map((q) => (
-                  <li key={q.questionId} className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-rose-200/80 dark:border-rose-800/60">
-                    <div className="flex items-center justify-between font-black">
-                      <span>سؤال {q.displayOrderNumber} ({q.lessonTitleAr})</span>
-                      <span className="text-rose-600 dark:text-rose-400">{q.errorPct}٪ أخطأوا</span>
-                    </div>
-                    <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">{q.promptSnippetAr}</p>
-                    {q.topWrongChoiceLabelAr && (
-                      <p className="text-[11px] font-black text-[var(--brand-gold)] mt-1">الخطأ الشائع: {q.topWrongChoiceLabelAr}</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      )}
+      <GradeLessonMasteryBreakdownCard
+        gradeId={gradeId}
+        weakLessons={activeLessonMastery.weakLessons}
+        masteredLessons={activeLessonMastery.masteredLessons}
+        reviewedMap={reviewedMap}
+        errorThresholdPct={prefs.errorThresholdPct}
+      />
 
       {activeProfessional && (
         <>
           <GradeDiagnosticBranchesAndTiersCard
             branchStats={activeProfessional.branchStats}
             studentTiers={activeProfessional.studentTiers}
+            gradeNameAr={gradeNameAr}
           />
           <GradeDiagnosticPsychometricAndRemediationCard
-            gradeId={gradeId}
             psychometricQuestions={activeProfessional.psychometricQuestions}
             remediationPlan={activeProfessional.remediationPlan}
           />
