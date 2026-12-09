@@ -12,17 +12,24 @@ import {
   computeStudentCumulativeGradesSSOT,
   type StudentExamHistoryItem,
 } from "@/features/teacher-home-dashboard/grade-honor-roll-calculator";
+import { exportStudentGradesLedgerReportPdf } from "./student-grades-report-print-exporter";
 
 export const MODULE_ID_STUDENT_GRADES_LEDGER_TAB =
   "student_grades_ledger_tab" as const;
 
 export interface StudentGradesLedgerTabProps {
   readonly history: readonly StudentExamHistoryItem[];
+  readonly studentNameAr?: string;
+  readonly studentCode?: string;
+  readonly gradeNameAr?: string;
   readonly isTeacherPreview?: boolean;
 }
 
 export default function StudentGradesLedgerTab({
   history,
+  studentNameAr = "",
+  studentCode,
+  gradeNameAr = "",
   isTeacherPreview = false,
 }: StudentGradesLedgerTabProps) {
   const summary = computeStudentCumulativeGradesSSOT(history);
@@ -48,14 +55,32 @@ export default function StudentGradesLedgerTab({
   return (
     <div className="space-y-4">
       <div className="platform-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-black text-[var(--text-primary)] flex items-center gap-2">
             <PlatformVectorIcon name="award" className="w-5 h-5 text-[var(--brand-gold)]" />
             <span>سجل درجاتي الكامل</span>
           </h2>
-          <span className="px-3 py-1 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-[11px] font-black text-[var(--text-secondary)]">
-            {summary.examsCount} {summary.examsCount === 1 ? "اختبار" : "اختبارات"}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-1 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-[11px] font-black text-[var(--text-secondary)]">
+              {summary.examsCount} {summary.examsCount === 1 ? "اختبار" : "اختبارات"}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                exportStudentGradesLedgerReportPdf({
+                  studentNameAr: studentNameAr || (isTeacherPreview ? "معاينة طالب" : "طالب المنصة"),
+                  studentCode,
+                  gradeNameAr,
+                  history,
+                  summary,
+                })
+              }
+              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--brand-primary-hover)] text-[var(--hero-fg)] text-[11px] font-black flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
+            >
+              <PlatformVectorIcon name="printer" className="w-3.5 h-3.5" />
+              <span>تصدير / طباعة PDF</span>
+            </button>
+          </div>
         </div>
 
         <div className="space-y-3">

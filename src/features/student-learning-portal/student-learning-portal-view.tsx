@@ -280,7 +280,7 @@ export default function StudentLearningPortalView() {
 
         {activeTabId === "grades" && (
           <div key="grades" className="platform-fade-in">
-            <StudentGradesLedgerTab history={history} isTeacherPreview={isTeacherPreview} />
+            <StudentGradesLedgerTab history={history} studentNameAr={studentName} studentCode={studentCode} gradeNameAr={gradeName} isTeacherPreview={isTeacherPreview} />
           </div>
         )}
         {activeTabId === "live_exam" && (
