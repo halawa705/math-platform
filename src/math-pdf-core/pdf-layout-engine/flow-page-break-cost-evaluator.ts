@@ -109,7 +109,12 @@ export function evaluatePageCandidate(
       cost += lone || !isSubstantialCapsule ? W.orphanPenalty : W.capsuleAtPageBottomCost;
     }
   }
-  if ((last.kind === "editorial_ribbon_banner" || last.kind === "editorial_sub_banner") && !flags.isLastPage) {
+  if (
+    (last.kind === "editorial_ribbon_banner" ||
+      last.kind === "editorial_sub_banner" ||
+      last.kind === "editorial_practice_divider") &&
+    !flags.isLastPage
+  ) {
     cost += W.orphanPenalty;
   }
   if (last.kind === "answer_section_banner" && !flags.isLastPage) cost += W.orphanPenalty;

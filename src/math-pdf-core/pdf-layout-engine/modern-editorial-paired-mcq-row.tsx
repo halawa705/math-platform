@@ -19,6 +19,7 @@ export interface EditorialMcqSlot {
   readonly question: PrintableMathQuestionItem;
   readonly displayNumber: number;
   readonly isSolved: boolean;
+  readonly isPracticeDrill?: boolean;
 }
 
 export interface ModernEditorialPairedMcqRowProps {
@@ -55,6 +56,7 @@ export function ModernEditorialPairedMcqRow({
             palette={palette}
             isSolvedMode={slot.isSolved}
             isInsideNarrowHalfColumn={slots.length >= 2}
+            isPracticeDrill={slot.isPracticeDrill}
           />
         </div>
       ))}

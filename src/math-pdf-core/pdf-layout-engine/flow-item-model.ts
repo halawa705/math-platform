@@ -46,6 +46,8 @@ export type FlowItem =
       readonly isAnswerCard?: boolean;
       /** مثال توضيحي محلول (مصحوب بحل مفصل). */
       readonly isWorkedExample?: boolean;
+      /** سؤال تدريب طالب («حاول بنفسك») داخل الفكرة في القالب المدرسي الحديث. */
+      readonly isPracticeDrill?: boolean;
       /** رقم الفكرة التابع لها السؤال/المثال إن وجد. */
       readonly ideaIndex?: number;
       readonly requiresLandscapePage?: boolean;
@@ -96,7 +98,15 @@ export type FlowItem =
         readonly question: PrintableMathQuestionItem;
         readonly displayNumber: number;
         readonly isSolved: boolean;
+        readonly isPracticeDrill?: boolean;
       }[];
+    }
+  | {
+      readonly id: string;
+      readonly kind: "editorial_practice_divider";
+      readonly span: "full";
+      readonly hasPrecedingWorkedExamples: boolean;
+      readonly ideaIndex?: number;
     }
   | {
       readonly id: string;
@@ -109,6 +119,7 @@ export type FlowItem =
         readonly question: PrintableMathQuestionItem;
         readonly displayNumber: number;
         readonly isSolved: boolean;
+        readonly isPracticeDrill?: boolean;
         readonly isContinuedOnNextPage?: boolean;
         readonly stepOffset?: number;
         readonly totalStepsCount?: number;
@@ -168,6 +179,7 @@ export function fallbackFlowItemHeightPx(item: FlowItem): number {
     case "accreditation_footer": return 95;
     case "editorial_ribbon_banner": return 34;
     case "editorial_sub_banner": return 30;
+    case "editorial_practice_divider": return 34;
     case "editorial_mcq_group": return 64;
     case "editorial_question_group": return 210;
     case "question":

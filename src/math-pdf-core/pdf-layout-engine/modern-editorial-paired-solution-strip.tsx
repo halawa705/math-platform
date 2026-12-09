@@ -20,6 +20,7 @@ export interface EditorialSolutionSlot {
   readonly question: PrintableMathQuestionItem;
   readonly displayNumber: number;
   readonly isSolved: boolean;
+  readonly isPracticeDrill?: boolean;
   readonly isContinuedOnNextPage?: boolean;
   readonly stepOffset?: number;
   readonly totalStepsCount?: number;

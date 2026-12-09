@@ -19,6 +19,7 @@ import {
   ModernEditorialSectionRibbonBar,
   ModernEditorialSubQuestionBanner,
 } from "./modern-editorial-section-banners";
+import { ModernEditorialPracticeDividerBanner } from "./modern-editorial-practice-divider-banner";
 import { ModernEditorialMcqRow } from "./modern-editorial-mcq-row";
 import { ModernEditorialPairedGroupRow } from "./modern-editorial-paired-group-row";
 import { ModernEditorialPairedMcqRow } from "./modern-editorial-paired-mcq-row";
@@ -61,6 +62,14 @@ export function ModernEditorialItemRenderer({
           palette={palette}
           numeralMode={settings.numeralMode}
           notationLanguage={settings.notationLanguage}
+        />
+      );
+
+    case "editorial_practice_divider":
+      return (
+        <ModernEditorialPracticeDividerBanner
+          hasPrecedingWorkedExamples={item.hasPrecedingWorkedExamples}
+          palette={palette}
         />
       );
 
@@ -135,6 +144,7 @@ export function ModernEditorialItemRenderer({
             settings={settings}
             palette={palette}
             isSolvedMode={effectiveSolved}
+            isPracticeDrill={item.isPracticeDrill}
           />
         </div>
       );

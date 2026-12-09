@@ -38,6 +38,7 @@ function emitAdaptiveEditorialMcqRun(params: {
   readonly isHomeworkOrReviewSection: boolean;
   readonly ideaIndex?: number;
   readonly disableTwoColumnPairing?: boolean;
+  readonly isPracticeDrill?: boolean;
 }): void {
   const {
     target,
@@ -47,6 +48,7 @@ function emitAdaptiveEditorialMcqRun(params: {
     isHomeworkOrReviewSection,
     ideaIndex,
     disableTwoColumnPairing = false,
+    isPracticeDrill,
   } = params;
   let i = 0;
   let grpSeq = 0;
@@ -68,8 +70,18 @@ function emitAdaptiveEditorialMcqRun(params: {
           estimateQuestionMinTableWidthPx(q1).requiresLandscapePage ||
           estimateQuestionMinTableWidthPx(q2).requiresLandscapePage,
         slots: [
-          { question: q1, displayNumber: isHomeworkOrReviewSection ? i + 1 : q1.questionNumber, isSolved: false },
-          { question: q2, displayNumber: isHomeworkOrReviewSection ? i + 2 : q2.questionNumber, isSolved: false },
+          {
+            question: q1,
+            displayNumber: isHomeworkOrReviewSection ? i + 1 : q1.questionNumber,
+            isSolved: false,
+            ...(isPracticeDrill ? { isPracticeDrill: true } : {}),
+          },
+          {
+            question: q2,
+            displayNumber: isHomeworkOrReviewSection ? i + 2 : q2.questionNumber,
+            isSolved: false,
+            ...(isPracticeDrill ? { isPracticeDrill: true } : {}),
+          },
         ],
       });
       i += 2;
@@ -84,6 +96,7 @@ function emitAdaptiveEditorialMcqRun(params: {
       sectionLocalNumber: isHomeworkOrReviewSection ? i + 1 : undefined,
       forceHideSolution: !isWorkedExample,
       isWorkedExample,
+      ...(isPracticeDrill ? { isPracticeDrill: true } : {}),
       ideaIndex,
       requiresLandscapePage: estimateQuestionMinTableWidthPx(q1).requiresLandscapePage,
     });
@@ -211,6 +224,15 @@ export function buildModernEditorialFlowItems(params: {
         }
         const practiceMcqs = practice.filter(isMcqItem);
         const practiceEssays = practice.filter((q) => !isMcqItem(q));
+        if (!isHomeworkGroup && practice.length > 0) {
+          items.push({
+            id: `ed-practice-div-${ideaIdx}`,
+            kind: "editorial_practice_divider",
+            span: "full",
+            hasPrecedingWorkedExamples: worked.length > 0,
+            ideaIndex: ideaIdx,
+          });
+        }
         const showHwDividers = isHomeworkGroup && practiceMcqs.length > 0 && practiceEssays.length > 0;
         if (showHwDividers) {
           items.push({
@@ -227,6 +249,7 @@ export function buildModernEditorialFlowItems(params: {
           isWorkedExample: false,
           isHomeworkOrReviewSection: isHomeworkGroup,
           ideaIndex: ideaIdx,
+          isPracticeDrill: !isHomeworkGroup,
         });
         if (practiceEssays.length > 0) {
           if (showHwDividers) {
@@ -243,6 +266,7 @@ export function buildModernEditorialFlowItems(params: {
               startNumber: isHomeworkGroup ? 1 : practiceEssays[0].questionNumber,
               isSolved: false,
               idPrefix: `ed-pr-${ideaIdx}`,
+              isPracticeDrill: !isHomeworkGroup,
             })
           );
         }

@@ -197,8 +197,9 @@ export function packEditorialQuestionsAdaptive(params: {
   readonly isSolved: boolean;
   readonly idPrefix: string;
   readonly explicitDisplayNumbers?: ReadonlyMap<string, number>;
+  readonly isPracticeDrill?: boolean;
 }): readonly FlowItem[] {
-  const { questions, startNumber, isSolved, idPrefix, explicitDisplayNumbers } = params;
+  const { questions, startNumber, isSolved, idPrefix, explicitDisplayNumbers, isPracticeDrill } = params;
   const result: FlowItem[] = [];
   const used = new Array<boolean>(questions.length).fill(false);
   let seqNum = startNumber;
@@ -223,6 +224,7 @@ export function packEditorialQuestionsAdaptive(params: {
         question: itemQ,
         displayNumber: numFor(itemQ),
         isSolved,
+        ...(isPracticeDrill ? { isPracticeDrill: true } : {}),
       })),
     });
   };

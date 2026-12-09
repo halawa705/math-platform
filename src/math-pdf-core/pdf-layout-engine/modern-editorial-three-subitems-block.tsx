@@ -19,6 +19,7 @@ import {
   ModernEditorialDoubleRingNumberBadge,
   renderEditorialHighlightedPrompt,
 } from "./modern-editorial-mcq-row";
+import { ModernEditorialTryYourselfBadge } from "./modern-editorial-try-yourself-badge";
 
 export const MODULE_ID_MODERN_EDITORIAL_THREE_SUBITEMS_BLOCK =
   "modern_editorial_three_subitems_block" as const;
@@ -31,6 +32,7 @@ export function ModernEditorialThreeSubItemsBlock({
   palette,
   isPhotocopy,
   boldProseText,
+  isPracticeDrill = false,
 }: {
   readonly formattedNum: string;
   readonly extracted: ExtractedInlineThreeSubItems;
@@ -39,14 +41,23 @@ export function ModernEditorialThreeSubItemsBlock({
   readonly palette: PrintThemePaletteTokens;
   readonly isPhotocopy: boolean;
   readonly boldProseText?: boolean;
+  readonly isPracticeDrill?: boolean;
 }) {
   return (
     <div className="space-y-1 w-full">
       <div className="flex items-start gap-1.5 w-full min-w-0">
-        <ModernEditorialDoubleRingNumberBadge
-          formattedNumber={formattedNum}
-          primaryHex={palette.primaryHex}
-        />
+        {isPracticeDrill ? (
+          <ModernEditorialTryYourselfBadge
+            formattedNumber={formattedNum}
+            palette={palette}
+            isPhotocopy={isPhotocopy}
+          />
+        ) : (
+          <ModernEditorialDoubleRingNumberBadge
+            formattedNumber={formattedNum}
+            primaryHex={palette.primaryHex}
+          />
+        )}
         <div
           className={`flex-1 min-w-0 text-[0.94em] text-slate-950 break-words leading-[1.38] ${
             boldProseText ? "font-extrabold" : "font-bold"

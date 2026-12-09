@@ -17,6 +17,7 @@ import {
   ModernEditorialDoubleRingNumberBadge,
   renderEditorialHighlightedPrompt,
 } from "./modern-editorial-mcq-row";
+import { ModernEditorialTryYourselfBadge } from "./modern-editorial-try-yourself-badge";
 import {
   ModernEditorialPairedSolutionStrip,
   type EditorialSolutionSlot,
@@ -91,7 +92,20 @@ export function ModernEditorialPairedGroupRow({
       <div style={gridColsStyle} className="w-full items-stretch">
         {slots.map((slot, idx) => {
           const { question, displayNumber } = slot;
+          const showTryYourselfBadge = Boolean(slot.isPracticeDrill) && !slot.isSolved;
           const formattedNum = formatNumeralsByModeSSOT(displayNumber, numeralMode);
+          const numberOrDrillBadge = showTryYourselfBadge ? (
+            <ModernEditorialTryYourselfBadge
+              formattedNumber={formattedNum}
+              palette={palette}
+              isPhotocopy={isPhotocopy}
+            />
+          ) : (
+            <ModernEditorialDoubleRingNumberBadge
+              formattedNumber={formattedNum}
+              primaryHex={palette.primaryHex}
+            />
+          );
           const hasFigure = Boolean(question.geometryFigure || question.graphSpec || question.rawSvgMarkup);
           const isWideFreqTableSvg =
             isWideFrequencyTableSvgMarkup(question.rawSvgMarkup) ||
@@ -114,6 +128,7 @@ export function ModernEditorialPairedGroupRow({
                   formattedNum={formattedNum}
                   cleanPrompt={cleanPrompt}
                   isSolved={slot.isSolved}
+                  isPracticeDrill={slot.isPracticeDrill}
                   settings={settings}
                   palette={palette}
                 />
@@ -121,10 +136,7 @@ export function ModernEditorialPairedGroupRow({
                 <div className="flex flex-row items-start justify-between gap-3 w-full">
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <ModernEditorialDoubleRingNumberBadge
-                        formattedNumber={formattedNum}
-                        primaryHex={palette.primaryHex}
-                      />
+                      {numberOrDrillBadge}
                       {showOppositeFigureBadge && (
                         <span
                           style={{
@@ -211,10 +223,7 @@ export function ModernEditorialPairedGroupRow({
                 <>
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <ModernEditorialDoubleRingNumberBadge
-                        formattedNumber={formattedNum}
-                        primaryHex={palette.primaryHex}
-                      />
+                      {numberOrDrillBadge}
                       {showOppositeFigureBadge && (
                         <span
                           style={{
@@ -273,13 +282,11 @@ export function ModernEditorialPairedGroupRow({
                   palette={palette}
                   isPhotocopy={isPhotocopy}
                   boldProseText={settings.boldProseText}
+                  isPracticeDrill={showTryYourselfBadge}
                 />
               ) : (
                 <div className="flex items-start gap-1.5 w-full min-w-0">
-                  <ModernEditorialDoubleRingNumberBadge
-                    formattedNumber={formattedNum}
-                    primaryHex={palette.primaryHex}
-                  />
+                  {numberOrDrillBadge}
                   <div
                     className={`flex-1 min-w-0 text-[0.94em] text-slate-950 break-words leading-[1.38] ${
                       settings.boldProseText ? "font-extrabold" : "font-bold"

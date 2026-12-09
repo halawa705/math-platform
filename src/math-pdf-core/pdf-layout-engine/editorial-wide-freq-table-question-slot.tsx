@@ -15,6 +15,7 @@ import {
   ModernEditorialDoubleRingNumberBadge,
   renderEditorialHighlightedPrompt,
 } from "./modern-editorial-mcq-row";
+import { ModernEditorialTryYourselfBadge } from "./modern-editorial-try-yourself-badge";
 import { EditorialCitationIdeaPill } from "./editorial-citation-idea-pill";
 import { EditorialWorkedExampleChoicesStrip } from "./editorial-worked-example-choices-strip";
 
@@ -26,6 +27,7 @@ export function EditorialWideFreqTableQuestionSlot({
   formattedNum,
   cleanPrompt,
   isSolved,
+  isPracticeDrill = false,
   settings,
   palette,
 }: {
@@ -33,6 +35,7 @@ export function EditorialWideFreqTableQuestionSlot({
   readonly formattedNum: string;
   readonly cleanPrompt: string;
   readonly isSolved: boolean;
+  readonly isPracticeDrill?: boolean;
   readonly settings: PDFPrintSettingsStateSSOT;
   readonly palette: PrintThemePaletteTokens;
 }) {
@@ -43,7 +46,15 @@ export function EditorialWideFreqTableQuestionSlot({
   return (
     <div className="flex flex-col gap-1.5 w-full">
       <div className="flex items-start gap-1.5 w-full min-w-0">
-        <ModernEditorialDoubleRingNumberBadge formattedNumber={formattedNum} primaryHex={palette.primaryHex} />
+        {isPracticeDrill && !isSolved ? (
+          <ModernEditorialTryYourselfBadge
+            formattedNumber={formattedNum}
+            palette={palette}
+            isPhotocopy={isPhotocopy}
+          />
+        ) : (
+          <ModernEditorialDoubleRingNumberBadge formattedNumber={formattedNum} primaryHex={palette.primaryHex} />
+        )}
         <div
           className={`flex-1 min-w-0 text-[0.94em] text-slate-950 break-words leading-[1.38] ${
             settings.boldProseText ? "font-extrabold" : "font-bold"

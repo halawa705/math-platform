@@ -24,6 +24,7 @@ import { renderEditorialHighlightedPrompt } from "./editorial-highlighted-prompt
 import { PdfPinIcon } from "./pdf-inline-vector-badge-icons";
 import { resolveWordSafeMcqGridColumns } from "./mcq-arabic-word-safe-grid-helper";
 import { isWideFrequencyTableSvgMarkup } from "../statistics-engine/frequency-table-svg-detector";
+import { ModernEditorialTryYourselfBadge } from "./modern-editorial-try-yourself-badge";
 
 export { renderEditorialHighlightedPrompt };
 
@@ -78,6 +79,7 @@ export interface ModernEditorialMcqRowProps {
   readonly palette: PrintThemePaletteTokens;
   readonly isSolvedMode?: boolean;
   readonly isInsideNarrowHalfColumn?: boolean;
+  readonly isPracticeDrill?: boolean;
 }
 
 export function ModernEditorialMcqRow({
@@ -87,6 +89,7 @@ export function ModernEditorialMcqRow({
   palette,
   isSolvedMode = false,
   isInsideNarrowHalfColumn = false,
+  isPracticeDrill = false,
 }: ModernEditorialMcqRowProps) {
   const numeralMode = settings.numeralMode;
   const notationLanguage = settings.notationLanguage;
@@ -155,10 +158,18 @@ export function ModernEditorialMcqRow({
       >
         <div className="flex-1 min-w-0">
           <div className="flex items-start gap-2 w-full min-w-0">
-            <ModernEditorialDoubleRingNumberBadge
-              formattedNumber={formattedQNum}
-              primaryHex={palette.primaryHex}
-            />
+            {isPracticeDrill && !isSolvedMode ? (
+              <ModernEditorialTryYourselfBadge
+                formattedNumber={formattedQNum}
+                palette={palette}
+                isPhotocopy={isPhotocopy}
+              />
+            ) : (
+              <ModernEditorialDoubleRingNumberBadge
+                formattedNumber={formattedQNum}
+                primaryHex={palette.primaryHex}
+              />
+            )}
             <div
               className={`flex-1 min-w-0 text-[0.95em] text-slate-950 break-words leading-[1.34] ${
                 settings.boldProseText ? "font-extrabold" : "font-bold"
