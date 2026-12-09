@@ -58,7 +58,7 @@ export default function StudentNumberedSolutionStepsList({
             className={`px-2.5 py-1.5 rounded-xl border flex items-start gap-2 text-xs leading-relaxed ${
               isLast
                 ? "bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700 font-black text-emerald-950 dark:text-emerald-100"
-                : "bg-white/90 dark:bg-slate-950/60 border-slate-200 dark:border-slate-700/80 font-bold text-slate-700 dark:text-slate-200"
+                : "bg-white/90 dark:bg-slate-950/60 border-[var(--border-hairline)]/80 font-bold text-slate-700 dark:text-slate-200"
             }`}
           >
             <span

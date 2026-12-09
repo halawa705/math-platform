@@ -109,7 +109,7 @@ export default function StudioSavedFiguresLibraryDrawer({
   };
 
   return (
-    <div className="space-y-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
+    <div className="space-y-2 pt-1.5 border-t border-[var(--border-hairline)]">
       <div className="flex flex-wrap items-center gap-1.5">
         {hasCurrentFigure && (
           <button
@@ -142,7 +142,7 @@ export default function StudioSavedFiguresLibraryDrawer({
             value={titleDraft}
             onChange={(e) => setTitleDraft(e.target.value)}
             placeholder="اسم واضح للرسم (مثال: مثلث قائم 6-8-10)"
-            className="flex-1 min-w-[180px] min-h-[36px] px-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold"
+            className="flex-1 min-w-[180px] min-h-[36px] px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold"
           />
           <button
             type="button"
@@ -155,14 +155,14 @@ export default function StudioSavedFiguresLibraryDrawer({
       )}
 
       {isOpen && (
-        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
+        <div className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2">
           <div className="flex flex-col sm:flex-row gap-1.5">
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ابحث باسم الرسم..."
-              className="flex-1 min-h-[36px] px-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold"
+              className="flex-1 min-h-[36px] px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold"
             />
             <div className="flex flex-wrap gap-1">
               {CATEGORY_TABS.map((tab) => (
@@ -171,7 +171,7 @@ export default function StudioSavedFiguresLibraryDrawer({
                   type="button"
                   onClick={() => setCategory(tab.id)}
                   className={`min-h-[34px] px-2.5 rounded-lg text-[10px] font-black cursor-pointer ${
-                    category === tab.id ? "bg-[var(--hero-bg)] text-white" : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                    category === tab.id ? "bg-[var(--hero-bg)] text-white" : "bg-[var(--bg-surface)] text-slate-700 dark:text-slate-300"
                   }`}
                 >
                   {tab.labelAr}
@@ -192,7 +192,7 @@ export default function StudioSavedFiguresLibraryDrawer({
                   { widthPx: 180, heightPx: 120, backgroundColorHex: "#FFFFFF", strokeColorHex: "#0F172A", numeralMode, notationLanguage }
                 );
                 return (
-                  <div key={rec.id} className="p-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                  <div key={rec.id} className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5">
                     <div className="text-[11px] font-black text-slate-900 dark:text-slate-100 truncate">{rec.titleAr}</div>
                     {thumbSvg && (
                       <div className="rounded-lg bg-white p-1 border border-slate-100 flex justify-center" dangerouslySetInnerHTML={{ __html: thumbSvg }} />

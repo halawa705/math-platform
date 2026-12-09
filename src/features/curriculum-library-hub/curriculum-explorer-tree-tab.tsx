@@ -116,7 +116,7 @@ export default function CurriculumExplorerTreeTab({
           <label htmlFor="curriculum-grade-select" className="text-xs font-black text-slate-800 dark:text-slate-200">
             اختر الصف الدراسي لاستعراض منهجه:
           </label>
-          <span className="text-[11px] font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+          <span className="text-[11px] font-bold text-slate-500 bg-[var(--bg-surface-muted)] px-2 py-0.5 rounded-full">
             {allUnits.length} وحدة محفوظة بالمنصة إجمالاً
           </span>
         </div>
@@ -125,7 +125,7 @@ export default function CurriculumExplorerTreeTab({
           id="curriculum-grade-select"
           value={selectedGradeId}
           onChange={(e) => setSelectedGradeId(e.target.value)}
-          className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-black text-slate-800 dark:text-slate-100 cursor-pointer shadow-inner"
+          className="w-full min-h-[44px] px-3.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface-muted)] text-xs font-black text-slate-800 dark:text-slate-100 cursor-pointer shadow-inner"
         >
           {enabledGrades.map((grade) => {
             const countForGrade = allUnits.filter((u) => u.gradeId === grade.id).length;

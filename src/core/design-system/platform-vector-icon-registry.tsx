@@ -33,6 +33,7 @@ import {
   LayoutDashboard,
   Lightbulb,
   LogOut,
+  Monitor,
   Moon,
   Palette,
   PenTool,
@@ -69,6 +70,7 @@ export type PlatformVectorIconName =
   | "logout"
   | "sun"
   | "moon"
+  | "monitor"
   | "crown"
   | "users"
   | "check"
@@ -119,6 +121,7 @@ const ICON_COMPONENTS: Record<PlatformVectorIconName, React.ComponentType<Lucide
   logout: LogOut,
   sun: Sun,
   moon: Moon,
+  monitor: Monitor,
   crown: Crown,
   users: Users,
   check: CheckCircle2,

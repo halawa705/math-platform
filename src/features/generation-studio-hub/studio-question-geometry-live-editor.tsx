@@ -76,7 +76,7 @@ export default function StudioQuestionGeometryLiveEditor({
             className={`min-h-[32px] px-2.5 rounded-lg text-[10px] font-black cursor-pointer border ${
               isLocked
                 ? "bg-emerald-600 border-emerald-700 text-white"
-                : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                : "bg-[var(--bg-surface)] border-[var(--border-strong)] text-slate-800 dark:text-slate-200"
             }`}
           >
             {isLocked ? "🔒 مقفول (فك القفل)" : "🔓 قفل الرسم المعتمد"}
@@ -97,7 +97,7 @@ export default function StudioQuestionGeometryLiveEditor({
         value={tagDraft}
         onChange={(e) => handleRebuildFigure(e.target.value)}
         placeholder='[شكل: {"template":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"6 سم","BC":"8 سم"}}]'
-        className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold disabled:opacity-50"
+        className="w-full p-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-bold disabled:opacity-50"
       />
       {question.figureDiagnosticsAr && question.figureDiagnosticsAr.length > 0 && (
         <div className="text-[10px] font-bold text-amber-700 dark:text-amber-300">

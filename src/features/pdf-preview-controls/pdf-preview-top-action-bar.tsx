@@ -45,7 +45,7 @@ export default function PDFPreviewTopActionBar({
 }: PDFPreviewTopActionBarProps) {
   const displayFontSizePt = effectiveFontSizePt ?? settings.exactFontSizePt;
   return (
-    <div className="p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+    <div className="p-2 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-sm space-y-2">
       {onClosePreview && (
         <button
           type="button"
@@ -84,7 +84,7 @@ export default function PDFPreviewTopActionBar({
       />
 
       {/* شريط التحكم الفوري في حجم الخط وأزرار السمك */}
-      <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-2">
+      <div className="p-2 rounded-xl bg-[var(--bg-surface-muted)]/70 border border-[var(--border-hairline)]/80 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <PDFExactFontSizeControl
             currentSizePt={displayFontSizePt}
@@ -133,14 +133,14 @@ export default function PDFPreviewTopActionBar({
           type="button"
           onClick={onToggleTools}
           aria-expanded={isToolsOpen}
-          className="min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-black cursor-pointer px-2 truncate"
+          className="min-h-[44px] rounded-xl bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-100 text-xs font-black cursor-pointer px-2 truncate"
         >
           🎛️ {isToolsOpen ? "إخفاء التخصيص" : "تخصيص الورقة"}
         </button>
         <button
           type="button"
           onClick={onSaveToDrive}
-          className="min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-black cursor-pointer truncate px-2"
+          className="min-h-[44px] rounded-xl bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-100 text-xs font-black cursor-pointer truncate px-2"
         >
           💾 {driveFeedback || "حفظ في الخزينة"}
         </button>

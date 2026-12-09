@@ -93,7 +93,7 @@ export default function StudioCartesianGraphQuickEditor({
   };
 
   return (
-    <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+    <div className="space-y-2.5 pt-2 border-t border-[var(--border-hairline)]">
       {previewSvg && (
         <div
           className="max-w-[270px] mx-auto rounded-xl bg-white p-1.5 border border-slate-200 flex justify-center"
@@ -108,14 +108,14 @@ export default function StudioCartesianGraphQuickEditor({
           ["yMin", "بداية Y"],
           ["yMax", "نهاية Y"],
         ] as const).map(([key, lbl]) => (
-          <label key={key} className="flex items-center justify-between gap-1 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+          <label key={key} className="flex items-center justify-between gap-1 px-2 py-1 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
             <span className="text-slate-500">{lbl}:</span>
             <input
               type="number"
               disabled={isLocked}
               value={graphSpec[key]}
               onChange={(e) => updateBound(key, e.target.value)}
-              className="w-12 text-center bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-1 py-0.5 disabled:opacity-50"
+              className="w-12 text-center bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded px-1 py-0.5 disabled:opacity-50"
             />
           </label>
         ))}
@@ -125,12 +125,12 @@ export default function StudioCartesianGraphQuickEditor({
         <div className="space-y-1.5">
           <div className="text-[10px] font-black text-slate-500">الدوال المرسومة:</div>
           {graphSpec.functions.map((fn, idx) => (
-            <div key={idx} className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
+            <div key={idx} className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-[11px] font-bold">
               <select
                 disabled={isLocked}
                 value={fn.kind}
                 onChange={(e) => updateFn(idx, { kind: e.target.value as GraphFunctionKind })}
-                className="min-h-[32px] px-2 rounded bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-bold disabled:opacity-50"
+                className="min-h-[32px] px-2 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)] font-bold disabled:opacity-50"
               >
                 {FN_KIND_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>{opt.labelAr}</option>
@@ -138,15 +138,15 @@ export default function StudioCartesianGraphQuickEditor({
               </select>
               <label className="inline-flex items-center gap-1">
                 <span>a:</span>
-                <input type="number" step={0.5} disabled={isLocked} value={fn.a} onChange={(e) => updateFn(idx, { a: Number(e.target.value) })} className="w-12 text-center bg-white dark:bg-slate-950 border border-slate-300 rounded py-0.5" />
+                <input type="number" step={0.5} disabled={isLocked} value={fn.a} onChange={(e) => updateFn(idx, { a: Number(e.target.value) })} className="w-12 text-center bg-[var(--bg-surface)] border border-slate-300 rounded py-0.5" />
               </label>
               <label className="inline-flex items-center gap-1">
                 <span>b:</span>
-                <input type="number" step={0.5} disabled={isLocked} value={fn.b} onChange={(e) => updateFn(idx, { b: Number(e.target.value) })} className="w-12 text-center bg-white dark:bg-slate-950 border border-slate-300 rounded py-0.5" />
+                <input type="number" step={0.5} disabled={isLocked} value={fn.b} onChange={(e) => updateFn(idx, { b: Number(e.target.value) })} className="w-12 text-center bg-[var(--bg-surface)] border border-slate-300 rounded py-0.5" />
               </label>
               <label className="inline-flex items-center gap-1">
                 <span>c:</span>
-                <input type="number" step={0.5} disabled={isLocked} value={fn.c} onChange={(e) => updateFn(idx, { c: Number(e.target.value) })} className="w-12 text-center bg-white dark:bg-slate-950 border border-slate-300 rounded py-0.5" />
+                <input type="number" step={0.5} disabled={isLocked} value={fn.c} onChange={(e) => updateFn(idx, { c: Number(e.target.value) })} className="w-12 text-center bg-[var(--bg-surface)] border border-slate-300 rounded py-0.5" />
               </label>
             </div>
           ))}
@@ -167,12 +167,12 @@ export default function StudioCartesianGraphQuickEditor({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           {graphSpec.points.map((pt, idx) => (
-            <div key={idx} className="flex items-center gap-1 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
-              <input type="text" maxLength={6} disabled={isLocked} value={pt.label ?? ""} placeholder="اسم" onChange={(e) => updatePoint(idx, { label: e.target.value })} className="w-11 text-center bg-white dark:bg-slate-950 border border-slate-300 rounded py-0.5" />
+            <div key={idx} className="flex items-center gap-1 p-1.5 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-[11px] font-bold">
+              <input type="text" maxLength={6} disabled={isLocked} value={pt.label ?? ""} placeholder="اسم" onChange={(e) => updatePoint(idx, { label: e.target.value })} className="w-11 text-center bg-[var(--bg-surface)] border border-slate-300 rounded py-0.5" />
               <span>(</span>
-              <input type="number" step={0.5} disabled={isLocked} value={pt.x} onChange={(e) => updatePoint(idx, { x: Number(e.target.value) })} className="w-12 text-center bg-white dark:bg-slate-950 border border-slate-300 rounded py-0.5" />
+              <input type="number" step={0.5} disabled={isLocked} value={pt.x} onChange={(e) => updatePoint(idx, { x: Number(e.target.value) })} className="w-12 text-center bg-[var(--bg-surface)] border border-slate-300 rounded py-0.5" />
               <span>,</span>
-              <input type="number" step={0.5} disabled={isLocked} value={pt.y} onChange={(e) => updatePoint(idx, { y: Number(e.target.value) })} className="w-12 text-center bg-white dark:bg-slate-950 border border-slate-300 rounded py-0.5" />
+              <input type="number" step={0.5} disabled={isLocked} value={pt.y} onChange={(e) => updatePoint(idx, { y: Number(e.target.value) })} className="w-12 text-center bg-[var(--bg-surface)] border border-slate-300 rounded py-0.5" />
               <span>)</span>
               <button type="button" disabled={isLocked} onClick={() => removePoint(idx)} className="px-1.5 py-0.5 rounded text-rose-600 font-black cursor-pointer disabled:opacity-40">✕</button>
             </div>

@@ -9,7 +9,7 @@ export const MODULE_ID_VELVET_CREAM_SURFACE_CLASSES_SSOT =
   "velvet_cream_surface_classes_ssot" as const;
 
 export const PLATFORM_UI_SSOT = {
-  pageShell: "platform-page-shell min-h-screen overflow-x-hidden pb-28 md:pb-14",
+  pageShell: "platform-page-shell min-h-screen overflow-x-hidden pb-32 md:pb-16",
   card: "platform-card rounded-3xl",
   cardCompact: "platform-card rounded-2xl",
   cardInteractive:

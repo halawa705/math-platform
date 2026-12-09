@@ -35,7 +35,7 @@ export default function SettingsPlatformLogoSection({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-2xl font-black overflow-hidden shrink-0">
+        <div className="w-16 h-16 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] flex items-center justify-center text-2xl font-black overflow-hidden shrink-0">
           {identity.platformLogoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={identity.platformLogoUrl} alt="شعار المنصة" className="w-full h-full object-cover" />
@@ -74,8 +74,8 @@ export default function SettingsPlatformLogoSection({
                 onClick={() => onChange({ ...identity, platformLogoUrl: "", platformLogoSymbol: sym })}
                 className={`w-11 h-11 shrink-0 rounded-xl border text-base flex items-center justify-center cursor-pointer ${
                   isOn
-                    ? "border-slate-900 dark:border-slate-100 bg-slate-100 dark:bg-slate-800"
-                    : "border-slate-200 dark:border-slate-700"
+                    ? "border-slate-900 dark:border-slate-100 bg-[var(--bg-surface-muted)]"
+                    : "border-[var(--border-hairline)]"
                 }`}
               >
                 {sym}

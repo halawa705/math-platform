@@ -109,7 +109,7 @@ export default function StudioQualityGateSummaryCard({
             <button
               type="button"
               onClick={onOpenEditorFromPreview}
-              className="min-h-[38px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-current/20 text-[11px] font-black cursor-pointer"
+              className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface)] border border-current/20 text-[11px] font-black cursor-pointer"
             >
               ✏️ فتح المحرر لإصلاحها
             </button>
@@ -145,7 +145,7 @@ export default function StudioQualityGateSummaryCard({
                     سؤال {item.questionNumber}
                   </span>
                   {item.category && (
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-black text-slate-700 dark:text-slate-300">
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--bg-surface-muted)] text-[10px] font-black text-slate-700 dark:text-slate-300">
                       {CATEGORY_BADGES[item.category]}
                     </span>
                   )}

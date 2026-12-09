@@ -45,7 +45,7 @@ export default function StudioNumberStepperField({
     <div
       className={`rounded-2xl border p-2.5 transition-all ${
         enabled
-          ? "bg-slate-50 dark:bg-slate-900 border-slate-200/80 dark:border-slate-800"
+          ? "bg-[var(--bg-surface-muted)] border-[var(--border-hairline)]"
           : "bg-slate-100/60 dark:bg-slate-950/40 border-slate-200/40 dark:border-slate-800/40 opacity-60"
       }`}
     >
@@ -72,7 +72,7 @@ export default function StudioNumberStepperField({
           aria-label="زيادة"
           disabled={!enabled}
           onClick={() => onChange(clamp(value + 1))}
-          className={`w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-lg font-black text-[var(--brand-primary)]  ${
+          className={`w-11 h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-lg font-black text-[var(--brand-primary)]  ${
             enabled ? "cursor-pointer active:scale-95 shadow-xs" : "opacity-30 cursor-not-allowed"
           }`}
         >
@@ -103,7 +103,7 @@ export default function StudioNumberStepperField({
           aria-label="إنقاص"
           disabled={!enabled}
           onClick={() => onChange(clamp(value - 1))}
-          className={`w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-lg font-black text-[var(--brand-primary)]  ${
+          className={`w-11 h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-lg font-black text-[var(--brand-primary)]  ${
             enabled ? "cursor-pointer active:scale-95 shadow-xs" : "opacity-30 cursor-not-allowed"
           }`}
         >

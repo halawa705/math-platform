@@ -45,12 +45,12 @@ export default function StudioEditorQuestionCardRow({
   return (
     <div
       id={`studio-question-card-${q.id}`}
-      className={`p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 ${isEditing ? "ring-2 ring-[var(--brand-gold)]/55 border-[var(--brand-gold)]/45" : ""}`}
+      className={`p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-xs space-y-2.5 ${isEditing ? "ring-2 ring-[var(--brand-gold)]/55 border-[var(--brand-gold)]/45" : ""}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="px-2.5 py-1 rounded-xl bg-[var(--hero-bg)] dark:bg-[var(--brand-gold)] text-white text-xs font-black">س{displayNum}</span>
-          <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-black">
+          <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-slate-700 dark:text-slate-300 text-[11px] font-black">
             {q.kind === "mcq" ? "اختر" : q.isWorkedExample ? "مثال محلول" : "مقالي"}
           </span>
           {q.isFigureLocked && (
@@ -75,10 +75,10 @@ export default function StudioEditorQuestionCardRow({
         <div className="flex items-center gap-1">
           {totalCount > 1 && (
             <>
-              <button type="button" disabled={displayNum === 1} onClick={() => onMove("up")} title="نقل السؤال لأعلى" className="min-h-[40px] min-w-[38px] px-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black cursor-pointer disabled:opacity-35">
+              <button type="button" disabled={displayNum === 1} onClick={() => onMove("up")} title="نقل السؤال لأعلى" className="min-h-[40px] min-w-[38px] px-2 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-xs font-black cursor-pointer disabled:opacity-35">
                 ⬆
               </button>
-              <button type="button" disabled={displayNum === totalCount} onClick={() => onMove("down")} title="نقل السؤال لأسفل" className="min-h-[40px] min-w-[38px] px-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black cursor-pointer disabled:opacity-35">
+              <button type="button" disabled={displayNum === totalCount} onClick={() => onMove("down")} title="نقل السؤال لأسفل" className="min-h-[40px] min-w-[38px] px-2 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-xs font-black cursor-pointer disabled:opacity-35">
                 ⬇
               </button>
             </>

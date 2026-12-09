@@ -54,7 +54,7 @@ export default function VideoLecturesQuickManagerTab() {
           <select
             value={gradeId}
             onChange={(e) => setGradeId(e.target.value)}
-            className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-black"
+            className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-xs font-black"
           >
             {grades.map((g) => (
               <option key={g.id} value={g.id}>

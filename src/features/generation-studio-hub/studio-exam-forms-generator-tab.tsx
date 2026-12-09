@@ -297,7 +297,7 @@ export default function StudioExamFormsGeneratorTab({
                 type="button"
                 onClick={() => setSelectedInspectorFormIndex(idx)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 cursor-pointer transition-all ${
-                  selectedInspectorFormIndex === idx ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-sm" : "text-slate-600 dark:text-slate-400"
+                  selectedInspectorFormIndex === idx ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-sm" : "text-slate-600 dark:text-slate-400"
                 }`}
               >
                 {f.formTitleAr} ({f.questions.length} سؤالاً)

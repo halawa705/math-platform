@@ -28,7 +28,7 @@ export default function PDFPreviewFormsPillTabs({
         onClick={() => onSelectFormId("all")}
         className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 cursor-pointer transition-all ${
           selectedFormId === "all"
-            ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-sm"
+            ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-sm"
             : "text-slate-600 dark:text-slate-400"
         }`}
       >
@@ -41,7 +41,7 @@ export default function PDFPreviewFormsPillTabs({
           onClick={() => onSelectFormId(f.formId)}
           className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 cursor-pointer transition-all ${
             selectedFormId === f.formId
-              ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-sm"
+              ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-sm"
               : "text-slate-600 dark:text-slate-400"
           }`}
         >

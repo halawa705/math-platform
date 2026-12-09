@@ -84,7 +84,7 @@ export default function ExamSubmissionsDetailDrawer({
             {resetNotice}
           </div>
         )}
-        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-500 text-center">
+        <div className="p-3 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-bold text-slate-500 text-center">
           لا توجد تسليمات لهذا الاختبار حتى الآن.
         </div>
       </div>
@@ -92,7 +92,7 @@ export default function ExamSubmissionsDetailDrawer({
   }
 
   return (
-    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+    <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
       {resetNotice && (
         <div className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)] text-[var(--brand-gold)] text-xs font-black">
           {resetNotice}
@@ -110,7 +110,7 @@ export default function ExamSubmissionsDetailDrawer({
         return (
           <div
             key={sub.submissionId}
-            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2"
+            className="rounded-xl border border-[var(--border-hairline)] bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2"
           >
             <button
               type="button"
@@ -178,7 +178,7 @@ export default function ExamSubmissionsDetailDrawer({
                     return (
                       <div
                         key={q.questionId}
-                        className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800"
+                        className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--bg-surface)] border border-slate-200/70 dark:border-slate-800"
                       >
                         <span className="truncate">
                           س{q.displayOrderNumber}: {ansLabel}

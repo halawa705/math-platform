@@ -33,7 +33,7 @@ export default function PDFAnswerSpaceStyleSelector({
       <select
         value={currentStyle}
         onChange={(e) => onChangeStyle(e.target.value as AnswerSpaceStyleMode)}
-        className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer"
+        className="px-2.5 py-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer"
       >
         {SPACE_STYLES.map((s) => (
           <option key={s.id} value={s.id}>

@@ -32,7 +32,7 @@ export default function StudioGeometryLabPrintPreviewToggles({
         className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-black cursor-pointer transition-colors ${
           monochromePrintSafe
             ? "bg-slate-900 border-slate-900 text-white shadow-xs"
-            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+            : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-slate-700 dark:text-slate-200"
         }`}
       >
         🖨️ معاينة ليزرية (أبيض وأسود + نقوش التهشير)
@@ -44,7 +44,7 @@ export default function StudioGeometryLabPrintPreviewToggles({
         className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-black cursor-pointer transition-colors ${
           primaryStrokeBoost
             ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white shadow-xs"
-            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+            : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-slate-700 dark:text-slate-200"
         }`}
       >
         ✏️ سُمك خطوط الابتدائي (15pt / 1.35×)

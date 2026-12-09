@@ -40,6 +40,7 @@ import {
 import { analyzeStudentPersonalDiagnosticsSSOT } from "@/features/teacher-home-dashboard/exam-strengths-weaknesses-analyzer";
 import type { StudentPersonalDiagnosticSummary } from "@/core/exam-grading/student-personal-diagnostics-calculator";
 import HonorRollPodium from "@/features/teacher-home-dashboard/honor-roll-podium";
+import StudentPortalLoadingSkeleton from "./student-portal-loading-skeleton";
 import StudentAssignedExamsTab from "./student-assigned-exams-tab";
 import StudentAssignedVideosTab from "./student-assigned-videos-tab";
 import StudentAssignedBookletsTab from "./student-assigned-booklets-tab";
@@ -176,7 +177,7 @@ export default function StudentLearningPortalView() {
     };
   }, [ready, studentGradeId, gradeName, studentCode, activeTabId]);
 
-  if (!ready) return null;
+  if (!ready) return <StudentPortalLoadingSkeleton />;
 
   return (
     <div dir="rtl" className={PLATFORM_UI_SSOT.pageShell}>
@@ -218,7 +219,7 @@ export default function StudentLearningPortalView() {
         <SegmentedWorkspaceTabsBar tabs={STUDENT_PORTAL_TABS} activeTabId={activeTabId} onSelectTab={setActiveTabId} />
 
         {activeTabId === "overview" && metric && (
-          <div className="space-y-5">
+          <div key="overview" className="platform-fade-in space-y-5">
             <section className="platform-card rounded-3xl p-5 sm:p-6 space-y-4">
               <h2 className="text-base font-black text-[var(--text-primary)] flex items-center gap-2">
                 <PlatformVectorIcon name="crown" className="w-5 h-5 text-[var(--brand-gold)]" />
@@ -269,19 +270,13 @@ export default function StudentLearningPortalView() {
         )}
 
         {activeTabId === "live_exam" && (
-          <StudentAssignedExamsTab
-            studentCode={studentCode}
-            studentNameAr={studentName}
-            gradeId={studentGradeId}
-            initialExamId={targetExamId}
-            isTeacherPreview={isTeacherPreview}
-          />
+          <div key="live_exam" className="platform-fade-in">
+            <StudentAssignedExamsTab studentCode={studentCode} studentNameAr={studentName} gradeId={studentGradeId} initialExamId={targetExamId} isTeacherPreview={isTeacherPreview} />
+          </div>
         )}
-        {activeTabId === "videos" && <StudentAssignedVideosTab gradeId={studentGradeId} />}
-        {activeTabId === "booklets" && <StudentAssignedBookletsTab gradeId={studentGradeId} />}
-        {activeTabId === "homework" && (
-          <StudentAssignedHomeworkTab gradeId={studentGradeId} studentCode={studentCode} />
-        )}
+        {activeTabId === "videos" && <div key="videos" className="platform-fade-in"><StudentAssignedVideosTab gradeId={studentGradeId} /></div>}
+        {activeTabId === "booklets" && <div key="booklets" className="platform-fade-in"><StudentAssignedBookletsTab gradeId={studentGradeId} /></div>}
+        {activeTabId === "homework" && <div key="homework" className="platform-fade-in"><StudentAssignedHomeworkTab gradeId={studentGradeId} studentCode={studentCode} /></div>}
       </main>
 
       <footer className="max-w-4xl mx-auto w-full px-4 pt-10 text-center text-xs font-bold text-[var(--text-secondary)]">{footerText}</footer>

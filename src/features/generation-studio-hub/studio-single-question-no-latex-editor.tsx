@@ -149,19 +149,19 @@ export default function StudioSingleQuestionNoLatexEditor({
         <span className="text-xs font-black text-[var(--brand-primary)]">
           ✏️ تعديل السؤال س{displayNumber} بدون كتابة رموز معقدة
         </span>
-        <button type="button" onClick={restoreOriginal} className="min-h-[36px] px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black text-slate-700 dark:text-slate-200 cursor-pointer">
+        <button type="button" onClick={restoreOriginal} className="min-h-[36px] px-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[11px] font-black text-slate-700 dark:text-slate-200 cursor-pointer">
           ↺ استعادة الأصل
         </button>
       </div>
 
       {/* شريط الرموز الجاهزة باللمس */}
-      <div className="p-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+      <div className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5">
         <div className="text-[10px] font-bold text-slate-500">
           اضغط أي رمز لإضافته مكان التعديل النشط (للكسور اكتب مثل 3/5، وللجذر √12، وللأسس x²):
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {TEACHER_MATH_QUICK_SYMBOLS.map((sym) => (
-            <button key={sym.label} type="button" title={sym.hintAr} onClick={() => insertSymbol(sym.insert)} className="min-h-[38px] min-w-[38px] px-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[var(--bg-surface-muted)] border border-slate-200 dark:border-slate-700 text-xs font-black text-[var(--brand-primary)] shrink-0 cursor-pointer">
+            <button key={sym.label} type="button" title={sym.hintAr} onClick={() => insertSymbol(sym.insert)} className="min-h-[38px] min-w-[38px] px-2 rounded-lg bg-[var(--bg-surface-muted)] hover:bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-xs font-black text-[var(--brand-primary)] shrink-0 cursor-pointer">
               {sym.label}
             </button>
           ))}
@@ -170,7 +170,7 @@ export default function StudioSingleQuestionNoLatexEditor({
 
       <label className="block space-y-1">
         <span className="text-[11px] font-black text-slate-700 dark:text-slate-300">نص السؤال:</span>
-        <textarea rows={3} value={promptHuman} onFocus={() => setActiveTarget({ kind: "prompt" })} onChange={(e) => setPromptHuman(e.target.value)} className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold leading-relaxed" />
+        <textarea rows={3} value={promptHuman} onFocus={() => setActiveTarget({ kind: "prompt" })} onChange={(e) => setPromptHuman(e.target.value)} className="w-full p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold leading-relaxed" />
       </label>
 
       {hasMcq && (
@@ -183,7 +183,7 @@ export default function StudioSingleQuestionNoLatexEditor({
               const isCorrect = correctIdx === cIdx;
               return (
                 <div key={cIdx} className="flex items-center gap-1.5">
-                  <button type="button" onClick={() => setCorrectIdx(cIdx)} className={`min-h-[42px] min-w-[42px] rounded-xl text-xs font-black cursor-pointer shrink-0 ${isCorrect ? "bg-emerald-600 text-white shadow-sm" : "bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"}`}>
+                  <button type="button" onClick={() => setCorrectIdx(cIdx)} className={`min-h-[42px] min-w-[42px] rounded-xl text-xs font-black cursor-pointer shrink-0 ${isCorrect ? "bg-emerald-600 text-white shadow-sm" : "bg-[var(--bg-surface)] border border-[var(--border-strong)] text-slate-700 dark:text-slate-300"}`}>
                     {CHOICE_LETTERS_AR[cIdx]} {isCorrect ? "✓" : ""}
                   </button>
                   <input
@@ -195,7 +195,7 @@ export default function StudioSingleQuestionNoLatexEditor({
                       next[cIdx] = e.target.value;
                       setChoicesHuman(next);
                     }}
-                    className="flex-1 min-h-[42px] px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold"
+                    className="flex-1 min-h-[42px] px-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold"
                   />
                 </div>
               );
@@ -212,7 +212,7 @@ export default function StudioSingleQuestionNoLatexEditor({
             <button
               type="button"
               onClick={() => setStepsHuman((prev) => [...prev, ""])}
-              className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[var(--brand-gold)]/45 dark:border-slate-700 text-[10px] font-black text-[var(--brand-primary)] cursor-pointer"
+              className="px-2 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--brand-gold)]/45 dark:border-slate-700 text-[10px] font-black text-[var(--brand-primary)] cursor-pointer"
             >
               + إضافة خطوة
             </button>
@@ -224,7 +224,7 @@ export default function StudioSingleQuestionNoLatexEditor({
                 value={st}
                 onFocus={() => setActiveTarget({ kind: "step", idx: sIdx })}
                 onChange={(e) => setStepsHuman((prev) => prev.map((v, i) => (i === sIdx ? e.target.value : v)))}
-                className="flex-1 min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold"
+                className="flex-1 min-h-[40px] px-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold"
               />
               <button
                 type="button"
@@ -240,7 +240,7 @@ export default function StudioSingleQuestionNoLatexEditor({
 
       <label className="block space-y-1">
         <span className="text-[11px] font-black text-slate-700 dark:text-slate-300">الإجابة النهائية المختصرة:</span>
-        <input type="text" value={answerHuman} onFocus={() => setActiveTarget({ kind: "answer" })} onChange={(e) => setAnswerHuman(e.target.value)} className="w-full min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
+        <input type="text" value={answerHuman} onFocus={() => setActiveTarget({ kind: "answer" })} onChange={(e) => setAnswerHuman(e.target.value)} className="w-full min-h-[40px] px-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold" />
       </label>
 
       <StudioQuestionFigureControlsPanel
@@ -308,7 +308,7 @@ export default function StudioSingleQuestionNoLatexEditor({
       )}
 
       {/* معاينة فورية لشكل السؤال كما سيظهر في الورقة */}
-      <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-emerald-300 dark:border-emerald-800 space-y-1">
+      <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-emerald-300 dark:border-emerald-800 space-y-1">
         <div className="text-[10px] font-black text-emerald-800 dark:text-emerald-300">👁️ معاينة فورية كما ستُطبع:</div>
         <div className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-relaxed">
           <SafeKaTeXBiDiMathRenderer text={previewPromptLatex} numeralMode={numeralMode} notationLanguage={notationLanguage} />
@@ -326,7 +326,7 @@ export default function StudioSingleQuestionNoLatexEditor({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-[46px] px-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer"
+          className="min-h-[46px] px-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer"
         >
           إلغاء
         </button>

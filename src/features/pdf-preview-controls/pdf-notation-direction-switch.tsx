@@ -18,7 +18,7 @@ export default function PDFNotationDirectionSwitch({
   onChangeNotation,
 }: PDFNotationDirectionSwitchProps) {
   return (
-    <div className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 p-0.5 text-xs font-bold">
+    <div className="inline-flex items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] p-0.5 text-xs font-bold">
       <button
         type="button"
         onClick={() => onChangeNotation("arabic")}

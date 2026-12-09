@@ -101,13 +101,13 @@ export default function TeacherManualEssayGradingBox({
         return (
           <div
             key={q.questionId}
-            className="p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2"
+            className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-2"
           >
             <div className="font-black text-slate-800 dark:text-slate-100">
               س{q.displayOrderNumber} (الدرجة العظمى: {q.allocatedMarks})
             </div>
             {ans?.text && (
-              <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 font-bold text-slate-700 dark:text-slate-300">
+              <div className="p-2 rounded-lg bg-[var(--bg-surface-muted)] font-bold text-slate-700 dark:text-slate-300">
                 نص الطالب: {ans.text}
               </div>
             )}
@@ -142,7 +142,7 @@ export default function TeacherManualEssayGradingBox({
                     [q.questionId]: Number(e.target.value),
                   }))
                 }
-                className="min-h-[40px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-black"
+                className="min-h-[40px] px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] font-black"
                 aria-label={`درجة س${q.displayOrderNumber}`}
               />
               <input
@@ -155,7 +155,7 @@ export default function TeacherManualEssayGradingBox({
                   }))
                 }
                 placeholder="ملاحظة للطالب (اختياري)..."
-                className="sm:col-span-2 min-h-[40px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold"
+                className="sm:col-span-2 min-h-[40px] px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] font-bold"
               />
             </div>
           </div>

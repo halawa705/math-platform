@@ -67,7 +67,7 @@ export default function StudentProofPhotoCaptureBox({
   }
 
   return (
-    <div className="space-y-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-dashed border-[var(--brand-gold)]/45 dark:border-[var(--brand-gold)]/45">
+    <div className="space-y-2.5 p-3 rounded-2xl bg-[var(--bg-surface-muted)]/70 border border-dashed border-[var(--brand-gold)]/45 dark:border-[var(--brand-gold)]/45">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-black text-[var(--brand-primary)] flex items-center gap-1.5">
           <span>📷</span>
@@ -121,7 +121,7 @@ export default function StudentProofPhotoCaptureBox({
             <button
               type="button"
               onClick={() => setZoomOpen(true)}
-              className="min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               🔍 تكبير الصورة
             </button>
@@ -166,14 +166,14 @@ export default function StudentProofPhotoCaptureBox({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 p-4 space-y-3"
+            className="w-full max-w-2xl rounded-3xl bg-[var(--bg-surface)] p-4 space-y-3"
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-black">معاينة خطوات الحل</span>
               <button
                 type="button"
                 onClick={() => setZoomOpen(false)}
-                className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black cursor-pointer"
+                className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer"
               >
                 ✕ إغلاق
               </button>

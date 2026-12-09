@@ -84,7 +84,7 @@ export default function ExamQuestionCard({
   const showInstantResult = isSubmitted || (isTrainingMode && isQuestionLocked && Boolean(trainingFeedback));
 
   const borderClass = !showInstantResult
-    ? "border-slate-200 dark:border-slate-800"
+    ? "border-[var(--border-hairline)]"
     : resultState?.pendingTeacherReview
       ? "border-2 border-amber-400 bg-amber-50/20 dark:bg-amber-950/15"
       : effectiveIsCorrect
@@ -183,7 +183,7 @@ export default function ExamQuestionCard({
             const isCorrectChoice = showInstantResult && effectiveCorrectIdx === cIdx;
             const isWrongPicked = showInstantResult && isPicked && !effectiveIsCorrect;
 
-            let btnStyle = "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200";
+            let btnStyle = "border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-200";
             if (!showInstantResult && isPicked) {
               btnStyle = "border-[var(--brand-gold)]/45 bg-[var(--brand-gold)] text-white ring-2 ring-[var(--brand-gold)]/55 scale-[1.02] shadow-md";
             } else if (isCorrectChoice) {
@@ -241,7 +241,7 @@ export default function ExamQuestionCard({
                 ? "اكتب ملاحظة أو الناتج النهائي (اختياري مع صورة الحل)..."
                 : "اكتب الناتج النهائي أو الإجابة القصيرة هنا..."
             }
-            className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-gold)]/45 disabled:opacity-80"
+            className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-gold)]/45 disabled:opacity-80"
           />
           {!isReadOnly && question.attachedGeometryFigure?.coordinateGrid?.enabled && (
             <ExamCoordinateAnswerDrawer

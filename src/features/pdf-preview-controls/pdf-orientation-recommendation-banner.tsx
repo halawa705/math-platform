@@ -42,7 +42,7 @@ export default function PDFOrientationRecommendationBanner({
       <button
         type="button"
         onClick={() => onSwitchOrientation(nextOrientation)}
-        className="min-h-[44px] sm:min-h-0 px-3 py-1 rounded-xl bg-white dark:bg-slate-900 border border-current/25 text-xs font-black shadow-2xs shrink-0 cursor-pointer"
+        className="min-h-[44px] sm:min-h-0 px-3 py-1 rounded-xl bg-[var(--bg-surface)] border border-current/25 text-xs font-black shadow-2xs shrink-0 cursor-pointer"
       >
         {isLandscape
           ? advice.hasWideTable

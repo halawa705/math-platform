@@ -22,7 +22,7 @@ export default function StudioExamQuestionsShuffleBar({
   mcqCount,
 }: StudioExamQuestionsShuffleBarProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-1.5 p-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-1.5 p-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-[var(--border-hairline)] text-xs">
       <div className="flex items-center gap-1.5 font-black text-slate-700 dark:text-slate-300">
         <span>🎲</span>
         <span>الخلط العشوائي والتنويع:</span>
@@ -31,7 +31,7 @@ export default function StudioExamQuestionsShuffleBar({
         <button
           type="button"
           onClick={onShuffleQuestionsOrder}
-          className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-1 shadow-2xs"
+          className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-slate-800 dark:text-slate-200 font-bold hover:bg-[var(--bg-surface-muted)] cursor-pointer flex items-center gap-1 shadow-2xs"
           title="تغيير أرقام وترتيب الأسئلة عشوائياً مع بقاء أسئلة اختر أولاً والمقالي ثانياً"
         >
           <span>🔀</span>
@@ -41,7 +41,7 @@ export default function StudioExamQuestionsShuffleBar({
           <button
             type="button"
             onClick={onShuffleMcqChoices}
-            className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-1 shadow-2xs"
+            className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-slate-800 dark:text-slate-200 font-bold hover:bg-[var(--bg-surface-muted)] cursor-pointer flex items-center gap-1 shadow-2xs"
             title="تغيير أماكن البدائل (أ، ب، جـ، د) عشوائياً مع تحديث الإجابة الصحيحة تلقائياً"
           >
             <span>🎲</span>

@@ -49,7 +49,7 @@ export default function CurriculumSavedUnitsList({
                 ▾
               </span>
             </summary>
-            <ol className="px-4 pb-3 pt-1 space-y-2 border-t border-slate-100 dark:border-slate-800">
+            <ol className="px-4 pb-3 pt-1 space-y-2 border-t border-[var(--border-hairline)]">
               {unit.lessons.map((lesson) => (
                 <li key={lesson.id} className="text-xs">
                   <div className="font-black">

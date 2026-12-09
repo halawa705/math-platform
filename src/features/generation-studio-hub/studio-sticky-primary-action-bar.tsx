@@ -32,7 +32,7 @@ export default function StudioStickyPrimaryActionBar({
           {noticeAr}
         </div>
       )}
-      <div className="p-2 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-slate-200 dark:border-slate-800 shadow-lg flex flex-col sm:flex-row gap-2">
+      <div className="p-2 rounded-2xl bg-[var(--bg-surface)]/95 backdrop-blur border border-[var(--border-hairline)] shadow-lg flex flex-col sm:flex-row gap-2">
         <button
           type="button"
           onClick={onPrimary}
@@ -44,7 +44,7 @@ export default function StudioStickyPrimaryActionBar({
           <button
             type="button"
             onClick={onSecondary}
-            className="flex-1 min-h-[48px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-black cursor-pointer"
+            className="flex-1 min-h-[48px] rounded-xl bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-100 text-xs font-black cursor-pointer"
           >
             {secondaryLabelAr}
           </button>

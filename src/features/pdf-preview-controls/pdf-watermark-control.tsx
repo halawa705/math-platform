@@ -84,7 +84,7 @@ export default function PDFWatermarkControl({
   };
 
   return (
-    <div className="space-y-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-xs">
+    <div className="space-y-3 p-2.5 rounded-xl bg-[var(--bg-surface-muted)]/60 border border-[var(--border-hairline)]/80 text-xs">
       {/* ١. التفعيل + موضع الطبقة (أمام الكلام / خلف الكلام) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
@@ -100,7 +100,7 @@ export default function PDFWatermarkControl({
           <span>{isEnabled ? "مفعّلة في كل الصفحات" : "متوقفة"}</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 font-bold">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 font-bold">
           {PLACEMENT_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -124,7 +124,7 @@ export default function PDFWatermarkControl({
       {/* ٣. نمط المخطوطة الاحترافية أو الصورة الخاصة */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 font-bold">
+          <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 font-bold">
             <button
               type="button"
               onClick={() => onChange({ watermarkMode: "decorative_svg" })}
@@ -169,7 +169,7 @@ export default function PDFWatermarkControl({
                   className={`px-2.5 py-1 rounded-lg border font-black cursor-pointer transition-all ${
                     calligraphyFont === f.id
                       ? "bg-sky-700 text-white border-sky-700"
-                      : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                      : "bg-[var(--bg-surface)] text-slate-700 dark:text-slate-300 border-[var(--border-hairline)]"
                   }`}
                 >
                   {f.label}
@@ -181,7 +181,7 @@ export default function PDFWatermarkControl({
               value={settings.watermarkText ?? "أ/ إسلام محمد"}
               onChange={(e) => onChange({ watermarkText: e.target.value })}
               placeholder="اكتب الاسم الزخرفي هنا (مثال: أ/ إسلام محمد)"
-              className="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-black text-slate-900 dark:text-white"
+              className="w-full px-3 py-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-black text-slate-900 dark:text-white"
             />
           </div>
         ) : (

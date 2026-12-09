@@ -27,7 +27,7 @@ export default function StudentSiblingConsentToggle({
           ? "bg-amber-50 dark:bg-amber-950/35 border-amber-400 ring-2 ring-amber-400/40"
           : checked
             ? "bg-[var(--bg-surface-muted)]  border-[var(--brand-gold)]/45"
-            : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+            : "bg-[var(--bg-surface-muted)] border-[var(--border-hairline)]"
       }`}
     >
       <input

@@ -87,41 +87,41 @@ export default function PublishedExamSettingsEditorModal({
   return (
     <div dir="rtl" className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
       <div className="w-full max-w-2xl rounded-3xl platform-card shadow-2xl p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
           <div>
             <h3 className="text-base font-black">⚙️ تعديل إعدادات وأسئلة الاختبار</h3>
             <p className="text-[11px] font-bold text-slate-500">{exam.gradeNameArabic}</p>
           </div>
-          <button type="button" onClick={onClose} className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black cursor-pointer">✕</button>
+          <button type="button" onClick={onClose} className="w-9 h-9 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer">✕</button>
         </div>
 
         <div className="space-y-3 text-xs">
           <label className="block space-y-1">
             <span className="font-black text-slate-700 dark:text-slate-300">🏷️ عنوان الاختبار:</span>
-            <input type="text" value={titleAr} onChange={(e) => setTitleAr(e.target.value)} className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-black" />
+            <input type="text" value={titleAr} onChange={(e) => setTitleAr(e.target.value)} className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] font-black" />
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2">
               <span className="font-black text-slate-700 dark:text-slate-300 block">⏱️ زمن إجابة الطالب (دقيقة):</span>
               <div className="flex items-center justify-between gap-2">
-                <button type="button" onClick={() => setDurationMinutes((m) => Math.max(5, m - 5))} className="min-w-[42px] min-h-[40px] rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-black cursor-pointer">-5</button>
-                <input type="number" min={5} max={180} value={durationMinutes} onChange={(e) => setDurationMinutes(Math.max(5, Math.min(180, Number(e.target.value) || 60)))} className="w-20 min-h-[40px] text-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-black text-sm" />
-                <button type="button" onClick={() => setDurationMinutes((m) => Math.min(180, m + 5))} className="min-w-[42px] min-h-[40px] rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-black cursor-pointer">+5</button>
+                <button type="button" onClick={() => setDurationMinutes((m) => Math.max(5, m - 5))} className="min-w-[42px] min-h-[40px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] font-black cursor-pointer">-5</button>
+                <input type="number" min={5} max={180} value={durationMinutes} onChange={(e) => setDurationMinutes(Math.max(5, Math.min(180, Number(e.target.value) || 60)))} className="w-20 min-h-[40px] text-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] font-black text-sm" />
+                <button type="button" onClick={() => setDurationMinutes((m) => Math.min(180, m + 5))} className="min-w-[42px] min-h-[40px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] font-black cursor-pointer">+5</button>
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2">
               <span className="font-black text-slate-700 dark:text-slate-300 block">⏳ مدة عرض الاختبار (أيام من الآن):</span>
               <div className="flex items-center justify-between gap-2">
-                <button type="button" onClick={() => setAvailabilityDays((d) => Math.max(1, d - 1))} className="min-w-[42px] min-h-[40px] rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-black cursor-pointer">-1</button>
-                <input type="number" min={1} max={365} value={availabilityDays} onChange={(e) => setAvailabilityDays(Math.max(1, Math.min(365, Number(e.target.value) || 7)))} className="w-20 min-h-[40px] text-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-black text-sm" />
-                <button type="button" onClick={() => setAvailabilityDays((d) => Math.min(365, d + 1))} className="min-w-[42px] min-h-[40px] rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-black cursor-pointer">+1</button>
+                <button type="button" onClick={() => setAvailabilityDays((d) => Math.max(1, d - 1))} className="min-w-[42px] min-h-[40px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] font-black cursor-pointer">-1</button>
+                <input type="number" min={1} max={365} value={availabilityDays} onChange={(e) => setAvailabilityDays(Math.max(1, Math.min(365, Number(e.target.value) || 7)))} className="w-20 min-h-[40px] text-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] font-black text-sm" />
+                <button type="button" onClick={() => setAvailabilityDays((d) => Math.min(365, d + 1))} className="min-w-[42px] min-h-[40px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] font-black cursor-pointer">+1</button>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between p-3 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
             <span className="font-black">حالة الاختبار:</span>
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => setStatus("active")} className={`px-3 py-1.5 rounded-xl font-black cursor-pointer ${status === "active" ? "bg-emerald-600 text-white" : "bg-slate-200 dark:bg-slate-800"}`}>🟢 نشط ومتاح للطلاب</button>
@@ -129,23 +129,23 @@ export default function PublishedExamSettingsEditorModal({
             </div>
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
             <div className="font-black text-slate-700 dark:text-slate-300">📝 مراجعة وتعديل الأسئلة ({questions.length} سؤال):</div>
             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
               {questions.map((q, idx) => {
                 const isOpen = openQIdx === idx;
                 const keyItem = answerKey.find((k) => k.questionId === q.questionId);
                 return (
-                  <div key={q.questionId} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+                  <div key={q.questionId} className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-black truncate">س{idx + 1}: {q.promptArabic}</span>
-                      <button type="button" onClick={() => setOpenQIdx(isOpen ? null : idx)} className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-black shrink-0 cursor-pointer">
+                      <button type="button" onClick={() => setOpenQIdx(isOpen ? null : idx)} className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11px] font-black shrink-0 cursor-pointer">
                         {isOpen ? "إغلاق" : "✏️ تعديل"}
                       </button>
                     </div>
                     {isOpen && (
-                      <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                        <textarea rows={2} value={q.promptArabic} onChange={(e) => updateQuestionItem(idx, { promptArabic: e.target.value })} className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold" />
+                      <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
+                        <textarea rows={2} value={q.promptArabic} onChange={(e) => updateQuestionItem(idx, { promptArabic: e.target.value })} className="w-full p-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] font-bold" />
                         {(q.attachedGeometryFigure || q.graphSpec || q.rawSvgMarkup) && (
                           <div className="space-y-1.5">
                             <div className="p-2 rounded-xl bg-white text-slate-900 border border-slate-300 dark:border-[var(--brand-gold)]/45 flex justify-center overflow-x-auto">
@@ -208,7 +208,7 @@ export default function PublishedExamSettingsEditorModal({
                                       next[cIdx] = e.target.value;
                                       updateQuestionItem(idx, { mcqChoicesArabic: next });
                                     }}
-                                    className="flex-1 p-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                    className="flex-1 p-1 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)]"
                                   />
                                 </div>
                               );
@@ -224,8 +224,8 @@ export default function PublishedExamSettingsEditorModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-          <button type="button" onClick={onClose} className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black cursor-pointer">إلغاء</button>
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border-hairline)]">
+          <button type="button" onClick={onClose} className="min-h-[44px] px-4 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer">إلغاء</button>
           <button type="button" disabled={saving} onClick={() => void handleSave()} className="min-h-[44px] px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer">
             {saving ? "جارٍ الحفظ..." : "💾 حفظ التعديلات وتحديث الاختبار"}
           </button>

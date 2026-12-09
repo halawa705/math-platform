@@ -42,7 +42,7 @@ export default function PDFSolutionStepsStyleToggle({
             className={`min-h-[36px] px-3 rounded-xl border text-xs font-black transition-all cursor-pointer ${
               isActive
                 ? "bg-[var(--hero-bg)] text-white border-[var(--brand-gold)]/45 shadow-2xs"
-                : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                : "bg-[var(--bg-surface)] text-slate-700 dark:text-slate-200 border-[var(--border-hairline)] hover:bg-[var(--bg-surface-muted)]"
             }`}
           >
             {opt.labelAr}

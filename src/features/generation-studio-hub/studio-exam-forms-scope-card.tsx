@@ -42,7 +42,7 @@ export default function StudioExamFormsScopeCard({
             onClick={() => onSelectScopeKind(opt.id)}
             className={`min-h-[44px] px-2 rounded-xl text-xs font-black cursor-pointer transition-all ${
               scopeKind === opt.id
-                ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-sm"
+                ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-sm"
                 : "text-slate-600 dark:text-slate-400"
             }`}
           >
@@ -51,7 +51,7 @@ export default function StudioExamFormsScopeCard({
         ))}
       </div>
       {activeScopeSummaryAr && (
-        <div className="px-2.5 py-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 truncate">
+        <div className="px-2.5 py-1.5 rounded-xl bg-[var(--bg-surface-muted)]/60 border border-[var(--border-hairline)] text-[11px] font-bold text-slate-600 dark:text-slate-300 truncate">
           📌 النطاق المختار: <span className="text-[var(--brand-primary)]">{activeScopeSummaryAr}</span>
         </div>
       )}

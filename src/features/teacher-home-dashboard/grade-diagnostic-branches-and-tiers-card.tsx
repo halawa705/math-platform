@@ -35,7 +35,7 @@ export default function GradeDiagnosticBranchesAndTiersCard({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
       {branchStats.length > 0 && (
-        <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 space-y-3">
+        <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-900/70 border border-[var(--border-hairline)] space-y-3">
           <h3 className="text-xs font-black text-slate-800 dark:text-slate-100">
             📐 مصفوفة إتقان الفروع الرياضية
           </h3>
@@ -67,7 +67,7 @@ export default function GradeDiagnosticBranchesAndTiersCard({
       )}
 
       {studentTiers.totalUniqueStudents > 0 && (
-        <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 space-y-3">
+        <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-900/70 border border-[var(--border-hairline)] space-y-3">
           <h3 className="text-xs font-black text-slate-800 dark:text-slate-100">
             👥 شرائح مستويات الطلاب ({studentTiers.totalUniqueStudents} طالب)
           </h3>
@@ -82,7 +82,7 @@ export default function GradeDiagnosticBranchesAndTiersCard({
           </div>
 
           {studentTiers.atRiskStudents.length > 0 && (
-            <div className="space-y-1.5 pt-1 border-t border-slate-200/80 dark:border-slate-800">
+            <div className="space-y-1.5 pt-1 border-t border-[var(--border-hairline)]">
               <div className="text-[11px] font-black text-rose-700 dark:text-rose-300">
                 🚨 طلاب بحاجة لمتابعة أو واجب علاجي (&lt; ٧٠٪):
               </div>
@@ -90,7 +90,7 @@ export default function GradeDiagnosticBranchesAndTiersCard({
                 {studentTiers.atRiskStudents.map((st) => (
                   <div
                     key={st.studentCode}
-                    className="p-2 rounded-xl bg-white dark:bg-slate-950 border border-rose-200/70 dark:border-rose-900/50 flex items-center justify-between gap-2 text-[11px]"
+                    className="p-2 rounded-xl bg-[var(--bg-surface)] border border-rose-200/70 dark:border-rose-900/50 flex items-center justify-between gap-2 text-[11px]"
                   >
                     <div className="min-w-0">
                       <div className="font-black truncate flex items-center gap-1">

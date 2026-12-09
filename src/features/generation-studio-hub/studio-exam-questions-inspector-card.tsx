@@ -88,12 +88,12 @@ export default function StudioExamQuestionsInspectorCard({
             <div
               key={q.questionId}
               id={`exam-inspector-q-${q.questionId}`}
-              className={`p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 ${isEditing ? "ring-2 ring-[var(--brand-gold)]/55 border-[var(--brand-gold)]/45" : ""}`}
+              className={`p-3 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2 ${isEditing ? "ring-2 ring-[var(--brand-gold)]/55 border-[var(--brand-gold)]/45" : ""}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-black">
                   <span className="px-2.5 py-0.5 rounded-lg bg-[var(--hero-bg)] text-[var(--hero-fg)]">س{idx + 1}</span>
-                  <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[11px]">
+                  <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-slate-700 dark:text-slate-300 text-[11px]">
                     {q.patternKind === "mcq" ? "اختر من متعدد" : "إجابة قصيرة / مقالي"}
                   </span>
                   <span className="text-[11px] text-[var(--brand-gold)]">({q.allocatedMarks} درجة)</span>
@@ -127,7 +127,7 @@ export default function StudioExamQuestionsInspectorCard({
                   <button
                     type="button"
                     onClick={() => setEditingId(isEditing ? null : q.questionId)}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-black text-[var(--brand-primary)] cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11px] font-black text-[var(--brand-primary)] cursor-pointer"
                   >
                     {isEditing ? "✓ تم" : "✏️ تعديل"}
                   </button>
@@ -144,14 +144,14 @@ export default function StudioExamQuestionsInspectorCard({
               </div>
 
               {isEditing ? (
-                <div className="space-y-2 pt-1 border-t border-slate-200 dark:border-slate-800 text-xs">
+                <div className="space-y-2 pt-1 border-t border-[var(--border-hairline)] text-xs">
                   <label className="block space-y-1">
                     <span className="font-bold text-slate-500">نص السؤال:</span>
                     <textarea
                       rows={2}
                       value={q.promptArabic}
                       onChange={(e) => updateQuestion(q.questionId, { promptArabic: e.target.value })}
-                      className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold"
+                      className="w-full p-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] font-bold"
                     />
                   </label>
 
@@ -169,7 +169,7 @@ export default function StudioExamQuestionsInspectorCard({
                       max={20}
                       value={q.allocatedMarks}
                       onChange={(e) => updateQuestion(q.questionId, { allocatedMarks: Math.max(1, Number(e.target.value) || 1) })}
-                      className="w-20 p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-black text-center"
+                      className="w-20 p-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] font-black text-center"
                     />
                   </div>
 
@@ -196,7 +196,7 @@ export default function StudioExamQuestionsInspectorCard({
                                   next[cIdx] = e.target.value;
                                   updateQuestion(q.questionId, { mcqChoicesArabic: next });
                                 }}
-                                className="flex-1 p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold"
+                                className="flex-1 p-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] font-bold"
                               />
                             </div>
                           );
@@ -216,7 +216,7 @@ export default function StudioExamQuestionsInspectorCard({
                           finalCanonicalAnswerArabic: e.target.value.trim(),
                         })
                       }
-                      className="w-full p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold"
+                      className="w-full p-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] font-bold"
                     />
                   </label>
 
@@ -266,7 +266,7 @@ export default function StudioExamQuestionsInspectorCard({
                             className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 ${
                               isCorrect
                                 ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 text-emerald-900 dark:text-emerald-200 font-black"
-                                : "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                                : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-slate-700 dark:text-slate-300"
                             }`}
                           >
                             <span className="font-black">({CHOICE_LABELS[cIdx]})</span>

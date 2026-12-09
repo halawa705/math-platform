@@ -33,7 +33,7 @@ export default function PDFColorThemeSelector({
   onChangeThemeId,
 }: PDFColorThemeSelectorProps) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 p-1 text-xs font-bold">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] p-1 text-xs font-bold">
       {PRINT_THEMES.map((theme) => (
         <button
           key={theme.id}

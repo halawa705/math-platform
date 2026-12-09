@@ -53,7 +53,7 @@ export default function StudioGeometryInlineGivensAdder({
         disabled={isLocked}
         value={val}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-[36px] px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-black text-xs disabled:opacity-50"
+        className="min-h-[36px] px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] font-black text-xs disabled:opacity-50"
       >
         {verts.map((v) => (
           <option key={v.id} value={v.id}>
@@ -80,7 +80,7 @@ export default function StudioGeometryInlineGivensAdder({
             value={labelText}
             onChange={(e) => setLabelText(e.target.value)}
             placeholder="الطول (مثال: 6 سم)"
-            className="w-28 min-h-[36px] px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-50"
+            className="w-28 min-h-[36px] px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold disabled:opacity-50"
           />
           <button
             type="button"
@@ -95,7 +95,7 @@ export default function StudioGeometryInlineGivensAdder({
             type="button"
             disabled={isLocked}
             onClick={() => setTicks((t) => (t === 0 ? 1 : t === 1 ? 2 : 0))}
-            className="min-h-[36px] px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-[10px] font-black cursor-pointer disabled:opacity-45"
+            className="min-h-[36px] px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[10px] font-black cursor-pointer disabled:opacity-45"
           >
             تساوي: {ticks === 0 ? "بلا" : "|".repeat(ticks)}
           </button>
@@ -103,7 +103,7 @@ export default function StudioGeometryInlineGivensAdder({
             type="button"
             disabled={isLocked}
             onClick={() => setParallel((p) => (p === 0 ? 1 : p === 1 ? 2 : 0))}
-            className="min-h-[36px] px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-[10px] font-black cursor-pointer disabled:opacity-45"
+            className="min-h-[36px] px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[10px] font-black cursor-pointer disabled:opacity-45"
           >
             توازٍ: {parallel === 0 ? "بلا" : ">".repeat(parallel)}
           </button>
@@ -148,7 +148,7 @@ export default function StudioGeometryInlineGivensAdder({
           value={isRight ? "90°" : labelText}
           onChange={(e) => setLabelText(e.target.value)}
           placeholder="القياس (مثال: 60°)"
-          className="w-28 min-h-[36px] px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-45"
+          className="w-28 min-h-[36px] px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold disabled:opacity-45"
         />
         <button
           type="button"

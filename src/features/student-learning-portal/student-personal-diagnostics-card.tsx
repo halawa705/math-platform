@@ -60,7 +60,7 @@ export default function StudentPersonalDiagnosticsCard({
       {summary.branchMasteries.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {summary.branchMasteries.map((b) => (
-            <div key={b.branchId} className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 space-y-1.5">
+            <div key={b.branchId} className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] space-y-1.5">
               <div className="flex items-center justify-between text-xs font-black">
                 <span>
                   <span className="font-mono text-[var(--brand-primary)] ml-1">{b.symbolBadge}</span>

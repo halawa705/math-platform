@@ -108,7 +108,7 @@ export default function StudentHomeworkInteractiveSolver({
                       data-no-math-wrap="true"
                       onClick={() => setMcqSelections((prev) => ({ ...prev, [q.questionId]: cIdx }))}
                       className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-black transition cursor-pointer ${
-                        isSelected ? "border-[var(--brand-gold)]/45 bg-[var(--brand-gold)] text-white shadow" : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        isSelected ? "border-[var(--brand-gold)]/45 bg-[var(--brand-gold)] text-white shadow" : "border-[var(--border-hairline)] bg-[var(--bg-surface-muted)]"
                       }`}
                     >
                       <SafeKaTeXBiDiMathRenderer text={choice} numeralMode={q.numeralMode} notationLanguage={q.notationLanguage} />
@@ -124,7 +124,7 @@ export default function StudentHomeworkInteractiveSolver({
                   onFocus={() => setActiveKeypadQId(q.questionId)}
                   onChange={(e) => setWrittenAnswers((prev) => ({ ...prev, [q.questionId]: e.target.value }))}
                   placeholder="اكتب خطوات الحل والناتج النهائي هنا..."
-                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs sm:text-sm font-bold"
+                  className="w-full p-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-xs sm:text-sm font-bold"
                 />
                 {activeKeypadQId === q.questionId && (
                   <StudentVirtualMathKeypad

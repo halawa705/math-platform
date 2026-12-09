@@ -264,7 +264,7 @@ export default function StudioExamGeneratorTab({
               { id: "comprehensive_rigorous", label: "شامل دقيق" },
               { id: "olympiad_challenge", label: "متفوقين" },
             ] as const).map((o) => (
-              <button key={o.id} type="button" onClick={() => { setDifficulty(o.id); persist({ difficulty: o.id }); }} className={`min-h-[44px] rounded-xl text-xs font-black cursor-pointer ${difficulty === o.id ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-sm" : "text-slate-600 dark:text-slate-400"}`}>{o.label}</button>
+              <button key={o.id} type="button" onClick={() => { setDifficulty(o.id); persist({ difficulty: o.id }); }} className={`min-h-[44px] rounded-xl text-xs font-black cursor-pointer ${difficulty === o.id ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-sm" : "text-slate-600 dark:text-slate-400"}`}>{o.label}</button>
             ))}
           </div>
         </div>

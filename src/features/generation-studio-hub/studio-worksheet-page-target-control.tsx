@@ -45,7 +45,7 @@ export default function StudioWorksheetPageTargetControl({
           <button
             type="button"
             onClick={() => onChangeTargetPagesCount(clampPages(safePages - 2))}
-            className="min-h-[44px] min-w-[44px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-black text-slate-800 dark:text-slate-200"
+            className="min-h-[44px] min-w-[44px] px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-sm font-black text-slate-800 dark:text-slate-200"
           >
             -2
           </button>
@@ -58,12 +58,12 @@ export default function StudioWorksheetPageTargetControl({
             onChange={(e) =>
               onChangeTargetPagesCount(clampPages(parseInt(e.target.value || "6", 10)))
             }
-            className="w-20 min-h-[44px] px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-black text-center"
+            className="w-20 min-h-[44px] px-2 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-sm font-black text-center"
           />
           <button
             type="button"
             onClick={() => onChangeTargetPagesCount(clampPages(safePages + 2))}
-            className="min-h-[44px] min-w-[44px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-black text-slate-800 dark:text-slate-200"
+            className="min-h-[44px] min-w-[44px] px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-sm font-black text-slate-800 dark:text-slate-200"
           >
             +2
           </button>

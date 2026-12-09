@@ -32,7 +32,7 @@ export function PDFWatermarkSlidersGroup({
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
       {/* ١. مزلاج الشفافية (0% - 100%) */}
-      <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1.5">
+      <div className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="font-black text-slate-700 dark:text-slate-200">الشفافية (الوضوح)</span>
           <span className="px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/50 text-sky-900 dark:text-sky-200 font-mono font-black">
@@ -63,7 +63,7 @@ export function PDFWatermarkSlidersGroup({
               type="button"
               onClick={() => onChange({ watermarkOpacityPct: p, watermarkEnabled: p > 0 })}
               className={`px-1.5 py-0.5 rounded text-[10.5px] font-mono font-black cursor-pointer ${
-                opacityPct === p ? "bg-sky-700 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                opacityPct === p ? "bg-sky-700 text-white" : "bg-[var(--bg-surface-muted)] text-slate-600 dark:text-slate-300"
               }`}
             >
               {p}%
@@ -73,7 +73,7 @@ export function PDFWatermarkSlidersGroup({
       </div>
 
       {/* ٢. مزلاج الحجم والتكبير/التصغير (40% - 180%) */}
-      <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1.5">
+      <div className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="font-black text-slate-700 dark:text-slate-200">الحجم (تكبير/تصغير)</span>
           <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] text-[var(--brand-primary)] font-mono font-black">
@@ -101,7 +101,7 @@ export function PDFWatermarkSlidersGroup({
               type="button"
               onClick={() => onChange({ watermarkScalePct: s })}
               className={`px-1.5 py-0.5 rounded text-[10.5px] font-mono font-black cursor-pointer ${
-                scalePct === s ? "bg-[var(--hero-bg)] text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                scalePct === s ? "bg-[var(--hero-bg)] text-white" : "bg-[var(--bg-surface-muted)] text-slate-600 dark:text-slate-300"
               }`}
             >
               {s}%
@@ -111,7 +111,7 @@ export function PDFWatermarkSlidersGroup({
       </div>
 
       {/* ٣. مزلاج درجة الميلان الحر (-60° إلى +60°) */}
-      <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1.5">
+      <div className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="font-black text-slate-700 dark:text-slate-200">زاوية الميلان</span>
           <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-mono font-black" dir="ltr">
@@ -139,7 +139,7 @@ export function PDFWatermarkSlidersGroup({
               type="button"
               onClick={() => onChange({ watermarkRotationDeg: deg })}
               className={`px-1.5 py-0.5 rounded text-[10.5px] font-mono font-black cursor-pointer ${
-                rotationDeg === deg ? "bg-emerald-700 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                rotationDeg === deg ? "bg-emerald-700 text-white" : "bg-[var(--bg-surface-muted)] text-slate-600 dark:text-slate-300"
               }`}
             >
               {deg === 0 ? "0° عرض" : `${deg}°`}

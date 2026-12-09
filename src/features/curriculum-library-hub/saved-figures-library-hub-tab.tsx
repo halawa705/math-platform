@@ -89,7 +89,7 @@ export default function SavedFiguresLibraryHubTab() {
 
   return (
     <div className="space-y-3">
-      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+      <div className="p-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-black text-[var(--brand-primary)]">
             📐 مكتبة الرسومات المعتمدة المحفوظة ({records.length} رسم)
@@ -101,7 +101,7 @@ export default function SavedFiguresLibraryHubTab() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ابحث باسم الرسم..."
-            className="flex-1 min-h-[40px] px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+            className="flex-1 min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-xs font-bold"
           />
           <div className="flex flex-wrap items-center gap-1">
             {FILTER_OPTIONS.map((opt) => (
@@ -112,7 +112,7 @@ export default function SavedFiguresLibraryHubTab() {
                 className={`min-h-[38px] px-3 rounded-xl text-xs font-black cursor-pointer ${
                   category === opt.id
                     ? "bg-[var(--hero-bg)] text-white"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                    : "bg-[var(--bg-surface-muted)] text-slate-700 dark:text-slate-300"
                 }`}
               >
                 {opt.labelAr}
@@ -139,7 +139,7 @@ export default function SavedFiguresLibraryHubTab() {
             const isRenaming = editingId === rec.id;
 
             return (
-              <div key={rec.id} className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+              <div key={rec.id} className="p-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-xs space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   {isRenaming ? (
                     <div className="flex-1 flex items-center gap-1.5">
@@ -147,7 +147,7 @@ export default function SavedFiguresLibraryHubTab() {
                         type="text"
                         value={renameDraft}
                         onChange={(e) => setRenameDraft(e.target.value)}
-                        className="flex-1 min-h-[36px] px-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-[var(--brand-gold)]/45 text-xs font-bold"
+                        className="flex-1 min-h-[36px] px-2 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 text-xs font-bold"
                       />
                       <button type="button" onClick={() => handleConfirmRename(rec.id)} className="min-h-[36px] px-2.5 rounded-lg bg-emerald-600 text-white text-xs font-black cursor-pointer">✓</button>
                       <button type="button" onClick={() => setEditingId(null)} className="min-h-[36px] px-2.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-black cursor-pointer">✕</button>
@@ -172,7 +172,7 @@ export default function SavedFiguresLibraryHubTab() {
 
                 <div className="flex flex-wrap items-center gap-1.5">
                   {svg && (
-                    <button type="button" onClick={() => setZoomState({ svg })} className="min-h-[36px] px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black cursor-pointer">🔍 تكبير</button>
+                    <button type="button" onClick={() => setZoomState({ svg })} className="min-h-[36px] px-2.5 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer">🔍 تكبير</button>
                   )}
                   <button
                     type="button"

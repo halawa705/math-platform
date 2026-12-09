@@ -82,7 +82,7 @@ export default function ExamQuestionTrainingFeedbackBox({
       )}
 
       {activeReview && (
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+        <div className="p-3.5 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2 text-xs">
           <div data-no-math-wrap="true" className="font-black text-[var(--brand-gold)]">
             💡 الإجابة النموذجية:{" "}
             <SafeKaTeXBiDiMathRenderer

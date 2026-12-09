@@ -163,7 +163,7 @@ export default function StudioFinalReviewGeneratorTab({
         {([{ id: "final_exam_night_capsule", label: "🌟 ليلة الامتحان" }, { id: "monthly_revision", label: "📅 مراجعة الشهر" }] as const).map((opt) => (
           <button
             key={opt.id} type="button" onClick={() => { setScope(opt.id); persist({ scope: opt.id }); }}
-            className={`min-h-[44px] rounded-xl text-xs font-black cursor-pointer ${scope === opt.id ? "bg-white dark:bg-slate-800 text-amber-700 dark:text-amber-300 shadow-sm" : "text-slate-600 dark:text-slate-400"}`}
+            className={`min-h-[44px] rounded-xl text-xs font-black cursor-pointer ${scope === opt.id ? "bg-[var(--bg-surface)] text-amber-700 dark:text-amber-300 shadow-sm" : "text-slate-600 dark:text-slate-400"}`}
           >
             {opt.label}
           </button>

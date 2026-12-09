@@ -53,7 +53,7 @@ export default function StudioCustomDirectivesCard({
           value={customDirectives}
           onChange={(e) => onChangeDirectives(e.target.value)}
           placeholder="مثال: اشرح كل شكل هندسي مطلوب بدقة وتفصيل (الأضلاع والزوايا والتوازي والتناظر) حتى يستطيع النظام رسم شكل مطابق تماماً..."
-          className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold leading-relaxed focus:outline-none focus:ring-1 focus:ring-amber-500 text-slate-900 dark:text-white"
+          className="w-full p-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-xs font-bold leading-relaxed focus:outline-none focus:ring-1 focus:ring-amber-500 text-slate-900 dark:text-white"
         />
         <StudioPromptBudgetLiveMeter
           directiveText={customDirectives}

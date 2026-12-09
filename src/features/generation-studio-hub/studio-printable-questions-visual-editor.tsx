@@ -177,7 +177,7 @@ export default function StudioPrintableQuestionsVisualEditor({
 
   if (activeList.length === 0) {
     return (
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+      <div className="p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-center space-y-3">
         <p className="text-sm font-black text-slate-700 dark:text-slate-200">لا توجد أسئلة جاهزة للمعاينة في هذا التبويب بعد.</p>
         <p className="text-xs font-bold text-slate-500">الصق رد الأسئلة في خطوة الإعداد أولاً، ثم افتح المعاينة والتعديل.</p>
         <button type="button" onClick={onBackToBuilder} className="min-h-[44px] px-5 rounded-2xl bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer">
@@ -253,8 +253,8 @@ export default function StudioPrintableQuestionsVisualEditor({
       </div>
 
       {/* شريط ختامي واضح بعد انتهاء المعلم من التعديل والحذف للانتقال الفوري للطباعة */}
-      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onClick={onBackToBuilder} className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">
+      <div className="p-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={onBackToBuilder} className="min-h-[44px] px-4 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">
           ⚙️ العودة إلى الإعداد
         </button>
         <button type="button" onClick={onGoToPreview} className="flex-1 sm:flex-none min-h-[46px] px-6 rounded-xl bg-gradient-to-l from-[var(--hero-bg)] to-emerald-700 text-white text-xs sm:text-sm font-black cursor-pointer shadow-md">

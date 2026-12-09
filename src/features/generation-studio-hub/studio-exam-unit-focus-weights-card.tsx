@@ -103,7 +103,7 @@ export default function StudioExamUnitFocusWeightsCard({
             <button
               type="button"
               onClick={handleEqualize}
-              className="min-h-[30px] px-2.5 py-1 rounded-xl text-[10px] font-black bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[var(--brand-primary)] hover:bg-[var(--bg-surface-muted)] dark:hover:bg-slate-700 cursor-pointer transition-colors shadow-2xs"
+              className="min-h-[30px] px-2.5 py-1 rounded-xl text-[10px] font-black bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--brand-primary)] hover:bg-[var(--bg-surface-muted)] dark:hover:bg-slate-700 cursor-pointer transition-colors shadow-2xs"
             >
               توزيع متساوٍ
             </button>
@@ -126,7 +126,7 @@ export default function StudioExamUnitFocusWeightsCard({
           return (
             <div
               key={unit.id}
-              className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between gap-2"
+              className="p-2 rounded-xl bg-[var(--bg-surface)]/80 border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between gap-2"
             >
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-black text-slate-900 dark:text-slate-100 truncate">
@@ -164,7 +164,7 @@ export default function StudioExamUnitFocusWeightsCard({
                     disabled={!includeInPrompt}
                     value={currentPct}
                     onChange={(e) => updateUnitWeight(unit.id, parseInt(e.target.value || "0", 10))}
-                    className="w-14 min-h-[34px] px-1.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs font-black text-center disabled:opacity-50"
+                    className="w-14 min-h-[34px] px-1.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-[var(--bg-surface-muted)] text-xs font-black text-center disabled:opacity-50"
                   />
                   <span className="absolute left-1 text-[10px] font-bold text-slate-400 pointer-events-none">%</span>
                 </div>

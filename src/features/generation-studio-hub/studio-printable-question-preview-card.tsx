@@ -39,7 +39,7 @@ export default function StudioPrintableQuestionPreviewCard({
       </div>
       {(q.geometryFigure || q.graphSpec || q.rawSvgMarkup) && (
         <div className="flex flex-col items-center gap-1 py-1">
-          <button type="button" onClick={() => onZoomFigure(q, displayNumber)} title="انقر لتكبير الشكل" className="rounded-2xl bg-white p-2 border border-slate-200 dark:border-slate-700 shadow-xs inline-flex items-center justify-center cursor-pointer hover:border-[var(--brand-gold)]/45 transition">
+          <button type="button" onClick={() => onZoomFigure(q, displayNumber)} title="انقر لتكبير الشكل" className="rounded-2xl bg-white p-2 border border-[var(--border-hairline)] shadow-xs inline-flex items-center justify-center cursor-pointer hover:border-[var(--brand-gold)]/45 transition">
             <EmbeddedGeometrySVGDocker geometryFigure={q.geometryFigure} graphSpec={q.graphSpec} rawSvgMarkup={q.rawSvgMarkup} borderHex="#CBD5E1" softSurfaceHex="#FFFFFF" primaryHex="#0F172A" accentHex="#C81E1E" numeralMode={numeralMode} notationLanguage={notationLanguage} columnsCount={1} />
           </button>
           <button type="button" onClick={() => onZoomFigure(q, displayNumber)} className="text-[11px] font-black text-[var(--brand-primary)] cursor-pointer hover:underline">
@@ -52,7 +52,7 @@ export default function StudioPrintableQuestionPreviewCard({
           {q.mcqChoicesAr.map((ch, cIdx) => {
             const isCorrect = q.correctMcqIndex === cIdx;
             return (
-              <div key={cIdx} className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 ${isCorrect ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-950 dark:text-emerald-200 font-black" : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"}`}>
+              <div key={cIdx} className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 ${isCorrect ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-950 dark:text-emerald-200 font-black" : "bg-[var(--bg-surface-muted)] border-[var(--border-hairline)] text-slate-700 dark:text-slate-300"}`}>
                 <span className="font-black">({CHOICE_LETTERS_AR[cIdx]})</span>
                 <span className="min-w-0 flex-1"><SafeKaTeXBiDiMathRenderer text={ch} numeralMode={numeralMode} notationLanguage={notationLanguage} /></span>
                 {isCorrect && <span className="text-emerald-600 font-black">✓</span>}

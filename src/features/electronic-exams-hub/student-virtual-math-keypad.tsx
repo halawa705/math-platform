@@ -38,7 +38,7 @@ export default function StudentVirtualMathKeypad({
   onClear,
 }: StudentVirtualMathKeypadProps) {
   return (
-    <div className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+    <div className="p-2.5 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2">
       <div className="flex items-center justify-between px-1">
         <span className="text-[11px] font-black text-slate-600 dark:text-slate-300">
           ⌨️ لوحة الرموز الرياضية السريعة للهاتف:
@@ -60,7 +60,7 @@ export default function StudentVirtualMathKeypad({
             key={k.label}
             type="button"
             onClick={() => onInsertSymbol(k.insert)}
-            className="min-h-[42px] rounded-xl bg-white dark:bg-slate-800 hover:bg-[var(--bg-surface-muted)] border border-slate-200/90 dark:border-slate-700 text-xs font-black text-[var(--brand-primary)] shadow-sm active:scale-95 transition cursor-pointer"
+            className="min-h-[42px] rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-muted)] border border-slate-200/90 dark:border-slate-700 text-xs font-black text-[var(--brand-primary)] shadow-sm active:scale-95 transition cursor-pointer"
           >
             {k.label}
           </button>

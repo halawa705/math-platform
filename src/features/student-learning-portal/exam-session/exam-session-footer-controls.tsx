@@ -51,7 +51,7 @@ export default function ExamSessionFooterControls({
           type="button"
           disabled={safeIdx === 0}
           onClick={onPrev}
-          className="min-h-[46px] px-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-black disabled:opacity-40 cursor-pointer"
+          className="min-h-[46px] px-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-black disabled:opacity-40 cursor-pointer"
         >
           ➡ السؤال السابق
         </button>

@@ -67,7 +67,7 @@ export default function DriveArchiveGradeGroupCard({
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
-        className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-right hover:bg-slate-50/80 dark:hover:bg-slate-900/60 transition-colors cursor-pointer"
+        className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-right hover:bg-[var(--bg-surface-muted)]/60 transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-8 h-8 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-[var(--brand-primary)] flex items-center justify-center shrink-0">
@@ -83,7 +83,7 @@ export default function DriveArchiveGradeGroupCard({
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-300">
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-surface-muted)] text-xs font-black text-slate-700 dark:text-slate-300">
             {items.length}
           </span>
           <span className={`text-[var(--text-secondary)] transition-transform ${isOpen ? "rotate-180 text-[var(--brand-gold)]" : ""}`}>
@@ -93,7 +93,7 @@ export default function DriveArchiveGradeGroupCard({
       </button>
 
       {isOpen && (
-        <ul className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800">
+        <ul className="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
           {items.map((doc) => {
             const badge = DOC_KIND_BADGE[doc.docKind] || DOC_KIND_BADGE.booklet;
             const dateStr = doc.syncedAtIso
@@ -105,7 +105,7 @@ export default function DriveArchiveGradeGroupCard({
             return (
               <li
                 key={doc.id}
-                className="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors"
+                className="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--bg-surface-muted)]/45 transition-colors"
               >
                 <div className="min-w-0 space-y-1 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -115,7 +115,7 @@ export default function DriveArchiveGradeGroupCard({
                       <PlatformVectorIcon name={badge.icon} className="w-3 h-3" />
                       <span>{badge.label}</span>
                     </span>
-                    <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                    <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-[10px] font-bold text-slate-600 dark:text-slate-300">
                       {doc.branchAr}
                     </span>
                     <span className="text-[10px] font-bold text-slate-400">
@@ -139,7 +139,7 @@ export default function DriveArchiveGradeGroupCard({
                   <button
                     type="button"
                     onClick={() => handleCopyDocLink(doc.id)}
-                    className="min-h-[42px] flex-1 sm:flex-initial px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-black flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                    className="min-h-[42px] flex-1 sm:flex-initial px-3 rounded-xl border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-muted)] text-xs font-black flex items-center justify-center gap-1 transition-colors cursor-pointer"
                   >
                     <span>🔗</span>
                     <span>{copiedId === doc.id ? "✓ تم النسخ" : "رابط المذكرة"}</span>
@@ -148,7 +148,7 @@ export default function DriveArchiveGradeGroupCard({
                     type="button"
                     onClick={() => onDeleteRecord(doc.id)}
                     title="حذف من القائمة"
-                    className="min-h-[42px] px-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-rose-600 hover:border-rose-200 dark:hover:border-rose-900 text-xs font-black cursor-pointer transition-colors"
+                    className="min-h-[42px] px-2.5 rounded-xl border border-[var(--border-hairline)] text-slate-400 hover:text-rose-600 hover:border-rose-200 dark:hover:border-rose-900 text-xs font-black cursor-pointer transition-colors"
                   >
                     🗑️
                   </button>

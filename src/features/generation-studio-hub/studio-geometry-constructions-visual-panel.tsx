@@ -89,7 +89,7 @@ export default function StudioGeometryConstructionsVisualPanel({
         disabled={isLocked}
         value={val}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-[38px] px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-black text-xs disabled:opacity-50"
+        className="min-h-[38px] px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] font-black text-xs disabled:opacity-50"
       >
         {verts.map((v) => (
           <option key={v.id} value={v.id}>{v.label || v.id}</option>
@@ -110,14 +110,14 @@ export default function StudioGeometryConstructionsVisualPanel({
       )}
 
       {/* 1. الإنشاءات الهندسية المحسوبة تلقائياً */}
-      <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
+      <div className="p-2 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2">
         <div className="text-[11px] font-black text-[var(--brand-primary)]">✨ إنشاء هندسي دقيق بنقرة واحدة:</div>
         <div className="flex flex-wrap items-center gap-2">
           <select
             disabled={isLocked}
             value={opKind}
             onChange={(e) => setOpKind(e.target.value as OpKind)}
-            className="min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-black disabled:opacity-50"
+            className="min-h-[38px] px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-black disabled:opacity-50"
           >
             <option value="midpoint">منتصف ضلع</option>
             <option value="foot_perpendicular">إسقاط عمود بزاوية 90°</option>
@@ -179,7 +179,7 @@ export default function StudioGeometryConstructionsVisualPanel({
       </div>
 
       {/* 2. إضافة قطعة أو زاوية يدوياً */}
-      <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
+      <div className="p-2 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2">
         <div className="flex items-center gap-1.5">
           {([["segment", "➕ قطعة / شعاع"], ["angle", "➕ زاوية جديدة"]] as const).map(([k, lbl]) => (
             <button
@@ -189,7 +189,7 @@ export default function StudioGeometryConstructionsVisualPanel({
               className={`min-h-[36px] px-3 rounded-lg text-[11px] font-black border cursor-pointer ${
                 quickKind === k
                   ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white"
-                  : "bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                  : "bg-[var(--bg-surface)] border-[var(--border-strong)] text-slate-700 dark:text-slate-300"
               }`}
             >
               {lbl}
@@ -207,7 +207,7 @@ export default function StudioGeometryConstructionsVisualPanel({
               value={segLabel}
               onChange={(e) => setSegLabel(e.target.value)}
               placeholder="الطول أو ؟"
-              className="min-h-[38px] w-24 px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold"
+              className="min-h-[38px] w-24 px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold"
             />
             <label className="flex items-center gap-1 text-[11px] font-bold cursor-pointer">
               <input type="checkbox" checked={segDashed} onChange={(e) => setSegDashed(e.target.checked)} />
@@ -236,7 +236,7 @@ export default function StudioGeometryConstructionsVisualPanel({
               value={angLabel}
               onChange={(e) => setAngLabel(e.target.value)}
               placeholder="القياس أو ؟"
-              className="min-h-[38px] w-24 px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-45"
+              className="min-h-[38px] w-24 px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold disabled:opacity-45"
             />
             <label className="flex items-center gap-1 text-[11px] font-bold cursor-pointer">
               <input type="checkbox" checked={angRight} onChange={(e) => setAngRight(e.target.checked)} />
@@ -266,7 +266,7 @@ export default function StudioGeometryConstructionsVisualPanel({
           className={`min-h-[38px] px-3 rounded-xl text-[11px] font-black border cursor-pointer disabled:opacity-45 ${
             hasShading
               ? "bg-amber-600 border-amber-600 text-white"
-              : "bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+              : "bg-[var(--bg-surface)] border-[var(--border-strong)] text-slate-800 dark:text-slate-200"
           }`}
         >
           {hasShading ? "🎨 إزالة التظليل" : "🎨 تظليل المساحة"}
@@ -278,7 +278,7 @@ export default function StudioGeometryConstructionsVisualPanel({
           className={`min-h-[38px] px-3 rounded-xl text-[11px] font-black border cursor-pointer disabled:opacity-45 ${
             hasGrid
               ? "bg-[var(--hero-bg)] border-[var(--brand-gold)]/45 text-white"
-              : "bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+              : "bg-[var(--bg-surface)] border-[var(--border-strong)] text-slate-800 dark:text-slate-200"
           }`}
         >
           {hasGrid ? "⊞ إخفاء الشبكة الإحداثية" : "⊞ تشغيل الشبكة الإحداثية"}

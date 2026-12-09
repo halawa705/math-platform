@@ -46,8 +46,8 @@ export default function SettingsEnabledGradesSection({
               onClick={() => toggleGrade(grade.id)}
               className={`min-h-[44px] px-3 rounded-xl border text-xs font-black text-right flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                 isOn
-                  ? "border-slate-900 dark:border-slate-200 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"
-                  : "border-slate-200 dark:border-slate-800 text-slate-500"
+                  ? "border-slate-900 dark:border-slate-200 bg-[var(--bg-surface-muted)] text-slate-900 dark:text-white"
+                  : "border-[var(--border-hairline)] text-slate-500"
               }`}
             >
               <span>{grade.nameArabic}</span>

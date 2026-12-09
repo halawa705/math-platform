@@ -92,7 +92,7 @@ export default function StudioExamOnlinePublishPanel({
             value={customTitleAr}
             onChange={(e) => setCustomTitleAr(e.target.value)}
             placeholder="مثال: اختبار الوحدة الثالثة — المقادير الجبرية"
-            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-black"
+            className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-black"
           />
         </label>
 
@@ -117,7 +117,7 @@ export default function StudioExamOnlinePublishPanel({
                 className={`min-h-[44px] rounded-xl text-[11px] font-black cursor-pointer ${
                   preset === p.id
                     ? "bg-[var(--brand-gold)] text-white"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                    : "bg-[var(--bg-surface-muted)] text-slate-700 dark:text-slate-300"
                 }`}
               >
                 {p.label}
@@ -136,7 +136,7 @@ export default function StudioExamOnlinePublishPanel({
           />
         )}
 
-        <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 text-xs font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer">
+        <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--bg-surface-muted)]/70 text-xs font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer">
           <span>إظهار التصحيح التفصيلي والحل النموذجي للطالب فور التسليم</span>
           <input
             type="checkbox"
@@ -206,7 +206,7 @@ export default function StudioExamOnlinePublishPanel({
                 readOnly
                 dir="ltr"
                 value={publishedExamInfo.shareUrl}
-                className="flex-1 min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-700 dark:text-slate-300"
+                className="flex-1 min-h-[40px] px-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11px] font-mono text-slate-700 dark:text-slate-300"
               />
               <button
                 type="button"
@@ -226,7 +226,7 @@ export default function StudioExamOnlinePublishPanel({
               </Link>
               <Link
                 href="/assessments"
-                className="min-h-[42px] px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-black flex items-center justify-center gap-1.5"
+                className="min-h-[42px] px-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-slate-800 dark:text-slate-100 text-xs font-black flex items-center justify-center gap-1.5"
               >
                 <span>🗂️</span>
                 <span>إدارة الاختبارات والأرشيف والتسليمات</span>

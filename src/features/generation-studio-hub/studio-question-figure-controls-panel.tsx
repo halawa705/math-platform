@@ -63,7 +63,7 @@ export default function StudioQuestionFigureControlsPanel({
   const showGraphQuickEditor = !isFigureHidden && Boolean(graphSpec);
 
   return (
-    <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+    <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] font-black text-[var(--brand-primary)]">
           📐 إعدادات وتعديل الشكل المرفق:
@@ -76,7 +76,7 @@ export default function StudioQuestionFigureControlsPanel({
               className={`min-h-[36px] px-3 rounded-xl text-[11px] font-black cursor-pointer border transition ${
                 isFigureLocked
                   ? "bg-emerald-600 border-emerald-700 text-white"
-                  : "bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                  : "bg-[var(--bg-surface-muted)] border-[var(--border-strong)] text-slate-800 dark:text-slate-200"
               }`}
             >
               {isFigureLocked ? "🔒 مقفول ومعتمد (فك القفل)" : "🔓 قفل الرسم المعتمد"}
@@ -112,7 +112,7 @@ export default function StudioQuestionFigureControlsPanel({
       )}
 
       {!isFigureHidden && hasAnyFigure && onChangeFigureScaleOverride && (
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border-hairline)]">
           <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400">مقاس الرسم في الورقة:</span>
           <div className="flex items-center gap-1">
             {([
@@ -130,7 +130,7 @@ export default function StudioQuestionFigureControlsPanel({
                   className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-black border cursor-pointer transition disabled:opacity-45 ${
                     isSelected
                       ? "bg-[var(--hero-bg)] border-[var(--brand-gold)]/45 text-white"
-                      : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                      : "bg-[var(--bg-surface-muted)] border-[var(--border-hairline)] text-slate-700 dark:text-slate-300"
                   }`}
                 >
                   {lbl}

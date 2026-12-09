@@ -105,26 +105,26 @@ export default function StudioQualityGateRepairPanel({
         <button
           type="button"
           onClick={() => setPasteOpen((v) => !v)}
-          className="min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-current/25 text-xs font-black cursor-pointer"
+          className="min-h-[44px] px-3.5 rounded-xl bg-[var(--bg-surface)] border border-current/25 text-xs font-black cursor-pointer"
         >
           {pasteOpen ? "إخفاء مربع لصق الإصلاح" : "🪄 لصق رد الإصلاح الذكي"}
         </button>
       </div>
 
       {statusMessage && (
-        <div className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-current/20 text-[11px] font-black">
+        <div className="p-2.5 rounded-xl bg-[var(--bg-surface)]/90 border border-current/20 text-[11px] font-black">
           {statusMessage}
         </div>
       )}
 
       {pasteOpen && (
-        <div className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-[var(--brand-gold)]/45 space-y-2">
+        <div className="p-2.5 rounded-xl bg-[var(--bg-surface)]/90 border border-[var(--brand-gold)]/45 space-y-2">
           <textarea
             value={repairInput}
             onChange={(e) => setRepairInput(e.target.value)}
             rows={4}
             placeholder="الصق رد الإصلاح من NotebookLM هنا... سيطابق النظام الأسئلة المعيبة فقط ويصلحها ذاتياً دون لمس الأسئلة السليمة."
-            className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold leading-relaxed"
+            className="w-full p-2.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-xs font-bold leading-relaxed"
           />
           <button
             type="button"

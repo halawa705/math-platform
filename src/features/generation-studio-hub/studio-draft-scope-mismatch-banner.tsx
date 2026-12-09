@@ -55,7 +55,7 @@ export default function StudioDraftScopeMismatchBanner({
           <button
             type="button"
             onClick={onClearDraft}
-            className="min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-400 text-amber-900 dark:text-amber-200 cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-xl bg-[var(--bg-surface)] border border-amber-400 text-amber-900 dark:text-amber-200 cursor-pointer"
           >
             🗑️ مسح المسودة القديمة
           </button>
@@ -76,7 +76,7 @@ export default function StudioDraftScopeMismatchBanner({
         <button
           type="button"
           onClick={onClearDraft}
-          className="min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-sky-400 text-sky-900 dark:text-sky-200 shrink-0 cursor-pointer"
+          className="min-h-[44px] px-3.5 rounded-xl bg-[var(--bg-surface)] border border-sky-400 text-sky-900 dark:text-sky-200 shrink-0 cursor-pointer"
         >
           🗑️ مسح المسودة القديمة
         </button>

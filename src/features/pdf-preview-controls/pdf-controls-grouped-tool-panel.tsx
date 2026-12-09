@@ -58,7 +58,7 @@ export default function PDFControlsGroupedToolPanel({
     onChangeSettings({ ...settings, ...patch });
 
   return (
-    <div className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+    <div className="p-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
       <SegmentedWorkspaceTabsBar tabs={GROUP_TABS} activeTabId={activeGroup} onSelectTab={setActiveGroup} />
 
       {activeGroup === "format" && (

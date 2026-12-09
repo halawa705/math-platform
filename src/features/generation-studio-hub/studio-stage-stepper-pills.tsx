@@ -47,7 +47,7 @@ export default function StudioStageStepperPills({
             className={`min-h-[56px] px-1.5 py-2 rounded-2xl border flex flex-col items-center justify-center gap-1 transition cursor-pointer ${
               isActive
                 ? "border-[var(--brand-gold)]/45 bg-[var(--bg-surface-muted)] "
-                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                : "border-[var(--border-hairline)] bg-[var(--bg-surface)]"
             }`}
           >
             <span

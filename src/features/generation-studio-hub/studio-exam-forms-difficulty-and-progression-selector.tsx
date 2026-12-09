@@ -61,7 +61,7 @@ export default function StudioExamFormsDifficultyAndProgressionSelector({
               onClick={() => onChangeProgressionMode(opt.id)}
               className={`min-h-[44px] px-2 py-1 rounded-xl text-center cursor-pointer transition-all ${
                 progressionMode === opt.id
-                  ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-sm"
+                  ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-sm"
                   : "text-slate-600 dark:text-slate-400"
               }`}
             >
@@ -86,7 +86,7 @@ export default function StudioExamFormsDifficultyAndProgressionSelector({
               onClick={() => onChangeDifficulty(o.id)}
               className={`min-h-[44px] px-2 rounded-xl text-[11px] font-black cursor-pointer transition-all ${
                 difficulty === o.id
-                  ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-sm"
+                  ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-sm"
                   : "text-slate-600 dark:text-slate-400"
               }`}
             >

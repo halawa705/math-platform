@@ -122,7 +122,7 @@ export default function StudioNumberLineIntervalEditor(props: StudioNumberLineIn
         <div className="space-y-3 pt-1">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap">
             {(["question", "solution"] as const).map((t) => (
-              <button key={t} type="button" onClick={() => setTarget(t)} className={`min-h-[40px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${target === t ? "bg-sky-700 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}>
+              <button key={t} type="button" onClick={() => setTarget(t)} className={`min-h-[40px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${target === t ? "bg-sky-700 text-white" : "bg-[var(--bg-surface-muted)] text-slate-700 dark:text-slate-300"}`}>
                 {t === "question" ? "📄 رسم السؤال" : "✅ رسم الحل النموذجي"}
               </button>
             ))}
@@ -130,7 +130,7 @@ export default function StudioNumberLineIntervalEditor(props: StudioNumberLineIn
 
           <div className="flex flex-wrap items-center gap-1.5">
             {PRESETS.map((p) => (
-              <button key={p.label} type="button" onClick={() => { setMinStr(String(p.min)); setMaxStr(String(p.max)); setStepStr(String(p.step)); }} className="min-h-[36px] px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-black cursor-pointer">
+              <button key={p.label} type="button" onClick={() => { setMinStr(String(p.min)); setMaxStr(String(p.max)); setStepStr(String(p.step)); }} className="min-h-[36px] px-2.5 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-[10px] font-black cursor-pointer">
                 {p.label}
               </button>
             ))}
@@ -140,17 +140,17 @@ export default function StudioNumberLineIntervalEditor(props: StudioNumberLineIn
             {([["البداية", minStr, setMinStr], ["النهاية", maxStr, setMaxStr], ["الخطوة", stepStr, setStepStr]] as const).map(([lbl, val, setter]) => (
               <label key={lbl} className="space-y-0.5 text-[10px] font-black text-slate-600 dark:text-slate-300">
                 <span>{lbl}</span>
-                <input type="text" dir="ltr" value={val} onChange={(e) => setter(e.target.value)} className="w-full min-h-[40px] px-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold text-center" />
+                <input type="text" dir="ltr" value={val} onChange={(e) => setter(e.target.value)} className="w-full min-h-[40px] px-2 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-xs font-bold text-center" />
               </label>
             ))}
           </div>
 
           {intervals.map((row, idx) => (
-            <div key={idx} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div key={idx} className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-black text-slate-800 dark:text-slate-200">{idx === 0 ? "🔵 الفترة الأولى:" : "🟢 الفترة الثانية:"}</span>
                 <div className="flex items-center gap-2">
-                  <span dir="ltr" className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-black text-sky-800 dark:text-sky-300">
+                  <span dir="ltr" className="px-2 py-0.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-black text-sky-800 dark:text-sky-300">
                     {formatEgyptianIntervalLabel(toSpecInterval(row))}
                   </span>
                   {intervals.length > 1 && (
@@ -163,19 +163,19 @@ export default function StudioNumberLineIntervalEditor(props: StudioNumberLineIn
                   <span className="text-[10px] font-bold text-slate-500">الطرف الأيسر (البداية):</span>
                   <div className="flex items-center gap-1">
                     {([["closed", "● مغلق ["], ["open", "○ مفتوح ]"], ["neg_inf", "← −∞"]] as const).map(([m, txt]) => (
-                      <button key={m} type="button" onClick={() => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, fromMode: m } : r)))} className={`flex-1 min-h-[36px] px-1.5 rounded-lg text-[10px] font-black cursor-pointer ${row.fromMode === m ? "bg-sky-700 text-white" : "bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700"}`}>{txt}</button>
+                      <button key={m} type="button" onClick={() => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, fromMode: m } : r)))} className={`flex-1 min-h-[36px] px-1.5 rounded-lg text-[10px] font-black cursor-pointer ${row.fromMode === m ? "bg-sky-700 text-white" : "bg-[var(--bg-surface)] border border-[var(--border-strong)]"}`}>{txt}</button>
                     ))}
                   </div>
-                  {row.fromMode !== "neg_inf" && <input type="text" dir="ltr" value={row.fromVal} onChange={(e) => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, fromVal: e.target.value } : r)))} className="w-full min-h-[38px] px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold text-center" />}
+                  {row.fromMode !== "neg_inf" && <input type="text" dir="ltr" value={row.fromVal} onChange={(e) => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, fromVal: e.target.value } : r)))} className="w-full min-h-[38px] px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold text-center" />}
                 </div>
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold text-slate-500">الطرف الأيمن (النهاية):</span>
                   <div className="flex items-center gap-1">
                     {([["closed", "● مغلق ]"], ["open", "○ مفتوح ["], ["pos_inf", "+∞ →"]] as const).map(([m, txt]) => (
-                      <button key={m} type="button" onClick={() => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, toMode: m } : r)))} className={`flex-1 min-h-[36px] px-1.5 rounded-lg text-[10px] font-black cursor-pointer ${row.toMode === m ? "bg-sky-700 text-white" : "bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700"}`}>{txt}</button>
+                      <button key={m} type="button" onClick={() => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, toMode: m } : r)))} className={`flex-1 min-h-[36px] px-1.5 rounded-lg text-[10px] font-black cursor-pointer ${row.toMode === m ? "bg-sky-700 text-white" : "bg-[var(--bg-surface)] border border-[var(--border-strong)]"}`}>{txt}</button>
                     ))}
                   </div>
-                  {row.toMode !== "pos_inf" && <input type="text" dir="ltr" value={row.toVal} onChange={(e) => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, toVal: e.target.value } : r)))} className="w-full min-h-[38px] px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold text-center" />}
+                  {row.toMode !== "pos_inf" && <input type="text" dir="ltr" value={row.toVal} onChange={(e) => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, toVal: e.target.value } : r)))} className="w-full min-h-[38px] px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold text-center" />}
                 </div>
               </div>
             </div>
@@ -187,21 +187,21 @@ export default function StudioNumberLineIntervalEditor(props: StudioNumberLineIn
                 + فترة ثانية (للاتحاد / التقاطع)
               </button>
             )}
-            <button type="button" onClick={() => setPoints((prev) => [...prev, { value: "0", style: "solid", label: "" }])} className="min-h-[38px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black cursor-pointer">
+            <button type="button" onClick={() => setPoints((prev) => [...prev, { value: "0", style: "solid", label: "" }])} className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-[11px] font-black cursor-pointer">
               + إضافة نقطة منفردة
             </button>
           </div>
 
           {points.map((pt, pIdx) => (
             <div key={pIdx} className="flex items-center gap-1.5">
-              <input type="text" dir="ltr" placeholder="القيمة" value={pt.value} onChange={(e) => setPoints((p) => p.map((r, i) => (i === pIdx ? { ...r, value: e.target.value } : r)))} className="w-20 min-h-[38px] px-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold text-center" />
-              <button type="button" onClick={() => setPoints((p) => p.map((r, i) => (i === pIdx ? { ...r, style: r.style === "solid" ? "hollow" : "solid" } : r)))} className="min-h-[38px] px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 text-[11px] font-black cursor-pointer">{pt.style === "solid" ? "● مغلقة" : "○ مفتوحة"}</button>
-              <input type="text" placeholder="تسمية" value={pt.label} onChange={(e) => setPoints((p) => p.map((r, i) => (i === pIdx ? { ...r, label: e.target.value } : r)))} className="flex-1 min-h-[38px] px-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
+              <input type="text" dir="ltr" placeholder="القيمة" value={pt.value} onChange={(e) => setPoints((p) => p.map((r, i) => (i === pIdx ? { ...r, value: e.target.value } : r)))} className="w-20 min-h-[38px] px-2 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-xs font-bold text-center" />
+              <button type="button" onClick={() => setPoints((p) => p.map((r, i) => (i === pIdx ? { ...r, style: r.style === "solid" ? "hollow" : "solid" } : r)))} className="min-h-[38px] px-2.5 rounded-lg bg-[var(--bg-surface-muted)] border border-slate-300 text-[11px] font-black cursor-pointer">{pt.style === "solid" ? "● مغلقة" : "○ مفتوحة"}</button>
+              <input type="text" placeholder="تسمية" value={pt.label} onChange={(e) => setPoints((p) => p.map((r, i) => (i === pIdx ? { ...r, label: e.target.value } : r)))} className="flex-1 min-h-[38px] px-2 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-xs font-bold" />
               <button type="button" onClick={() => setPoints((p) => p.filter((_, i) => i !== pIdx))} className="min-h-[38px] px-2.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-black cursor-pointer">✕</button>
             </div>
           ))}
 
-          <div className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white overflow-hidden" dangerouslySetInnerHTML={{ __html: liveSvg }} />
+          <div className="p-2 rounded-xl border border-[var(--border-hairline)] bg-white overflow-hidden" dangerouslySetInnerHTML={{ __html: liveSvg }} />
 
           <button type="button" disabled={props.isLocked} onClick={() => props.onChangeSvg(liveSvg, target)} className="w-full min-h-[44px] rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-xs font-black cursor-pointer">
             ✅ اعتماد خط الأعداد في {target === "question" ? "السؤال" : "الحل النموذجي"}

@@ -258,7 +258,7 @@ export default function StudioWorksheetGeneratorTab({
         replyPlaceholderAr="الصق رد ورقة العمل هنا..."
       />
 
-      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <div className="p-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
         <StudioSavedFiguresLibraryDrawer
           insertButtonLabelAr="➕ إدراج في ورقة العمل"
           numeralMode={notationLanguage === "arabic" ? "eastern" : "western"}

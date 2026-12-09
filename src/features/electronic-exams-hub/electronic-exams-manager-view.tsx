@@ -31,7 +31,7 @@ export default function ElectronicExamsManagerView() {
   return (
     <div
       dir="rtl"
-      className="platform-page-shell min-h-screen overflow-x-hidden pb-28 md:pb-12"
+      className="platform-page-shell min-h-screen overflow-x-hidden pb-32 md:pb-16"
     >
       <TopFourCentersNavigationBar activeCenter="assessments" />
 

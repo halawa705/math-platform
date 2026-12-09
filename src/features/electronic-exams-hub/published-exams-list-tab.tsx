@@ -105,7 +105,7 @@ export default function PublishedExamsListTab() {
               className={`min-h-[40px] px-3.5 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer ${
                 filter === tab.id
                   ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                  : "bg-[var(--bg-surface-muted)] text-slate-600 dark:text-slate-300"
               }`}
             >
               {tab.label}
@@ -153,7 +153,7 @@ export default function PublishedExamsListTab() {
                   className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-black ${
                     isActive
                       ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                      : "bg-[var(--bg-surface-muted)] text-slate-500"
                   }`}
                 >
                   {isActive ? "🟢 نشط للطلاب" : "🗄️ في الأرشيف"}
@@ -166,7 +166,7 @@ export default function PublishedExamsListTab() {
                 isArchived={!isActive}
               />
 
-              <div className="flex items-center justify-between text-xs font-black pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between text-xs font-black pt-2 border-t border-[var(--border-hairline)]">
                 <span>التسليمات: {examSubs.length}</span>
                 <span className="text-slate-500">متوسط الدرجات: {avg === null ? "—" : `${avg}٪`}</span>
               </div>
@@ -191,7 +191,7 @@ export default function PublishedExamsListTab() {
                 <button
                   type="button"
                   onClick={() => setEditingExam(exam)}
-                  className="min-h-[42px] px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black cursor-pointer"
+                  className="min-h-[42px] px-3.5 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer"
                 >
                   ⚙️ تعديل الوقت / المدة / الأسئلة
                 </button>
@@ -199,7 +199,7 @@ export default function PublishedExamsListTab() {
                 <button
                   type="button"
                   onClick={() => setOpenExamId((prev) => (prev === exam.examId ? null : exam.examId))}
-                  className="min-h-[42px] px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black cursor-pointer"
+                  className="min-h-[42px] px-3.5 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer"
                 >
                   📋 التسليمات ({examSubs.length})
                 </button>
@@ -208,7 +208,7 @@ export default function PublishedExamsListTab() {
                   <button
                     type="button"
                     onClick={() => markExamSubmissionsReviewedSSOT(exam.examId)}
-                    className="min-h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-black cursor-pointer"
+                    className="min-h-[42px] px-3.5 rounded-xl border border-[var(--border-hairline)] text-xs font-black cursor-pointer"
                   >
                     ✓ اعتماد مراجعة {pending} تسليم
                   </button>

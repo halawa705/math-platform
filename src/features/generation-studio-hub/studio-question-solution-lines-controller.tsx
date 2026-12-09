@@ -22,7 +22,7 @@ export default function StudioQuestionSolutionLinesController({
   onChangeHasDottedDivider,
 }: StudioQuestionSolutionLinesControllerProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-[var(--border-hairline)] text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-black text-slate-700 dark:text-slate-200 flex items-center gap-1">
           <span>📝</span>
@@ -30,11 +30,11 @@ export default function StudioQuestionSolutionLinesController({
         </span>
 
         {/* Stepper buttons - and + مع إدخال رقمي حر */}
-        <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
+        <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-600 bg-[var(--bg-surface)] overflow-hidden shadow-2xs">
           <button
             type="button"
             onClick={() => onChangeLinesCount(Math.max(0, answerLinesCount - 1))}
-            className="w-7 h-7 flex items-center justify-center font-black text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="w-7 h-7 flex items-center justify-center font-black text-sm text-slate-700 dark:text-slate-200 hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             title="تقليل سطر"
           >
             -
@@ -51,7 +51,7 @@ export default function StudioQuestionSolutionLinesController({
           <button
             type="button"
             onClick={() => onChangeLinesCount(answerLinesCount + 1)}
-            className="w-7 h-7 flex items-center justify-center font-black text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="w-7 h-7 flex items-center justify-center font-black text-sm text-slate-700 dark:text-slate-200 hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             title="زيادة سطر"
           >
             +

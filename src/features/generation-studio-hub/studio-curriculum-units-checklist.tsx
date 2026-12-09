@@ -127,9 +127,9 @@ export default function StudioCurriculumUnitsChecklist({
   const selectedLessonsCount = selectedLessonIds.length;
 
   return (
-    <div className="space-y-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+    <div className="space-y-2 p-2.5 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
       {/* شريط الإجراءات السريعة والإحصائيات */}
-      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-hairline)]">
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] font-black text-slate-800 dark:text-slate-200">
             اختر الوحدات والدروس المستهدفة:
@@ -143,14 +143,14 @@ export default function StudioCurriculumUnitsChecklist({
           <button
             type="button"
             onClick={onSelectAll}
-            className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-[var(--brand-primary)] dark:hover:text-[var(--hero-muted)] cursor-pointer"
+            className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-slate-700 dark:text-slate-300 hover:text-[var(--brand-primary)] dark:hover:text-[var(--hero-muted)] cursor-pointer"
           >
             تحديد الكل
           </button>
           <button
             type="button"
             onClick={onDeselectAll}
-            className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-500 cursor-pointer"
+            className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-slate-500 hover:text-rose-500 cursor-pointer"
           >
             إلغاء التحديد
           </button>
@@ -173,7 +173,7 @@ export default function StudioCurriculumUnitsChecklist({
               className={`rounded-xl border transition-colors ${
                 isUnitChecked || checkedLessonsCount > 0
                   ? "bg-[var(--bg-surface)] border-[var(--brand-gold)]/50 shadow-xs"
-                  : "bg-white/60 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800/80"
+                  : "bg-white/60 dark:bg-slate-900/40 border-[var(--border-hairline)]"
               }`}
             >
               {/* سطر الوحدة الأساسي مع التشيك بوكس */}
@@ -191,7 +191,7 @@ export default function StudioCurriculumUnitsChecklist({
                 </label>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-[10px] font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                  <span className="text-[10px] font-bold text-slate-500 bg-[var(--bg-surface-muted)] px-1.5 py-0.5 rounded">
                     {checkedLessonsCount} / {unit.lessons.length} درس
                   </span>
 
@@ -210,7 +210,7 @@ export default function StudioCurriculumUnitsChecklist({
 
               {/* قائمة دروس الوحدة القابلة للطي */}
               {isExpanded && unit.lessons.length > 0 && (
-                <div className="px-3 pb-2 pt-1 border-t border-slate-100 dark:border-slate-800/60 space-y-1">
+                <div className="px-3 pb-2 pt-1 border-t border-[var(--border-hairline)]/60 space-y-1">
                   {unit.lessons.map((lesson) => {
                     const isLessonChecked = selectedLessonIds.includes(lesson.id);
 

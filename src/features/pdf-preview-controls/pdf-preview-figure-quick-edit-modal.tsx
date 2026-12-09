@@ -61,9 +61,9 @@ export default function PDFPreviewFigureQuickEditModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-2xl p-3 sm:p-4 space-y-3"
+        className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xl p-3 sm:p-4 space-y-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-hairline)]">
           <div>
             <h3 className="text-sm font-black text-[var(--brand-primary)]">
               ✏️ تعديل الشكل — سؤال ({question.questionNumber})
@@ -88,7 +88,7 @@ export default function PDFPreviewFigureQuickEditModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-600 hover:text-white text-xs font-black text-slate-800 dark:text-slate-100 cursor-pointer"
+              className="min-h-[44px] px-3 rounded-xl bg-[var(--bg-surface-muted)] hover:bg-rose-600 hover:text-white text-xs font-black text-slate-800 dark:text-slate-100 cursor-pointer"
             >
               ✓ تم
             </button>
@@ -96,7 +96,7 @@ export default function PDFPreviewFigureQuickEditModal({
         </div>
 
         {onScaleFigure && (
-          <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
             <span className="text-xs font-black text-slate-700 dark:text-slate-200">
               🔍 حجم الشكل في الورقة: {scalePct}%
             </span>
@@ -104,14 +104,14 @@ export default function PDFPreviewFigureQuickEditModal({
               <button
                 type="button"
                 onClick={() => onScaleFigure(question.id, "zoom_out")}
-                className="min-h-[40px] min-w-[44px] px-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-black cursor-pointer"
+                className="min-h-[40px] min-w-[44px] px-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-black cursor-pointer"
               >
                 − تصغير
               </button>
               <button
                 type="button"
                 onClick={() => onScaleFigure(question.id, "reset")}
-                className="min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-[11px] font-black cursor-pointer"
+                className="min-h-[40px] px-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[11px] font-black cursor-pointer"
               >
                 100%
               </button>

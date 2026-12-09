@@ -53,7 +53,7 @@ export default function StudioWorksheetQuestionsCountCard({
     <StudioCollapsibleSectionCard icon="hash" titleAr="أعداد الأسئلة ومساحات الحل" summaryAr={summaryAr}>
       <div className="space-y-3 pt-2">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1.5">
+          <div className="p-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-1.5">
             <label className="flex items-center gap-1.5 cursor-pointer text-xs font-black text-slate-800 dark:text-slate-200">
               <input
                 type="checkbox"
@@ -69,11 +69,11 @@ export default function StudioWorksheetQuestionsCountCard({
               disabled={!mcqEnabled}
               value={mcqCount}
               onChange={(e) => onChangeMcqCount(Math.max(0, parseInt(e.target.value || "0", 10)))}
-              className="w-full min-h-[40px] px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-black text-center disabled:opacity-40"
+              className="w-full min-h-[40px] px-3 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-sm font-black text-center disabled:opacity-40"
             />
           </div>
 
-          <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1.5">
+          <div className="p-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-1.5">
             <label className="flex items-center gap-1.5 cursor-pointer text-xs font-black text-slate-800 dark:text-slate-200">
               <input
                 type="checkbox"
@@ -89,11 +89,11 @@ export default function StudioWorksheetQuestionsCountCard({
               disabled={!essayEnabled}
               value={essayCount}
               onChange={(e) => onChangeEssayCount(Math.max(0, parseInt(e.target.value || "0", 10)))}
-              className="w-full min-h-[40px] px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-black text-center disabled:opacity-40"
+              className="w-full min-h-[40px] px-3 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-sm font-black text-center disabled:opacity-40"
             />
           </div>
 
-          <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1.5">
+          <div className="p-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-1.5">
             <div className="text-xs font-black text-slate-700 dark:text-slate-300">
               <span>الزمن المقترح للحل (د)</span>
             </div>
@@ -102,12 +102,12 @@ export default function StudioWorksheetQuestionsCountCard({
               min={5}
               value={durationMinutes}
               onChange={(e) => onChangeDuration(Math.max(5, parseInt(e.target.value || "25", 10)))}
-              className="w-full min-h-[40px] px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-black text-center"
+              className="w-full min-h-[40px] px-3 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-sm font-black text-center"
             />
           </div>
         </div>
 
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        <div className="pt-2 border-t border-[var(--border-hairline)] space-y-2">
           <label className="flex items-center gap-2 cursor-pointer text-xs font-extrabold text-slate-700 dark:text-slate-200">
             <input
               type="checkbox"

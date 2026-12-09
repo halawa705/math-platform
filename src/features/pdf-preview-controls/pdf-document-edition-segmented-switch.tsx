@@ -24,7 +24,7 @@ export default function PDFDocumentEditionSegmentedSwitch({
   const isAnswerKeyOnly = currentMode === "answer_key_only";
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border border-[var(--border-hairline)]">
       <div className="text-xs font-black text-slate-800 dark:text-slate-200 px-1.5 flex items-center gap-1.5 shrink-0">
         <span>📑</span>
         <span>إصدار المستند:</span>
@@ -36,7 +36,7 @@ export default function PDFDocumentEditionSegmentedSwitch({
           className={`min-h-[40px] px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
             isStudent
               ? "bg-[var(--hero-bg)] text-white shadow-xs"
-              : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200/60"
+              : "bg-[var(--bg-surface)] text-slate-700 dark:text-slate-300 hover:bg-slate-200/60"
           }`}
         >
           <span>👨‍🎓</span>
@@ -48,7 +48,7 @@ export default function PDFDocumentEditionSegmentedSwitch({
           className={`min-h-[40px] px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
             isParent
               ? "bg-emerald-700 text-white shadow-xs"
-              : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200/60"
+              : "bg-[var(--bg-surface)] text-slate-700 dark:text-slate-300 hover:bg-slate-200/60"
           }`}
         >
           <span>👨‍👩‍👧‍👦</span>
@@ -60,7 +60,7 @@ export default function PDFDocumentEditionSegmentedSwitch({
           className={`min-h-[40px] px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
             isAnswerKeyOnly
               ? "bg-purple-800 text-white shadow-xs"
-              : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200/60"
+              : "bg-[var(--bg-surface)] text-slate-700 dark:text-slate-300 hover:bg-slate-200/60"
           }`}
         >
           <span>🗝️</span>

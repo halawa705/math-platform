@@ -45,12 +45,12 @@ export default function PDFEssayAnswerLinesControl({
         <span>سطور المقالي:</span>
       </span>
 
-      <div className="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
+      <div className="inline-flex items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] overflow-hidden shadow-2xs">
         <button
           type="button"
           onClick={() => handleStep(-1)}
           disabled={disabled || safeVal <= 0}
-          className="w-8 h-8 flex items-center justify-center font-black text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 cursor-pointer transition-colors"
+          className="w-8 h-8 flex items-center justify-center font-black text-sm text-slate-700 dark:text-slate-200 hover:bg-[var(--bg-surface-muted)] disabled:opacity-30 cursor-pointer transition-colors"
           title="إنقاص سطر"
         >
           -
@@ -63,7 +63,7 @@ export default function PDFEssayAnswerLinesControl({
           disabled={disabled}
           value={safeVal}
           onChange={(e) => onChangeCount(Math.max(0, parseInt(e.target.value || "0", 10)))}
-          className="w-12 h-8 text-center font-black text-xs bg-transparent border-x border-slate-200 dark:border-slate-700 focus:outline-none disabled:opacity-40"
+          className="w-12 h-8 text-center font-black text-xs bg-transparent border-x border-[var(--border-hairline)] focus:outline-none disabled:opacity-40"
           title="اكتب عدد السطور بحرية (0 أو أكثر)"
         />
 
@@ -71,7 +71,7 @@ export default function PDFEssayAnswerLinesControl({
           type="button"
           onClick={() => handleStep(1)}
           disabled={disabled}
-          className="w-8 h-8 flex items-center justify-center font-black text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 cursor-pointer transition-colors"
+          className="w-8 h-8 flex items-center justify-center font-black text-sm text-slate-700 dark:text-slate-200 hover:bg-[var(--bg-surface-muted)] disabled:opacity-30 cursor-pointer transition-colors"
           title="زيادة سطر"
         >
           +

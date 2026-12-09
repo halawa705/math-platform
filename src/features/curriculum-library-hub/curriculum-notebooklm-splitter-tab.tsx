@@ -33,7 +33,7 @@ export const MODULE_ID_CURRICULUM_NOTEBOOKLM_SPLITTER_TAB =
   "curriculum_notebooklm_splitter_tab" as const;
 
 const SELECT_CLASS =
-  "w-full min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-black";
+  "w-full min-h-[44px] px-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-xs font-black";
 
 export interface CurriculumNotebooklmSplitterTabProps {
   readonly initialGradeId?: string;
@@ -207,7 +207,7 @@ export default function CurriculumNotebooklmSplitterTab({
               rows={4}
               value={customEditablePrompt}
               onChange={(e) => setCustomEditablePrompt(e.target.value)}
-              className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold leading-relaxed"
+              className="w-full p-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-xs font-bold leading-relaxed"
             />
           </label>
 
@@ -238,7 +238,7 @@ export default function CurriculumNotebooklmSplitterTab({
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
             placeholder={`الصق هنا رد NotebookLM لتقسيم منهج ${gradeName}... مثال:\n=== [UNIT: 1] | الفرع: الجبر | العنوان: العلاقات والدوال ===\n- [LESSON: 1] حاصل الضرب الديكارتي | المفاهيم: الزوج المرتب، الشبكة البيانية`}
-            className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold leading-relaxed"
+            className="w-full p-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-xs font-bold leading-relaxed"
           />
 
           {parsedPreviewUnits.length > 0 && (

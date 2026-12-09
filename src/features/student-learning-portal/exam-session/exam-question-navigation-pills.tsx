@@ -57,7 +57,7 @@ export default function ExamQuestionNavigationPills({
         const trainingRes = lockedFeedbackByQuestion[q.questionId];
 
         let dotStyle =
-          "bg-slate-100/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 text-slate-400 opacity-60";
+          "bg-slate-100/70 dark:bg-slate-900/50 border-[var(--border-hairline)] text-slate-400 opacity-60";
         if (isSubmitted && resItem) {
           dotStyle = resItem.pendingTeacherReview
             ? "bg-amber-500 border-amber-500 text-slate-950"

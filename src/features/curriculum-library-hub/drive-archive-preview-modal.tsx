@@ -91,7 +91,7 @@ export default function DriveArchivePreviewModal({
                     m === "questions_with_answers" ? "questions_only" : "questions_with_answers"
                   )
                 }
-                className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-black cursor-pointer"
+                className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-200 text-xs font-black cursor-pointer"
               >
                 {answerMode === "questions_with_answers" ? "👁️ بالحلول" : "📝 أسئلة فقط"}
               </button>
@@ -120,7 +120,7 @@ export default function DriveArchivePreviewModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="min-h-[40px] px-3 rounded-xl border border-[var(--border-hairline)] text-xs font-black text-slate-600 dark:text-slate-300 hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             >
               ✕ إغلاق
             </button>

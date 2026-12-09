@@ -172,7 +172,7 @@ export default function StudioContextRibbonBar({
           <select
             value={selectedGradeId}
             onChange={(e) => onChangeGrade(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-black text-slate-900 dark:text-white"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-xs font-black text-slate-900 dark:text-white"
           >
             {enabledGrades.map((g) => (
               <option key={g.id} value={g.id}>
@@ -194,7 +194,7 @@ export default function StudioContextRibbonBar({
             onChange={(e) =>
               onChangeLessonOrder?.(Math.max(1, parseInt(e.target.value || "1", 10)))
             }
-            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-black text-center"
+            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-xs font-black text-center"
           />
         </div>
 
@@ -202,13 +202,13 @@ export default function StudioContextRibbonBar({
           <label className="block text-xs font-extrabold text-slate-600 dark:text-slate-300 mb-1">
             رموز المعادلات
           </label>
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 min-h-[44px]">
+          <div className="flex items-center gap-1 bg-[var(--bg-surface-muted)] p-1 rounded-xl border border-[var(--border-hairline)] min-h-[44px]">
             <button
               type="button"
               onClick={() => onChangeNotationLanguage?.("english")}
               className={`flex-1 min-h-[34px] rounded-lg font-black text-[11px] transition-all ${
                 notationLanguage === "english"
-                  ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-xs"
+                  ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-xs"
                   : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
@@ -219,7 +219,7 @@ export default function StudioContextRibbonBar({
               onClick={() => onChangeNotationLanguage?.("arabic")}
               className={`flex-1 min-h-[34px] rounded-lg font-black text-[11px] transition-all ${
                 notationLanguage === "arabic"
-                  ? "bg-white dark:bg-slate-800 text-[var(--brand-primary)]  shadow-xs"
+                  ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-xs"
                   : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
@@ -232,12 +232,12 @@ export default function StudioContextRibbonBar({
           <label className="block text-xs font-extrabold text-slate-600 dark:text-slate-300 mb-1 truncate" title="سطور حل المقالي والبرهان فقط (اختر = 0 تلقائياً)">
             📝 سطور المقالي
           </label>
-          <div className="flex items-center justify-between gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 min-h-[44px]">
+          <div className="flex items-center justify-between gap-1 bg-[var(--bg-surface-muted)] p-1 rounded-xl border border-[var(--border-hairline)] min-h-[44px]">
             <button
               type="button"
               onClick={() => onChangeEssayAnswerLinesCount?.(Math.max(0, essayAnswerLinesCount - 1))}
               disabled={essayAnswerLinesCount <= 0}
-              className="w-7 h-7 flex items-center justify-center font-black text-xs rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 cursor-pointer"
+              className="w-7 h-7 flex items-center justify-center font-black text-xs rounded-lg bg-[var(--bg-surface)] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 cursor-pointer"
               title="تقليل سطر"
             >
               -
@@ -249,7 +249,7 @@ export default function StudioContextRibbonBar({
               type="button"
               onClick={() => onChangeEssayAnswerLinesCount?.(Math.min(20, essayAnswerLinesCount + 1))}
               disabled={essayAnswerLinesCount >= 20}
-              className="w-7 h-7 flex items-center justify-center font-black text-xs rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 cursor-pointer"
+              className="w-7 h-7 flex items-center justify-center font-black text-xs rounded-lg bg-[var(--bg-surface)] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 cursor-pointer"
               title="زيادة سطر"
             >
               +

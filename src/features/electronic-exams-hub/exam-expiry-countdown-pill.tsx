@@ -92,10 +92,10 @@ export default function ExamExpiryCountdownPill({
   if (isArchived || parts.isExpired) {
     return (
       <div className="inline-flex flex-wrap items-center gap-2 text-[11px] font-black text-slate-500">
-        <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+        <span className="px-2.5 py-1 rounded-xl bg-[var(--bg-surface-muted)]">
           ⏱️ مدة الحل: {durationAr} دقيقة
         </span>
-        <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+        <span className="px-2.5 py-1 rounded-xl bg-[var(--bg-surface-muted)]">
           🗄️ {parts.labelAr}
         </span>
       </div>

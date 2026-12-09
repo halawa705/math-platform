@@ -33,7 +33,7 @@ function ToggleChip({
       className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer text-right flex items-center justify-between gap-2 ${
         active
           ? "bg-[var(--hero-bg)] text-white border-[var(--brand-gold)]/45 shadow-2xs"
-          : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+          : "bg-[var(--bg-surface)] text-slate-700 dark:text-slate-200 border-[var(--border-hairline)] hover:bg-[var(--bg-surface-muted)]"
       }`}
     >
       <span>{labelAr}</span>
@@ -63,7 +63,7 @@ export default function PDFHeaderBrandingEditor({
   return (
     <div className="space-y-3">
       {/* 1. بيانات المستند الأساسية */}
-      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2">
+      <div className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)]/60 border border-[var(--border-hairline)]/80 space-y-2">
         <div className="text-[11px] font-black text-slate-600 dark:text-slate-300">
           📄 نصوص الترويسة الرئيسية
         </div>
@@ -73,14 +73,14 @@ export default function PDFHeaderBrandingEditor({
             value={settings.customDocumentTitle}
             onChange={(e) => onChange({ customDocumentTitle: e.target.value })}
             placeholder="عنوان الاختبار أو المذكرة..."
-            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white w-full"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-bold text-slate-900 dark:text-white w-full"
           />
           <input
             type="text"
             value={settings.customDurationText}
             onChange={(e) => onChange({ customDurationText: e.target.value })}
             placeholder="الزمن (مثال: ساعة ونصف)"
-            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white w-full"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-bold text-slate-900 dark:text-white w-full"
           />
         </div>
         <input
@@ -88,12 +88,12 @@ export default function PDFHeaderBrandingEditor({
           value={settings.headerCustomSubtitle ?? ""}
           onChange={(e) => onChange({ headerCustomSubtitle: e.target.value })}
           placeholder="سطر فرعي أو الفصل الدراسي (اختياري، مثال: الفصل الدراسي الأول — مراجعة ليلة الامتحان)"
-          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white w-full"
+          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-bold text-slate-900 dark:text-white w-full"
         />
       </div>
 
       {/* 2. تخصيص سريع للهوية على هذه الورقة فقط */}
-      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2">
+      <div className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)]/60 border border-[var(--border-hairline)]/80 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-black text-slate-600 dark:text-slate-300">
             🏫 تخصيص سريع للهوية على هذه الورقة (اتركه فارغاً للافتراضي)
@@ -120,21 +120,21 @@ export default function PDFHeaderBrandingEditor({
             value={settings.headerCustomBrandName ?? ""}
             onChange={(e) => onChange({ headerCustomBrandName: e.target.value })}
             placeholder="اسم المنصة أو السنتر..."
-            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white w-full"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-bold text-slate-900 dark:text-white w-full"
           />
           <input
             type="text"
             value={settings.headerCustomTeacherName ?? ""}
             onChange={(e) => onChange({ headerCustomTeacherName: e.target.value })}
             placeholder="اسم المعلم..."
-            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white w-full"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-bold text-slate-900 dark:text-white w-full"
           />
           <input
             type="text"
             value={settings.headerCustomPhone ?? ""}
             onChange={(e) => onChange({ headerCustomPhone: e.target.value })}
             placeholder="رقم الهاتف..."
-            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white w-full"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-bold text-slate-900 dark:text-white w-full"
           />
         </div>
       </div>

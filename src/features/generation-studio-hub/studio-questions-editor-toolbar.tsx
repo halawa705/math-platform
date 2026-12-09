@@ -51,7 +51,7 @@ export default function StudioQuestionsEditorToolbar({
   onAddQuestion,
 }: StudioQuestionsEditorToolbarProps) {
   return (
-    <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+    <div className="p-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-sm space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-black text-[var(--brand-primary)]">👁️ معاينة وتعديل الأسئلة ({activeCount} سؤال)</span>
@@ -64,7 +64,7 @@ export default function StudioQuestionsEditorToolbar({
             </button>
           )}
           {hasSavedDraft && onClearDraft && <button type="button" onClick={onClearDraft} className="min-h-[40px] px-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[11px] font-black text-rose-700 dark:text-rose-300 cursor-pointer">مسح المسودة</button>}
-          <button type="button" onClick={onBackToBuilder} className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">⚙️ الإعداد</button>
+          <button type="button" onClick={onBackToBuilder} className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">⚙️ الإعداد</button>
           <button type="button" onClick={onGoToPreview} className="min-h-[44px] px-4 rounded-xl bg-gradient-to-l from-[var(--hero-bg)] to-emerald-700 text-white text-xs font-black cursor-pointer shadow-sm">🖨️ طباعة / تصدير PDF</button>
         </div>
       </div>
@@ -72,7 +72,7 @@ export default function StudioQuestionsEditorToolbar({
       {hasForms && forms && forms.length > 1 && (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {forms.map((f, idx) => (
-            <button key={f.formId} type="button" onClick={() => onSelectFormIdx(idx)} className={`min-h-[38px] px-3 rounded-xl text-xs font-black shrink-0 cursor-pointer ${idx === safeFormIdx ? "bg-[var(--hero-bg)] text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"}`}>
+            <button key={f.formId} type="button" onClick={() => onSelectFormIdx(idx)} className={`min-h-[38px] px-3 rounded-xl text-xs font-black shrink-0 cursor-pointer ${idx === safeFormIdx ? "bg-[var(--hero-bg)] text-white" : "bg-[var(--bg-surface-muted)] text-slate-600 dark:text-slate-300"}`}>
               {f.formTitleAr} ({f.questions.length})
             </button>
           ))}
@@ -85,11 +85,11 @@ export default function StudioQuestionsEditorToolbar({
           value={searchText}
           onChange={(e) => onChangeSearchText(e.target.value)}
           placeholder="ابحث برقم السؤال (مثل 14) أو بأي كلمة من السؤال..."
-          className="flex-1 min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+          className="flex-1 min-h-[42px] px-3 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-xs font-bold"
         />
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           {([["all", "الكل"], ["mcq", "اختر"], ["essay", "مقالي"]] as const).map(([val, lbl]) => (
-            <button key={val} type="button" onClick={() => onChangeKindFilter(val)} className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${kindFilter === val ? "bg-[var(--brand-gold)] text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}>
+            <button key={val} type="button" onClick={() => onChangeKindFilter(val)} className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${kindFilter === val ? "bg-[var(--brand-gold)] text-white" : "bg-[var(--bg-surface-muted)] text-slate-700 dark:text-slate-300"}`}>
               {lbl}
             </button>
           ))}

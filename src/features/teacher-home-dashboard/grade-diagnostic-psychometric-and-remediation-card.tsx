@@ -44,7 +44,7 @@ export default function GradeDiagnosticPsychometricAndRemediationCard({
   };
 
   return (
-    <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+    <div className="space-y-4 pt-2 border-t border-[var(--border-hairline)]">
       {remediationPlan.length > 0 && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -92,7 +92,7 @@ export default function GradeDiagnosticPsychometricAndRemediationCard({
                 className={`p-3 rounded-2xl border space-y-1.5 text-[11px] ${
                   q.isFlaggedAmbiguous
                     ? "bg-amber-50/70 dark:bg-amber-950/25 border-amber-300 dark:border-amber-700"
-                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+                    : "bg-[var(--bg-surface)] border-[var(--border-hairline)]"
                 }`}
               >
                 <div className="flex items-center justify-between font-black">
@@ -101,7 +101,7 @@ export default function GradeDiagnosticPsychometricAndRemediationCard({
                 </div>
                 <p className="text-slate-500 font-bold truncate">{q.promptSnippetAr}</p>
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-black">
-                  <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">
+                  <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)]">
                     صعوبة {q.difficultyIndex}: {q.difficultyLabelAr}
                   </span>
                   <span

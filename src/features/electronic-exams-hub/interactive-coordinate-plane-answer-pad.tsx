@@ -75,7 +75,7 @@ export default function InteractiveCoordinatePlaneAnswerPad({
   for (let v = minBound; v <= maxBound; v += tickStep) ticks.push(v);
 
   return (
-    <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2.5">
+    <div className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] font-black text-[var(--brand-primary)]">
           📍 انقر على التقاطعات لتعيين النقاط ({isFirst ? "الربع الأول" : "الأرباع الأربعة"})
@@ -84,14 +84,14 @@ export default function InteractiveCoordinatePlaneAnswerPad({
           <button
             type="button"
             onClick={() => setExtendedRange((r) => !r)}
-            className="min-h-[44px] px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-[11px] font-black text-slate-700 dark:text-slate-200 cursor-pointer"
+            className="min-h-[44px] px-2.5 rounded-xl bg-[var(--bg-surface)] border border-slate-300 dark:border-slate-600 text-[11px] font-black text-slate-700 dark:text-slate-200 cursor-pointer"
           >
             {extendedRange ? "مدى قياسي" : "توسيع المدى"}
           </button>
           <button
             type="button"
             onClick={() => { setMode((m) => (m === "first_quadrant" ? "four_quadrant" : "first_quadrant")); setPoints([]); }}
-            className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-[11px] font-black text-slate-700 dark:text-slate-200 cursor-pointer"
+            className="min-h-[44px] px-3 rounded-xl bg-[var(--bg-surface)] border border-slate-300 dark:border-slate-600 text-[11px] font-black text-slate-700 dark:text-slate-200 cursor-pointer"
           >
             {isFirst ? "تبديل إلى ٤ أرباع" : "تبديل إلى الربع الأول"}
           </button>

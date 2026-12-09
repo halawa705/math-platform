@@ -32,10 +32,10 @@ export default function ExamQuestionFigureZoomModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-2xl space-y-3"
+        className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#0F172A] border border-[var(--border-hairline)] p-4 sm:p-6 shadow-2xl space-y-3"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
           <div className="flex items-center gap-2">
             <span className="text-base">📐</span>
             <h4 className="text-sm font-black text-slate-900 dark:text-white">
@@ -45,7 +45,7 @@ export default function ExamQuestionFigureZoomModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-black text-xs flex items-center justify-center hover:bg-slate-200 cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[var(--bg-surface-muted)] text-slate-600 dark:text-slate-300 font-black text-xs flex items-center justify-center hover:bg-slate-200 cursor-pointer"
           >
             ✕
           </button>

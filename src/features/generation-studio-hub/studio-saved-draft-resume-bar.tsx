@@ -34,7 +34,7 @@ export default function StudioSavedDraftResumeBar({
         <button
           type="button"
           onClick={onOpenPreview}
-          className="min-h-[38px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-400 text-emerald-800 dark:text-emerald-200 cursor-pointer"
+          className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface)] border border-emerald-400 text-emerald-800 dark:text-emerald-200 cursor-pointer"
         >
           🖨️ المعاينة والطباعة
         </button>

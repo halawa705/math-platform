@@ -120,7 +120,7 @@ export default function StudioSingleStagePastePanel({
             }
           }}
           placeholder={replyPlaceholderAr}
-          className="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold leading-relaxed"
+          className="w-full p-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-xs font-bold leading-relaxed"
         />
         {replyValue.trim().length > 5 && (
           <p className="text-[11px] font-black text-emerald-700 dark:text-emerald-400">

@@ -45,7 +45,7 @@ export default function StudioEssayAnswerLinesStepper({
           : `${safeCount} أسطر`;
 
   return (
-    <div className={`rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 ${compact ? "p-2 space-y-1.5" : "p-2.5 space-y-2"}`}>
+    <div className={`rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 ${compact ? "p-2 space-y-1.5" : "p-2.5 space-y-2"}`}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-xs">📝</span>
@@ -62,7 +62,7 @@ export default function StudioEssayAnswerLinesStepper({
         </div>
 
         {/* أزرار الزيادة والنقصان والكتابة المباشرة */}
-        <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 overflow-hidden shadow-2xs">
+        <div className="inline-flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] overflow-hidden shadow-2xs">
           <button
             type="button"
             onClick={() => handleStep(-1)}
@@ -78,7 +78,7 @@ export default function StudioEssayAnswerLinesStepper({
             max={100}
             value={safeCount}
             onChange={(e) => onChange(Math.max(0, parseInt(e.target.value || "0", 10)))}
-            className="w-12 h-8 text-center font-black text-xs bg-transparent border-x border-slate-200 dark:border-slate-700 focus:outline-none"
+            className="w-12 h-8 text-center font-black text-xs bg-transparent border-x border-[var(--border-hairline)] focus:outline-none"
             title="اكتب عدد السطور بحرية (0 أو أكثر)"
           />
           <button
@@ -98,7 +98,7 @@ export default function StudioEssayAnswerLinesStepper({
             className={`px-2.5 h-8 rounded-lg text-[10px] font-black cursor-pointer border transition-all ${
               isAutoMode
                 ? "bg-[var(--hero-bg)] text-white border-[var(--brand-gold)]/45"
-                : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700"
+                : "bg-[var(--bg-surface-muted)] text-slate-700 dark:text-slate-300 border-[var(--border-strong)]"
             }`}
             title="ترك محرك الصفحتين يضبط السطور تلقائياً"
           >

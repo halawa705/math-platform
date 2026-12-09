@@ -123,7 +123,7 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
             className={`min-h-[38px] px-3 rounded-xl border text-xs font-black shrink-0 cursor-pointer transition ${
               activeCategory === cat.id
                 ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white"
-                : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                : "bg-[var(--bg-surface-muted)] border-[var(--border-hairline)] text-slate-700 dark:text-slate-200"
             }`}
           >
             {cat.labelAr}
@@ -143,7 +143,7 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
             className={`min-h-[38px] px-3 rounded-xl border text-xs font-black shrink-0 cursor-pointer transition ${
               cardText.trim() === s.cardText
                 ? "bg-[var(--hero-bg)] border-[var(--brand-gold)]/45 text-white"
-                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-slate-700 dark:text-slate-200"
             }`}
           >
             {s.labelAr}
@@ -161,7 +161,7 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
                 setEditedFigure(undefined);
                 setNotation((n) => (n === "english" ? "arabic" : "english"));
               }}
-              className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black cursor-pointer"
+              className="min-h-[34px] px-2.5 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-[11px] font-black cursor-pointer"
             >
               الرموز: {notation === "english" ? "A, B, C" : "أ، ب، جـ"}
             </button>
@@ -186,12 +186,12 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
             setEditedFigure(undefined);
             setCardText(e.target.value);
           }}
-          className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono leading-relaxed"
+          className="w-full p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-mono leading-relaxed"
         />
       </div>
 
       {activeFigure && activeFigure.vertices.length > 0 && !activeFigure.rawSvgMarkup && (
-        <div className="p-2.5 rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+        <div className="p-2.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
           <StudioGeometryVisualQuickEditor
             geometryFigure={activeFigure}
             numeralMode={notation === "arabic" ? "eastern" : "western"}
