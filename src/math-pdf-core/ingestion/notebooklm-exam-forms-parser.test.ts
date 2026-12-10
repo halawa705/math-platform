@@ -45,13 +45,17 @@ describe("Exam Forms NotebookLM Prompt & Parser Invariants", () => {
       difficultyProfile: "standard_balanced",
     });
 
-    expect(prompt).toContain("(3) نماذج امتحانية");
+    expect(prompt).toContain("(3) نماذج امتحانية رسمية بصيغة الاختبارات");
     expect(prompt).toContain("النموذج (أ)");
     expect(prompt).toContain("النموذج (ب)");
     expect(prompt).toContain("النموذج (جـ)");
     expect(prompt).toContain("سياسة الصعوبة والتكافؤ");
-    expect(prompt).toContain("منع تكرار الفكرة عبر النماذج");
-    expect(prompt).toContain("المطابقة الصارمة والتامة للمصادر");
+    expect(prompt).toContain("بأكبر تنوع للأفكار");
+    expect(prompt).toContain("امنع تكرار الفكرة عبر النماذج إلا للأفكار الهامة المكررة بكثرة في امتحانات السنوات السابقة");
+    expect(prompt).toContain("وزّع الإجابة الصحيحة عشوائياً بين أ، ب، جـ، د بالتساوي");
+    expect(prompt).toContain("الرسم: [شكل: {...}]");
+    expect(prompt).not.toContain("[[شكل:");
+    expect(prompt).toContain("التطابق التام مع المصادر");
     expect(prompt).toContain("=== [FORM: رقم]");
   });
 
@@ -141,9 +145,9 @@ describe("Exam Forms NotebookLM Prompt & Parser Invariants", () => {
       difficultyProfile: "standard_balanced",
     });
 
-    expect(prompt).toContain("(15) نماذج امتحانية");
+    expect(prompt).toContain("(15) نماذج امتحانية رسمية بصيغة الاختبارات");
     expect(prompt).toContain("إجمالي 15 نماذج متتالية");
-    expect(prompt).toContain("0% تكرار");
+    expect(prompt).toContain("بأرقام وصياغة جديدة دون نسخ");
     expect(prompt).not.toContain("استثناء النماذج الضخمة");
 
     // Test partitioning 30 questions into 15 forms
@@ -167,5 +171,80 @@ describe("Exam Forms NotebookLM Prompt & Parser Invariants", () => {
     expect(parsed15[0].formTitleAr).toBe("النموذج (أ)");
     expect(parsed15[14].formTitleAr).toContain("النموذج");
     expect(parsed15.every((f) => f.questions.length === 2)).toBe(true);
+  });
+
+  it("handles Markdown-wrapped form headers, ignores Primary prose 'النموذج الشريطي', and maps higher form numbers", () => {
+    const markdownReply = `
+مقدمة عامة قبل النماذج
+### === [FORM: 1] | النموذج: أ ===
+=== [QUESTION: 1] | النوع: [MCQ] | الدرجة: [1] ===
+النص: النموذج الشريطي المقابل يوضح العلاقة بين $x$ و $12$. أوجد قيمة $x$.
+الرسم: [شكل: {"template":"bar_model","whole":"20","parts":["x","12"]}]
+البدائل: (أ) 6 | (ب) 8 | (جـ) 10 | (د) 32
+الإجابة_الصحيحة: (ب) 8
+
+**النموذج الثاني:**
+=== [QUESTION: 1] | النوع: [ESSAY] | الدرجة: [3] ===
+النص: النموذج المقابل يمثل كسراً اعتيادياً، اكتب الكسر المكافئ له.
+الإجابة_الصحيحة: $3/4$
+
+## نموذج (جـ)
+=== [QUESTION: 1] | النوع: [MCQ] | الدرجة: [1] ===
+النص: ما قيمة $25 \\times 4$؟
+البدائل: (أ) 50 | (ب) 80 | (جـ) 100 | (د) 120
+الإجابة_الصحيحة: (جـ) 100
+`;
+    const parsedMd = parseNotebookLMExamForms({
+      rawText: markdownReply,
+      branchId: "numbers",
+      unitId: "u-prim",
+      lessonId: "l-prim",
+      lessonTitleArabic: "النماذج الشريطية",
+      expectedFormsCount: 3,
+      gradeId: "prim-4",
+      stage: "primary",
+    });
+
+    expect(parsedMd.length).toBe(3);
+    expect(parsedMd[0].formLetterAr).toBe("أ");
+    expect(parsedMd[0].questions.length).toBe(1);
+    expect(parsedMd[0].questions[0].promptArabic).toContain("النموذج الشريطي المقابل");
+    expect(parsedMd[1].formLetterAr).toBe("ب");
+    expect(parsedMd[1].questions.length).toBe(1);
+    expect(parsedMd[1].questions[0].promptArabic).toContain("النموذج المقابل يمثل");
+    expect(parsedMd[2].formLetterAr).toBe("جـ");
+    expect(parsedMd[2].questions.length).toBe(1);
+
+    const higherForms = `
+النموذج السابع:
+=== [QUESTION: 1] | النوع: [MCQ] | الدرجة: [1] ===
+النص: سؤال 1 في السابع.
+البدائل: (أ) 1 | (ب) 2 | (جـ) 3 | (د) 4
+الإجابة_الصحيحة: (أ) 1
+
+النموذج 8:
+=== [QUESTION: 1] | النوع: [MCQ] | الدرجة: [1] ===
+النص: سؤال 1 في الثامن.
+البدائل: (أ) 1 | (ب) 2 | (جـ) 3 | (د) 4
+الإجابة_الصحيحة: (ب) 2
+
+النموذج العاشر:
+=== [QUESTION: 1] | النوع: [MCQ] | الدرجة: [1] ===
+النص: سؤال 1 في العاشر.
+البدائل: (أ) 1 | (ب) 2 | (جـ) 3 | (د) 4
+الإجابة_الصحيحة: (جـ) 3
+`;
+    const parsedHigh = parseNotebookLMExamForms({
+      rawText: higherForms,
+      branchId: "algebra",
+      unitId: "u-high",
+      lessonId: "l-high",
+      lessonTitleArabic: "جبر",
+      expectedFormsCount: 3,
+    });
+    expect(parsedHigh.length).toBe(3);
+    expect(parsedHigh[0].formLetterAr).toBe("ز");
+    expect(parsedHigh[1].formLetterAr).toBe("ح");
+    expect(parsedHigh[2].formLetterAr).toBe("ي");
   });
 });

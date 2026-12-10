@@ -284,7 +284,8 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
       stage: "preparatory",
     });
     expect(guidance).toContain("بطاقة الرسم والجدول الإحصائي");
-    expect(guidance).toContain("[رسم إحصائي:");
+    expect(guidance).toContain("[شكل: {...}]");
+    expect(guidance).not.toContain("[رسم إحصائي:");
     expect(guidance.length).toBeLessThan(450);
 
     const parsedPartial = extractStructuredFigurePayload(

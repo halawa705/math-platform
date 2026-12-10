@@ -17,7 +17,10 @@ import type {
 import type { UnitFocusWeightItem } from "./unit-focus-weights-prompt-formatter";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
 import { getArabicFormLetter } from "../pdf-layout-engine/printable-exam-forms-model";
-import { buildExamFormsDemographicAndDifficultyBlueprint } from "./exam-forms-demographic-blueprint-builder";
+import {
+  buildExamFormsDemographicAndDifficultyBlueprint,
+  resolveTargetedLessonsForBlueprint,
+} from "./exam-forms-demographic-blueprint-builder";
 
 export const MODULE_ID_EXAM_FORMS_NOTEBOOKLM_PROMPT_BUILDER =
   "exam_forms_notebooklm_prompt_builder" as const;
@@ -69,12 +72,15 @@ export function buildExamFormsNotebookLMPrompt(
       ? "اختبارات نهاية الترم (كامل المنهج)"
       : `${scopeKindText} على الدروس المقررة`;
 
-  const blueprintBlock = buildExamFormsDemographicAndDifficultyBlueprint({
+  const blueprintParams = {
     units: config.units,
     selectedUnitIds: config.selectedUnitIds,
     selectedLessonIds: config.selectedLessonIds,
     scopeKind: config.scopeKind,
     scopeDescriptionArabic: config.scopeDescriptionArabic,
+  };
+  const blueprintBlock = buildExamFormsDemographicAndDifficultyBlueprint({
+    ...blueprintParams,
     formsCount: config.formsCount,
     mcqCount: config.mcqQuestionsCount,
     essayCount: config.essayAndProofQuestionsCount,
@@ -82,29 +88,34 @@ export function buildExamFormsNotebookLMPrompt(
     progressionMode: config.progressionMode,
     unitFocusWeights: config.unitFocusWeights,
   });
+  const targetedLessons = resolveTargetedLessonsForBlueprint(blueprintParams);
+  const combinedLessonsContext =
+    targetedLessons.length > 0
+      ? `${scopeLabel} | ${targetedLessons.map((l) => `${l.unitTitleArabic} ${l.lessonTitleArabic}`).join(" ، ")}`
+      : scopeLabel;
 
   const customRule = config.customDirectivesArabic?.trim()
     ? `💡 توجيهات المعلم الخاصة: ${config.customDirectivesArabic.trim()}`
     : undefined;
 
   return [
-    `مطلوب (${config.formsCount}) نماذج امتحانية: [${formLettersList}] | ${branchSpec.nameArabic} | ${config.gradeNameArabic} (${termLabel}) | ${config.durationTextArabic} | ${config.totalMarksPerForm} درجة.`,
-    `🎯 النطاق: ${scopeLabel} | بكل نموذج ${totalQPerForm}س: (${config.mcqQuestionsCount}) اختر [MCQ] + (${config.essayAndProofQuestionsCount}) مقالي/برهان [PROOF/ESSAY] (إجمالي ${totalAllQuestions}س).`,
+    `مطلوب (${config.formsCount}) نماذج امتحانية رسمية بصيغة الاختبارات: [${formLettersList}] | ${branchSpec.nameArabic} | ${config.gradeNameArabic} (${termLabel}) | ${config.durationTextArabic} | ${config.totalMarksPerForm} درجة.`,
+    `🎯 النطاق: ${scopeLabel} | بكل نموذج ${totalQPerForm}س بالضبط: (${config.mcqQuestionsCount}) اختر [MCQ] + (${config.essayAndProofQuestionsCount}) مقالي/برهان [PROOF/ESSAY] (إجمالي ${totalAllQuestions}س) بصياغة موجزة لصفحتين A4.`,
     blueprintBlock,
-    `⚠️ ضوابط: منع تكرار الفكرة عبر النماذج (0% تكرار) أو تغيير الأرقام فقط وتغطية كل الأفكار | يُحظر تماماً وضع أي مسألة من أي درس تم النص على استثنائه | المطابقة الصارمة والتامة للمصادر.`,
+    `⚠️ ضوابط الأفكار: غطِّ الدروس بأكبر تنوع للأفكار؛ امنع تكرار الفكرة عبر النماذج إلا للأفكار الهامة المكررة بكثرة في امتحانات السنوات السابقة (بأرقام وصياغة جديدة دون نسخ) | يُمنع المستثنى | التطابق التام مع المصادر.`,
     ...(customRule ? [customRule] : []),
     buildSharedMathInvariantsPromptBlock({
       branchId: config.branchId,
       notationLanguage: config.notationLanguage,
-      lessonTitleArabic: scopeLabel,
+      lessonTitleArabic: combinedLessonsContext,
       gradeId: config.gradeId,
     }),
     `📐 قالب الإخراج حرفياً:`,
     `=== [FORM: رقم] | النموذج: [أ، ب...] ===`,
     `=== [QUESTION: رقم] | النموذج: [رمز] | النوع: [MCQ|PROOF|ESSAY] | الدرس: [الدرس] | الدرجة: [رقم] ===`,
     `النص: [السؤال بـ $...$]`,
-    `الرسم: [[شكل: {...}] إن لزم وإلا فارغ؛ ممنوع «في الشكل المقابل» بلا بطاقة]`,
-    `البدائل: (أ) ... | (ب) ... | (جـ) ... | (د) ...`,
+    `الرسم: [شكل: {...}] (إن لزم؛ ممنوع «في الشكل المقابل» بدونه)`,
+    `البدائل: (أ) ... | (ب) ... | (جـ) ... | (د) ... (وزّع الإجابة الصحيحة عشوائياً بين أ، ب، جـ، د بالتساوي)`,
     `الإجابة_الصحيحة: [البديل/الناتج بالوحدة]`,
     `البرهان_والخطوات: [الخطوات بـ |]`,
   ].join("\n");

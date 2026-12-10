@@ -220,4 +220,43 @@ describe("Exam Forms 5-Point Verification Suite", () => {
     expect(q.attachedGeometryFigure).toBeDefined();
     expect(q.attachedGeometryFigure!.vertices.length).toBeGreaterThanOrEqual(4);
   });
+
+  it("6. detects geometry/stats/functions cues from selected curriculum lessons and uses term 2 + new structured tags only", () => {
+    const mixedUnits: readonly CurriculumUnitNode[] = [
+      {
+        id: "u-stats",
+        gradeId: "prep-1",
+        termNumber: 2,
+        branchId: "statistics_probability",
+        orderIndex: 4,
+        titleArabic: "الوحدة الرابعة: الإحصاء والرسوم البيانية",
+        lessons: [
+          { id: "l-box", unitId: "u-stats", orderIndex: 1, titleArabic: "المدرج التكراري ومخطط الصندوق", coreConcepts: ["الوسيط", "الربيعيات"] },
+        ],
+      },
+    ];
+
+    const promptTerm2 = buildExamFormsNotebookLMPrompt({
+      gradeId: "prep-1",
+      gradeNameArabic: "الصف الأول الإعدادي",
+      termNumber: 2,
+      branchId: "algebra",
+      scopeKind: "monthly_exam",
+      scopeDescriptionArabic: "مقرر شهر مارس",
+      units: mixedUnits,
+      selectedUnitIds: ["u-stats"],
+      selectedLessonIds: ["l-box"],
+      formsCount: 2,
+      mcqQuestionsCount: 6,
+      essayAndProofQuestionsCount: 4,
+      totalMarksPerForm: 18,
+      durationTextArabic: "ساعة",
+      difficultyProfile: "standard_balanced",
+    });
+
+    expect(promptTerm2).toContain("(ترم ٢)");
+    expect(promptTerm2).toContain("[شكل: {...}]");
+    expect(promptTerm2).toContain("box_plot");
+    expect(promptTerm2).not.toContain("[رسم إحصائي:");
+  });
 });

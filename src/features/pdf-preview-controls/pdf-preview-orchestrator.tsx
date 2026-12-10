@@ -104,18 +104,16 @@ export default function PDFPreviewOrchestrator({
   useEffect(() => {
     userChangedOrientationRef.current = false;
     setShowPrintRedWarning(false);
+    setSelectedFormId((prev) =>
+      customForms && prev !== "all" && !customForms.some((f) => f.formId === prev) ? "all" : prev
+    );
   }, [customQuestions, customForms]);
 
   useEffect(() => {
     setSettings((prev) => resolveExamAwarePDFSettings({
-      persisted: loadPersistedPDFPrintSettingsSSOT(),
-      customTitle,
-      customQuestions,
-      customForms,
-      preserveAutoFit: userChangedAutoFitRef.current,
-      preserveTemplate: userChangedTemplateRef.current,
-      preserveOrientation: userChangedOrientationRef.current,
-      prevSettings: prev,
+      persisted: loadPersistedPDFPrintSettingsSSOT(), customTitle, customQuestions, customForms,
+      preserveAutoFit: userChangedAutoFitRef.current, preserveTemplate: userChangedTemplateRef.current,
+      preserveOrientation: userChangedOrientationRef.current, prevSettings: prev,
     }));
   }, [customTitle, customQuestions, customForms]);
 
@@ -165,17 +163,9 @@ export default function PDFPreviewOrchestrator({
 
   const executePrintNow = () => {
     setShowPrintRedWarning(false);
-    const editionSuffix =
-      settings.answerVisibilityMode === "questions_only"
-        ? " (نسخة الطالب)"
-        : settings.answerVisibilityMode === "questions_with_answers"
-          ? " (نسخة ولي الأمر - بالإجابات)"
-          : " (نموذج الإجابة)";
+    const editionSuffix = settings.answerVisibilityMode === "questions_only" ? " (نسخة الطالب)" : settings.answerVisibilityMode === "questions_with_answers" ? " (نسخة ولي الأمر - بالإجابات)" : " (نموذج الإجابة)";
     const effectiveTitle = `${settings.customDocumentTitle || customTitle || "مستند رياضيات"}${editionSuffix}`;
-    triggerIsolatedA4Print(sheetContainerRef.current?.innerHTML || "", {
-      ...settings,
-      customDocumentTitle: effectiveTitle,
-    });
+    triggerIsolatedA4Print(sheetContainerRef.current?.innerHTML || "", { ...settings, customDocumentTitle: effectiveTitle });
   };
 
   const handlePrintNow = () => {
@@ -238,19 +228,7 @@ export default function PDFPreviewOrchestrator({
           onJumpToQuestion={onJumpToQuestionInEditor}
           onOpenEditorFromPreview={onOpenQuestionsEditor}
           onBoostFigureScale={onPatchQuestionFigure || onScaleQuestionFigure ? handleBoostFigureScale : undefined}
-          repairContext={
-            onApplyTargetedRepair
-              ? {
-                  questions: customQuestions,
-                  forms: customForms,
-                  branchId,
-                  gradeId,
-                  notationLanguage: settings.notationLanguage,
-                  numeralMode: settings.numeralMode,
-                  onApplyRepairedSheet: onApplyTargetedRepair,
-                }
-              : undefined
-          }
+          repairContext={onApplyTargetedRepair ? { questions: customQuestions, forms: customForms, branchId, gradeId, notationLanguage: settings.notationLanguage, numeralMode: settings.numeralMode, onApplyRepairedSheet: onApplyTargetedRepair } : undefined}
         />
       )}
 

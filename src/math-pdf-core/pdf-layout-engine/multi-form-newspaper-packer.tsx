@@ -41,6 +41,8 @@ export interface MultiFormNewspaperPackerProps {
   readonly subtitleAr?: string;
   readonly sheetContainerRef: React.RefObject<HTMLDivElement | null>;
   readonly onPagesCountChange?: (n: number) => void;
+  readonly onAutoFitResolvedLines?: (lines: number) => void;
+  readonly onAutoFitResolvedFontPt?: (fontPt: number) => void;
   readonly children?: React.ReactNode;
 }
 
@@ -51,7 +53,7 @@ interface CachedFormRungResult {
 }
 
 export default function MultiFormNewspaperPacker({
-  forms, settings, subtitleAr = "", sheetContainerRef, onPagesCountChange, children,
+  forms, settings, subtitleAr = "", sheetContainerRef, onPagesCountChange, onAutoFitResolvedLines, onAutoFitResolvedFontPt, children,
 }: MultiFormNewspaperPackerProps) {
   const [identity, setIdentity] = useState(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT);
   const viewportWrapperRef = useRef<HTMLDivElement>(null);
@@ -69,9 +71,10 @@ export default function MultiFormNewspaperPacker({
   const activeFont = PRINT_FONT_FAMILIES_SSOT[settings.fontFamilyId];
   const mode = settings.autoFitMode ?? "exam_max_pages";
   const ladder = useMemo(() => getLadderForMode(mode), [mode]);
-  const targetMaxPages = settings.targetMaxPages ?? 2;
+  const isSolvedMode = settings.answerVisibilityMode !== "questions_only";
+  const effectiveTargetMaxPages = isSolvedMode ? undefined : (settings.targetMaxPages ?? 2);
   const hasManualLines = settings.hasManualEssayLinesLock === true;
-  const inputSignature = `${forms.map((f) => `${f.formId}:${f.questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}`).join("|")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.solutionStepsStyle ?? "numbered_badges"}|${settings.compactHeader ? 1 : 0}|${settings.headerShowStudentInfoBar ? 1 : 0}|${settings.headerShowFooter !== false ? 1 : 0}|${settings.headerShowDuration ? 1 : 0}|${settings.headerShowGradeBadge !== false ? 1 : 0}|${settings.headerCustomSubtitle ?? ""}|${mode}|${targetMaxPages}`;
+  const inputSignature = `${forms.map((f) => `${f.formId}:${f.questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}`).join("|")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.solutionStepsStyle ?? "numbered_badges"}|${settings.compactHeader ? 1 : 0}|${settings.headerShowStudentInfoBar ? 1 : 0}|${settings.headerShowFooter !== false ? 1 : 0}|${settings.headerShowDuration ? 1 : 0}|${settings.headerShowGradeBadge !== false ? 1 : 0}|${settings.headerCustomSubtitle ?? ""}|${mode}|${effectiveTargetMaxPages ?? "unlimited"}`;
 
   const [sweepState, setSweepState] = useState<{
     readonly sig: string;
@@ -110,20 +113,12 @@ export default function MultiFormNewspaperPacker({
   const isSchoolExam = effSettings.paperTemplateId === "official_school_exam";
   const isModernEditorial = effSettings.paperTemplateId === "modern_editorial_handout";
   const effectiveColumnsCount = isSchoolExam ? 1 : effSettings.columnsCount;
-  const isSolvedMode = effSettings.answerVisibilityMode !== "questions_only";
 
   const formFlows = useMemo(
     () => forms.map((f) => {
       const { items, totalIdeasCount } = isModernEditorial
-        ? buildModernEditorialFlowItems({
-            questions: f.questions, includeAnswerKey: isSolvedMode, includeAccreditation: !effSettings.hideAccreditation,
-            answerVisibilityMode: effSettings.answerVisibilityMode, pageOrientation: effSettings.pageOrientation,
-          })
-        : buildFlowItems({
-            questions: f.questions, columnsCount: effectiveColumnsCount, includeAnswerKey: isSolvedMode,
-            includeAccreditation: !effSettings.hideAccreditation && !isSchoolExam,
-            paperTemplateId: effSettings.paperTemplateId, answerVisibilityMode: effSettings.answerVisibilityMode, pageOrientation: effSettings.pageOrientation,
-          });
+        ? buildModernEditorialFlowItems({ questions: f.questions, includeAnswerKey: isSolvedMode, includeAccreditation: !effSettings.hideAccreditation, answerVisibilityMode: effSettings.answerVisibilityMode, pageOrientation: effSettings.pageOrientation })
+        : buildFlowItems({ questions: f.questions, columnsCount: effectiveColumnsCount, includeAnswerKey: isSolvedMode, includeAccreditation: !effSettings.hideAccreditation && !isSchoolExam, paperTemplateId: effSettings.paperTemplateId, answerVisibilityMode: effSettings.answerVisibilityMode, pageOrientation: effSettings.pageOrientation });
       const namespacedItems: readonly FlowItem[] = items.map((it) => ({ ...it, id: `${f.formId}::${it.id}` }));
       const totalMarks = f.questions.reduce((sum, q) => sum + q.marks, 0);
       return { form: f, items: namespacedItems, totalIdeasCount, totalMarks };
@@ -173,12 +168,12 @@ export default function MultiFormNewspaperPacker({
         rungIndex: activeRungIdx, pages: fp.pages.length,
         lastPageFill: last && last.budgetHeightPx > 0 ? last.usedHeightPx / last.budgetHeightPx : 0, avgFill, overflow,
       };
-      if (overflow || fp.pages.length > targetMaxPages) allMeetTarget = false;
+      if (overflow || (effectiveTargetMaxPages !== undefined && fp.pages.length > effectiveTargetMaxPages)) allMeetTarget = false;
       nextCache[fp.form.formId] = [...(nextCache[fp.form.formId] ?? []), { effSettings, pages: fp.pages, probe }];
     }
     const finished = allMeetTarget || activeRungIdx + 1 >= ladder.length;
     setSweepState({ sig: inputSignature, phase: finished ? "done" : "sweeping", probeRungIndex: finished ? activeRungIdx : activeRungIdx + 1, cache: nextCache });
-  }, [isSweeping, measured.stamp, measureStamp, currentPackedForms, activeRungIdx, targetMaxPages, ladder.length, effSettings, inputSignature]);
+  }, [isSweeping, measured.stamp, measureStamp, currentPackedForms, activeRungIdx, effectiveTargetMaxPages, ladder.length, effSettings, inputSignature]);
 
   const resolvedForms = useMemo(() => {
     if (mode === "off" || ladder.length === 0 || sweepState.phase !== "done") return currentPackedForms.map((fp) => ({ ...fp, formSettings: effSettings }));
@@ -188,7 +183,7 @@ export default function MultiFormNewspaperPacker({
         const fallback = currentPackedForms.find((c) => c.form.formId === ff.form.formId);
         return { ...ff, pages: fallback?.pages ?? [], formSettings: effSettings };
       }
-      const decision = decideBestAutoFitRung(results.map((r) => r.probe), targetMaxPages);
+      const decision = decideBestAutoFitRung(results.map((r) => r.probe), effectiveTargetMaxPages);
       const chosen = results.find((r) => r.probe.rungIndex === decision.rungIndex) ?? results[0];
       const liveMergedSettings: PDFPrintSettingsStateSSOT = {
         ...settings,
@@ -196,28 +191,32 @@ export default function MultiFormNewspaperPacker({
         figureScale: chosen.effSettings.figureScale,
         compactHeader: chosen.effSettings.compactHeader,
         hideAccreditation: chosen.effSettings.hideAccreditation,
-        essayAnswerLinesCount:
-          hasManualLines && settings.essayAnswerLinesCount !== undefined
-            ? settings.essayAnswerLinesCount
-            : chosen.effSettings.essayAnswerLinesCount,
+        essayAnswerLinesCount: hasManualLines && settings.essayAnswerLinesCount !== undefined ? settings.essayAnswerLinesCount : chosen.effSettings.essayAnswerLinesCount,
         answerSpaceLines: chosen.effSettings.answerSpaceLines,
       };
       return { ...ff, pages: chosen.pages, formSettings: liveMergedSettings };
     });
-  }, [mode, ladder.length, sweepState.phase, sweepState.cache, currentPackedForms, formFlows, effSettings, settings, hasManualLines, targetMaxPages]);
+  }, [mode, ladder.length, sweepState.phase, sweepState.cache, currentPackedForms, formFlows, effSettings, settings, hasManualLines, effectiveTargetMaxPages]);
 
   const stableFormsRef = useRef(resolvedForms);
   if (!isSweeping || stableFormsRef.current.length === 0) stableFormsRef.current = resolvedForms;
   const viewForms = isSweeping ? stableFormsRef.current : resolvedForms;
   const totalPagesAllForms = useMemo(() => viewForms.reduce((sum, fp) => sum + fp.pages.length, 0), [viewForms]);
-  useEffect(() => { if (!isSweeping) onPagesCountChange?.(totalPagesAllForms); }, [totalPagesAllForms, isSweeping, onPagesCountChange]);
+  const exceededForms = !isSweeping && !isSolvedMode && effectiveTargetMaxPages !== undefined
+    ? viewForms.filter((vf) => vf.pages.length > effectiveTargetMaxPages)
+    : [];
+  useEffect(() => {
+    if (isSweeping) return;
+    onPagesCountChange?.(totalPagesAllForms);
+    if (mode !== "off" && viewForms.length > 0) {
+      onAutoFitResolvedFontPt?.(Math.min(...viewForms.map((vf) => vf.formSettings.exactFontSizePt)));
+      if (!hasManualLines) {
+        onAutoFitResolvedLines?.(Math.min(...viewForms.map((vf) => vf.formSettings.essayAnswerLinesCount ?? 2)));
+      }
+    }
+  }, [totalPagesAllForms, isSweeping, mode, viewForms, hasManualLines, onPagesCountChange, onAutoFitResolvedFontPt, onAutoFitResolvedLines]);
 
-  const renderItem = (
-    item: FlowItem,
-    itemSettings: PDFPrintSettingsStateSSOT,
-    questions: PrintableExamFormGroup["questions"],
-    extraStretchPx?: number
-  ) =>
+  const renderItem = (item: FlowItem, itemSettings: PDFPrintSettingsStateSSOT, questions: PrintableExamFormGroup["questions"], extraStretchPx?: number) =>
     isModernEditorial ? (
       <ModernEditorialItemRenderer key={item.id} item={item} settings={itemSettings} palette={palette} identity={identity} questions={questions} extraStretchPx={extraStretchPx} />
     ) : (
@@ -236,6 +235,9 @@ export default function MultiFormNewspaperPacker({
           <span className="text-amber-300">النماذج: {formatNumeralsByModeSSOT(forms.length, settings.numeralMode)}</span>
           <span className="text-emerald-300">إجمالي الصفحات: {formatNumeralsByModeSSOT(totalPagesAllForms, settings.numeralMode)} صفحة A4</span>
           <span className="text-teal-300">({viewForms.map((vf) => `${vf.form.formLetterAr}: ${formatNumeralsByModeSSOT(vf.pages.length, settings.numeralMode)}ص`).join(" • ")})</span>
+          {exceededForms.length > 0 && (
+            <span className="text-rose-300">⚠️ تجاوز صفحتين: {exceededForms.map((vf) => vf.form.formLetterAr).join("، ")}</span>
+          )}
           {isSweeping && <span className="text-indigo-300">⏳ جارٍ ضبط الصفحتين تلقائياً…</span>}
         </div>
       )}
@@ -257,10 +259,10 @@ export default function MultiFormNewspaperPacker({
         className="transition-transform duration-200"
       >
         <div ref={sheetContainerRef} dir="rtl" className="flex flex-col gap-8 print:gap-0">
-          {viewForms.map((fp) => {
+          {viewForms.map((fp, formIdx) => {
             const formSpecificSettings: PDFPrintSettingsStateSSOT = { ...fp.formSettings, customDocumentTitle: fp.form.fullDocumentTitleAr };
             return (
-              <div key={fp.form.formId} className="multi-form-block flex flex-col gap-5 print:gap-0 relative break-after-page">
+              <div key={fp.form.formId} className={`multi-form-block flex flex-col gap-5 print:gap-0 relative ${formIdx < viewForms.length - 1 ? "break-after-page" : ""}`}>
                 {fp.pages.map((page) =>
                   isModernEditorial ? (
                     <ModernEditorialDiscretePageSheet

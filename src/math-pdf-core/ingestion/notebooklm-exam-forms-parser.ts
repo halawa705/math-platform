@@ -24,18 +24,31 @@ export interface ParsedExamFormBlock {
 }
 
 const FORM_SPLIT_REGEX =
-  /(?:^|\n)\s*(?:===\s*\[(?:FORM|نموذج|MODEL)\s*:\s*(?:\d+|[^\n\]]+)\][^\n]*===|النموذج\s*(?:الأول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر|\([^\n)]+\)|[^\n:.-]+|\d+)\s*[:.-]?)/gi;
+  /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*{1,2})?(?:===\s*\[(?:FORM|نموذج|MODEL)\s*:\s*(?:\d+|[^\n\]]+)\][^\n]*===|(?:ال)?نموذج\s*(?:(?:الأول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر|الحادي\s*عشر|الثاني\s*عشر)|\([^)\n]{1,12}\)|\[\s*[^\]\n]{1,12}\s*\]|\d+|(?:[أابجدوهزحطيA-Z]|جـ|هـ))(?=[ \t]*(?:\*{1,2}[ \t]*)?(?:\r?\n|$|[:：.\-–—])))[^\n]*/gi;
+
+const ARABIC_ORDINAL_TO_INDEX: Readonly<Record<string, number>> = {
+  الأول: 0, الثاني: 1, الثالث: 2, الرابع: 3, الخامس: 4,
+  السادس: 5, السابع: 6, الثامن: 7, التاسع: 8, العاشر: 9,
+  "الحادي عشر": 10, "الثاني عشر": 11,
+};
 
 function extractFormLetterFromHeader(headerText: string, fallbackIndex: number): string {
   const mapFormToken = (rawInput: string): string => {
-    const cleaned = rawInput.replace(/[\[\]()=|]+/g, "").trim();
+    const cleaned = rawInput.replace(/[\[\]()=*#|]+/g, "").replace(/\s+/g, " ").trim();
     if (!cleaned) return "";
-    if (cleaned === "ا" || cleaned === "أ" || cleaned === "A" || cleaned === "1" || cleaned === "الأول") return "أ";
-    if (cleaned === "ب" || cleaned === "B" || cleaned === "2" || cleaned === "الثاني") return "ب";
-    if (cleaned === "ج" || cleaned === "جـ" || cleaned === "C" || cleaned === "3" || cleaned === "الثالث") return "جـ";
-    if (cleaned === "د" || cleaned === "D" || cleaned === "4" || cleaned === "الرابع") return "د";
-    if (cleaned === "هـ" || cleaned === "ه" || cleaned === "E" || cleaned === "5" || cleaned === "الخامس") return "هـ";
-    if (cleaned === "و" || cleaned === "F" || cleaned === "6" || cleaned === "السادس") return "و";
+    if (cleaned in ARABIC_ORDINAL_TO_INDEX) {
+      return getArabicFormLetter(ARABIC_ORDINAL_TO_INDEX[cleaned]);
+    }
+    if (/^\d+$/.test(cleaned)) {
+      const n = Number(cleaned);
+      if (n >= 1) return getArabicFormLetter(n - 1);
+    }
+    if (/^[A-Za-z]$/.test(cleaned)) {
+      return getArabicFormLetter(cleaned.toUpperCase().charCodeAt(0) - 65);
+    }
+    if (cleaned === "ا" || cleaned === "أ") return "أ";
+    if (cleaned === "ج" || cleaned === "جـ") return "جـ";
+    if (cleaned === "ه" || cleaned === "هـ") return "هـ";
     return cleaned;
   };
 
@@ -52,7 +65,7 @@ function extractFormLetterFromHeader(headerText: string, fallbackIndex: number):
     if (mapped) return mapped;
   }
 
-  const match = headerText.match(/(?:النموذج|MODEL|FORM)\s*[:\s]*([^\n:\].|=-]+)/i);
+  const match = headerText.match(/(?:ال?نموذج|MODEL|FORM)\s*[:\s]*([^\n:\].|=-]+)/i);
   if (match?.[1]) {
     const mapped = mapFormToken(match[1]);
     if (mapped) return mapped;
@@ -112,8 +125,18 @@ export function parseNotebookLMExamForms(params: {
       });
     }
 
-    if (forms.some((f) => f.questions.length > 0)) {
-      return forms;
+    const nonEmptyForms = forms.filter((f) => f.questions.length > 0);
+    if (nonEmptyForms.length > 0) {
+      return nonEmptyForms.map((f, idx) => ({
+        ...f,
+        formId: `form-${idx + 1}`,
+        formIndex: idx,
+        questions: f.questions.map((q, qIdx) => ({
+          ...q,
+          displayOrderNumber: qIdx + 1,
+          questionId: `q-form-${idx + 1}-${qIdx + 1}`,
+        })),
+      }));
     }
   }
 

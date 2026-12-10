@@ -54,6 +54,8 @@ export default function PDFTemplateIsolatedRouter({
           subtitleAr={gradeNameAr}
           sheetContainerRef={sheetContainerRef}
           onPagesCountChange={onPagesCountChange}
+          onAutoFitResolvedLines={onAutoFitResolvedLines}
+          onAutoFitResolvedFontPt={onAutoFitResolvedFontPt}
         >
           {children}
         </MultiFormNewspaperPacker>
