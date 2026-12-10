@@ -22,6 +22,7 @@ import SettingsTeacherIdentitySection from "./settings-teacher-identity-section"
 import SettingsEnabledGradesSection from "./settings-enabled-grades-section";
 import SettingsNotebooklmLinksSection from "./settings-notebooklm-links-section";
 import SettingsThemePaletteSection from "./settings-theme-palette-section";
+import SettingsGoogleDriveBridgeCard from "./settings-google-drive-bridge-card";
 import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
 import {
   PALETTE_UPDATED_EVENT_NAME,
@@ -117,6 +118,14 @@ export default function TeacherPlatformSettingsView() {
           summaryAr="رابط واحد لكل صف مفعّل"
         >
           <SettingsNotebooklmLinksSection identity={identity} onChange={applyAndPersist} />
+        </StudioCollapsibleSectionCard>
+
+        <StudioCollapsibleSectionCard
+          icon="archive"
+          titleAr="النسخ التلقائي إلى Google Drive"
+          summaryAr={identity.googleDriveWebhookUrl ? "متصل بحساب overmath.math@gmail.com" : "غير مربوط بعد"}
+        >
+          <SettingsGoogleDriveBridgeCard identity={identity} onChange={applyAndPersist} />
         </StudioCollapsibleSectionCard>
 
         <button

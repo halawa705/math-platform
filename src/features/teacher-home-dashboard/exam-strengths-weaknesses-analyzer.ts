@@ -5,7 +5,11 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 270 سطراً).
  */
 
-import { loadAllPublishedExamsSSOT } from "@/features/electronic-exams-hub/published-online-exams-store";
+import {
+  loadAllPublishedExamsSSOT,
+  resolveExamTermNumber,
+} from "@/features/electronic-exams-hub/published-online-exams-store";
+import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import {
   computeProfessionalExamDiagnostics,
   type ProfessionalDiagnosticMetrics,
@@ -181,16 +185,28 @@ export function buildSingleExamDiagnosticReport(params: {
 
 export function analyzeGradeLatestAndCumulativeDiagnostics(
   gradeId: string,
-  errorThresholdPct = 50
+  errorThresholdPct = 50,
+  termFilter?: "all" | 1 | 2
 ): {
   readonly latestExamReport: SingleExamDiagnosticReport | null;
   readonly cumulativeReport: CumulativeGradeDiagnosticReport;
 } {
+  const effectiveTerm: "all" | 1 | 2 =
+    termFilter ?? (loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
+
   const gradeExams = loadAllPublishedExamsSSOT()
-    .filter((e) => e.gradeId === gradeId)
+    .filter(
+      (e) =>
+        e.gradeId === gradeId &&
+        (effectiveTerm === "all" ? true : resolveExamTermNumber(e) === effectiveTerm)
+    )
     .sort((a, b) => b.publishedAtIso.localeCompare(a.publishedAtIso));
 
-  const allSubs = loadAllExamSubmissionsSSOT().filter((s) => s.gradeId === gradeId);
+  const allSubs = loadAllExamSubmissionsSSOT().filter(
+    (s) =>
+      s.gradeId === gradeId &&
+      (effectiveTerm === "all" ? true : resolveExamTermNumber({ examId: s.examId }) === effectiveTerm)
+  );
   const siblingCodes = getSiblingCodeSet();
 
   const latestExam = gradeExams[0] || null;

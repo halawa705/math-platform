@@ -63,7 +63,8 @@ export interface StudentCumulativeGradesSummary {
 
 export function getGradeAnalyticsAndHonorRollSSOT(
   gradeId: string,
-  gradeNameAr: string
+  gradeNameAr: string,
+  termFilter?: "all" | 1 | 2
 ): GradeAnalyticsMetric {
   const registeredStudents = loadRegisteredStudentsSSOT();
   const registeredCount = registeredStudents.filter(
@@ -73,7 +74,12 @@ export function getGradeAnalyticsAndHonorRollSSOT(
     registeredStudents.filter((s) => s.isSibling).map((s) => s.studentCode.toUpperCase())
   );
 
-  const activeExams = loadActiveExamsForGradeSSOT(gradeId);
+  const activeExams =
+    termFilter === "all"
+      ? loadAllPublishedExamsSSOT().filter(
+          (e) => e.gradeId === gradeId && e.status === "active"
+        )
+      : loadActiveExamsForGradeSSOT(gradeId, termFilter);
   const activeExamIds = new Set(activeExams.map((e) => e.examId));
   const submissions =
     activeExamIds.size > 0

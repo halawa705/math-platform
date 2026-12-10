@@ -43,17 +43,23 @@ import TeacherPinResetRequestsBanner from "./teacher-pin-reset-requests-banner";
 import CloudStorageHealthWarningCard from "./cloud-storage-health-warning-card";
 import GradeDeepDiagnosticAnalyticsPanel from "./grade-deep-diagnostic-analytics-panel";
 import DashboardOverviewChartsPanel from "./dashboard-overview-charts-panel";
+import { exportGradeTermGradesArchivePdf } from "./grade-term-grades-archive-pdf-exporter";
 
 export default function TeacherExecutiveDashboardView() {
   const [identity, setIdentity] = useState<OwnerTeacherIdentity>(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT);
   const [enabledGrades, setEnabledGrades] = useState<readonly CurriculumGradeNode[]>([]);
   const [selectedGradeId, setSelectedGradeId] = useState<string>("");
+  const [analyticsTermFilter, setAnalyticsTermFilter] = useState<"all" | 1 | 2>(() =>
+    loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1
+  );
   const [refreshTick, setRefreshTick] = useState<number>(0);
   const [isRealtimeConnected, setIsRealtimeConnected] = useState<boolean>(false);
 
   useEffect(() => {
     const syncIdentityAndGrades = () => {
-      setIdentity(loadTeacherIdentitySSOT());
+      const loadedIdentity = loadTeacherIdentitySSOT();
+      setIdentity(loadedIdentity);
+      setAnalyticsTermFilter(loadedIdentity.activeTermNumber === 2 ? 2 : 1);
       const grades = loadEnabledGradesSSOT();
       setEnabledGrades(grades);
       setSelectedGradeId((prev) => (grades.some((g) => g.id === prev) ? prev : grades[0]?.id || ""));
@@ -92,8 +98,10 @@ export default function TeacherExecutiveDashboardView() {
 
   const metrics: readonly GradeAnalyticsMetric[] = useMemo(() => {
     void refreshTick;
-    return enabledGrades.map((g) => getGradeAnalyticsAndHonorRollSSOT(g.id, g.nameArabic));
-  }, [enabledGrades, refreshTick]);
+    return enabledGrades.map((g) =>
+      getGradeAnalyticsAndHonorRollSSOT(g.id, g.nameArabic, analyticsTermFilter)
+    );
+  }, [enabledGrades, refreshTick, analyticsTermFilter]);
 
   const totalRegistered = metrics.reduce((s, m) => s + m.registeredCount, 0);
   const totalSubmitted = metrics.reduce((s, m) => s + m.completedExamsCount, 0);
@@ -225,6 +233,42 @@ export default function TeacherExecutiveDashboardView() {
               <PlatformVectorIcon name="crown" className="w-5 h-5 text-[var(--brand-gold)]" />
               <span>قاعة المتميزين</span>
             </h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {([
+                { id: 1, label: "ترم ١" },
+                { id: 2, label: "ترم ٢" },
+                { id: "all", label: "كل الترمين" },
+              ] as const).map((tf) => (
+                <button
+                  key={String(tf.id)}
+                  type="button"
+                  onClick={() => setAnalyticsTermFilter(tf.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-black cursor-pointer transition ${
+                    analyticsTermFilter === tf.id
+                      ? "bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] shadow-2xs"
+                      : "bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {tf.label}
+                </button>
+              ))}
+              {activeMetric && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportGradeTermGradesArchivePdf({
+                      gradeId: activeMetric.gradeId,
+                      gradeNameAr: activeMetric.gradeNameAr,
+                      termFilter: analyticsTermFilter,
+                    })
+                  }
+                  className="px-3 py-1 rounded-full bg-[var(--hero-bg)] text-[var(--hero-fg)] text-[11px] font-black cursor-pointer hover:opacity-90 flex items-center gap-1"
+                >
+                  <PlatformVectorIcon name="printer" className="w-3 h-3" />
+                  <span>أرشيف درجات الصف PDF</span>
+                </button>
+              )}
+            </div>
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {enabledGrades.map((g) => (
                 <button
@@ -277,7 +321,12 @@ export default function TeacherExecutiveDashboardView() {
         </section>
 
         {activeMetric && (
-          <GradeDeepDiagnosticAnalyticsPanel gradeId={activeMetric.gradeId} gradeNameAr={activeMetric.gradeNameAr} refreshTick={refreshTick} />
+          <GradeDeepDiagnosticAnalyticsPanel
+            gradeId={activeMetric.gradeId}
+            gradeNameAr={activeMetric.gradeNameAr}
+            refreshTick={refreshTick}
+            termFilter={analyticsTermFilter}
+          />
         )}
 
         <DashboardOverviewChartsPanel

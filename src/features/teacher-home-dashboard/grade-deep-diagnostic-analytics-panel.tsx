@@ -34,12 +34,14 @@ export interface GradeDeepDiagnosticAnalyticsPanelProps {
   readonly gradeId: string;
   readonly gradeNameAr: string;
   readonly refreshTick: number;
+  readonly termFilter?: "all" | 1 | 2;
 }
 
 export default function GradeDeepDiagnosticAnalyticsPanel({
   gradeId,
   gradeNameAr,
   refreshTick,
+  termFilter,
 }: GradeDeepDiagnosticAnalyticsPanelProps) {
   const [scopeMode, setScopeMode] = useState<"latest" | "cumulative" | "specific">("latest");
   const [specificExamId, setSpecificExamId] = useState<string>("");
@@ -65,8 +67,8 @@ export default function GradeDeepDiagnosticAnalyticsPanel({
 
   const { latestExamReport, cumulativeReport } = useMemo(() => {
     void refreshTick;
-    return analyzeGradeLatestAndCumulativeDiagnostics(gradeId, prefs.errorThresholdPct);
-  }, [gradeId, refreshTick, prefs.errorThresholdPct]);
+    return analyzeGradeLatestAndCumulativeDiagnostics(gradeId, prefs.errorThresholdPct, termFilter);
+  }, [gradeId, refreshTick, prefs.errorThresholdPct, termFilter]);
 
   const specificReport = useMemo(() => {
     void refreshTick;

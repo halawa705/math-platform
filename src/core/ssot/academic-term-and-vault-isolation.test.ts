@@ -23,6 +23,9 @@ import {
   isStaleExamAttemptStateRow,
   stripProofPhotosFromAnswersJson,
 } from "@/core/supabase/submissions-storage-cleanup-helper";
+import { recordStudentOnlineExamSubmissionSSOT } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
+import { getGradeAnalyticsAndHonorRollSSOT } from "@/features/teacher-home-dashboard/grade-honor-roll-calculator";
+import { buildGradeTermGradesArchiveRows } from "@/features/teacher-home-dashboard/grade-term-grades-archive-pdf-exporter";
 import {
   loadActiveExamsForGradeSSOT,
   publishOnlineExamSSOT,
@@ -454,5 +457,66 @@ describe("Term 1 / Term 2 Isolation & Lightweight In-Site Vault", () => {
     expect(
       isStaleExamAttemptStateRow({ id: "owner_ssot", updated_at: tenDaysAgoIso }, nowMs, true)
     ).toBe(false);
+  });
+
+  it("11. Builds per-grade term grades archive rows separated by Term 1 / Term 2 / All and ranks students", () => {
+    const realNow = Date.now();
+    vi.spyOn(Date, "now").mockReturnValueOnce(realNow + 10).mockReturnValueOnce(realNow + 20);
+
+    const t1Exam = publishOnlineExamSSOT({
+      gradeId: "prep-2",
+      gradeNameArabic: "الصف الثاني الإعدادي",
+      titleAr: "اختبار ترم ١",
+      termNumber: 1,
+      durationMinutes: 30,
+      questions: [SAMPLE_IR_QUESTION],
+    });
+    const t2Exam = publishOnlineExamSSOT({
+      gradeId: "prep-2",
+      gradeNameArabic: "الصف الثاني الإعدادي",
+      titleAr: "اختبار ترم ٢",
+      termNumber: 2,
+      durationMinutes: 30,
+      questions: [SAMPLE_IR_QUESTION],
+    });
+
+    recordStudentOnlineExamSubmissionSSOT({
+      exam: t1Exam,
+      studentCode: "MATH-1001",
+      studentNameAr: "أحمد علي",
+      percentageScore: 95,
+    });
+    recordStudentOnlineExamSubmissionSSOT({
+      exam: t2Exam,
+      studentCode: "MATH-1001",
+      studentNameAr: "أحمد علي",
+      percentageScore: 70,
+    });
+    recordStudentOnlineExamSubmissionSSOT({
+      exam: t2Exam,
+      studentCode: "MATH-1002",
+      studentNameAr: "سارة محمود",
+      percentageScore: 90,
+    });
+
+    const t1Archive = buildGradeTermGradesArchiveRows({ gradeId: "prep-2", termFilter: 1 });
+    expect(t1Archive.totalSubmissions).toBe(1);
+    expect(t1Archive.classAveragePct).toBe(95);
+    expect(t1Archive.rows.map((r) => r.studentNameAr)).toEqual(["أحمد علي"]);
+
+    const t2Archive = buildGradeTermGradesArchiveRows({ gradeId: "prep-2", termFilter: 2 });
+    expect(t2Archive.totalSubmissions).toBe(2);
+    expect(t2Archive.classAveragePct).toBe(80);
+    expect(t2Archive.rows.map((r) => `${r.rank}:${r.studentNameAr}:${r.averagePct}`)).toEqual([
+      "1:سارة محمود:90",
+      "2:أحمد علي:70",
+    ]);
+
+    const t1Honor = getGradeAnalyticsAndHonorRollSSOT("prep-2", "الصف الثاني الإعدادي", 1);
+    const t2Honor = getGradeAnalyticsAndHonorRollSSOT("prep-2", "الصف الثاني الإعدادي", 2);
+    expect(t1Honor.completedExamsCount).toBe(1);
+    expect(t1Honor.averageScorePercentage).toBe(95);
+    expect(t2Honor.completedExamsCount).toBe(2);
+    expect(t2Honor.topThreeHonorRoll[0]?.studentNameAr).toBe("سارة محمود");
   });
 });

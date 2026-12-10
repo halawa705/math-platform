@@ -27,6 +27,7 @@ export interface OwnerTeacherIdentity {
   readonly activeTermNumber: AcademicTermNumber;
   readonly notebookLmUrlsByGrade: Readonly<Record<string, string>>;
   readonly notebookLmUrlsByGradeTerm2: Readonly<Record<string, string>>;
+  readonly googleDriveWebhookUrl?: string;
   readonly platformPalettePreset?: "velvet_navy" | "emerald_copper";
   readonly updatedAtMs?: number;
 }
@@ -88,6 +89,7 @@ export function sanitizeTeacherIdentity(parsed: Partial<OwnerTeacherIdentity>): 
     notebookLmUrlsByGradeTerm2: {
       ...(parsed.notebookLmUrlsByGradeTerm2 || {}),
     },
+    googleDriveWebhookUrl: (parsed.googleDriveWebhookUrl ?? "").trim(),
     platformPalettePreset:
       parsed.platformPalettePreset === "emerald_copper" ? "emerald_copper" : "velvet_navy",
     updatedAtMs: typeof parsed.updatedAtMs === "number" ? parsed.updatedAtMs : undefined,
