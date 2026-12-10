@@ -20,6 +20,8 @@ import type { ExamQuestionReviewInfo } from "./use-exam-session";
 import ExamQuestionFigurePanel from "./exam-question-figure-panel";
 import StudentProofPhotoCaptureBox from "./student-proof-photo-capture-box";
 import ExamCoordinateAnswerDrawer from "./exam-coordinate-answer-drawer";
+import ExamNumberLineAnswerDrawer from "./exam-number-line-answer-drawer";
+import { shouldOpenInteractiveNumberLinePad } from "@/features/electronic-exams-hub/number-line-prompt-range-inferrer";
 import ExamQuestionTrainingFeedbackBox from "./exam-question-training-feedback-box";
 
 export const MODULE_ID_EXAM_QUESTION_CARD = "exam_question_card" as const;
@@ -249,6 +251,14 @@ export default function ExamQuestionCard({
               notationLanguage={notationLanguage}
               numeralMode={numeralMode}
               onInsertAnswerText={(coords) => onChangeAnswer({ text: (textVal ? `${textVal} ` : "") + coords })}
+            />
+          )}
+          {!isReadOnly && shouldOpenInteractiveNumberLinePad(question.promptArabic) && (
+            <ExamNumberLineAnswerDrawer
+              promptArabic={question.promptArabic}
+              numeralMode={numeralMode}
+              defaultOpen={true}
+              onInsertAnswerText={(val) => onChangeAnswer({ text: (textVal ? `${textVal} ` : "") + val })}
             />
           )}
           {!isReadOnly && (

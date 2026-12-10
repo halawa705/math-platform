@@ -13,6 +13,8 @@ import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-b
 import StudentNumberedSolutionStepsList from "@/components/global-ui/student-numbered-solution-steps-list";
 import StudentVirtualMathKeypad from "@/features/electronic-exams-hub/student-virtual-math-keypad";
 import ExamCoordinateAnswerDrawer from "@/features/student-learning-portal/exam-session/exam-coordinate-answer-drawer";
+import ExamNumberLineAnswerDrawer from "@/features/student-learning-portal/exam-session/exam-number-line-answer-drawer";
+import { shouldOpenInteractiveNumberLinePad } from "@/features/electronic-exams-hub/number-line-prompt-range-inferrer";
 import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 import { SolutionCartesianGraphBox } from "@math-pdf-core/pdf-layout-engine/solution-cartesian-graph-box";
 import {
@@ -138,6 +140,19 @@ export default function StudentHomeworkInteractiveSolver({
                     notationLanguage={q.attachedGeometryFigure?.notationLanguage}
                     numeralMode="western"
                     onInsertAnswerText={(coords) => setWrittenAnswers((prev) => ({ ...prev, [q.questionId]: ((prev[q.questionId] || "").trim() ? `${prev[q.questionId]} ` : "") + coords }))}
+                  />
+                )}
+                {!isSubmitted && shouldOpenInteractiveNumberLinePad(q.promptArabic) && (
+                  <ExamNumberLineAnswerDrawer
+                    promptArabic={q.promptArabic}
+                    numeralMode={q.numeralMode ?? "western"}
+                    defaultOpen={true}
+                    onInsertAnswerText={(val) =>
+                      setWrittenAnswers((prev) => ({
+                        ...prev,
+                        [q.questionId]: ((prev[q.questionId] || "").trim() ? `${prev[q.questionId]} ` : "") + val,
+                      }))
+                    }
                   />
                 )}
               </div>
