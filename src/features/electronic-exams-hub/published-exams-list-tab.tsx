@@ -17,6 +17,7 @@ import {
   deleteOnlineExamSSOT,
   loadAllPublishedExamsSSOT,
   refreshPublishedExamsFromSupabaseSSOT,
+  resolveExamTermNumber,
   updateOnlineExamSettingsSSOT,
   type PublishedOnlineExam,
 } from "./published-online-exams-store";
@@ -40,6 +41,7 @@ export default function PublishedExamsListTab() {
   const [exams, setExams] = useState<readonly PublishedOnlineExam[]>([]);
   const [subs, setSubs] = useState<readonly OnlineExamSubmissionRecord[]>([]);
   const [filter, setFilter] = useState<ExamFilterStatus>("all");
+  const [termFilter, setTermFilter] = useState<"all" | 1 | 2>("all");
   const [openExamId, setOpenExamId] = useState<string | null>(null);
   const [editingExam, setEditingExam] = useState<PublishedOnlineExam | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -78,9 +80,14 @@ export default function PublishedExamsListTab() {
     );
   }
 
-  const activeCount = exams.filter((e) => e.status === "active").length;
-  const archivedCount = exams.filter((e) => e.status === "archived").length;
-  const visibleExams = exams.filter((e) => (filter === "all" ? true : e.status === filter));
+  const termFilteredExams = exams.filter((e) =>
+    termFilter === "all" ? true : resolveExamTermNumber(e) === termFilter
+  );
+  const activeCount = termFilteredExams.filter((e) => e.status === "active").length;
+  const archivedCount = termFilteredExams.filter((e) => e.status === "archived").length;
+  const visibleExams = termFilteredExams.filter((e) =>
+    filter === "all" ? true : e.status === filter
+  );
 
   const copyShareUrl = (exam: PublishedOnlineExam) => {
     if (typeof navigator === "undefined") return;
@@ -94,7 +101,7 @@ export default function PublishedExamsListTab() {
       <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-2xl platform-card">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {([
-            { id: "all", label: `📋 الكل (${exams.length})` },
+            { id: "all", label: `📋 الكل (${termFilteredExams.length})` },
             { id: "active", label: `🟢 النشطة حالياً (${activeCount})` },
             { id: "archived", label: `🗄️ أرشيف المنتهية (${archivedCount})` },
           ] as const).map((tab) => (
@@ -112,13 +119,33 @@ export default function PublishedExamsListTab() {
             </button>
           ))}
         </div>
-        <Link
-          href="/studio"
-          className="min-h-[40px] px-3.5 rounded-xl bg-emerald-600 text-white text-xs font-black flex items-center gap-1"
-        >
-          <span>➕</span>
-          <span>إنشاء اختبار جديد</span>
-        </Link>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {([
+            { id: "all", label: "كل الترمين" },
+            { id: 1, label: "ترم ١" },
+            { id: 2, label: "ترم ٢" },
+          ] as const).map((tf) => (
+            <button
+              key={String(tf.id)}
+              type="button"
+              onClick={() => setTermFilter(tf.id)}
+              className={`min-h-[36px] px-2.5 rounded-xl text-[11px] font-black cursor-pointer ${
+                termFilter === tf.id
+                  ? "bg-[var(--brand-gold)] text-[var(--brand-gold-fg)]"
+                  : "bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]"
+              }`}
+            >
+              {tf.label}
+            </button>
+          ))}
+          <Link
+            href="/studio"
+            className="min-h-[40px] px-3.5 rounded-xl bg-emerald-600 text-white text-xs font-black flex items-center gap-1"
+          >
+            <span>➕</span>
+            <span>إنشاء اختبار جديد</span>
+          </Link>
+        </div>
       </div>
 
       {visibleExams.length === 0 ? (
@@ -146,7 +173,7 @@ export default function PublishedExamsListTab() {
                 <div className="min-w-0">
                   <h3 className="text-sm font-black truncate">{exam.titleAr}</h3>
                   <p className="text-[11px] font-bold text-slate-500">
-                    {exam.gradeNameArabic} • {exam.questions.length} أسئلة
+                    {exam.gradeNameArabic} • {resolveExamTermNumber(exam) === 2 ? "ترم ٢" : "ترم ١"} • {exam.questions.length} أسئلة
                   </p>
                 </div>
                 <span

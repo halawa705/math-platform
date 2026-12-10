@@ -20,6 +20,10 @@ import {
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 import { buildCloudStorageHealthReport } from "@/core/supabase/cloud-storage-health-calculator";
 import {
+  isStaleExamAttemptStateRow,
+  stripProofPhotosFromAnswersJson,
+} from "@/core/supabase/submissions-storage-cleanup-helper";
+import {
   loadActiveExamsForGradeSSOT,
   publishOnlineExamSSOT,
   resolveExamTermNumber,
@@ -411,5 +415,44 @@ describe("Term 1 / Term 2 Isolation & Lightweight In-Site Vault", () => {
 
     expect(loadActiveOnlineHomeworkAssignment("prep-2", 1)?.lessonTitleArabic).toBe("واجب الترم الأول");
     expect(loadActiveOnlineHomeworkAssignment("prep-2", 2)?.lessonTitleArabic).toBe("واجب الترم الثاني");
+  });
+
+  it("9. Strips heavy proof photos while preserving student text/MCQ answers and marks deleted flag", () => {
+    const fakePhoto = "data:image/jpeg;base64," + "A".repeat(500);
+    const result = stripProofPhotosFromAnswersJson({
+      q1: { choiceIndex: 2 },
+      q2: { text: "س = ٥", proofImageDataUrl: fakePhoto },
+      q3: { text: "بما أن أ ب = ج د" },
+    });
+
+    expect(result.changed).toBe(true);
+    expect(result.wipedPhotosCount).toBe(1);
+    expect(result.freedBytes).toBe(fakePhoto.length);
+    expect(result.cleanedAnswers.q1).toEqual({ choiceIndex: 2 });
+    expect(result.cleanedAnswers.q2).toEqual({
+      text: "س = ٥",
+      proofImageDeletedAfterGrading: true,
+    });
+    expect((result.cleanedAnswers.q2 as Record<string, unknown>).proofImageDataUrl).toBeUndefined();
+    expect(result.cleanedAnswers.q3).toEqual({ text: "بما أن أ ب = ج د" });
+  });
+
+  it("10. Identifies stale exam attempt drafts (Term 1 or >7 days old) while protecting fresh Term 2 drafts", () => {
+    const nowMs = Date.UTC(2026, 11, 10, 12, 0, 0);
+    const twoHoursAgoIso = new Date(nowMs - 2 * 3600_000).toISOString();
+    const tenDaysAgoIso = new Date(nowMs - 10 * 86_400_000).toISOString();
+
+    expect(
+      isStaleExamAttemptStateRow({ id: "exam_attempt_meta__exam_prep-2_100__MATH-1", updated_at: twoHoursAgoIso }, nowMs, true)
+    ).toBe(true);
+    expect(
+      isStaleExamAttemptStateRow({ id: "exam_attempt_meta__exam_prep-2_t2_200__MATH-1", updated_at: twoHoursAgoIso }, nowMs, true)
+    ).toBe(false);
+    expect(
+      isStaleExamAttemptStateRow({ id: "exam_attempt_meta__exam_prep-2_t2_200__MATH-1", updated_at: tenDaysAgoIso }, nowMs, true)
+    ).toBe(true);
+    expect(
+      isStaleExamAttemptStateRow({ id: "owner_ssot", updated_at: tenDaysAgoIso }, nowMs, true)
+    ).toBe(false);
   });
 });

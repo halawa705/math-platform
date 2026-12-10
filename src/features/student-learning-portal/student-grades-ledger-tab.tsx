@@ -7,11 +7,13 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 145 سطر).
  */
 
+import { useMemo, useState } from "react";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import {
   computeStudentCumulativeGradesSSOT,
   type StudentExamHistoryItem,
 } from "@/features/teacher-home-dashboard/grade-honor-roll-calculator";
+import { resolveExamTermNumber } from "@/features/electronic-exams-hub/published-online-exams-store";
 import {
   buildStudentGradesWhatsAppUrl,
   exportStudentGradesLedgerReportPdf,
@@ -35,7 +37,17 @@ export default function StudentGradesLedgerTab({
   gradeNameAr = "",
   isTeacherPreview = false,
 }: StudentGradesLedgerTabProps) {
-  const summary = computeStudentCumulativeGradesSSOT(history);
+  const [termFilter, setTermFilter] = useState<"all" | 1 | 2>("all");
+
+  const filteredHistory = useMemo(
+    () =>
+      termFilter === "all"
+        ? history
+        : history.filter((item) => resolveExamTermNumber({ examId: item.examId }) === termFilter),
+    [history, termFilter]
+  );
+
+  const summary = computeStudentCumulativeGradesSSOT(filteredHistory);
 
   if (history.length === 0) {
     return (
@@ -72,7 +84,7 @@ export default function StudentGradesLedgerTab({
                 studentNameAr: studentNameAr || (isTeacherPreview ? "معاينة طالب" : "طالب المنصة"),
                 studentCode,
                 gradeNameAr,
-                history,
+                history: filteredHistory,
                 summary,
               })}
               target="_blank"
@@ -89,7 +101,7 @@ export default function StudentGradesLedgerTab({
                   studentNameAr: studentNameAr || (isTeacherPreview ? "معاينة طالب" : "طالب المنصة"),
                   studentCode,
                   gradeNameAr,
-                  history,
+                  history: filteredHistory,
                   summary,
                 })
               }
@@ -101,8 +113,34 @@ export default function StudentGradesLedgerTab({
           </div>
         </div>
 
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {([
+            { id: "all", label: "كل الترمين" },
+            { id: 1, label: "الترم الأول" },
+            { id: 2, label: "الترم الثاني" },
+          ] as const).map((tf) => (
+            <button
+              key={String(tf.id)}
+              type="button"
+              onClick={() => setTermFilter(tf.id)}
+              className={`min-h-[34px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 transition-colors ${
+                termFilter === tf.id
+                  ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]"
+                  : "bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
+              }`}
+            >
+              {tf.label}
+            </button>
+          ))}
+        </div>
+
         <div className="space-y-3">
-          {history.map((item) => {
+          {filteredHistory.length === 0 ? (
+            <p className="py-6 text-center text-xs font-bold text-[var(--text-secondary)]">
+              لا توجد اختبارات مسجلة في هذا الفصل الدراسي بعد.
+            </p>
+          ) : (
+            filteredHistory.map((item) => {
             const dateLabel = item.submittedAtIso
               ? new Date(item.submittedAtIso).toLocaleDateString("ar-EG", {
                   year: "numeric",
@@ -121,6 +159,9 @@ export default function StudentGradesLedgerTab({
                       <h3 className="text-xs sm:text-sm font-black text-[var(--text-primary)]">
                         {item.examTitleAr}
                       </h3>
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[10px] font-black text-[var(--brand-primary)]">
+                        {resolveExamTermNumber({ examId: item.examId }) === 2 ? "ترم ٢" : "ترم ١"}
+                      </span>
                       {item.isArchived && (
                         <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[10px] font-black text-[var(--text-secondary)]">
                           مؤرشف
@@ -163,7 +204,8 @@ export default function StudentGradesLedgerTab({
                 </div>
               </article>
             );
-          })}
+          })
+          )}
         </div>
       </div>
 

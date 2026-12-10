@@ -2,8 +2,8 @@
 
 /**
  * @file cloud-storage-health-warning-card.tsx
- * @description بطاقة مراقبة استهلاك مساحة التخزين السحابي المجانية (500 ميجا) مع تحذيرات مبكرة وتفريغ ملفات الترم الأول بضغطة واحدة.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 175 سطراً).
+ * @description بطاقة مراقبة استهلاك مساحة التخزين السحابي المجانية (500 ميجا) مع تفريغ ملفات الترم الأول وتنظيف صور الحلول والمسودات القديمة.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 215 سطراً).
  */
 
 import { useEffect, useState } from "react";
@@ -22,6 +22,8 @@ export const MODULE_ID_CLOUD_STORAGE_HEALTH_WARNING_CARD =
 const CACHE_KEY = "math_platform_storage_health_cache_v1" as const;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
+type CleanupTargetKind = "term1_vault" | "submissions" | null;
+
 export default function CloudStorageHealthWarningCard({
   compactWarningOnly = false,
 }: {
@@ -29,8 +31,10 @@ export default function CloudStorageHealthWarningCard({
 }) {
   const [report, setReport] = useState<CloudStorageHealthReport | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
+  const [cleaningSubmissions, setCleaningSubmissions] = useState<boolean>(false);
+  const [cleanupFeedback, setCleanupFeedback] = useState<string | null>(null);
   const [term1VaultCount, setTerm1VaultCount] = useState<number>(0);
-  const [cleanupModalOpen, setCleanupModalOpen] = useState<boolean>(false);
+  const [cleanupKind, setCleanupKind] = useState<CleanupTargetKind>(null);
 
   const fetchReport = async (forceRefresh = false) => {
     if (!forceRefresh && typeof window !== "undefined") {
@@ -83,16 +87,45 @@ export default function CloudStorageHealthWarningCard({
     };
   }, []);
 
-  const handleConfirmCleanupTerm1 = () => {
-    deleteAllDocumentsFromOvermathDriveVault({ termNumber: 1 });
-    setCleanupModalOpen(false);
-    setTerm1VaultCount(0);
+  const clearCacheAndRefresh = () => {
     try {
       window.sessionStorage.removeItem(CACHE_KEY);
     } catch {
       // ignore
     }
     window.setTimeout(() => void fetchReport(true), 600);
+  };
+
+  const handleConfirmCleanup = async () => {
+    if (cleanupKind === "term1_vault") {
+      deleteAllDocumentsFromOvermathDriveVault({ termNumber: 1 });
+      setCleanupKind(null);
+      setTerm1VaultCount(0);
+      setCleanupFeedback("✓ تم تفريغ ملفات الترم الأول من الخزينة بنجاح.");
+      clearCacheAndRefresh();
+      return;
+    }
+
+    if (cleanupKind === "submissions") {
+      setCleanupKind(null);
+      setCleaningSubmissions(true);
+      try {
+        const res = await fetch("/api/teacher/cleanup-submissions", { method: "POST" });
+        const data = (await res.json()) as {
+          success?: boolean;
+          wipedPhotosCount?: number;
+          deletedDraftsCount?: number;
+        };
+        if (res.ok && data.success) {
+          setCleanupFeedback(
+            `✓ تم تنظيف ${data.wipedPhotosCount ?? 0} صورة حل و ${data.deletedDraftsCount ?? 0} مسودة قديمة مع حفظ جميع الدرجات.`
+          );
+          clearCacheAndRefresh();
+        }
+      } finally {
+        setCleaningSubmissions(false);
+      }
+    }
   };
 
   if (!report) return null;
@@ -131,14 +164,24 @@ export default function CloudStorageHealthWarningCard({
             {report.estimatedDbMb} ميجا / {report.limitMb} ميجا ({report.usagePct}٪)
           </span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {!compactWarningOnly && term1VaultCount > 0 && (
             <button
               type="button"
-              onClick={() => setCleanupModalOpen(true)}
+              onClick={() => setCleanupKind("term1_vault")}
               className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11px] font-black text-rose-700 dark:text-rose-300 hover:bg-rose-50 cursor-pointer"
             >
               🧹 تفريغ الترم ١ ({term1VaultCount})
+            </button>
+          )}
+          {!compactWarningOnly && (
+            <button
+              type="button"
+              onClick={() => setCleanupKind("submissions")}
+              disabled={cleaningSubmissions}
+              className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11px] font-black text-[var(--brand-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer disabled:opacity-50"
+            >
+              {cleaningSubmissions ? "جارٍ التنظيف..." : "🧽 تنظيف صور الحلول والمسودات"}
             </button>
           )}
           <button
@@ -159,21 +202,35 @@ export default function CloudStorageHealthWarningCard({
         />
       </div>
 
+      {cleanupFeedback && (
+        <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 text-xs font-black text-emerald-800 dark:text-emerald-200">
+          {cleanupFeedback}
+        </div>
+      )}
+
       {report.status !== "safe" && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black">
           <span className="text-rose-900 dark:text-rose-200">
-            ⚠️ أكبر مستهلك حالياً: {report.topConsumerAr}. فرّغ الملفات أو الاختبارات القديمة للبقاء في الخطة المجانية.
+            ⚠️ أكبر مستهلك حالياً: {report.topConsumerAr}. فرّغ الملفات أو صور الحلول القديمة للبقاء في الخطة المجانية.
           </span>
           <div className="flex items-center gap-1.5 flex-wrap">
             {term1VaultCount > 0 && (
               <button
                 type="button"
-                onClick={() => setCleanupModalOpen(true)}
+                onClick={() => setCleanupKind("term1_vault")}
                 className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black cursor-pointer shrink-0"
               >
                 🧹 تفريغ ملفات الترم الأول ({term1VaultCount})
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setCleanupKind("submissions")}
+              disabled={cleaningSubmissions}
+              className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black cursor-pointer shrink-0 disabled:opacity-50"
+            >
+              🧽 تنظيف صور الحلول والمسودات
+            </button>
             <Link
               href="/library?tab=archive"
               className="px-3 py-1.5 rounded-xl bg-[var(--hero-bg)] text-[var(--hero-fg)] text-xs font-black shrink-0"
@@ -199,11 +256,15 @@ export default function CloudStorageHealthWarningCard({
       )}
 
       <VaultDoubleConfirmDeleteModal
-        isOpen={cleanupModalOpen}
-        targetCount={term1VaultCount}
-        scopeLabelAr="جميع ملفات الترم الأول في الخزينة"
-        onCancel={() => setCleanupModalOpen(false)}
-        onConfirmFinalDelete={handleConfirmCleanupTerm1}
+        isOpen={cleanupKind !== null}
+        targetCount={cleanupKind === "term1_vault" ? term1VaultCount : 1}
+        scopeLabelAr={
+          cleanupKind === "submissions"
+            ? "صور حلول الطلاب المصححة ومسودات الاختبارات القديمة مع الاحتفاظ التام بجميع الدرجات"
+            : "جميع ملفات الترم الأول في الخزينة"
+        }
+        onCancel={() => setCleanupKind(null)}
+        onConfirmFinalDelete={() => void handleConfirmCleanup()}
       />
     </section>
   );
