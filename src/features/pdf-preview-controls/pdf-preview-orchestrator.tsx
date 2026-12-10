@@ -22,9 +22,12 @@ import PDFOrientationRecommendationBanner from "./pdf-orientation-recommendation
 import PDFTemplateIsolatedRouter from "./pdf-template-isolated-router";
 import { triggerIsolatedA4Print } from "./pdf-isolated-print-trigger";
 import {
-  saveDocumentToOvermathDriveVault,
-  type VaultDocumentKind,
+  saveDocumentToOvermathDriveVaultAsync, updateVaultRecordPatchOrDriveUrl, type VaultDocumentKind,
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
+import { uploadSheetToGoogleDriveBridge } from "@/features/curriculum-library-hub/google-drive-bridge-uploader";
+import {
+  collectActiveStudioRawSourcePayload, computeMinimalQuestionOverridePatches, rehydrateFromRawSourcePayload,
+} from "@/features/curriculum-library-hub/vault-raw-reply-rehydrator";
 import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import type { FinalReviewScopeKind } from "@math-pdf-core/prompts/final-review-prompt-builder";
 import type { GeometryFigureOrientationAction } from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
@@ -63,26 +66,11 @@ export interface PDFPreviewOrchestratorProps {
 }
 
 export default function PDFPreviewOrchestrator({
-  customTitle,
-  customQuestions,
-  customForms,
-  gradeNameAr = "",
-  branchNameAr = "",
-  branchId = "plane_geometry",
-  gradeId,
-  sourceTabId,
-  reviewScope,
-  essayAnswerLinesCount,
-  hasManualEssayLinesLock = false,
-  onAutoFitResolvedLines,
-  onClosePreview,
-  questionsCount,
-  onOpenQuestionsEditor,
-  onJumpToQuestionInEditor,
-  onTransformGeometryFigure,
-  onScaleQuestionFigure,
-  onPatchQuestionFigure,
-  onApplyTargetedRepair,
+  customTitle, customQuestions, customForms, gradeNameAr = "", branchNameAr = "",
+  branchId = "plane_geometry", gradeId, sourceTabId, reviewScope,
+  essayAnswerLinesCount, hasManualEssayLinesLock = false, onAutoFitResolvedLines,
+  onClosePreview, questionsCount, onOpenQuestionsEditor, onJumpToQuestionInEditor,
+  onTransformGeometryFigure, onScaleQuestionFigure, onPatchQuestionFigure, onApplyTargetedRepair,
   children,
 }: PDFPreviewOrchestratorProps) {
   const userChangedAutoFitRef = useRef<boolean>(false);
@@ -92,12 +80,7 @@ export default function PDFPreviewOrchestrator({
   const [autoFitResolvedFontPt, setAutoFitResolvedFontPt] = useState<number | null>(null);
   const [selectedFormId, setSelectedFormId] = useState<string>("all");
   const [settings, setSettings] = useState<PDFPrintSettingsStateSSOT>(() =>
-    resolveExamAwarePDFSettings({
-      persisted: loadPersistedPDFPrintSettingsSSOT(),
-      customTitle,
-      customQuestions,
-      customForms,
-    })
+    resolveExamAwarePDFSettings({ persisted: loadPersistedPDFPrintSettingsSSOT(), customTitle, customQuestions, customForms })
   );
   const [isToolsOpen, setIsToolsOpen] = useState<boolean>(false);
   const [driveFeedback, setDriveFeedback] = useState<string | null>(null);
@@ -215,18 +198,45 @@ export default function PDFPreviewOrchestrator({
     return title.includes("اختبار") ? "exam" : "booklet";
   };
 
-  const handleSaveToDrive = () => {
+  const handleSaveToDrive = async () => {
     const title = settings.customDocumentTitle || customTitle || "مذكرة رياضيات رسمية";
     const structuredQuestions = customQuestions && customQuestions.length > 0 ? customQuestions : customForms?.flatMap((f) => f.questions);
-    const activeTerm = loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1;
-    saveDocumentToOvermathDriveVault({
-      titleAr: title, docKind: resolveVaultDocKind(title), branchAr: branchNameAr || "الرياضيات",
-      gradeAr: gradeNameAr || "غير محدد", gradeId, termNumber: activeTerm, pagesCount: Math.max(1, pagesCount),
-      fontUsed: `${activeFont.nameArabic.split("—")[0].trim()} ${settings.exactFontSizePt}pt`,
-      questions: structuredQuestions, settings,
+    const identity = loadTeacherIdentitySSOT();
+    const activeTerm = identity.activeTermNumber === 2 ? 2 : 1;
+    const docKind = resolveVaultDocKind(title);
+    const branchDisplay = branchNameAr || "الرياضيات";
+    const gradeDisplay = gradeNameAr || "غير محدد";
+    setDriveFeedback("⏳ جارٍ الحفظ السحابي...");
+
+    const rawSourcePayload = collectActiveStudioRawSourcePayload({
+      sourceTabId, branchId, branchNameAr: branchDisplay, gradeId, baseTitleAr: title,
+      notationLanguage: settings.notationLanguage, numeralMode: settings.numeralMode, essayAnswerLinesCount,
     });
-    setDriveFeedback("✓ تم الحفظ في الموقع للطلاب");
-    setTimeout(() => setDriveFeedback(null), 4000);
+    const questionPatchesById =
+      rawSourcePayload && structuredQuestions
+        ? computeMinimalQuestionOverridePatches(rehydrateFromRawSourcePayload(rawSourcePayload).questions, structuredQuestions)
+        : undefined;
+
+    const { record, cloudSynced } = await saveDocumentToOvermathDriveVaultAsync({
+      titleAr: title, docKind, branchAr: branchDisplay, gradeAr: gradeDisplay,
+      gradeId, termNumber: activeTerm, pagesCount: Math.max(1, pagesCount),
+      fontUsed: `${activeFont.nameArabic.split("—")[0].trim()} ${settings.exactFontSizePt}pt`,
+      rawSourcePayload, questionPatchesById, questions: structuredQuestions, settings,
+    });
+
+    const webhookUrl = (identity.googleDriveWebhookUrl || process.env.NEXT_PUBLIC_OVERMATH_DRIVE_WEBHOOK_URL || "").trim();
+    const driveRes = await uploadSheetToGoogleDriveBridge({
+      webhookUrl, innerHtml: sheetContainerRef.current?.innerHTML || "", titleAr: title,
+      settings, termNumber: activeTerm, docKind, gradeDisplay,
+    });
+    if (driveRes.uploaded && driveRes.fileUrl) updateVaultRecordPatchOrDriveUrl(record.id, { externalDriveUrl: driveRes.fileUrl });
+
+    setDriveFeedback(
+      driveRes.uploaded && cloudSynced ? "✓ تم الحفظ سحابياً + في Google Drive"
+        : cloudSynced ? "✓ تم الحفظ سحابياً في الموقع (خفيف)"
+        : "⚠️ حُفظ محلياً فقط — تعذر الاتصال بالسحابة"
+    );
+    setTimeout(() => setDriveFeedback(null), 5000);
   };
 
   const effectivePreviewFontPt =
