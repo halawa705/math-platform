@@ -33,6 +33,13 @@ export interface StudioQualityGateSummaryCardProps {
   readonly onOpenEditorFromPreview?: () => void;
   readonly onBoostFigureScale?: (questionId: string, formIdx?: number) => void;
   readonly onApplyAnswerFix?: (questionId: string, suggestedAnswerAr: string, formIdx?: number) => void;
+  readonly onApplyAllAnswerFixes?: (
+    fixes: ReadonlyArray<{
+      readonly questionId: string;
+      readonly suggestedAnswerAr: string;
+      readonly formIdx?: number;
+    }>
+  ) => void;
   readonly repairContext?: QualityGateRepairContext;
 }
 
@@ -42,11 +49,13 @@ export default function StudioQualityGateSummaryCard({
   onOpenEditorFromPreview,
   onBoostFigureScale,
   onApplyAnswerFix,
+  onApplyAllAnswerFixes,
   repairContext,
 }: StudioQualityGateSummaryCardProps) {
   const [expanded, setExpanded] = useState<boolean>(report.redCount > 0);
 
   if (report.totalQuestions === 0) return null;
+  const answerFixItems = report.flaggedItems.filter((item) => Boolean(item.answerFixSuggestion));
 
   const topicStrip = report.topicCoverage.length > 0 && (
     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pt-1 w-full">
@@ -107,7 +116,24 @@ export default function StudioQualityGateSummaryCard({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {answerFixItems.length >= 2 && onApplyAllAnswerFixes && (
+            <button
+              type="button"
+              onClick={() =>
+                onApplyAllAnswerFixes(
+                  answerFixItems.map((i) => ({
+                    questionId: i.questionId,
+                    suggestedAnswerAr: i.answerFixSuggestion!.suggestedAnswerAr,
+                    formIdx: i.formIdx,
+                  }))
+                )
+              }
+              className="min-h-[38px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer shadow-xs"
+            >
+              ✨ تصحيح الكل بعد المراجعة ({answerFixItems.length})
+            </button>
+          )}
           {onOpenEditorFromPreview && (
             <button
               type="button"

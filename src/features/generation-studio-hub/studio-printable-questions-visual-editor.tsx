@@ -225,22 +225,30 @@ export default function StudioPrintableQuestionsVisualEditor({
             onUpdateQuestions((questions ?? []).map(applyPatch));
           }
         }}
+        onApplyAllAnswerFixes={(fixes) => {
+          pushSnapshot({ questions, forms });
+          const patchQ = (q: PrintableMathQuestionItem, nextAns?: string) =>
+            nextAns ? { ...q, finalCanonicalAnswerAr: nextAns, ...(q.solutionStepsAr?.length ? {} : { modelAnswerAr: nextAns }) } : q;
+          if (hasForms) {
+            const byForm = new Map<number, Map<string, string>>();
+            fixes.forEach((f) => {
+              const fIdx = typeof f.formIdx === "number" ? f.formIdx : safeFormIdx;
+              if (!byForm.has(fIdx)) byForm.set(fIdx, new Map());
+              byForm.get(fIdx)!.set(f.questionId, f.suggestedAnswerAr);
+            });
+            onUpdateForms(forms!.map((form, idx) => (byForm.has(idx) ? { ...form, questions: form.questions.map((q) => patchQ(q, byForm.get(idx)!.get(q.id))) } : form)));
+          } else {
+            const fixMap = new Map(fixes.map((f) => [f.questionId, f.suggestedAnswerAr]));
+            onUpdateQuestions((questions ?? []).map((q) => patchQ(q, fixMap.get(q.id))));
+          }
+        }}
         repairContext={{
-          questions,
-          forms,
-          branchId,
-          gradeId,
-          notationLanguage,
-          numeralMode,
+          questions, forms, branchId, gradeId, notationLanguage, numeralMode,
           onApplyRepairedSheet: (next) => {
             pushSnapshot({ questions, forms });
-            if (onReplaceQuestionsAndForms) {
-              onReplaceQuestionsAndForms(next);
-            } else if (next.forms) {
-              onUpdateForms(next.forms);
-            } else if (next.questions) {
-              onUpdateQuestions(next.questions);
-            }
+            if (onReplaceQuestionsAndForms) onReplaceQuestionsAndForms(next);
+            else if (next.forms) onUpdateForms(next.forms);
+            else if (next.questions) onUpdateQuestions(next.questions);
           },
         }}
       />
@@ -248,19 +256,10 @@ export default function StudioPrintableQuestionsVisualEditor({
       <div className="space-y-2.5">
         {filteredWithDisplayNum.map(({ q, displayNum }) => (
           <StudioEditorQuestionCardRow
-            key={q.id}
-            question={q}
-            displayNum={displayNum}
-            totalCount={activeList.length}
-            isEditing={editingQuestionId === q.id}
-            flag={flaggedByQuestionKey.get(`${hasForms ? safeFormIdx : 0}_${q.id}`)}
-            notationLanguage={notationLanguage}
-            numeralMode={numeralMode}
-            onToggleEdit={() => setEditingQuestionId(editingQuestionId === q.id ? null : q.id)}
-            onSave={handleSaveQuestion}
-            onDelete={() => handleDeleteQuestion(q.id)}
-            onMove={(dir) => handleMoveQuestion(q.id, dir)}
-            onZoomFigure={openZoomModal}
+            key={q.id} question={q} displayNum={displayNum} totalCount={activeList.length} isEditing={editingQuestionId === q.id}
+            flag={flaggedByQuestionKey.get(`${hasForms ? safeFormIdx : 0}_${q.id}`)} notationLanguage={notationLanguage} numeralMode={numeralMode}
+            onToggleEdit={() => setEditingQuestionId(editingQuestionId === q.id ? null : q.id)} onSave={handleSaveQuestion}
+            onDelete={() => handleDeleteQuestion(q.id)} onMove={(dir) => handleMoveQuestion(q.id, dir)} onZoomFigure={openZoomModal}
           />
         ))}
       </div>

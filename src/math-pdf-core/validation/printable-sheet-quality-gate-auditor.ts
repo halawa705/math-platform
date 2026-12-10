@@ -59,6 +59,12 @@ export type QualityAuditMode = "print_sheet" | "online_exam";
 const VISUAL_REF_CUES_RE =
   /(?:في|من|بـ)?\s*الشكل\s*(?:المقابل|المجاور|المرسوم|الموضح|يوضح)|الرسم\s*(?:المقابل|البياني\s*المقابل)|من\s+الرسم|المنحنى\s*المقابل|المخطط\s*المقابل/i;
 
+const EXPLICIT_GIVEN_FIGURE_RE =
+  /(?:الشكل|الرسم|المنحنى|المخطط)\s*(?:المقابل|المجاور|المرسوم|الموضح)/i;
+
+const STUDENT_MANUAL_GRAPH_OR_DRAW_RE =
+  /(?:^|\s|،)(?:مثل\s*بيانياً?|ارسم|ارسمي|أنشئ|انشئ)/i;
+
 const PROTECTED_NO_DIAGRAM_THEORY_RE =
   /(?:^|\s|،)(?:ارسم|أنشئ|انشئ|ارسمي|مثل\s*بيانياً?|نوع\s+(?:هذا\s+)?المثلث\s+بالنسبة|الزاوية\s+الخارجة|مجموع\s+قياسات\s+زوايا|متوازي\s*(?:ال)?أضلاع\s+الذي|قياس\s+(?:ال)?زاوية\s+(?:ال)?(?:داخلة|خارجة|منعكسة)|إذا\s+قطع\s+مستقيم\s+مستقيمين\s+متوازيين|محيط\s+(?:ال)?(?:مستطيل|مربع)\s+الذي|مساحة\s+(?:ال)?(?:مستطيل|مربع)\s+الذي)/i;
 
@@ -126,8 +132,13 @@ function auditSinglePrintableQuestion(
     yellowReasons.push("السؤال المقالي لا يحتوي على إجابة نموذجية أو خطوات حل.");
   }
 
-  // 2. فحص تشخيصات الرسم وإشارات الشكل المقابل
+  // 2. فحص تشخيصات الرسم وإشارات الشكل المقابل (مع استثناء أسئلة «مثل بيانياً / ارسم ... ومن الرسم أوجد»)
   const hasFigure = Boolean(q.geometryFigure || q.graphSpec || q.rawSvgMarkup);
+  const isStudentManualDraw =
+    STUDENT_MANUAL_GRAPH_OR_DRAW_RE.test(q.promptAr || "") ||
+    Boolean(q.blankStudentAxisSvgMarkup || q.solutionGraphSpec || q.solutionRawSvgMarkup);
+  const skipMissingFigureForManualDraw =
+    isStudentManualDraw && !EXPLICIT_GIVEN_FIGURE_RE.test(q.promptAr || "");
   const firstDiag = q.figureDiagnosticsAr?.[0];
   let category: QualityGateIssueCategory | undefined;
   if (firstDiag) {
@@ -138,7 +149,7 @@ function auditSinglePrintableQuestion(
       yellowReasons.push(firstDiag);
       category = "figure_warning";
     }
-  } else if (VISUAL_REF_CUES_RE.test(q.promptAr || "") && !hasFigure) {
+  } else if (!skipMissingFigureForManualDraw && VISUAL_REF_CUES_RE.test(q.promptAr || "") && !hasFigure) {
     redReasons.push("السؤال يشير إلى «الشكل المقابل» بدون بطاقة هوية رسم صالحة — يُمنع طباعة سؤال ناقص الشكل.");
     category = "missing_figure";
   }
@@ -228,8 +239,10 @@ function auditSinglePrintableQuestion(
 
 function isProtectedTheoryOrManualDrawQuestion(q: PrintableMathQuestionItem): boolean {
   const hasFigure = Boolean(q.geometryFigure || q.graphSpec || q.rawSvgMarkup);
-  if (hasFigure || VISUAL_REF_CUES_RE.test(q.promptAr || "")) return false;
+  if (hasFigure || EXPLICIT_GIVEN_FIGURE_RE.test(q.promptAr || "")) return false;
   if (q.figureDiagnosticsAr && q.figureDiagnosticsAr.length > 0) return false;
+  if (STUDENT_MANUAL_GRAPH_OR_DRAW_RE.test(q.promptAr || "")) return true;
+  if (VISUAL_REF_CUES_RE.test(q.promptAr || "")) return false;
   return PROTECTED_NO_DIAGRAM_THEORY_RE.test(q.promptAr || "");
 }
 

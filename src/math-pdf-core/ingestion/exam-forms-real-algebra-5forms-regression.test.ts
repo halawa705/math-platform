@@ -519,6 +519,8 @@ describe("Real 5-Form Prep-3 Algebra Regression & Auto-Fixes", () => {
     const report = auditPrintableSheetQualityGate({ forms: printableForms, auditMode: "print_sheet" });
     const answerMismatches = report.flaggedItems.filter((item) => Boolean(item.answerFixSuggestion));
 
+    expect(report.redCount).toBe(0);
+    expect(report.topicCoverage.some((b) => b.topicAr === "حساب المثلثات")).toBe(false);
     expect(answerMismatches.length).toBe(4);
     expect(answerMismatches.every((item) => item.status === "yellow" && item.category === "math_integrity")).toBe(true);
 

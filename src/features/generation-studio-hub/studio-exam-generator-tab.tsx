@@ -171,6 +171,17 @@ export default function StudioExamGeneratorTab({
     );
   };
 
+  const handleApplyAllAnswerFixes = (
+    fixes: ReadonlyArray<{ readonly questionId: string; readonly suggestedAnswerAr: string }>
+  ) => {
+    const fixMap = new Map(fixes.map((f) => [f.questionId, f.suggestedAnswerAr]));
+    handleUpdateQuestions(
+      parsedQuestions.map((q) =>
+        fixMap.has(q.questionId) ? { ...q, finalCanonicalAnswerArabic: fixMap.get(q.questionId)! } : q
+      )
+    );
+  };
+
   const getActiveQuestions = (): readonly QuestionAssessmentIR[] => {
     if (parsedQuestions.length > 0) return parsedQuestions;
     const fresh = parseExamReply(reply);
@@ -267,7 +278,7 @@ export default function StudioExamGeneratorTab({
       <StudioExamFlowChoiceBanner questionsCount={parsedQuestions.length} onRenderPdf={handleRender} />
       <StudioFigureDiagnosticsBanner rows={diagRows} />
       {parsedQuestions.length > 0 && (
-        <StudioQualityGateSummaryCard report={examQualityReport} onJumpToQuestion={(questionId) => setFocusRequest({ questionId, nonce: Date.now() })} onApplyAnswerFix={handleApplyAnswerFix} />
+        <StudioQualityGateSummaryCard report={examQualityReport} onJumpToQuestion={(questionId) => setFocusRequest({ questionId, nonce: Date.now() })} onApplyAnswerFix={handleApplyAnswerFix} onApplyAllAnswerFixes={handleApplyAllAnswerFixes} />
       )}
       <StudioExamQuestionsInspectorCard questions={parsedQuestions} gradeId={gradeId} focusedQuestionId={focusRequest?.questionId} focusNonce={focusRequest?.nonce} onChangeQuestions={handleUpdateQuestions} />
       <div id="online-publish-section">

@@ -78,7 +78,7 @@ const TOPIC_RULES: ReadonlyArray<{
   },
   {
     topicAr: "حساب المثلثات",
-    pattern: /جا|جتا|ظا|\\sin|\\cos|\\tan|زوايا\s*خاصة/i,
+    pattern: /(?<![أ-ي])(?:جا|جتا|ظا)(?![أ-ي])|\\sin|\\cos|\\tan|زوايا\s*خاصة/i,
   },
 ];
 

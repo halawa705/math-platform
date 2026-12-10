@@ -8,13 +8,15 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 175 سطراً).
  */
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import {
   loadPersistedPDFPrintSettingsSSOT,
   type DocumentAnswerVisibilityMode,
 } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import TwoColumnNewspaperPacker from "@math-pdf-core/pdf-layout-engine/two-column-newspaper-packer";
+import { auditPrintableSheetQualityGate } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
 import { triggerIsolatedA4Print } from "@/features/pdf-preview-controls/pdf-isolated-print-trigger";
 import type { OvermathDriveArchivedRecord } from "./overmath-google-drive-vault";
 
@@ -36,6 +38,7 @@ export default function DriveArchivePreviewModal({
 }: DriveArchivePreviewModalProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showMismatchDetails, setShowMismatchDetails] = useState(false);
   const [answerMode, setAnswerMode] = useState<DocumentAnswerVisibilityMode>(
     defaultAnswerMode ?? record?.settings?.answerVisibilityMode ?? "questions_only"
   );
@@ -44,7 +47,15 @@ export default function DriveArchivePreviewModal({
     setAnswerMode(
       defaultAnswerMode ?? record?.settings?.answerVisibilityMode ?? "questions_only"
     );
+    setShowMismatchDetails(false);
   }, [record?.id, defaultAnswerMode, record?.settings?.answerVisibilityMode]);
+
+  const archiveAnswerMismatches = useMemo(() => {
+    if (isStudentView || !record?.questions || record.questions.length === 0) return [];
+    return auditPrintableSheetQualityGate({ questions: record.questions }).flaggedItems.filter(
+      (item) => Boolean(item.answerFixSuggestion)
+    );
+  }, [isStudentView, record?.questions]);
 
   if (!record) return null;
 
@@ -144,6 +155,38 @@ export default function DriveArchivePreviewModal({
             </button>
           </div>
         </div>
+
+        {/* تنبيه مراجعة تعارض الإجابات المحفوظة للمعلم قبل إعادة الطباعة */}
+        {!isStudentView && archiveAnswerMismatches.length > 0 && (
+          <div className="mx-3 sm:mx-5 mt-3 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-xs space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-black text-amber-950 dark:text-amber-100">
+                ⚠️ تنبيه مراجعة: يوجد تعارض في الإجابة النهائية لـ ({archiveAnswerMismatches.length}) سؤال — راجع قبل إعادة الطباعة
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowMismatchDetails((v) => !v)}
+                className="min-h-[34px] px-2.5 rounded-lg bg-white/80 dark:bg-slate-900/70 font-black text-[11px] cursor-pointer"
+              >
+                {showMismatchDetails ? "إخفاء الفروق" : "عرض الفروق"}
+              </button>
+            </div>
+            {showMismatchDetails && (
+              <div className="space-y-1">
+                {archiveAnswerMismatches.map((item) => (
+                  <div key={item.questionId} className="p-1.5 rounded-lg bg-white/85 dark:bg-slate-900/75 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                    <span className="font-black">سؤال {item.questionNumber}:</span>
+                    <span className="text-rose-700 dark:text-rose-300">الحالي:</span>
+                    <SafeKaTeXBiDiMathRenderer text={item.answerFixSuggestion!.currentExprAr} numeralMode={effectiveSettings.numeralMode} notationLanguage={effectiveSettings.notationLanguage} />
+                    <span>←</span>
+                    <span className="text-emerald-700 dark:text-emerald-300">المقترح:</span>
+                    <SafeKaTeXBiDiMathRenderer text={item.answerFixSuggestion!.suggestedExprAr} numeralMode={effectiveSettings.numeralMode} notationLanguage={effectiveSettings.notationLanguage} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* عارض ورق الـ A4 الفعلي داخل الموقع */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-5 flex flex-col items-center">

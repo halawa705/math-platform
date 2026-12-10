@@ -170,6 +170,25 @@ export default function PDFPreviewOrchestrator({
     }
   }, [customQuestions, customForms, onPatchQuestionFigure, onScaleQuestionFigure]);
 
+  const handleApplyAllAnswerFixes = useCallback(
+    (fixes: ReadonlyArray<{ readonly questionId: string; readonly suggestedAnswerAr: string; readonly formIdx?: number }>) => {
+      if (onApplyTargetedRepair) {
+        const fixById = new Map(fixes.map((f) => [f.questionId, f.suggestedAnswerAr]));
+        const patchQ = (q: PrintableMathQuestionItem): PrintableMathQuestionItem => {
+          const next = fixById.get(q.id);
+          return next ? { ...q, finalCanonicalAnswerAr: next, ...(q.solutionStepsAr?.length ? {} : { modelAnswerAr: next }) } : q;
+        };
+        onApplyTargetedRepair({
+          questions: customQuestions ? customQuestions.map(patchQ) : undefined,
+          forms: customForms ? customForms.map((f) => ({ ...f, questions: f.questions.map(patchQ) })) : undefined,
+        });
+      } else if (onPatchQuestionFigure) {
+        fixes.forEach((f) => onPatchQuestionFigure(f.questionId, { finalCanonicalAnswerAr: f.suggestedAnswerAr }));
+      }
+    },
+    [customQuestions, customForms, onApplyTargetedRepair, onPatchQuestionFigure]
+  );
+
   const executePrintNow = () => {
     setShowPrintRedWarning(false);
     const editionSuffix = settings.answerVisibilityMode === "questions_only" ? " (نسخة الطالب)" : settings.answerVisibilityMode === "questions_with_answers" ? " (نسخة ولي الأمر - بالإجابات)" : " (نموذج الإجابة)";
@@ -187,41 +206,24 @@ export default function PDFPreviewOrchestrator({
 
   const resolveVaultDocKind = (title: string): VaultDocumentKind => {
     if (sourceTabId === "worksheet") return "worksheet";
-    if (sourceTabId === "review") {
-      return reviewScope === "monthly_revision" || title.includes("شهر")
-        ? "monthly_review"
-        : "final_review";
-    }
+    if (sourceTabId === "review") return reviewScope === "monthly_revision" || title.includes("شهر") ? "monthly_review" : "final_review";
     if (sourceTabId === "booklet") return "booklet";
-    if (sourceTabId === "exam" || sourceTabId === "forms" || (customForms && customForms.length > 0)) {
-      return "exam";
-    }
+    if (sourceTabId === "exam" || sourceTabId === "forms" || (customForms && customForms.length > 0)) return "exam";
     if (title.includes("ورقة عمل")) return "worksheet";
     if (title.includes("مراجعة") && title.includes("شهر")) return "monthly_review";
     if (title.includes("مراجعة")) return "final_review";
-    if (title.includes("اختبار")) return "exam";
-    return "booklet";
+    return title.includes("اختبار") ? "exam" : "booklet";
   };
 
   const handleSaveToDrive = () => {
     const title = settings.customDocumentTitle || customTitle || "مذكرة رياضيات رسمية";
-    const structuredQuestions =
-      customQuestions && customQuestions.length > 0
-        ? customQuestions
-        : customForms?.flatMap((f) => f.questions);
+    const structuredQuestions = customQuestions && customQuestions.length > 0 ? customQuestions : customForms?.flatMap((f) => f.questions);
     const activeTerm = loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1;
-
     saveDocumentToOvermathDriveVault({
-      titleAr: title,
-      docKind: resolveVaultDocKind(title),
-      branchAr: branchNameAr || "الرياضيات",
-      gradeAr: gradeNameAr || "غير محدد",
-      gradeId,
-      termNumber: activeTerm,
-      pagesCount: Math.max(1, pagesCount),
+      titleAr: title, docKind: resolveVaultDocKind(title), branchAr: branchNameAr || "الرياضيات",
+      gradeAr: gradeNameAr || "غير محدد", gradeId, termNumber: activeTerm, pagesCount: Math.max(1, pagesCount),
       fontUsed: `${activeFont.nameArabic.split("—")[0].trim()} ${settings.exactFontSizePt}pt`,
-      questions: structuredQuestions,
-      settings,
+      questions: structuredQuestions, settings,
     });
     setDriveFeedback("✓ تم الحفظ في الموقع للطلاب");
     setTimeout(() => setDriveFeedback(null), 4000);
@@ -235,77 +237,37 @@ export default function PDFPreviewOrchestrator({
   return (
     <div className="flex flex-col gap-3 w-full">
       <PDFPreviewTopActionBar
-        settings={settings}
-        effectiveFontSizePt={effectivePreviewFontPt}
-        isToolsOpen={isToolsOpen}
-        driveFeedback={driveFeedback}
-        onClosePreview={onClosePreview}
-        questionsCount={questionsCount ?? (customForms ? customForms.reduce((s, f) => s + f.questions.length, 0) : questions.length)}
-        onOpenQuestionsEditor={onOpenQuestionsEditor}
-        onUpdateSettings={handleUpdateSettings}
-        onPrintNow={handlePrintNow}
-        onSaveToDrive={handleSaveToDrive}
-        onToggleTools={() => setIsToolsOpen((v) => !v)}
+        settings={settings} effectiveFontSizePt={effectivePreviewFontPt} isToolsOpen={isToolsOpen} driveFeedback={driveFeedback}
+        onClosePreview={onClosePreview} questionsCount={questionsCount ?? (customForms ? customForms.reduce((s, f) => s + f.questions.length, 0) : questions.length)}
+        onOpenQuestionsEditor={onOpenQuestionsEditor} onUpdateSettings={handleUpdateSettings} onPrintNow={handlePrintNow}
+        onSaveToDrive={handleSaveToDrive} onToggleTools={() => setIsToolsOpen((v) => !v)}
       />
 
       {showPrintRedWarning && (
-        <PDFPreviewRedWarningBanner
-          redCount={qualityReport.redCount}
-          onOpenQuestionsEditor={onOpenQuestionsEditor}
-          onContinuePrintAnyway={executePrintNow}
-        />
+        <PDFPreviewRedWarningBanner redCount={qualityReport.redCount} onOpenQuestionsEditor={onOpenQuestionsEditor} onContinuePrintAnyway={executePrintNow} />
       )}
 
       {qualityReport.totalQuestions > 0 && (
         <StudioQualityGateSummaryCard
-          report={qualityReport}
-          onJumpToQuestion={onJumpToQuestionInEditor}
-          onOpenEditorFromPreview={onOpenQuestionsEditor}
+          report={qualityReport} onJumpToQuestion={onJumpToQuestionInEditor} onOpenEditorFromPreview={onOpenQuestionsEditor}
           onBoostFigureScale={onPatchQuestionFigure || onScaleQuestionFigure ? handleBoostFigureScale : undefined}
           onApplyAnswerFix={onPatchQuestionFigure ? (qId, suggestedAnswerAr) => onPatchQuestionFigure(qId, { finalCanonicalAnswerAr: suggestedAnswerAr }) : undefined}
+          onApplyAllAnswerFixes={onApplyTargetedRepair || onPatchQuestionFigure ? handleApplyAllAnswerFixes : undefined}
           repairContext={onApplyTargetedRepair ? { questions: customQuestions, forms: customForms, branchId, gradeId, notationLanguage: settings.notationLanguage, numeralMode: settings.numeralMode, onApplyRepairedSheet: onApplyTargetedRepair } : undefined}
         />
       )}
 
-      {isToolsOpen && (
-        <PDFControlsGroupedToolPanel
-          settings={settings}
-          orientationRecommendationAr={orientationAdvice.adviceMessageAr}
-          onChangeSettings={handleUpdateSettings}
-        />
-      )}
+      {isToolsOpen && <PDFControlsGroupedToolPanel settings={settings} orientationRecommendationAr={orientationAdvice.adviceMessageAr} onChangeSettings={handleUpdateSettings} />}
 
-      <PDFOrientationRecommendationBanner
-        advice={orientationAdvice}
-        currentOrientation={settings.pageOrientation ?? "portrait"}
-        onSwitchOrientation={(pageOrientation) =>
-          handleUpdateSettings({ ...settings, pageOrientation })
-        }
-      />
+      <PDFOrientationRecommendationBanner advice={orientationAdvice} currentOrientation={settings.pageOrientation ?? "portrait"} onSwitchOrientation={(pageOrientation) => handleUpdateSettings({ ...settings, pageOrientation })} />
 
-      {customForms && (
-        <PDFPreviewFormsPillTabs
-          forms={customForms}
-          selectedFormId={selectedFormId}
-          onSelectFormId={setSelectedFormId}
-        />
-      )}
+      {customForms && <PDFPreviewFormsPillTabs forms={customForms} selectedFormId={selectedFormId} onSelectFormId={setSelectedFormId} />}
 
-      <GeometryFigureInteractiveTransformProvider
-        onTransformFigure={onTransformGeometryFigure}
-        onScaleFigure={onScaleQuestionFigure}
-        onEditFigure={onPatchQuestionFigure ? setEditingFigureQuestionId : undefined}
-      >
+      <GeometryFigureInteractiveTransformProvider onTransformFigure={onTransformGeometryFigure} onScaleFigure={onScaleQuestionFigure} onEditFigure={onPatchQuestionFigure ? setEditingFigureQuestionId : undefined}>
         <PDFTemplateIsolatedRouter
-          settings={settings}
-          questions={questions}
-          customForms={customForms}
-          selectedFormId={selectedFormId}
-          gradeNameAr={gradeNameAr}
-          sheetContainerRef={sheetContainerRef}
-          onPagesCountChange={setPagesCount}
-          onAutoFitResolvedLines={handleAutoFitResolvedLines}
-          onAutoFitResolvedFontPt={setAutoFitResolvedFontPt}
+          settings={settings} questions={questions} customForms={customForms} selectedFormId={selectedFormId}
+          gradeNameAr={gradeNameAr} sheetContainerRef={sheetContainerRef} onPagesCountChange={setPagesCount}
+          onAutoFitResolvedLines={handleAutoFitResolvedLines} onAutoFitResolvedFontPt={setAutoFitResolvedFontPt}
         >
           {children}
         </PDFTemplateIsolatedRouter>

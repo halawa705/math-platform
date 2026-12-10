@@ -207,6 +207,11 @@ export default function StudioExamFormsGeneratorTab({
     handleUpdateInspectorQuestions(updated);
   };
 
+  const handleApplyAllAnswerFixes = (fixes: ReadonlyArray<{ readonly questionId: string; readonly suggestedAnswerAr: string }>) => {
+    const fixMap = new Map(fixes.map((f) => [f.questionId, f.suggestedAnswerAr]));
+    handleUpdateInspectorQuestions(activeInspectorQuestions.map((q) => (fixMap.has(q.questionId) ? { ...q, finalCanonicalAnswerArabic: fixMap.get(q.questionId)! } : q)));
+  };
+
   const handleRender = () => {
     let activeForms = parsedForms;
     if (activeForms.length === 0 && reply.trim()) {
@@ -282,7 +287,7 @@ export default function StudioExamFormsGeneratorTab({
               );
             })}
           </div>
-          <StudioQualityGateSummaryCard report={activeFormQualityReport} onJumpToQuestion={(questionId) => setFocusRequest({ questionId, nonce: Date.now() })} onApplyAnswerFix={handleApplyAnswerFix} />
+          <StudioQualityGateSummaryCard report={activeFormQualityReport} onJumpToQuestion={(questionId) => setFocusRequest({ questionId, nonce: Date.now() })} onApplyAnswerFix={handleApplyAnswerFix} onApplyAllAnswerFixes={handleApplyAllAnswerFixes} />
           <StudioExamQuestionsInspectorCard questions={activeInspectorQuestions} gradeId={gradeId} focusedQuestionId={focusRequest?.questionId} focusNonce={focusRequest?.nonce} onChangeQuestions={handleUpdateInspectorQuestions} />
         </div>
       )}
