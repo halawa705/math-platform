@@ -202,6 +202,13 @@ function normalizeAreaModel(
 
   const finalLeft = leftParts.map(String);
   const finalTop = topParts.map(String);
+  if (finalLeft.length === 0 || finalTop.length === 0) {
+    return {
+      record: { ...next, leftParts: [], topParts: [], cells: [] },
+      recoveryDiagnosticAr:
+        "أرقام نموذج مساحة المستطيل محذوفة أو ناقصة في رد NotebookLM — اضغط «عدّل السؤال» لإدخال الأرقام مباشرة.",
+    };
+  }
   const finalCells = finalLeft.map((rVal, rIdx) =>
     finalTop.map((cVal, cIdx) => {
       const survivingRow = Array.isArray(rawCells[rIdx]) ? rawCells[rIdx] : undefined;

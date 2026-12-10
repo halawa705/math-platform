@@ -278,30 +278,17 @@ export function packEditorialQuestionsAdaptive(params: {
           partnerIdx = cursor + 1;
         }
       }
-    } else {
-      const maxLookahead = Math.min(questions.length - 1, cursor + 3);
-      for (let j = cursor + 1; j <= maxLookahead; j++) {
-        if (used[j]) continue;
-        const q2 = questions[j];
-        const t2 = classifyEditorialSlotTier(q2, isSolved, idPrefix);
-        if (t2 >= 2 && hasDiagram(q1) === hasDiagram(q2)) {
-          partnerIdx = j;
-          break;
-        }
-      }
-      if (partnerIdx === -1) {
+    } else if (cursor + 1 < questions.length && !used[cursor + 1]) {
+      const q2 = questions[cursor + 1];
+      const t2 = classifyEditorialSlotTier(q2, isSolved, idPrefix);
+      if (t2 >= 2) {
+        const sameDiagramPresence = hasDiagram(q1) === hasDiagram(q2);
         const q1CompactEnough =
           !hasDiagram(q1) || estimateVisualChoiceLength(stripLeadingFigurePrefix(q1.promptAr)) <= 118;
-        for (let j = cursor + 1; j <= Math.min(questions.length - 1, cursor + 2); j++) {
-          if (used[j]) continue;
-          const q2 = questions[j];
-          const t2 = classifyEditorialSlotTier(q2, isSolved, idPrefix);
-          const q2CompactEnough =
-            !hasDiagram(q2) || estimateVisualChoiceLength(stripLeadingFigurePrefix(q2.promptAr)) <= 118;
-          if (t2 >= 2 && q1CompactEnough && q2CompactEnough) {
-            partnerIdx = j;
-            break;
-          }
+        const q2CompactEnough =
+          !hasDiagram(q2) || estimateVisualChoiceLength(stripLeadingFigurePrefix(q2.promptAr)) <= 118;
+        if (sameDiagramPresence || (q1CompactEnough && q2CompactEnough)) {
+          partnerIdx = cursor + 1;
         }
       }
     }

@@ -93,15 +93,22 @@ export function ModernEditorialItemRenderer({
             const isSplitSlot = Boolean(
               item.isContinuationTail || s.isContinuedOnNextPage || s.totalStepsCount !== undefined
             );
+            const hasHoistedPrompt =
+              s.question.promptAr.length > 0 &&
+              s.question.promptAr.length < liveQ.promptAr.length &&
+              liveQ.promptAr.includes(s.question.promptAr);
             return {
               ...s,
-              question: isSplitSlot
-                ? {
-                    ...liveQ,
-                    solutionStepsAr: s.question.solutionStepsAr,
-                    modelAnswerAr: s.question.modelAnswerAr,
-                  }
-                : liveQ,
+              question: {
+                ...liveQ,
+                ...(hasHoistedPrompt ? { promptAr: s.question.promptAr } : {}),
+                ...(isSplitSlot
+                  ? {
+                      solutionStepsAr: s.question.solutionStepsAr,
+                      modelAnswerAr: s.question.modelAnswerAr,
+                    }
+                  : {}),
+              },
             };
           })}
           settings={settings}

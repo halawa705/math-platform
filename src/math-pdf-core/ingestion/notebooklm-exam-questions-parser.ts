@@ -131,7 +131,13 @@ export function parseNotebookLMExamQuestionsToIR(params: {
   for (const block of rawBlocks) {
     const trimmed = block.trim();
     if (!trimmed) continue;
-    const isTable = trimmed.startsWith("|") || (/^\s*\|.*\|\s*$/m.test(trimmed) && !/(?:أوجد|احسب|اكتب|حدد|ما|هل|إذا|كم)/i.test(trimmed));
+    const hasMcqChoices = /(?:^|\n)\s*\([أابجدA-D]\)/m.test(trimmed);
+    const hasAnswerKey = /(?:الإجابة\s+الصحيحة|الناتج\s+النهائي)\s*[:：]/.test(trimmed);
+    const hasQuestionStem = /(?:أوجد|احسب|اكتب|حدد|ما|هل|إذا|كم|من\s+جدول|لاحظ\s+الجدول|قاعدة\s+النمط|الجدول\s+(?:التالي|المقابل|الآتي))/i.test(trimmed);
+    const isTable =
+      !hasMcqChoices &&
+      !hasAnswerKey &&
+      (trimmed.startsWith("|") || (/^\s*\|.*\|\s*$/m.test(trimmed) && !hasQuestionStem));
     if (isTable && consolidated.length > 0) {
       consolidated[consolidated.length - 1] = `${consolidated[consolidated.length - 1]}\n\n${trimmed}`;
     } else {
