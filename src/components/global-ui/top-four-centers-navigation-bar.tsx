@@ -20,6 +20,7 @@ import {
 import PlatformVectorIcon, {
   type PlatformVectorIconName,
 } from "@/core/design-system/platform-vector-icon-registry";
+import GlobalAcademicTermSwitcher from "./global-academic-term-switcher";
 import GlobalThemeModeToggleButton from "./global-theme-mode-toggle-button";
 
 export const MODULE_ID_TOP_FOUR_CENTERS_NAVIGATION_BAR = "top_four_centers_navigation_bar" as const;
@@ -115,7 +116,8 @@ export default function TopFourCentersNavigationBar({ activeCenter }: TopFourCen
             </nav>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {!isStudentMode && <GlobalAcademicTermSwitcher />}
             {!isStudentMode && (
               <Link
                 href="/student"

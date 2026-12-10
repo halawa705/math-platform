@@ -7,6 +7,8 @@
 export const IDENTITY_UPDATED_EVENT_NAME = "math-platform-identity-updated" as const;
 export const TEACHER_SETTINGS_STORAGE_KEY = "math_platform_teacher_settings_ssot_v4" as const;
 
+export type AcademicTermNumber = 1 | 2;
+
 export interface OwnerTeacherIdentity {
   readonly teacherFullName: string;
   readonly teacherNickname: string;
@@ -22,7 +24,9 @@ export interface OwnerTeacherIdentity {
   readonly stealthTriggerCodes: readonly string[];
   readonly stealthEmblemClicksRequired: number;
   readonly enabledGradeIds: readonly string[];
+  readonly activeTermNumber: AcademicTermNumber;
   readonly notebookLmUrlsByGrade: Readonly<Record<string, string>>;
+  readonly notebookLmUrlsByGradeTerm2: Readonly<Record<string, string>>;
   readonly platformPalettePreset?: "velvet_navy" | "emerald_copper";
   readonly updatedAtMs?: number;
 }
@@ -42,6 +46,7 @@ export const DEFAULT_OWNER_TEACHER_IDENTITY_SSOT: OwnerTeacherIdentity = {
   stealthTriggerCodes: [],
   stealthEmblemClicksRequired: 5,
   enabledGradeIds: ["prim-3", "prim-4", "prim-5", "prim-6", "prep-1", "prep-2", "prep-3"],
+  activeTermNumber: 1,
   notebookLmUrlsByGrade: {
     "prim-3": "https://notebooklm.google.com/",
     "prim-4": "https://notebooklm.google.com/",
@@ -51,6 +56,7 @@ export const DEFAULT_OWNER_TEACHER_IDENTITY_SSOT: OwnerTeacherIdentity = {
     "prep-2": "https://notebooklm.google.com/",
     "prep-3": "https://notebooklm.google.com/",
   },
+  notebookLmUrlsByGradeTerm2: {},
   platformPalettePreset: "velvet_navy",
 };
 
@@ -74,14 +80,31 @@ export function sanitizeTeacherIdentity(parsed: Partial<OwnerTeacherIdentity>): 
       Array.isArray(parsed.enabledGradeIds) && parsed.enabledGradeIds.length > 0
         ? parsed.enabledGradeIds
         : DEFAULT_OWNER_TEACHER_IDENTITY_SSOT.enabledGradeIds,
+    activeTermNumber: parsed.activeTermNumber === 2 ? 2 : 1,
     notebookLmUrlsByGrade: {
       ...DEFAULT_OWNER_TEACHER_IDENTITY_SSOT.notebookLmUrlsByGrade,
       ...(parsed.notebookLmUrlsByGrade || {}),
+    },
+    notebookLmUrlsByGradeTerm2: {
+      ...(parsed.notebookLmUrlsByGradeTerm2 || {}),
     },
     platformPalettePreset:
       parsed.platformPalettePreset === "emerald_copper" ? "emerald_copper" : "velvet_navy",
     updatedAtMs: typeof parsed.updatedAtMs === "number" ? parsed.updatedAtMs : undefined,
   };
+}
+
+export function resolveGradeNotebookLmUrlSSOT(
+  identity: OwnerTeacherIdentity,
+  gradeId: string,
+  termNumber?: AcademicTermNumber
+): string {
+  const term = termNumber ?? identity.activeTermNumber ?? 1;
+  const raw =
+    term === 2
+      ? identity.notebookLmUrlsByGradeTerm2?.[gradeId]
+      : identity.notebookLmUrlsByGrade?.[gradeId];
+  return raw?.trim() || "https://notebooklm.google.com/";
 }
 
 export function loadTeacherIdentitySSOT(): OwnerTeacherIdentity {

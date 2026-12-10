@@ -2,11 +2,10 @@
 
 /**
  * @file saved-booklets-reviews-archive-tab.tsx
- * @description خزينة وعارض المذكرات والاختبارات والمراجعات المحفوظة سحابياً داخل الموقع:
- * - مقسمة إلى تبويبات واضحة (المذكرات، الاختبارات، المراجعات، الكل) بنفس تصميم الموقع.
- * - كل تبويب مقسم حسب الصفوف الدراسية في بطاقات هادئة قابلة للطي مع شريط فلترة سريع للصفوف بدون زحمة.
- * - تتيح فتح المعاينة الحية للورقة (A4) وطباعتها مباشرة داخل الموقع أو مشاركة رابطها الداخلي (`/library?tab=archive&doc=...`).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 215 سطراً).
+ * @description خزينة وعارض المذكرات والمراجعات وأوراق العمل والاختبارات المحفوظة سحابياً داخل الموقع:
+ * - مقسمة حسب النوع (المذكرات، المراجعات الشهرية والنهائية، أوراق العمل، الاختبارات، الكل) والصف والفصل الدراسي.
+ * - تدعم التصيير الفوري أونلاين أو طباعة/تصدير PDF، مع حذف منفرد وحذف جماعي بتأكيد مزدوج.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 250 سطراً).
  */
 
 import { useState, useEffect, useMemo } from "react";
@@ -18,31 +17,36 @@ import SegmentedWorkspaceTabsBar, {
 import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   OVERMATH_DRIVE_UPDATED_EVENT,
+  deleteAllDocumentsFromOvermathDriveVault,
   deleteDocumentFromOvermathDriveVault,
   loadOvermathDriveArchive,
+  matchesVaultKindGroup,
   pullVaultArchiveFromSupabaseCloud,
   type OvermathDriveArchivedRecord,
+  type VaultArchiveKindGroup,
 } from "./overmath-google-drive-vault";
 import DriveArchiveGradeGroupCard from "./drive-archive-grade-group-card";
 import DriveArchivePreviewModal from "./drive-archive-preview-modal";
+import VaultDoubleConfirmDeleteModal from "./vault-double-confirm-delete-modal";
 
 export const MODULE_ID_SAVED_BOOKLETS_REVIEWS_ARCHIVE_TAB =
   "saved_booklets_reviews_archive_tab" as const;
 
-type ArchiveFilterKind = "booklet" | "exam" | "final_review" | "all";
-
 const ARCHIVE_KIND_TABS: readonly SegmentedTabItem[] = [
   { id: "booklet", labelAr: "المذكرات", icon: "book" },
+  { id: "reviews", labelAr: "المراجعات", icon: "award" },
+  { id: "worksheet", labelAr: "أوراق العمل", icon: "zap" },
   { id: "exam", labelAr: "الاختبارات", icon: "file" },
-  { id: "final_review", labelAr: "المراجعات", icon: "award" },
   { id: "all", labelAr: "الكل", icon: "archive" },
 ];
 
 export default function SavedBookletsReviewsArchiveTab() {
   const [records, setRecords] = useState<readonly OvermathDriveArchivedRecord[]>([]);
-  const [activeKind, setActiveKind] = useState<ArchiveFilterKind>("booklet");
+  const [activeKind, setActiveKind] = useState<VaultArchiveKindGroup>("booklet");
+  const [termFilter, setTermFilter] = useState<"all" | 1 | 2>("all");
   const [selectedGradeAr, setSelectedGradeAr] = useState<string>("all");
   const [previewRecord, setPreviewRecord] = useState<OvermathDriveArchivedRecord | null>(null);
+  const [deleteAllModalOpen, setDeleteAllModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const applyLoaded = (loaded: readonly OvermathDriveArchivedRecord[]) => {
@@ -59,9 +63,7 @@ export default function SavedBookletsReviewsArchiveTab() {
       }
     };
 
-    const syncLocal = () => {
-      applyLoaded(loadOvermathDriveArchive());
-    };
+    const syncLocal = () => applyLoaded(loadOvermathDriveArchive());
     syncLocal();
     void pullVaultArchiveFromSupabaseCloud().then(applyLoaded);
 
@@ -73,24 +75,24 @@ export default function SavedBookletsReviewsArchiveTab() {
     };
   }, []);
 
-  const kindFiltered = useMemo(
+  const kindAndTermFiltered = useMemo(
     () =>
-      records.filter((r) =>
-        activeKind === "all" ? true : r.docKind === activeKind
-      ),
-    [records, activeKind]
+      records.filter((r) => {
+        if (!matchesVaultKindGroup(r.docKind, activeKind)) return false;
+        if (termFilter !== "all" && (r.termNumber ?? 1) !== termFilter) return false;
+        return true;
+      }),
+    [records, activeKind, termFilter]
   );
 
-  // استخراج الصفوف الموجودة فعلياً ومرتبة وفق ترتيب المنهج الرسمي
   const availableGrades = useMemo(() => {
     const orderMap = new Map<string, number>(
       EGYPTIAN_MATH_GRADES_SSOT.map((g, idx) => [g.nameArabic, idx])
     );
-    const unique = [...new Set(kindFiltered.map((r) => r.gradeAr || "صفوف عامة"))];
+    const unique = [...new Set(kindAndTermFiltered.map((r) => r.gradeAr || "صفوف عامة"))];
     return unique.sort((a, b) => (orderMap.get(a) ?? 99) - (orderMap.get(b) ?? 99));
-  }, [kindFiltered]);
+  }, [kindAndTermFiltered]);
 
-  // إعادة فلتر الصف إلى "الكل" إذا تغير التبويب ولم يعد الصف المختار موجوداً
   const effectiveGradeFilter =
     selectedGradeAr === "all" || availableGrades.includes(selectedGradeAr)
       ? selectedGradeAr
@@ -99,32 +101,67 @@ export default function SavedBookletsReviewsArchiveTab() {
   const visibleGrades =
     effectiveGradeFilter === "all" ? availableGrades : [effectiveGradeFilter];
 
+  const visibleItemsCount = useMemo(
+    () =>
+      effectiveGradeFilter === "all"
+        ? kindAndTermFiltered.length
+        : kindAndTermFiltered.filter((r) => (r.gradeAr || "صفوف عامة") === effectiveGradeFilter).length,
+    [kindAndTermFiltered, effectiveGradeFilter]
+  );
+
   const handleDelete = (id: string) => {
     setRecords(deleteDocumentFromOvermathDriveVault(id));
     if (previewRecord?.id === id) setPreviewRecord(null);
   };
 
+  const handleConfirmDeleteAll = () => {
+    const next = deleteAllDocumentsFromOvermathDriveVault({
+      kindGroup: activeKind,
+      gradeAr: effectiveGradeFilter,
+      termNumber: termFilter,
+    });
+    setRecords(next);
+    setPreviewRecord(null);
+    setDeleteAllModalOpen(false);
+  };
+
+  const activeKindLabel =
+    ARCHIVE_KIND_TABS.find((t) => t.id === activeKind)?.labelAr || "الملفات";
+  const deleteAllScopeLabel = [
+    activeKindLabel,
+    effectiveGradeFilter === "all" ? "كل الصفوف" : effectiveGradeFilter,
+    termFilter === "all" ? "كل الترمين" : termFilter === 1 ? "الترم الأول" : "الترم الثاني",
+  ].join(" • ");
+
   return (
     <div className="space-y-3">
-      {/* شريط خزينة المذكرات والاختبارات السحابية العلوي */}
-      <div className="p-3.5 rounded-2xl platform-card flex items-center justify-between gap-3">
+      <div className="p-3.5 rounded-2xl platform-card flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 flex items-center justify-center text-lg shrink-0">
             ☁️
           </div>
           <div className="min-w-0">
             <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-              خزينة المذكرات والاختبارات السحابية بالموقع
+              خزينة المذكرات والمراجعات وأوراق العمل بالموقع
             </div>
             <p className="text-[11px] font-bold text-[var(--brand-gold)] truncate">
-              محفوظة سحابياً بصفحات A4 كاملة مع رابط مباشر داخل الموقع • {records.length} ملف محفوظ
+              محفوظة بصيغة خفيفة وتُصيّر أونلاين أو PDF عند الفتح • {records.length} ملف محفوظ
             </p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          {visibleItemsCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setDeleteAllModalOpen(true)}
+              className="min-h-[40px] px-3 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/35 text-rose-700 dark:text-rose-300 text-xs font-black cursor-pointer hover:bg-rose-100 transition-colors"
+            >
+              🗑️ مسح الكل ({visibleItemsCount})
+            </button>
+          )}
           <Link
             href="/studio"
-            className="min-h-[40px] px-3.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black flex items-center gap-1.5"
+            className="min-h-[40px] px-3.5 rounded-xl bg-[var(--hero-bg)] text-white text-xs font-black flex items-center gap-1.5"
           >
             <span>⚡</span>
             <span>توليد جديد</span>
@@ -132,62 +169,82 @@ export default function SavedBookletsReviewsArchiveTab() {
         </div>
       </div>
 
-      {/* تبويبات الأنواع (المذكرات / الاختبارات / المراجعات / الكل) */}
       <SegmentedWorkspaceTabsBar
         tabs={ARCHIVE_KIND_TABS}
         activeTabId={activeKind}
         onSelectTab={(id) => {
-          setActiveKind(id as ArchiveFilterKind);
+          setActiveKind(id as VaultArchiveKindGroup);
           setSelectedGradeAr("all");
         }}
       />
 
-      {/* شريط فلترة الصفوف الدراسية بدون زحمة */}
-      {availableGrades.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5">
+        {([
+          { id: "all", label: "كل الترمين" },
+          { id: 1, label: "الترم ١" },
+          { id: 2, label: "الترم ٢" },
+        ] as const).map((tf) => (
           <button
+            key={String(tf.id)}
             type="button"
-            onClick={() => setSelectedGradeAr("all")}
-            className={`min-h-[38px] px-3.5 rounded-xl text-xs font-black cursor-pointer transition-colors shrink-0 ${
-              effectiveGradeFilter === "all"
-                ? "bg-[var(--hero-bg)] text-[var(--hero-fg)] shadow-2xs"
+            onClick={() => setTermFilter(tf.id)}
+            className={`min-h-[36px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${
+              termFilter === tf.id
+                ? "bg-[var(--brand-gold)] text-[var(--brand-gold-fg)]"
                 : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
             }`}
           >
-            كل الصفوف ({kindFiltered.length})
+            {tf.label}
           </button>
-          {availableGrades.map((gradeName) => {
-            const count = kindFiltered.filter((r) => (r.gradeAr || "صفوف عامة") === gradeName).length;
-            const isActive = effectiveGradeFilter === gradeName;
-            return (
-              <button
-                key={gradeName}
-                type="button"
-                onClick={() => setSelectedGradeAr(gradeName)}
-                className={`min-h-[38px] px-3.5 rounded-xl text-xs font-black cursor-pointer transition-colors shrink-0 ${
-                  isActive
-                    ? "bg-[var(--hero-bg)] text-[var(--hero-fg)] shadow-2xs"
-                    : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
-                }`}
-              >
-                {gradeName} ({count})
-              </button>
-            );
-          })}
-        </div>
-      )}
+        ))}
 
-      {/* عرض الصفوف ومحتوياتها بهدوء */}
-      {kindFiltered.length === 0 ? (
+        {availableGrades.length > 0 && (
+          <>
+            <span className="text-slate-300 px-1">|</span>
+            <button
+              type="button"
+              onClick={() => setSelectedGradeAr("all")}
+              className={`min-h-[36px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${
+                effectiveGradeFilter === "all"
+                  ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]"
+                  : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
+              }`}
+            >
+              كل الصفوف ({kindAndTermFiltered.length})
+            </button>
+            {availableGrades.map((gradeName) => {
+              const count = kindAndTermFiltered.filter(
+                (r) => (r.gradeAr || "صفوف عامة") === gradeName
+              ).length;
+              return (
+                <button
+                  key={gradeName}
+                  type="button"
+                  onClick={() => setSelectedGradeAr(gradeName)}
+                  className={`min-h-[36px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${
+                    effectiveGradeFilter === gradeName
+                      ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]"
+                      : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {gradeName} ({count})
+                </button>
+              );
+            })}
+          </>
+        )}
+      </div>
+
+      {kindAndTermFiltered.length === 0 ? (
         <CalmEmptyStateCard
           icon="archive"
           titleAr="لا توجد ملفات محفوظة في هذا التبويب بعد"
-          hintAr="من استوديو التوليد والطباعة، افتح معاينة الورقة واضغط «💾 حفظ في خزينة الموقع» لتظهر هنا مقسمة حسب الصف الدراسي مع معاينة فورية ورابط مباشر."
+          hintAr="بعد مراجعة المذكرة أو المراجعة أو ورقة العمل في معاينة الـ PDF والتأكد من خلوها من المشاكل، اضغط «💾 حفظ في الموقع» لتظهر هنا وفي حسابات طلاب الصف."
         />
       ) : (
         <div className="space-y-3">
           {visibleGrades.map((gradeName, idx) => {
-            const gradeItems = kindFiltered.filter(
+            const gradeItems = kindAndTermFiltered.filter(
               (r) => (r.gradeAr || "صفوف عامة") === gradeName
             );
             if (gradeItems.length === 0) return null;
@@ -205,10 +262,17 @@ export default function SavedBookletsReviewsArchiveTab() {
         </div>
       )}
 
-      {/* نافذة المعاينة الحية والطباعة لورقة الـ A4 */}
       <DriveArchivePreviewModal
         record={previewRecord}
         onClose={() => setPreviewRecord(null)}
+      />
+
+      <VaultDoubleConfirmDeleteModal
+        isOpen={deleteAllModalOpen}
+        targetCount={visibleItemsCount}
+        scopeLabelAr={deleteAllScopeLabel}
+        onCancel={() => setDeleteAllModalOpen(false)}
+        onConfirmFinalDelete={handleConfirmDeleteAll}
       />
     </div>
   );

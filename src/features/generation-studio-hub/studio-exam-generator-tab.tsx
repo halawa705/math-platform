@@ -21,17 +21,8 @@ import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
 import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
 import { convertQuestionAssessmentIRToPrintableItem, type PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { copyPromptAndOpenGradeNotebookLmSSOT } from "@/core/ssot/teacher-identity-ssot";
-import {
-  buildStudentExamShareUrlSSOT,
-  publishOnlineExamSSOT,
-  refreshPublishedExamsFromSupabaseSSOT,
-} from "@/features/electronic-exams-hub/published-online-exams-store";
-import {
-  loadStudioExamSettingsSSOT,
-  saveStudioExamSettingsSSOT,
-  loadStudioGlobalContextSSOT,
-  saveStudioGlobalContextSSOT,
-} from "@/core/ssot/studio-state-persistence-ssot";
+import { buildStudentExamShareUrlSSOT, publishOnlineExamSSOT, refreshPublishedExamsFromSupabaseSSOT } from "@/features/electronic-exams-hub/published-online-exams-store";
+import { loadStudioExamSettingsSSOT, saveStudioExamSettingsSSOT, loadStudioGlobalContextSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioNumberStepperField from "./studio-number-stepper-field";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
@@ -99,36 +90,21 @@ export default function StudioExamGeneratorTab({
 
   const effectiveMcq = mcqEnabled ? mcqCount : 0;
   const effectiveProof = proofEnabled ? proofCount : 0;
-
-  // جلب كافة وحدات الصف الدراسي المعتمدة
+  const stage = gradeId.startsWith("prim") ? "primary" : gradeId.startsWith("sec") ? "secondary" : "preparatory";
   const allCurriculumUnits = useMemo(() => loadActiveCurriculumUnitsSSOT(gradeId), [gradeId]);
+  const activeTermNumber: 1 | 2 = allCurriculumUnits[0]?.termNumber === 2 ? 2 : 1;
 
-  // إدارة هوك أوزان التركيز مع دعم اختيار الدروس الجزئية وتشيك بوكس البرومبت
-  const {
-    activeSelectedUnits,
-    weights,
-    includeInPrompt,
-    focusWeightItems,
-    handleWeightsChange,
-    handleToggleIncludeInPrompt,
-  } = useStudioExamUnitFocusWeights({
-    allCurriculumUnits,
-    selectedUnitIds,
-    selectedLessonIds,
-    initialWeights: initial.unitFocusWeights,
-    initialIncludeInPrompt: initial.includeUnitFocusWeightsInPrompt ?? true,
-    totalQuestionsCount: effectiveMcq + effectiveProof,
-    onPersist: persist,
+  const { activeSelectedUnits, weights, includeInPrompt, focusWeightItems, handleWeightsChange, handleToggleIncludeInPrompt } = useStudioExamUnitFocusWeights({
+    allCurriculumUnits, selectedUnitIds, selectedLessonIds,
+    initialWeights: initial.unitFocusWeights, initialIncludeInPrompt: initial.includeUnitFocusWeightsInPrompt ?? true,
+    totalQuestionsCount: effectiveMcq + effectiveProof, onPersist: persist,
   });
 
   const handleEssayLinesChange = (cnt: number) => {
     setLocalLines(cnt);
     onChangeEssayAnswerLinesCount?.(cnt);
     saveStudioGlobalContextSSOT({ essayAnswerLinesCount: cnt });
-    // مزامنة فورية للأسئلة الحالية في الذاكرة
-    if (parsedQuestions.length > 0) {
-      onSyncQuestionsToSheet?.(parsedQuestions.map((q) => mapToPrintable(q, cnt)));
-    }
+    if (parsedQuestions.length > 0) onSyncQuestionsToSheet?.(parsedQuestions.map((q) => mapToPrintable(q, cnt)));
   };
 
   const mapToPrintable = (q: QuestionAssessmentIR, linesCount = essayAnswerLines): PrintableMathQuestionItem => {
@@ -136,38 +112,49 @@ export default function StudioExamGeneratorTab({
     const isMcq = q.patternKind === "mcq" || (item.mcqChoicesAr && item.mcqChoicesAr.length > 0);
     return {
       ...item,
-      // حتمي: أسئلة الاختيار من متعدد MCQ تأخذ دائماً صفراً، والأسئلة المقالية تأخذ سطور المقالي المعتمدة
       answerLinesCount: isMcq ? 0 : (typeof q.answerLinesCount === "number" && q.answerLinesCount > 0 ? q.answerLinesCount : linesCount),
     };
   };
 
   useEffect(() => {
     const baseCfg = {
-      gradeId, gradeNameArabic: gradeNameAr, termNumber: 1 as const, branchId,
-      targetedLessonTitlesArabic: [lessonTitle],
-      targetedScopeArabic: targetedScopeText,
-      unitFocusWeights: focusWeightItems,
-      mcqQuestionsCount: effectiveMcq,
-      totalMarks: Math.max(1, effectiveMcq + effectiveProof * 3), durationTextArabic: "ساعة ونصف", difficultyProfile: difficulty,
-      notationLanguage,
-      customDirectivesArabic: customDirectives,
+      gradeId, gradeNameArabic: gradeNameAr, termNumber: activeTermNumber, branchId,
+      targetedLessonTitlesArabic: [lessonTitle], targetedScopeArabic: targetedScopeText,
+      unitFocusWeights: focusWeightItems, mcqQuestionsCount: effectiveMcq,
+      totalMarks: Math.max(1, effectiveMcq + effectiveProof * 3), durationTextArabic: "ساعة ونصف",
+      difficultyProfile: difficulty, notationLanguage, customDirectivesArabic: customDirectives,
     };
     setPrompt(
       isOnlineMode
         ? buildOnlineExamNotebookLMPrompt({ ...baseCfg, shortAnswerQuestionsCount: effectiveProof })
         : buildOfficialExamNotebookLMPrompt({ ...baseCfg, essayAndProofQuestionsCount: effectiveProof })
     );
-  }, [gradeId, gradeNameAr, branchId, lessonTitle, targetedScopeText, focusWeightItems, effectiveMcq, effectiveProof, difficulty, isOnlineMode, notationLanguage, customDirectives]);
+  }, [gradeId, gradeNameAr, activeTermNumber, branchId, lessonTitle, targetedScopeText, focusWeightItems, effectiveMcq, effectiveProof, difficulty, isOnlineMode, notationLanguage, customDirectives]);
+
+  const parseExamReply = (raw: string): readonly QuestionAssessmentIR[] => {
+    if (!raw.trim()) return [];
+    const numeralMode = loadPersistedPDFPrintSettingsSSOT().numeralMode ?? "western";
+    return parseNotebookLMExamQuestionsToIR({
+      rawText: raw, branchId, unitId: "exam-unit", lessonId: "exam-lesson",
+      lessonTitleArabic: lessonTitle, gradeId, stage, notationLanguage, numeralMode,
+    });
+  };
+
+  useEffect(() => {
+    if (initial.savedReply?.trim()) {
+      const extracted = parseExamReply(initial.savedReply);
+      setParsedQuestions(extracted);
+      setDiagRows(extracted.filter((q) => q.figureDiagnosticsAr?.length).map((q) => ({ questionNumber: q.displayOrderNumber, warnings: q.figureDiagnosticsAr! })));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleReplyChange = (raw: string) => {
     setNotice(null);
     setReply(raw);
     persist({ savedReply: raw });
     if (!raw.trim()) { setParsedQuestions([]); setDiagRows([]); return; }
-    const numeralMode = loadPersistedPDFPrintSettingsSSOT().numeralMode ?? "western";
-    const extracted = parseNotebookLMExamQuestionsToIR({
-      rawText: raw, branchId, unitId: "exam-unit", lessonId: "exam-lesson", lessonTitleArabic: lessonTitle, gradeId, notationLanguage, numeralMode,
-    });
+    const extracted = parseExamReply(raw);
     setParsedQuestions(extracted);
     onSyncQuestionsToSheet?.(extracted.map((q) => mapToPrintable(q)));
     setDiagRows(extracted.filter((q) => q.figureDiagnosticsAr?.length).map((q) => ({ questionNumber: q.displayOrderNumber, warnings: q.figureDiagnosticsAr! })));
@@ -178,12 +165,15 @@ export default function StudioExamGeneratorTab({
     onSyncQuestionsToSheet?.(nextQs.map((q) => mapToPrintable(q)));
   };
 
+  const handleApplyAnswerFix = (questionId: string, suggestedAnswerAr: string) => {
+    handleUpdateQuestions(
+      parsedQuestions.map((q) => (q.questionId === questionId ? { ...q, finalCanonicalAnswerArabic: suggestedAnswerAr } : q))
+    );
+  };
+
   const getActiveQuestions = (): readonly QuestionAssessmentIR[] => {
     if (parsedQuestions.length > 0) return parsedQuestions;
-    const numeralMode = loadPersistedPDFPrintSettingsSSOT().numeralMode ?? "western";
-    const fresh = parseNotebookLMExamQuestionsToIR({
-      rawText: reply, branchId, unitId: "exam-unit", lessonId: "exam-lesson", lessonTitleArabic: lessonTitle, gradeId, notationLanguage, numeralMode,
-    });
+    const fresh = parseExamReply(reply);
     if (fresh.length > 0) setParsedQuestions(fresh);
     return fresh;
   };
@@ -193,7 +183,14 @@ export default function StudioExamGeneratorTab({
     if (qs.length === 0) { setNotice("⚠️ الصق رد NotebookLM أولاً ثم اضغط تصيير."); return; }
     setNotice(null);
     const activeScope = targetedScopeText || lessonTitle;
-    const stdTitle = buildStandardDocumentTitleSSOT({ gradeId, unitTitleInput: unitTitleAr, lessonTitleInput: activeScope, promptText: prompt, rawReplyText: reply });
+    const stdTitle = buildStandardDocumentTitleSSOT({
+      gradeId,
+      unitTitleInput: targetedScopeText?.trim() ? "" : (unitTitleAr || branchNameAr),
+      lessonTitleInput: activeScope,
+      promptText: prompt,
+      rawReplyText: reply,
+      omitLessonOrder: true,
+    });
     onApplyExamTitleToSheet(stdTitle.includes("اختبار") ? stdTitle : `اختبار — ${stdTitle}`);
     onApplyParsedQuestionsToSheet?.(qs.map((q) => mapToPrintable(q)));
   };
@@ -250,13 +247,7 @@ export default function StudioExamGeneratorTab({
             <StudioNumberStepperField labelAr={isOnlineMode ? "أسئلة إجابة قصيرة" : "مقالي وبرهان"} value={proofCount} min={0} max={25} enabled={proofEnabled} onToggleEnabled={(v) => { setProofEnabled(v); persist({ proofEnabled: v }); }} onChange={(v) => { setProofCount(v); persist({ proofCount: v }); }} />
           </div>
           {!isOnlineMode && (
-            <StudioEssayAnswerLinesStepper
-              value={essayAnswerLines}
-              isAutoMode={!hasManualLinesLock}
-              onResetAuto={onResetAutoEssayLines}
-              onChange={handleEssayLinesChange}
-              compact
-            />
+            <StudioEssayAnswerLinesStepper value={essayAnswerLines} isAutoMode={!hasManualLinesLock} onResetAuto={onResetAutoEssayLines} onChange={handleEssayLinesChange} compact />
           )}
           <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-900">
             {([
@@ -270,46 +261,17 @@ export default function StudioExamGeneratorTab({
         </div>
       </StudioCollapsibleSectionCard>
 
-      <StudioExamUnitFocusWeightsCard
-        selectedUnits={activeSelectedUnits}
-        totalQuestionsCount={effectiveMcq + effectiveProof}
-        weights={weights}
-        onChangeWeights={handleWeightsChange}
-        includeInPrompt={includeInPrompt}
-        onToggleIncludeInPrompt={handleToggleIncludeInPrompt}
-        selectedLessonIds={selectedLessonIds}
-      />
-
+      <StudioExamUnitFocusWeightsCard selectedUnits={activeSelectedUnits} totalQuestionsCount={effectiveMcq + effectiveProof} weights={weights} onChangeWeights={handleWeightsChange} includeInPrompt={includeInPrompt} onToggleIncludeInPrompt={handleToggleIncludeInPrompt} selectedLessonIds={selectedLessonIds} />
       <StudioCustomDirectivesCard customDirectives={customDirectives} totalPromptLength={prompt.length} onChangeDirectives={(v) => { setCustomDirectives(v); persist({ customDirectives: v }); }} />
-
-      <StudioSingleStagePastePanel
-        stageTitleAr={`اختبار تقييمي — ${targetedScopeText || lessonTitle}`} stageHintAr="انسخ البرومبت، ثم الصق رد NotebookLM لمعاينة الأسئلة وتعديلها وطباعتها أو نشرها أونلاين."
-        promptText={prompt} onChangePrompt={setPrompt}
-        onCopyPromptAndOpenNotebook={() => { copyPromptAndOpenGradeNotebookLmSSOT(prompt, gradeId); setCopied(true); setTimeout(() => setCopied(false), 3000); }}
-        isPromptCopied={copied} replyValue={reply} onChangeReply={handleReplyChange} replyPlaceholderAr="الصق رد أسئلة الاختبار هنا..."
-      />
-
+      <StudioSingleStagePastePanel stageTitleAr={`اختبار تقييمي — ${targetedScopeText || lessonTitle}`} stageHintAr="انسخ البرومبت، ثم الصق رد NotebookLM لمعاينة الأسئلة وتعديلها وطباعتها أو نشرها أونلاين." promptText={prompt} onChangePrompt={setPrompt} onCopyPromptAndOpenNotebook={() => { copyPromptAndOpenGradeNotebookLmSSOT(prompt, gradeId); setCopied(true); setTimeout(() => setCopied(false), 3000); }} isPromptCopied={copied} replyValue={reply} onChangeReply={handleReplyChange} replyPlaceholderAr="الصق رد أسئلة الاختبار هنا..." />
       <StudioExamFlowChoiceBanner questionsCount={parsedQuestions.length} onRenderPdf={handleRender} />
-
       <StudioFigureDiagnosticsBanner rows={diagRows} />
       {parsedQuestions.length > 0 && (
-        <StudioQualityGateSummaryCard
-          report={examQualityReport}
-          onJumpToQuestion={(questionId) => setFocusRequest({ questionId, nonce: Date.now() })}
-        />
+        <StudioQualityGateSummaryCard report={examQualityReport} onJumpToQuestion={(questionId) => setFocusRequest({ questionId, nonce: Date.now() })} onApplyAnswerFix={handleApplyAnswerFix} />
       )}
-      <StudioExamQuestionsInspectorCard
-        questions={parsedQuestions}
-        gradeId={gradeId}
-        focusedQuestionId={focusRequest?.questionId}
-        focusNonce={focusRequest?.nonce}
-        onChangeQuestions={handleUpdateQuestions}
-      />
+      <StudioExamQuestionsInspectorCard questions={parsedQuestions} gradeId={gradeId} focusedQuestionId={focusRequest?.questionId} focusNonce={focusRequest?.nonce} onChangeQuestions={handleUpdateQuestions} />
       <div id="online-publish-section">
-        <StudioExamOnlinePublishPanel
-          gradeNameAr={gradeNameAr} defaultTitleAr={`اختبار — ${unitTitleAr ? `${unitTitleAr} — ` : ""}${lessonTitle}`}
-          statusMessageAr={publishMsg} publishedExamInfo={publishedInfo} redErrorsCount={examQualityReport.redCount} onPublish={handlePublish}
-        />
+        <StudioExamOnlinePublishPanel gradeNameAr={gradeNameAr} defaultTitleAr={`اختبار — ${unitTitleAr ? `${unitTitleAr} — ` : ""}${lessonTitle}`} statusMessageAr={publishMsg} publishedExamInfo={publishedInfo} redErrorsCount={examQualityReport.redCount} onPublish={handlePublish} />
       </div>
       <StudioStickyPrimaryActionBar primaryLabelAr="📄 تصيير الاختبار كـ PDF ومعاينته" onPrimary={handleRender} noticeAr={notice} />
     </div>

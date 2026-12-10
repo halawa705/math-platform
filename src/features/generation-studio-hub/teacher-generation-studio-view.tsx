@@ -11,6 +11,7 @@ import TopFourCentersNavigationBar from "@/components/global-ui/top-four-centers
 import SegmentedWorkspaceTabsBar, { type SegmentedTabItem } from "@/components/global-ui/segmented-workspace-tabs-bar";
 import { MATH_BRANCHES_SSOT, type MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import { EGYPTIAN_MATH_GRADES_SSOT, loadActiveCurriculumUnitsSSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
+import { IDENTITY_UPDATED_EVENT_NAME, loadTeacherIdentitySSOT, type AcademicTermNumber } from "@/core/ssot/teacher-identity-ssot";
 import { formatSelectedCurriculumScopeArabic } from "./studio-curriculum-units-checklist";
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/printable-exam-forms-model";
@@ -72,6 +73,7 @@ export default function TeacherGenerationStudioView() {
   const [essayAnswerLinesCount, setEssayAnswerLinesCount] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
   const [hasManualLinesLock, setHasManualLinesLock] = useState<boolean>(false);
   const [reviewScope, setReviewScope] = useState<FinalReviewScopeKind>(() => loadStudioReviewSettingsSSOT().scope);
+  const [activeTerm, setActiveTerm] = useState<AcademicTermNumber>(() => loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
   const [notationLanguage, setNotationLanguage] = useState<MathNotationLanguage>(() => loadPersistedPDFPrintSettingsSSOT().notationLanguage ?? "english");
   const {
     sheetQuestions, setSheetQuestions, sheetForms, setSheetForms,
@@ -115,7 +117,7 @@ export default function TeacherGenerationStudioView() {
   const branch = MATH_BRANCHES_SSOT[branchId] || MATH_BRANCHES_SSOT.plane_geometry;
   const grade = EGYPTIAN_MATH_GRADES_SSOT.find((g) => g.id === gradeId) || EGYPTIAN_MATH_GRADES_SSOT[6];
 
-  const gradeUnits = useMemo(() => loadActiveCurriculumUnitsSSOT(gradeId), [gradeId]);
+  const gradeUnits = useMemo(() => loadActiveCurriculumUnitsSSOT(gradeId, activeTerm), [gradeId, activeTerm]);
   const targetedScopeText = useMemo(() => formatSelectedCurriculumScopeArabic(gradeUnits, selectedUnitIds, selectedLessonIds), [gradeUnits, selectedUnitIds, selectedLessonIds]);
 
   // مزامنة الحالة المحفوظة فوراً عند تحميل الصفحة في المتصفح (لتفادي ضياع التبويب والشاشة بعد SSR أو Refresh)
@@ -127,7 +129,11 @@ export default function TeacherGenerationStudioView() {
     if (p.essayAnswerLinesCount !== undefined) setEssayAnswerLinesCount(p.essayAnswerLinesCount);
     if (p.hasManualEssayLinesLock !== undefined) setHasManualLinesLock(p.hasManualEssayLinesLock);
     setReviewScope(loadStudioReviewSettingsSSOT().scope);
+    setActiveTerm(loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
     setIsClientHydrated(true);
+    const syncTerm = () => setActiveTerm(loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
+    window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncTerm);
+    return () => window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncTerm);
   }, []);
 
   const updatePane = useCallback((nextPane: StudioActivePane) => {
@@ -158,7 +164,7 @@ export default function TeacherGenerationStudioView() {
   const updateTab = (id: string) => { setActiveTabId(id); setScopeTitleAutoSynced(false); updatePane("builder"); saveStudioGlobalContextSSOT({ activeTabId: id, activePane: "builder" }); };
   const updateGrade = (id: string) => {
     setGradeId(id); saveStudioGlobalContextSSOT({ gradeId: id });
-    const nextUnits = loadActiveCurriculumUnitsSSOT(id);
+    const nextUnits = loadActiveCurriculumUnitsSSOT(id, activeTerm);
     syncTitleIfDraftExists({ g: id, u: nextUnits[0]?.titleArabic || "", l: nextUnits[0]?.lessons[0]?.titleArabic || "", s: formatSelectedCurriculumScopeArabic(nextUnits, selectedUnitIds, selectedLessonIds) });
   };
   const updateBranch = (b: MathBranchId) => { setBranchId(b); saveStudioGlobalContextSSOT({ branchId: b }); };
@@ -288,6 +294,7 @@ export default function TeacherGenerationStudioView() {
           <PDFPreviewOrchestrator
             key={sheetTitle} customTitle={sheetTitle} customQuestions={sheetQuestions} customForms={sheetForms}
             gradeNameAr={grade.nameArabic} branchNameAr={branch.nameArabic} branchId={branchId} gradeId={gradeId}
+            sourceTabId={activeTabId} reviewScope={reviewScope}
             essayAnswerLinesCount={essayAnswerLinesCount} hasManualEssayLinesLock={hasManualLinesLock}
             onAutoFitResolvedLines={handleAutoFitResolvedLines} questionsCount={totalEditableQuestions}
             onOpenQuestionsEditor={() => updatePane("inspect")} onClosePreview={() => updatePane("builder")}

@@ -14,10 +14,16 @@ import {
   deleteAllCurriculumUnitsSSOT,
   deleteCurriculumUnitsForGradeSSOT,
   loadActiveCurriculumUnitsSSOT,
+  loadAllCurriculumUnitsUnfilteredSSOT,
   saveImportedCurriculumUnitsSSOT,
   type CurriculumUnitNode,
 } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
-import { loadEnabledGradesSSOT } from "@/core/ssot/teacher-identity-ssot";
+import {
+  IDENTITY_UPDATED_EVENT_NAME,
+  loadEnabledGradesSSOT,
+  loadTeacherIdentitySSOT,
+  type AcademicTermNumber,
+} from "@/core/ssot/teacher-identity-ssot";
 import { pullCurriculumUnitsFromSupabaseCloud } from "@/core/supabase/supabase-cloud-sync-ssot";
 import CurriculumSavedUnitsList from "./curriculum-saved-units-list";
 
@@ -36,18 +42,21 @@ export default function CurriculumExplorerTreeTab({
     const list = loadEnabledGradesSSOT();
     return list.find((g) => g.id === "prim-6")?.id || list[0]?.id || "prep-3";
   });
+  const [activeTerm, setActiveTerm] = useState<AcademicTermNumber>(() => loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
   const [allUnits, setAllUnits] = useState<readonly CurriculumUnitNode[]>([]);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
-  const refreshUnits = () => {
-    setAllUnits(loadActiveCurriculumUnitsSSOT());
+  const refreshUnits = (termOverride?: AcademicTermNumber) => {
+    const t = termOverride ?? (loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
+    setActiveTerm(t);
+    setAllUnits(loadActiveCurriculumUnitsSSOT(undefined, t));
   };
 
   useEffect(() => {
     refreshUnits();
     void pullCurriculumUnitsFromSupabaseCloud().then((cloudUnits) => {
       if (cloudUnits && cloudUnits.length > 0) {
-        const local = loadActiveCurriculumUnitsSSOT();
+        const local = loadAllCurriculumUnitsUnfilteredSSOT();
         const hasCorruptedUnit = local.some(
           (u) =>
             u.titleArabic.length <= 18 ||
@@ -62,11 +71,14 @@ export default function CurriculumExplorerTreeTab({
       }
     });
 
-    window.addEventListener(CURRICULUM_UNITS_UPDATED_EVENT, refreshUnits);
-    window.addEventListener("storage", refreshUnits);
+    const onRefresh = () => refreshUnits();
+    window.addEventListener(CURRICULUM_UNITS_UPDATED_EVENT, onRefresh);
+    window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, onRefresh);
+    window.addEventListener("storage", onRefresh);
     return () => {
-      window.removeEventListener(CURRICULUM_UNITS_UPDATED_EVENT, refreshUnits);
-      window.removeEventListener("storage", refreshUnits);
+      window.removeEventListener(CURRICULUM_UNITS_UPDATED_EVENT, onRefresh);
+      window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, onRefresh);
+      window.removeEventListener("storage", onRefresh);
     };
   }, []);
 
@@ -85,14 +97,15 @@ export default function CurriculumExplorerTreeTab({
   const gradeName = selectedGrade?.nameArabic || "الصف المختار";
 
   const handleDeleteCurrentGrade = () => {
+    const termLabel = activeTerm === 1 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني";
     const confirmed = window.confirm(
-      `هل أنت متأكد من رغبتك في مسح جميع وحدات ودروس (${gradeName})؟\nلن تتأثر وحدات الصفوف الأخرى إطلاقاً.`
+      `هل أنت متأكد من رغبتك في مسح وحدات ودروس (${gradeName} — ${termLabel})؟\nسيتم مسح هذا الفصل فقط ولن تتأثر وحدات الفصل الآخر أو الصفوف الأخرى.`
     );
     if (!confirmed) return;
 
     setIsDeleting(true);
-    deleteCurriculumUnitsForGradeSSOT(selectedGradeId);
-    refreshUnits();
+    deleteCurriculumUnitsForGradeSSOT(selectedGradeId, activeTerm);
+    refreshUnits(activeTerm);
     setTimeout(() => setIsDeleting(false), 500);
   };
 
@@ -116,8 +129,8 @@ export default function CurriculumExplorerTreeTab({
           <label htmlFor="curriculum-grade-select" className="text-xs font-black text-slate-800 dark:text-slate-200">
             اختر الصف الدراسي لاستعراض منهجه:
           </label>
-          <span className="text-[11px] font-bold text-slate-500 bg-[var(--bg-surface-muted)] px-2 py-0.5 rounded-full">
-            {allUnits.length} وحدة محفوظة بالمنصة إجمالاً
+          <span className="text-[11px] font-bold text-slate-500 bg-[var(--bg-surface-muted)] px-2.5 py-0.5 rounded-full">
+            {activeTerm === 1 ? "الترم ١" : "الترم ٢"} • {allUnits.length} وحدة
           </span>
         </div>
 

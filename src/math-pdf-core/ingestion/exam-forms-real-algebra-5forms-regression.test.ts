@@ -3,6 +3,9 @@ import { parseNotebookLMExamForms } from "./notebooklm-exam-forms-parser";
 import { buildStandardDocumentTitleSSOT } from "../ssot/curriculum-document-title-builder";
 import { computeExamPageAutoFillEssayLines } from "../pdf-layout-engine/sovereign-discrete-page-view";
 import type { FlowPage } from "../pdf-layout-engine/flow-item-model";
+import { convertQuestionAssessmentIRToPrintableItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { auditPrintableSheetQualityGate } from "../validation/printable-sheet-quality-gate-auditor";
+import type { PrintableExamFormGroup } from "../pdf-layout-engine/printable-exam-forms-model";
 
 const REAL_5_FORMS_ALGEBRA_REPLY = `=== [FORM: 1] | النموذج: أ ===
 === [QUESTION: 1] | النموذج: أ | النوع: MCQ | الدرس: قوى القوى | الدرجة: 1 ===
@@ -480,7 +483,7 @@ const REAL_5_FORMS_ALGEBRA_REPLY = `=== [FORM: 1] | النموذج: أ ===
 البرهان_والخطوات: بالتحليل: $\\frac{x^{2}+ax-b}{(x-5)(x+3)}\\times\\frac{(x-5)(x-4)}{(x-4)(x+4)}=\\frac{x-7}{x+3}$ | $\\therefore \\frac{x^{2}+ax-b}{(x+3)(x+4)}=\\frac{x-7}{x+3}$ | $\\therefore x^{2}+ax-b=(x-7)(x+4)=x^{2}-3x-28$ | بالمقارنة: $a=-3$، $b=28 \\implies a+b=25$`;
 
 describe("Real 5-Form Prep-3 Algebra Regression & Auto-Fixes", () => {
-  it("parses all 5 forms (85 questions) cleanly and auto-reconciles the 4 NotebookLM essay answer slips without touching other answers", () => {
+  it("preserves original NotebookLM essay answers without silent overwrite, and flags ONLY the 4 exact slips in Quality Gate with diff suggestions", () => {
     const forms = parseNotebookLMExamForms({
       rawText: REAL_5_FORMS_ALGEBRA_REPLY,
       branchId: "algebra",
@@ -498,34 +501,73 @@ describe("Real 5-Form Prep-3 Algebra Regression & Auto-Fixes", () => {
     expect(forms.map((f) => f.formLetterAr)).toEqual(["أ", "ب", "جـ", "د", "هـ"]);
     expect(forms.every((f) => f.questions.length === 17)).toBe(true);
 
-    // 1. Form ب Q17 (index 16) reconciled from $1$ -> $\frac{(x-2)(2x+3)}{(x+2)(2x-3)}$
-    expect(forms[1].questions[16].finalCanonicalAnswerArabic).toContain("\\frac{(x-2)(2x+3)}{(x+2)(2x-3)}");
-    expect(forms[1].questions[16].finalCanonicalAnswerArabic).toContain("المجال");
+    // No silent mutation on parse — original answers stay intact for human inspection
+    expect(forms[1].questions[16].finalCanonicalAnswerArabic).toContain("$1$");
+    expect(forms[2].questions[9].finalCanonicalAnswerArabic).toBe("$2$");
+    expect(forms[3].questions[15].finalCanonicalAnswerArabic).toContain("\\frac{2x-2}{(x+2)(x+1)}");
+    expect(forms[3].questions[16].finalCanonicalAnswerArabic).toContain("\\frac{2x+1}{3x+2}");
 
-    // 2. Form جـ Q10 (index 9) reconciled from $2$ -> $8$
-    expect(forms[2].questions[9].finalCanonicalAnswerArabic).toBe("$8$");
+    const printableForms: PrintableExamFormGroup[] = forms.map((f) => ({
+      formId: f.formId,
+      formIndex: f.formIndex,
+      formLetterAr: f.formLetterAr,
+      formTitleAr: f.formTitleAr,
+      fullDocumentTitleAr: `مراجعة — ${f.formTitleAr}`,
+      questions: f.questions.map((q) => convertQuestionAssessmentIRToPrintableItem(q, "الجبر")),
+    }));
 
-    // 3. Form د Q16 (index 15) reconciled from $\frac{2x-2}{(x+2)(x+1)}$ -> $\frac{2x+1}{(x+2)(x+1)}$
-    expect(forms[3].questions[15].finalCanonicalAnswerArabic).toContain("\\frac{2x+1}{(x+2)(x+1)}");
-    expect(forms[3].questions[15].finalCanonicalAnswerArabic).toContain("المجال");
+    const report = auditPrintableSheetQualityGate({ forms: printableForms, auditMode: "print_sheet" });
+    const answerMismatches = report.flaggedItems.filter((item) => Boolean(item.answerFixSuggestion));
 
-    // 4. Form د Q17 (index 16) reconciled from $\frac{2x+1}{3x+2}$ -> $\frac{2x+1}{2x-3}$
-    expect(forms[3].questions[16].finalCanonicalAnswerArabic).toContain("\\frac{2x+1}{2x-3}");
-    expect(forms[3].questions[16].finalCanonicalAnswerArabic).toContain("المجال");
+    expect(answerMismatches.length).toBe(4);
+    expect(answerMismatches.every((item) => item.status === "yellow" && item.category === "math_integrity")).toBe(true);
 
-    // Unrelated valid essay answers remain untouched
-    expect(forms[0].questions[9].finalCanonicalAnswerArabic).toBe("$y^{20}$ ، $m^{6}n^{2}$");
-    expect(forms[0].questions[15].finalCanonicalAnswerArabic).toContain("\\frac{-1}{x-2}");
-    expect(forms[0].questions[16].finalCanonicalAnswerArabic).toContain("\\frac{2x(x-4)}{x-2}");
-    expect(forms[1].questions[9].finalCanonicalAnswerArabic).toBe("$125$");
-    expect(forms[1].questions[15].finalCanonicalAnswerArabic).toContain("$2$");
-    expect(forms[2].questions[15].finalCanonicalAnswerArabic).toContain("\\frac{1}{x+4}");
-    expect(forms[2].questions[16].finalCanonicalAnswerArabic).toContain("\\frac{x-5}{x-1}");
-    expect(forms[3].questions[9].finalCanonicalAnswerArabic).toBe("$54$");
-    expect(forms[3].questions[11].finalCanonicalAnswerArabic).toContain("نعم يتمكن");
-    expect(forms[4].questions[9].finalCanonicalAnswerArabic).toBe("$65$");
-    expect(forms[4].questions[15].finalCanonicalAnswerArabic).toBe("$a=-4$، $b=-35$");
-    expect(forms[4].questions[16].finalCanonicalAnswerArabic).toBe("$25$");
+    // 1. Form ب Q17
+    expect(answerMismatches[0].formIdx).toBe(1);
+    expect(answerMismatches[0].questionNumber).toBe(17);
+    expect(answerMismatches[0].answerFixSuggestion?.currentExprAr).toBe("$1$");
+    expect(answerMismatches[0].answerFixSuggestion?.suggestedAnswerAr).toContain("\\frac{(x-2)(2x+3)}{(x+2)(2x-3)}");
+    expect(answerMismatches[0].answerFixSuggestion?.suggestedAnswerAr).toContain("المجال");
+
+    // 2. Form جـ Q10
+    expect(answerMismatches[1].formIdx).toBe(2);
+    expect(answerMismatches[1].questionNumber).toBe(10);
+    expect(answerMismatches[1].answerFixSuggestion?.currentExprAr).toBe("$2$");
+    expect(answerMismatches[1].answerFixSuggestion?.suggestedAnswerAr).toBe("$8$");
+
+    // 3. Form د Q16
+    expect(answerMismatches[2].formIdx).toBe(3);
+    expect(answerMismatches[2].questionNumber).toBe(16);
+    expect(answerMismatches[2].answerFixSuggestion?.currentExprAr).toBe("$\\frac{2x-2}{(x+2)(x+1)}$");
+    expect(answerMismatches[2].answerFixSuggestion?.suggestedAnswerAr).toContain("\\frac{2x+1}{(x+2)(x+1)}");
+
+    // 4. Form د Q17
+    expect(answerMismatches[3].formIdx).toBe(3);
+    expect(answerMismatches[3].questionNumber).toBe(17);
+    expect(answerMismatches[3].answerFixSuggestion?.currentExprAr).toBe("$\\frac{2x+1}{3x+2}$");
+    expect(answerMismatches[3].answerFixSuggestion?.suggestedAnswerAr).toContain("\\frac{2x+1}{2x-3}");
+  });
+
+  it("flags homework/drill answer-vs-steps mismatches in Quality Gate so teachers can inspect and one-click fix them too", () => {
+    const hwReport = auditPrintableSheetQualityGate({
+      questions: [
+        {
+          id: "booklet-s2-hw-1",
+          questionNumber: 1,
+          kind: "essay_algebra",
+          branchBadgeAr: "الجبر",
+          marks: 3,
+          promptAr: "اختصر المقدار لأبسط صورة.",
+          modelAnswerAr: "$2$",
+          solutionStepsAr: ["البسط $= 2^{25}$ | المقام $= 2^{22}$", "$\\therefore$ الناتج $= 2^{25-22}=2^{3}=8$"],
+        },
+      ],
+      auditMode: "print_sheet",
+    });
+
+    expect(hwReport.yellowCount).toBe(1);
+    expect(hwReport.flaggedItems[0].answerFixSuggestion?.currentExprAr).toBe("$2$");
+    expect(hwReport.flaggedItems[0].answerFixSuggestion?.suggestedAnswerAr).toBe("$8$");
   });
 
   it("never produces primary-school 'ضرب وقسمة الأعداد والكسور العشرية' title for Prep-3 Algebra forms", () => {

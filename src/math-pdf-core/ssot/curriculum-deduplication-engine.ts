@@ -74,6 +74,7 @@ export function deduplicateCurriculumUnitsSSOT(
       // تصحيح علاجي ذاتي لأي وحدة سادسة قديمة مبتورة في الصف الخامس
       if (
         unit.gradeId === "prim-5" &&
+        (unit.termNumber ?? 1) === 1 &&
         unit.orderIndex === 6 &&
         isCorrupted(unit)
       ) {

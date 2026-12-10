@@ -15,6 +15,7 @@ import type {
 import StudioQualityGateRepairPanel, {
   type QualityGateRepairContext,
 } from "./studio-quality-gate-repair-panel";
+import StudioQualityGateAnswerFixRow from "./studio-quality-gate-answer-fix-row";
 
 const CATEGORY_BADGES: Readonly<Record<QualityGateIssueCategory, string>> = {
   missing_figure: "📐 شكل مفقود أو ناقص",
@@ -31,6 +32,7 @@ export interface StudioQualityGateSummaryCardProps {
   readonly onJumpToQuestion?: (questionId: string, formIdx?: number) => void;
   readonly onOpenEditorFromPreview?: () => void;
   readonly onBoostFigureScale?: (questionId: string, formIdx?: number) => void;
+  readonly onApplyAnswerFix?: (questionId: string, suggestedAnswerAr: string, formIdx?: number) => void;
   readonly repairContext?: QualityGateRepairContext;
 }
 
@@ -39,6 +41,7 @@ export default function StudioQualityGateSummaryCard({
   onJumpToQuestion,
   onOpenEditorFromPreview,
   onBoostFigureScale,
+  onApplyAnswerFix,
   repairContext,
 }: StudioQualityGateSummaryCardProps) {
   const [expanded, setExpanded] = useState<boolean>(report.redCount > 0);
@@ -153,6 +156,16 @@ export default function StudioQualityGateSummaryCard({
                 <div className="text-slate-700 dark:text-slate-300">
                   {item.reasonsAr.join(" • ")}
                 </div>
+                {item.answerFixSuggestion && onApplyAnswerFix && (
+                  <StudioQualityGateAnswerFixRow
+                    suggestion={item.answerFixSuggestion}
+                    numeralMode={repairContext?.numeralMode}
+                    notationLanguage={repairContext?.notationLanguage}
+                    onApplyFix={() =>
+                      onApplyAnswerFix(item.questionId, item.answerFixSuggestion!.suggestedAnswerAr, item.formIdx)
+                    }
+                  />
+                )}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 {item.canAutoZoomFigure && onBoostFigureScale && (

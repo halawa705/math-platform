@@ -9,7 +9,11 @@ import type { PsychometricQuestionDiagnostic } from "@/core/exam-grading/exam-di
 import type { LessonMasteryDiagnosticItem } from "@/core/exam-grading/lesson-mastery-and-trend-aggregator";
 import { buildRemedialWorksheetNotebookLMPrompt } from "@math-pdf-core/prompts/remedial-worksheet-prompt-builder";
 import { loadPersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
-import { copyPromptAndOpenGradeNotebookLmSSOT, loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
+import {
+  copyPromptAndOpenGradeNotebookLmSSOT,
+  loadTeacherIdentitySSOT,
+  resolveGradeNotebookLmUrlSSOT,
+} from "@/core/ssot/teacher-identity-ssot";
 import type { RemedialPromptGradePrefs } from "@/core/ssot/remedial-lesson-review-state-ssot";
 import {
   saveStudioGlobalContextSSOT,
@@ -126,9 +130,7 @@ export async function launchRemedialWorksheetWorkflow(params: {
     savedReply: "",
   });
 
-  const gradeNotebookUrl =
-    loadTeacherIdentitySSOT().notebookLmUrlsByGrade[gradeId]?.trim() ||
-    "https://notebooklm.google.com/";
+  const gradeNotebookUrl = resolveGradeNotebookLmUrlSSOT(loadTeacherIdentitySSOT(), gradeId);
 
   const result = await copyPromptAndOpenGradeNotebookLmSSOT(gradeId, prompt, {
     openNotebook,

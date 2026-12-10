@@ -11,16 +11,20 @@ import { applyPalettePresetSSOT } from "@/core/design-system/platform-palette-pr
 import {
   IDENTITY_UPDATED_EVENT_NAME,
   TEACHER_SETTINGS_STORAGE_KEY,
+  type AcademicTermNumber,
   type OwnerTeacherIdentity,
   DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
+  resolveGradeNotebookLmUrlSSOT,
   sanitizeTeacherIdentity,
   loadTeacherIdentitySSOT,
 } from "@math-pdf-core/ssot/pdf-teacher-branding-contract";
 
 export {
   IDENTITY_UPDATED_EVENT_NAME,
+  type AcademicTermNumber,
   type OwnerTeacherIdentity,
   DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
+  resolveGradeNotebookLmUrlSSOT,
   loadTeacherIdentitySSOT,
 };
 
@@ -85,16 +89,28 @@ export function isStealthTeacherTriggerCodeSSOT(rawInput: string): boolean {
   return settings.stealthTriggerCodes.some((c) => c.toLowerCase() === trimmed);
 }
 
+export function getActiveTermNumberSSOT(): AcademicTermNumber {
+  return loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1;
+}
+
+export function setActiveTermNumberSSOT(termNumber: AcademicTermNumber): boolean {
+  const current = loadTeacherIdentitySSOT();
+  return saveTeacherIdentitySSOT({
+    ...current,
+    activeTermNumber: termNumber === 2 ? 2 : 1,
+  });
+}
+
 export async function copyPromptAndOpenGradeNotebookLmSSOT(
   arg1: string,
   arg2: string,
-  options?: { openNotebook?: boolean }
+  options?: { openNotebook?: boolean; termNumber?: AcademicTermNumber }
 ): Promise<{ copied: boolean; openedUrl: string }> {
   const isArg1Grade = /^(?:prim|prep|sec)-\d$/.test(arg1.trim());
   const gradeId = isArg1Grade ? arg1.trim() : arg2.trim();
   const promptText = isArg1Grade ? arg2 : arg1;
   const settings = loadTeacherIdentitySSOT();
-  const targetUrl = settings.notebookLmUrlsByGrade[gradeId]?.trim() || "https://notebooklm.google.com/";
+  const targetUrl = resolveGradeNotebookLmUrlSSOT(settings, gradeId, options?.termNumber);
 
   let copied = false;
   if (typeof navigator !== "undefined" && navigator.clipboard) {

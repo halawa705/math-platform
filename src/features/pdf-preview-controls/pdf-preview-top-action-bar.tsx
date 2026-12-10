@@ -142,7 +142,7 @@ export default function PDFPreviewTopActionBar({
           onClick={onSaveToDrive}
           className="min-h-[44px] rounded-xl bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-100 text-xs font-black cursor-pointer truncate px-2"
         >
-          💾 {driveFeedback || "حفظ في الخزينة"}
+          💾 {driveFeedback || "حفظ في الموقع"}
         </button>
         <Link
           href="/library?tab=archive"

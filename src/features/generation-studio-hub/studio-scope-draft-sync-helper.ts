@@ -49,8 +49,9 @@ export function buildExpectedStudioTabDocumentTitle(
   if (activeTabId === "exam") {
     const std = buildStandardDocumentTitleSSOT({
       gradeId,
-      unitTitleInput: unitTitle,
+      unitTitleInput: targetedScopeText ? "" : unitTitle,
       lessonTitleInput: targetedScopeText || lessonTitle,
+      omitLessonOrder: true,
     });
     return std.includes("اختبار") ? std : `اختبار — ${std}`;
   }

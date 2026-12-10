@@ -16,15 +16,18 @@ import {
   buildCurriculumSplitterPrompt,
   deleteCurriculumUnitsForGradeSSOT,
   loadActiveCurriculumUnitsSSOT,
+  loadAllCurriculumUnitsUnfilteredSSOT,
   parseCurriculumSplitterResponse,
   saveImportedCurriculumUnitsSSOT,
   type CurriculumUnitNode,
 } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
+  IDENTITY_UPDATED_EVENT_NAME,
   copyPromptAndOpenGradeNotebookLmSSOT,
   loadEnabledGradesSSOT,
   loadTeacherIdentitySSOT,
   saveTeacherIdentitySSOT,
+  setActiveTermNumberSSOT,
 } from "@/core/ssot/teacher-identity-ssot";
 import { pullCurriculumUnitsFromSupabaseCloud } from "@/core/supabase/supabase-cloud-sync-ssot";
 import CurriculumSavedUnitsList from "./curriculum-saved-units-list";
@@ -48,7 +51,7 @@ export default function CurriculumNotebooklmSplitterTab({
     if (initialGradeId && list.some((g) => g.id === initialGradeId)) return initialGradeId;
     return list[0]?.id || "prep-3";
   });
-  const [termNumber, setTermNumber] = useState<1 | 2>(1);
+  const [termNumber, setTermNumber] = useState<1 | 2>(() => loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
   const [gradeNotebookUrl, setGradeNotebookUrl] = useState<string>("");
   const [customEditablePrompt, setCustomEditablePrompt] = useState<string>("");
   const [rawInput, setRawInput] = useState<string>("");
@@ -60,52 +63,69 @@ export default function CurriculumNotebooklmSplitterTab({
   useEffect(() => {
     void pullCurriculumUnitsFromSupabaseCloud().then((cloudUnits) => {
       if (cloudUnits && cloudUnits.length > 0) {
-        const local = loadActiveCurriculumUnitsSSOT();
+        const local = loadAllCurriculumUnitsUnfilteredSSOT();
         const hasBad = local.some((u) => u.titleArabic.length <= 18 || (u.orderIndex > 1 && u.lessons[0]?.titleArabic?.includes("الكسور العشرية")));
         if (local.length === 0 || hasBad) {
           saveImportedCurriculumUnitsSSOT(cloudUnits);
-          setSavedUnits(loadActiveCurriculumUnitsSSOT(gradeId));
+          setSavedUnits(loadActiveCurriculumUnitsSSOT(gradeId, termNumber));
         }
       }
     });
-  }, [gradeId]);
+  }, [gradeId, termNumber]);
 
-  // تحديث بيانات الصف المحدد
+  // تحديث بيانات الصف والفصل المحدد
   useEffect(() => {
-    const activeGrades = loadEnabledGradesSSOT();
-    setEnabledGrades(activeGrades);
-    const targetGrade = activeGrades.find((g) => g.id === gradeId) || activeGrades[0];
-    if (targetGrade && targetGrade.id !== gradeId) {
-      setGradeId(targetGrade.id);
-    }
-    const identity = loadTeacherIdentitySSOT();
-    setGradeNotebookUrl(identity.notebookLmUrlsByGrade?.[targetGrade?.id || gradeId] || "");
-    setSavedUnits(loadActiveCurriculumUnitsSSOT(targetGrade?.id || gradeId));
-
-    const generatedPrompt = buildCurriculumSplitterPrompt({
-      gradeId: targetGrade?.id || gradeId,
-      gradeName: targetGrade?.nameArabic || "الصف الثالث الإعدادي",
-      termNumber,
-    });
-    setCustomEditablePrompt(generatedPrompt);
+    const syncState = () => {
+      const activeGrades = loadEnabledGradesSSOT();
+      setEnabledGrades(activeGrades);
+      const targetGrade = activeGrades.find((g) => g.id === gradeId) || activeGrades[0];
+      if (targetGrade && targetGrade.id !== gradeId) setGradeId(targetGrade.id);
+      const identity = loadTeacherIdentitySSOT();
+      const resolvedGradeId = targetGrade?.id || gradeId;
+      const termUrl = termNumber === 2
+        ? identity.notebookLmUrlsByGradeTerm2?.[resolvedGradeId]
+        : identity.notebookLmUrlsByGrade?.[resolvedGradeId];
+      setGradeNotebookUrl(termUrl || "");
+      setSavedUnits(loadActiveCurriculumUnitsSSOT(resolvedGradeId, termNumber));
+      setCustomEditablePrompt(buildCurriculumSplitterPrompt({
+        gradeId: resolvedGradeId,
+        gradeName: targetGrade?.nameArabic || "الصف الثالث الإعدادي",
+        termNumber,
+      }));
+    };
+    syncState();
+    const syncIdentityTerm = () => {
+      const t = loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1;
+      setTermNumber(t);
+      syncState();
+    };
+    window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncIdentityTerm);
+    return () => window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncIdentityTerm);
   }, [gradeId, termNumber]);
 
   // الاستماع لتحديثات الـ SSOT
   useEffect(() => {
-    const refresh = () => setSavedUnits(loadActiveCurriculumUnitsSSOT(gradeId));
+    const refresh = () => setSavedUnits(loadActiveCurriculumUnitsSSOT(gradeId, termNumber));
     window.addEventListener(CURRICULUM_UNITS_UPDATED_EVENT, refresh);
     window.addEventListener("storage", refresh);
     return () => {
       window.removeEventListener(CURRICULUM_UNITS_UPDATED_EVENT, refresh);
       window.removeEventListener("storage", refresh);
     };
-  }, [gradeId]);
+  }, [gradeId, termNumber]);
 
-  // عند تغيير الصف: تفريغ حقل اللصق لمنع تسريب وحدات صف لصف آخر
+  // عند تغيير الصف أو الترم: تفريغ حقل اللصق لمنع تسريب وحدات صف أو ترم لآخر
   const handleGradeChange = (newGradeId: string) => {
     setGradeId(newGradeId);
     setRawInput("");
-    setSavedUnits(loadActiveCurriculumUnitsSSOT(newGradeId));
+    setSavedUnits(loadActiveCurriculumUnitsSSOT(newGradeId, termNumber));
+  };
+
+  const handleTermChange = (nextTerm: 1 | 2) => {
+    setTermNumber(nextTerm);
+    setRawInput("");
+    setActiveTermNumberSSOT(nextTerm);
+    setSavedUnits(loadActiveCurriculumUnitsSSOT(gradeId, nextTerm));
   };
 
   const parsedPreviewUnits: readonly CurriculumUnitNode[] = rawInput.trim()
@@ -115,6 +135,13 @@ export default function CurriculumNotebooklmSplitterTab({
   const handleSaveGradeNotebookUrl = (url: string) => {
     setGradeNotebookUrl(url);
     const identity = loadTeacherIdentitySSOT();
+    if (termNumber === 2) {
+      saveTeacherIdentitySSOT({
+        ...identity,
+        notebookLmUrlsByGradeTerm2: { ...(identity.notebookLmUrlsByGradeTerm2 || {}), [gradeId]: url },
+      });
+      return;
+    }
     saveTeacherIdentitySSOT({
       ...identity,
       notebookLmUrlsByGrade: { ...identity.notebookLmUrlsByGrade, [gradeId]: url },
@@ -124,15 +151,16 @@ export default function CurriculumNotebooklmSplitterTab({
   const handleApproveCurriculum = () => {
     if (parsedPreviewUnits.length === 0) return;
     saveImportedCurriculumUnitsSSOT(parsedPreviewUnits);
-    setRawInput(""); // تفريغ حقل اللصق فوراً بعد الاعتماد
-    setSavedUnits(loadActiveCurriculumUnitsSSOT(gradeId));
+    setRawInput("");
+    setSavedUnits(loadActiveCurriculumUnitsSSOT(gradeId, termNumber));
     setSavedToSSOT(true);
     setTimeout(() => setSavedToSSOT(false), 3000);
   };
 
   const handleDeleteGradeUnits = () => {
-    if (!window.confirm(`هل أنت متأكد من مسح جميع وحدات (${selectedGrade?.nameArabic || "هذا الصف"})؟`)) return;
-    deleteCurriculumUnitsForGradeSSOT(gradeId);
+    const termLabel = termNumber === 1 ? "الفصل الأول" : "الفصل الثاني";
+    if (!window.confirm(`هل أنت متأكد من مسح وحدات (${selectedGrade?.nameArabic || "هذا الصف"} — ${termLabel}) فقط؟ لن يتأثر الفصل الآخر.`)) return;
+    deleteCurriculumUnitsForGradeSSOT(gradeId, termNumber);
     setSavedUnits([]);
   };
 
@@ -181,7 +209,7 @@ export default function CurriculumNotebooklmSplitterTab({
               <span className="block text-[11px] font-bold text-slate-500 mb-1">الفصل الدراسي</span>
               <select
                 value={termNumber}
-                onChange={(e) => setTermNumber(Number(e.target.value) as 1 | 2)}
+                onChange={(e) => handleTermChange(Number(e.target.value) as 1 | 2)}
                 className={SELECT_CLASS}
               >
                 <option value={1}>الفصل الأول</option>
@@ -193,7 +221,7 @@ export default function CurriculumNotebooklmSplitterTab({
           <CalmLabeledInputField
             inputType="url"
             isLtr
-            labelAr={`رابط دفتر NotebookLM (${gradeName})`}
+            labelAr={`رابط دفتر NotebookLM (${gradeName} — ${termNumber === 1 ? "ترم ١" : "ترم ٢"})`}
             placeholder="https://notebooklm.google.com/notebook/..."
             value={gradeNotebookUrl}
             onChange={handleSaveGradeNotebookUrl}
@@ -214,7 +242,7 @@ export default function CurriculumNotebooklmSplitterTab({
           <button
             type="button"
             onClick={() => {
-              copyPromptAndOpenGradeNotebookLmSSOT(customEditablePrompt, gradeId);
+              copyPromptAndOpenGradeNotebookLmSSOT(customEditablePrompt, gradeId, { termNumber });
               setCopiedAndOpened(true);
               setTimeout(() => setCopiedAndOpened(false), 3000);
             }}

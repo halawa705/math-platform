@@ -29,6 +29,7 @@ export interface PrintableMathQuestionItem {
   /** فهارس البدائل التي كانت فارغة في المصدر وملأها النظام تلقائياً بقيمة مشابهة خاطئة (تُلوّن بالأخضر) */
   readonly synthesizedMcqIndices?: readonly number[];
   readonly modelAnswerAr: string;
+  readonly finalCanonicalAnswerAr?: string;
   readonly solutionStepsAr?: readonly string[];
   readonly givenDataAr?: string;
   readonly requiredToFindAr?: string;
@@ -250,6 +251,7 @@ export function convertQuestionAssessmentIRToPrintableItem(
       q.modelSolutionStepsArabic.length > 0
         ? q.modelSolutionStepsArabic.join(" ⇐ ")
         : q.finalCanonicalAnswerArabic,
+    finalCanonicalAnswerAr: q.finalCanonicalAnswerArabic || undefined,
     solutionStepsAr:
       q.modelSolutionStepsArabic.length > 0
         ? q.modelSolutionStepsArabic

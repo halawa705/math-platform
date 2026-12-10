@@ -16,7 +16,9 @@ export const MODULE_ID_OVERMATH_GOOGLE_DRIVE_VAULT =
 export const OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL =
   "overmath.math@gmail.com" as const;
 
-export type VaultDocumentKind = "booklet" | "final_review" | "exam";
+export type VaultDocumentKind = "booklet" | "monthly_review" | "final_review" | "worksheet" | "exam";
+
+export type VaultArchiveKindGroup = "all" | "booklet" | "reviews" | "worksheet" | "exam";
 
 export interface OvermathDriveArchivedRecord {
   readonly id: string;
@@ -24,6 +26,8 @@ export interface OvermathDriveArchivedRecord {
   readonly docKind: VaultDocumentKind;
   readonly branchAr: string;
   readonly gradeAr: string;
+  readonly gradeId?: string;
+  readonly termNumber?: 1 | 2;
   readonly pagesCount: number;
   readonly fontUsed: string;
   readonly driveOwnerEmail: typeof OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL;
@@ -140,32 +144,100 @@ export async function pullVaultArchiveFromSupabaseCloud(): Promise<
   }
 }
 
+export function matchesVaultKindGroup(
+  docKind: VaultDocumentKind,
+  group: VaultArchiveKindGroup
+): boolean {
+  if (group === "all") return true;
+  if (group === "reviews") return docKind === "monthly_review" || docKind === "final_review";
+  return docKind === group;
+}
+
+export function filterVaultDocumentsForStudentGrade(params: {
+  readonly records: readonly OvermathDriveArchivedRecord[];
+  readonly gradeId?: string;
+  readonly gradeNameAr?: string;
+  readonly category?: "all" | "booklet" | "reviews" | "worksheet";
+}): readonly OvermathDriveArchivedRecord[] {
+  const { records, gradeId, gradeNameAr, category = "all" } = params;
+  if (!gradeId && !gradeNameAr) return [];
+  return records.filter((r) => {
+    if (r.docKind === "exam") return false;
+    if (category !== "all" && !matchesVaultKindGroup(r.docKind, category)) return false;
+    if (r.gradeId && gradeId) return r.gradeId === gradeId;
+    if (gradeNameAr) return r.gradeAr === gradeNameAr;
+    return false;
+  });
+}
+
 /**
  * حذف ملف محفوظ من سجل الخزينة المحلية والسحابية
  */
 export function deleteDocumentFromOvermathDriveVault(
   recordId: string
 ): readonly OvermathDriveArchivedRecord[] {
-  if (typeof window === "undefined") return [];
   const next = loadOvermathDriveArchive().filter((r) => r.id !== recordId);
-  try {
-    window.localStorage.setItem(STORAGE_KEY_OVERMATH_DRIVE_ARCHIVE, JSON.stringify(next));
-    window.dispatchEvent(new Event(OVERMATH_DRIVE_UPDATED_EVENT));
-  } catch {
-    // ignore storage quota errors
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_OVERMATH_DRIVE_ARCHIVE, JSON.stringify(next));
+      window.dispatchEvent(new Event(OVERMATH_DRIVE_UPDATED_EVENT));
+    } catch {
+      // ignore storage quota errors
+    }
+    void syncVaultArchiveToSupabaseCloud(next);
   }
-  void syncVaultArchiveToSupabaseCloud(next);
   return next;
 }
 
 /**
- * حفظ وثيقة جديدة (مذكرة / مراجعة نهائية / اختبار) داخل خزينة الموقع السحابية وتوليد رابطها الداخلي
+ * مسح جماعي للمستندات المحفوظة (حسب الفلتر أو الكل) من المتصفح والسحابة
+ */
+export function deleteAllDocumentsFromOvermathDriveVault(filter?: {
+  readonly kindGroup?: VaultArchiveKindGroup;
+  readonly gradeAr?: string;
+  readonly termNumber?: 1 | 2 | "all";
+}): readonly OvermathDriveArchivedRecord[] {
+  const current = loadOvermathDriveArchive();
+  const hasFilter =
+    filter &&
+    ((filter.kindGroup && filter.kindGroup !== "all") ||
+      (filter.gradeAr && filter.gradeAr !== "all") ||
+      (filter.termNumber && filter.termNumber !== "all"));
+
+  const next = hasFilter
+    ? current.filter((r) => {
+        const matchKind = !filter.kindGroup || matchesVaultKindGroup(r.docKind, filter.kindGroup);
+        const matchGrade =
+          !filter.gradeAr || filter.gradeAr === "all" || (r.gradeAr || "صفوف عامة") === filter.gradeAr;
+        const matchTerm =
+          !filter.termNumber || filter.termNumber === "all" || (r.termNumber ?? 1) === filter.termNumber;
+        return !(matchKind && matchGrade && matchTerm);
+      })
+    : [];
+
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_OVERMATH_DRIVE_ARCHIVE, JSON.stringify(next));
+      window.dispatchEvent(new Event(OVERMATH_DRIVE_UPDATED_EVENT));
+    } catch {
+      // ignore storage quota errors
+    }
+    void syncVaultArchiveToSupabaseCloud(next);
+  }
+  return next;
+}
+
+/**
+ * حفظ وثيقة جديدة (مذكرة / مراجعة شهرية أو نهائية / ورقة عمل / اختبار) داخل خزينة الموقع السحابية
+ * بصيغة خفيفة (بيانات الأسئلة والإعدادات فقط دون HTML ثقيل عند توفر الأسئلة) لتصييرها عند الفتح
  */
 export function saveDocumentToOvermathDriveVault(input: {
   readonly titleAr: string;
   readonly docKind: VaultDocumentKind;
   readonly branchAr: string;
   readonly gradeAr: string;
+  readonly gradeId?: string;
+  readonly termNumber?: 1 | 2;
   readonly pagesCount: number;
   readonly fontUsed: string;
   readonly questions?: readonly PrintableMathQuestionItem[];
@@ -175,12 +247,17 @@ export function saveDocumentToOvermathDriveVault(input: {
   const kindFolderAr =
     input.docKind === "booklet"
       ? "المذكرات"
+      : input.docKind === "monthly_review"
+      ? "المراجعات الشهرية"
       : input.docKind === "final_review"
       ? "المراجعات النهائية"
+      : input.docKind === "worksheet"
+      ? "أوراق العمل"
       : "الاختبارات";
 
   const docId = `doc_${Date.now()}`;
   const inSiteLink = `/library?tab=archive&doc=${docId}`;
+  const hasStructuredQuestions = Boolean(input.questions && input.questions.length > 0);
 
   const newRecord: OvermathDriveArchivedRecord = {
     id: docId,
@@ -188,6 +265,8 @@ export function saveDocumentToOvermathDriveVault(input: {
     docKind: input.docKind,
     branchAr: input.branchAr,
     gradeAr: input.gradeAr,
+    gradeId: input.gradeId,
+    termNumber: input.termNumber,
     pagesCount: input.pagesCount,
     fontUsed: input.fontUsed,
     driveOwnerEmail: OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL,
@@ -198,7 +277,7 @@ export function saveDocumentToOvermathDriveVault(input: {
     syncedAtIso: new Date().toISOString(),
     questions: input.questions,
     settings: input.settings,
-    htmlContent: input.htmlContent,
+    htmlContent: hasStructuredQuestions ? undefined : input.htmlContent,
   };
 
   if (typeof window !== "undefined") {

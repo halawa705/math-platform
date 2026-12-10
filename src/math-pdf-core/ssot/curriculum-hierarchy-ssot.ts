@@ -14,10 +14,11 @@ import {
   normalizeCurriculumSplitterRawText,
   deduplicateCurriculumUnitsSSOT,
 } from "./curriculum-deduplication-engine";
+import { loadTeacherIdentitySSOT, type AcademicTermNumber } from "./pdf-teacher-branding-contract";
 
 export interface CurriculumCloudSyncAdapter {
   readonly syncUnits?: (units: readonly CurriculumUnitNode[]) => Promise<boolean> | void;
-  readonly deleteGradeUnits?: (gradeId: string) => Promise<boolean> | void;
+  readonly deleteGradeUnits?: (gradeId: string, termNumber?: AcademicTermNumber) => Promise<boolean> | void;
   readonly wipeAllUnits?: () => Promise<boolean> | void;
 }
 
@@ -212,37 +213,41 @@ export const CURRICULUM_UNITS_UPDATED_EVENT = "math_platform_curriculum_units_up
 const inMemoryFallback = new Map<string, string>();
 const isBrowser = () => typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 
-export function loadActiveCurriculumUnitsSSOT(
-  gradeId?: string
-): readonly CurriculumUnitNode[] {
+export function loadAllCurriculumUnitsUnfilteredSSOT(): readonly CurriculumUnitNode[] {
   try {
     const raw = isBrowser()
       ? window.localStorage.getItem(CURRICULUM_STORAGE_KEY)
       : inMemoryFallback.get(CURRICULUM_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as CurriculumUnitNode[];
-      if (Array.isArray(parsed)) {
-        const cleaned = deduplicateCurriculumUnitsSSOT(parsed);
-        const hasDifferences =
-          cleaned.length !== parsed.length ||
-          cleaned.some(
-            (c, idx) =>
-              c.titleArabic !== parsed[idx]?.titleArabic ||
-              c.lessons?.length !== parsed[idx]?.lessons?.length
-          );
-        if (hasDifferences && isBrowser()) {
-          const s = JSON.stringify(cleaned);
-          window.localStorage.setItem(CURRICULUM_STORAGE_KEY, s);
-          inMemoryFallback.set(CURRICULUM_STORAGE_KEY, s);
-          void registeredCloudSyncAdapter?.syncUnits?.(cleaned);
-        }
-        return gradeId ? cleaned.filter((u) => u.gradeId === gradeId) : cleaned;
-      }
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as CurriculumUnitNode[];
+    if (!Array.isArray(parsed)) return [];
+    const cleaned = deduplicateCurriculumUnitsSSOT(parsed);
+    const hasDifferences =
+      cleaned.length !== parsed.length ||
+      cleaned.some((c, i) => c.titleArabic !== parsed[i]?.titleArabic || c.lessons?.length !== parsed[i]?.lessons?.length);
+    if (hasDifferences) {
+      const s = JSON.stringify(cleaned);
+      if (isBrowser()) window.localStorage.setItem(CURRICULUM_STORAGE_KEY, s);
+      inMemoryFallback.set(CURRICULUM_STORAGE_KEY, s);
+      void registeredCloudSyncAdapter?.syncUnits?.(cleaned);
     }
+    return cleaned;
   } catch {
-    // ignore storage read error
+    return [];
   }
-  return [];
+}
+
+export function loadActiveCurriculumUnitsSSOT(
+  gradeId?: string,
+  termNumber?: AcademicTermNumber
+): readonly CurriculumUnitNode[] {
+  const cleaned = loadAllCurriculumUnitsUnfilteredSSOT();
+  const effectiveTerm = termNumber ?? loadTeacherIdentitySSOT().activeTermNumber ?? 1;
+  return cleaned.filter((u) => {
+    const uTerm = u.termNumber === 2 ? 2 : 1;
+    if (uTerm !== effectiveTerm) return false;
+    return gradeId ? u.gradeId === gradeId : true;
+  });
 }
 
 export function saveImportedCurriculumUnitsSSOT(
@@ -250,11 +255,11 @@ export function saveImportedCurriculumUnitsSSOT(
 ): void {
   if (newUnits.length === 0) return;
   try {
-    const existing = loadActiveCurriculumUnitsSSOT();
+    const existing = loadAllCurriculumUnitsUnfilteredSSOT();
     const cleanNew = deduplicateCurriculumUnitsSSOT(newUnits);
-    const incomingGradeIds = new Set(cleanNew.map((u) => u.gradeId));
+    const incomingScopeKeys = new Set(cleanNew.map((u) => `${u.gradeId}::t${u.termNumber === 2 ? 2 : 1}`));
     const merged = deduplicateCurriculumUnitsSSOT([
-      ...existing.filter((u) => !incomingGradeIds.has(u.gradeId)),
+      ...existing.filter((u) => !incomingScopeKeys.has(`${u.gradeId}::t${u.termNumber === 2 ? 2 : 1}`)),
       ...cleanNew,
     ]);
     const s = JSON.stringify(merged);
@@ -269,18 +274,24 @@ export function saveImportedCurriculumUnitsSSOT(
   }
 }
 
-export function deleteCurriculumUnitsForGradeSSOT(gradeId: string): void {
+export function deleteCurriculumUnitsForGradeSSOT(
+  gradeId: string,
+  termNumber?: AcademicTermNumber
+): void {
   if (!gradeId) return;
   try {
-    const existing = loadActiveCurriculumUnitsSSOT();
-    const filtered = existing.filter((u) => u.gradeId !== gradeId);
+    const effectiveTerm = termNumber ?? loadTeacherIdentitySSOT().activeTermNumber ?? 1;
+    const existing = loadAllCurriculumUnitsUnfilteredSSOT();
+    const filtered = existing.filter(
+      (u) => !(u.gradeId === gradeId && (u.termNumber === 2 ? 2 : 1) === effectiveTerm)
+    );
     const s = JSON.stringify(filtered);
     if (isBrowser()) {
       window.localStorage.setItem(CURRICULUM_STORAGE_KEY, s);
       window.dispatchEvent(new Event(CURRICULUM_UNITS_UPDATED_EVENT));
     }
     inMemoryFallback.set(CURRICULUM_STORAGE_KEY, s);
-    void registeredCloudSyncAdapter?.deleteGradeUnits?.(gradeId);
+    void registeredCloudSyncAdapter?.deleteGradeUnits?.(gradeId, effectiveTerm);
   } catch {
     // ignore storage write error
   }

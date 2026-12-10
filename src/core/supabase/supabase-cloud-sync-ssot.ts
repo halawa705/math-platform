@@ -93,12 +93,21 @@ export async function pullCurriculumUnitsFromSupabaseCloud(): Promise<readonly C
   }
 }
 
-export async function deleteCurriculumUnitsFromSupabaseCloud(gradeId: string): Promise<boolean> {
+export async function deleteCurriculumUnitsFromSupabaseCloud(
+  gradeId: string,
+  termNumber?: 1 | 2
+): Promise<boolean> {
   if (typeof window === "undefined" || !gradeId) return false;
   try {
     const cloudUnits = await pullCurriculumUnitsFromSupabaseCloud();
     if (!cloudUnits) return false;
-    const updated = cloudUnits.filter((u) => u.gradeId !== gradeId);
+    const updated = cloudUnits.filter((u) => {
+      if (u.gradeId !== gradeId) return true;
+      if (termNumber === 1 || termNumber === 2) {
+        return (u.termNumber === 2 ? 2 : 1) !== termNumber;
+      }
+      return false;
+    });
     return await syncCurriculumUnitsToSupabaseCloud(updated);
   } catch {
     return false;

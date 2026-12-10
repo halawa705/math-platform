@@ -21,7 +21,12 @@ import PDFControlsGroupedToolPanel from "./pdf-controls-grouped-tool-panel";
 import PDFOrientationRecommendationBanner from "./pdf-orientation-recommendation-banner";
 import PDFTemplateIsolatedRouter from "./pdf-template-isolated-router";
 import { triggerIsolatedA4Print } from "./pdf-isolated-print-trigger";
-import { saveDocumentToOvermathDriveVault } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
+import {
+  saveDocumentToOvermathDriveVault,
+  type VaultDocumentKind,
+} from "@/features/curriculum-library-hub/overmath-google-drive-vault";
+import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
+import type { FinalReviewScopeKind } from "@math-pdf-core/prompts/final-review-prompt-builder";
 import type { GeometryFigureOrientationAction } from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
 import { GeometryFigureInteractiveTransformProvider } from "@math-pdf-core/pdf-layout-engine/geometry-figure-interactive-transform-context";
 import { clampFigureScaleOverride, findEditableFigureTargetInPreview, type PreviewFigureScaleMode } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
@@ -38,6 +43,8 @@ export interface PDFPreviewOrchestratorProps {
   readonly branchNameAr?: string;
   readonly branchId?: MathBranchId;
   readonly gradeId?: string;
+  readonly sourceTabId?: string;
+  readonly reviewScope?: FinalReviewScopeKind;
   readonly essayAnswerLinesCount?: number;
   readonly hasManualEssayLinesLock?: boolean;
   readonly onAutoFitResolvedLines?: (lines: number) => void;
@@ -63,6 +70,8 @@ export default function PDFPreviewOrchestrator({
   branchNameAr = "",
   branchId = "plane_geometry",
   gradeId,
+  sourceTabId,
+  reviewScope,
   essayAnswerLinesCount,
   hasManualEssayLinesLock = false,
   onAutoFitResolvedLines,
@@ -176,20 +185,45 @@ export default function PDFPreviewOrchestrator({
     executePrintNow();
   };
 
+  const resolveVaultDocKind = (title: string): VaultDocumentKind => {
+    if (sourceTabId === "worksheet") return "worksheet";
+    if (sourceTabId === "review") {
+      return reviewScope === "monthly_revision" || title.includes("شهر")
+        ? "monthly_review"
+        : "final_review";
+    }
+    if (sourceTabId === "booklet") return "booklet";
+    if (sourceTabId === "exam" || sourceTabId === "forms" || (customForms && customForms.length > 0)) {
+      return "exam";
+    }
+    if (title.includes("ورقة عمل")) return "worksheet";
+    if (title.includes("مراجعة") && title.includes("شهر")) return "monthly_review";
+    if (title.includes("مراجعة")) return "final_review";
+    if (title.includes("اختبار")) return "exam";
+    return "booklet";
+  };
+
   const handleSaveToDrive = () => {
     const title = settings.customDocumentTitle || customTitle || "مذكرة رياضيات رسمية";
+    const structuredQuestions =
+      customQuestions && customQuestions.length > 0
+        ? customQuestions
+        : customForms?.flatMap((f) => f.questions);
+    const activeTerm = loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1;
+
     saveDocumentToOvermathDriveVault({
       titleAr: title,
-      docKind: title.includes("مراجعة") ? "final_review" : title.includes("اختبار") || (customForms && customForms.length > 0) ? "exam" : "booklet",
+      docKind: resolveVaultDocKind(title),
       branchAr: branchNameAr || "الرياضيات",
       gradeAr: gradeNameAr || "غير محدد",
+      gradeId,
+      termNumber: activeTerm,
       pagesCount: Math.max(1, pagesCount),
       fontUsed: `${activeFont.nameArabic.split("—")[0].trim()} ${settings.exactFontSizePt}pt`,
-      questions: customQuestions,
+      questions: structuredQuestions,
       settings,
-      htmlContent: sheetContainerRef.current?.innerHTML || "",
     });
-    setDriveFeedback("✓ تم الحفظ في خزينة الموقع");
+    setDriveFeedback("✓ تم الحفظ في الموقع للطلاب");
     setTimeout(() => setDriveFeedback(null), 4000);
   };
 
@@ -228,6 +262,7 @@ export default function PDFPreviewOrchestrator({
           onJumpToQuestion={onJumpToQuestionInEditor}
           onOpenEditorFromPreview={onOpenQuestionsEditor}
           onBoostFigureScale={onPatchQuestionFigure || onScaleQuestionFigure ? handleBoostFigureScale : undefined}
+          onApplyAnswerFix={onPatchQuestionFigure ? (qId, suggestedAnswerAr) => onPatchQuestionFigure(qId, { finalCanonicalAnswerAr: suggestedAnswerAr }) : undefined}
           repairContext={onApplyTargetedRepair ? { questions: customQuestions, forms: customForms, branchId, gradeId, notationLanguage: settings.notationLanguage, numeralMode: settings.numeralMode, onApplyRepairedSheet: onApplyTargetedRepair } : undefined}
         />
       )}

@@ -39,7 +39,6 @@ import {
   parseChoicesTupleFromBlock,
   stripInlineChoicesFromPromptText,
 } from "./mcq-choice-markers-parser-helper";
-import { reconcileEssayFinalAnswerWithSteps } from "./essay-answer-steps-reconciler";
 
 export { parseChoicesTupleFromBlock, stripInlineChoicesFromPromptText, mergeLogicalSolutionSteps };
 
@@ -244,13 +243,7 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       notationLanguage: params.notationLanguage,
     });
     const finalSolutionSteps = stdDevEnriched ? stdDevEnriched.enrichedSteps : baseStepsAfterGraph;
-    const rawFinalAnswerResolved = stdDevEnriched ? stdDevEnriched.enrichedModelAnswer : baseAnsAfterGraph;
-    const finalAnswerArabic = reconcileEssayFinalAnswerWithSteps({
-      patternKind,
-      rawKind,
-      finalAnswerArabic: rawFinalAnswerResolved,
-      solutionStepsArabic: finalSolutionSteps,
-    });
+    const finalAnswerArabic = stdDevEnriched ? stdDevEnriched.enrichedModelAnswer : baseAnsAfterGraph;
     const isStatsConstruction = isStudentAskedToConstructStatsChart(finalPromptArabic);
     const isCoordPlot = isStudentAskedToPlotCoordinateTask(finalPromptArabic);
     const solutionRawSvgMarkup = isStatsConstruction

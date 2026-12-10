@@ -8,7 +8,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 175 سطراً).
  */
 
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import {
   loadPersistedPDFPrintSettingsSSOT,
@@ -23,18 +23,28 @@ export const MODULE_ID_DRIVE_ARCHIVE_PREVIEW_MODAL =
 
 export interface DriveArchivePreviewModalProps {
   readonly record: OvermathDriveArchivedRecord | null;
+  readonly isStudentView?: boolean;
+  readonly defaultAnswerMode?: DocumentAnswerVisibilityMode;
   readonly onClose: () => void;
 }
 
 export default function DriveArchivePreviewModal({
   record,
+  isStudentView = false,
+  defaultAnswerMode,
   onClose,
 }: DriveArchivePreviewModalProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [answerMode, setAnswerMode] = useState<DocumentAnswerVisibilityMode>(
-    record?.settings?.answerVisibilityMode ?? "questions_only"
+    defaultAnswerMode ?? record?.settings?.answerVisibilityMode ?? "questions_only"
   );
+
+  useEffect(() => {
+    setAnswerMode(
+      defaultAnswerMode ?? record?.settings?.answerVisibilityMode ?? "questions_only"
+    );
+  }, [record?.id, defaultAnswerMode, record?.settings?.answerVisibilityMode]);
 
   if (!record) return null;
 
@@ -93,7 +103,13 @@ export default function DriveArchivePreviewModal({
                 }
                 className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-200 text-xs font-black cursor-pointer"
               >
-                {answerMode === "questions_with_answers" ? "👁️ بالحلول" : "📝 أسئلة فقط"}
+                {answerMode === "questions_with_answers"
+                  ? isStudentView
+                    ? "📖 المذاكرة بالحلول"
+                    : "👁️ بالحلول"
+                  : isStudentView
+                  ? "📝 إظهار الحلول للمذاكرة"
+                  : "📝 أسئلة فقط"}
               </button>
             )}
 
@@ -104,18 +120,20 @@ export default function DriveArchivePreviewModal({
                 className="min-h-[40px] px-3.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer flex items-center gap-1.5 shadow-xs"
               >
                 <span>🖨️</span>
-                <span>طباعة / PDF</span>
+                <span>{isStudentView ? "تحميل / طباعة PDF" : "طباعة / PDF"}</span>
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleCopyInSiteLink}
-              className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 text-[var(--brand-gold)] text-xs font-black cursor-pointer flex items-center gap-1"
-            >
-              <span>🔗</span>
-              <span>{copiedLink ? "✓ تم نسخ الرابط" : "نسخ رابط المذكرة"}</span>
-            </button>
+            {!isStudentView && (
+              <button
+                type="button"
+                onClick={handleCopyInSiteLink}
+                className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 text-[var(--brand-gold)] text-xs font-black cursor-pointer flex items-center gap-1"
+              >
+                <span>🔗</span>
+                <span>{copiedLink ? "✓ تم نسخ الرابط" : "نسخ رابط المذكرة"}</span>
+              </button>
+            )}
 
             <button
               type="button"

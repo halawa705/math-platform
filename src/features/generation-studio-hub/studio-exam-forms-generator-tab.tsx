@@ -200,6 +200,13 @@ export default function StudioExamFormsGeneratorTab({
     refreshDiagnostics(nextForms);
   };
 
+  const handleApplyAnswerFix = (questionId: string, suggestedAnswerAr: string) => {
+    const updated = activeInspectorQuestions.map((q) =>
+      q.questionId === questionId ? { ...q, finalCanonicalAnswerArabic: suggestedAnswerAr } : q
+    );
+    handleUpdateInspectorQuestions(updated);
+  };
+
   const handleRender = () => {
     let activeForms = parsedForms;
     if (activeForms.length === 0 && reply.trim()) {
@@ -275,7 +282,7 @@ export default function StudioExamFormsGeneratorTab({
               );
             })}
           </div>
-          <StudioQualityGateSummaryCard report={activeFormQualityReport} onJumpToQuestion={(questionId) => setFocusRequest({ questionId, nonce: Date.now() })} />
+          <StudioQualityGateSummaryCard report={activeFormQualityReport} onJumpToQuestion={(questionId) => setFocusRequest({ questionId, nonce: Date.now() })} onApplyAnswerFix={handleApplyAnswerFix} />
           <StudioExamQuestionsInspectorCard questions={activeInspectorQuestions} gradeId={gradeId} focusedQuestionId={focusRequest?.questionId} focusNonce={focusRequest?.nonce} onChangeQuestions={handleUpdateInspectorQuestions} />
         </div>
       )}

@@ -32,15 +32,25 @@ const DOC_KIND_BADGE: Record<
     icon: "book",
     colorClass: "bg-[var(--bg-surface-muted)] text-[var(--brand-primary)] border-[var(--border-hairline)]",
   },
-  exam: {
-    label: "اختبار",
-    icon: "file",
-    colorClass: "bg-[var(--bg-surface-muted)] text-[var(--brand-gold)] border-[var(--brand-gold)]/40",
+  monthly_review: {
+    label: "مراجعة شهرية",
+    icon: "award",
+    colorClass: "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-300/60",
   },
   final_review: {
     label: "مراجعة نهائية",
     icon: "award",
     colorClass: "bg-[var(--podium-first-bg)] text-[var(--brand-gold)] border-[var(--podium-first-border)]/60",
+  },
+  worksheet: {
+    label: "ورقة عمل",
+    icon: "zap",
+    colorClass: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-300/60",
+  },
+  exam: {
+    label: "اختبار",
+    icon: "file",
+    colorClass: "bg-[var(--bg-surface-muted)] text-[var(--brand-gold)] border-[var(--brand-gold)]/40",
   },
 };
 
@@ -118,13 +128,22 @@ export default function DriveArchiveGradeGroupCard({
                     <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-[10px] font-bold text-slate-600 dark:text-slate-300">
                       {doc.branchAr}
                     </span>
+                    {doc.termNumber && (
+                      <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-[10px] font-black text-[var(--brand-primary)]">
+                        {doc.termNumber === 2 ? "ترم ٢" : "ترم ١"}
+                      </span>
+                    )}
                     <span className="text-[10px] font-bold text-slate-400">
                       {doc.pagesCount} ص • {doc.fontUsed} {dateStr ? `• ${dateStr}` : ""}
                     </span>
                   </div>
-                  <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-snug truncate">
+                  <button
+                    type="button"
+                    onClick={() => onPreviewRecord(doc)}
+                    className="text-right text-xs sm:text-sm font-black text-slate-900 dark:text-white hover:text-[var(--brand-primary)] leading-snug truncate block w-full cursor-pointer"
+                  >
                     {doc.titleAr}
-                  </h4>
+                  </button>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -134,7 +153,7 @@ export default function DriveArchiveGradeGroupCard({
                     className="min-h-[42px] flex-1 sm:flex-initial px-3.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--brand-primary-hover)] text-[var(--hero-fg)] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
                   >
                     <PlatformVectorIcon name="eye" className="w-3.5 h-3.5" />
-                    <span>معاينة وطباعة</span>
+                    <span>معاينة / PDF</span>
                   </button>
                   <button
                     type="button"
@@ -146,9 +165,13 @@ export default function DriveArchiveGradeGroupCard({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onDeleteRecord(doc.id)}
-                    title="حذف من القائمة"
-                    className="min-h-[42px] px-2.5 rounded-xl border border-[var(--border-hairline)] text-slate-400 hover:text-rose-600 hover:border-rose-200 dark:hover:border-rose-900 text-xs font-black cursor-pointer transition-colors"
+                    onClick={() => {
+                      if (window.confirm(`هل أنت متأكد من حذف «${doc.titleAr}»؟`)) {
+                        onDeleteRecord(doc.id);
+                      }
+                    }}
+                    title="حذف هذا الملف فقط"
+                    className="min-h-[42px] px-2.5 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-black cursor-pointer transition-colors"
                   >
                     🗑️
                   </button>

@@ -10,10 +10,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
+  CURRICULUM_UNITS_UPDATED_EVENT,
   loadActiveCurriculumUnitsSSOT,
   type CurriculumUnitNode,
 } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
-import { loadEnabledGradesSSOT } from "@/core/ssot/teacher-identity-ssot";
+import {
+  IDENTITY_UPDATED_EVENT_NAME,
+  loadEnabledGradesSSOT,
+  loadTeacherIdentitySSOT,
+} from "@/core/ssot/teacher-identity-ssot";
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import StudioCurriculumUnitsChecklist from "./studio-curriculum-units-checklist";
@@ -61,15 +66,37 @@ export default function StudioContextRibbonBar({
 }: StudioContextRibbonBarProps) {
   const [enabledGrades, setEnabledGrades] = useState(() => loadEnabledGradesSSOT());
   const [units, setUnits] = useState<readonly CurriculumUnitNode[]>([]);
+  const [activeTerm, setActiveTerm] = useState<1 | 2>(() => loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
+
+  useEffect(() => {
+    const syncTermAndGrades = () => {
+      setEnabledGrades(loadEnabledGradesSSOT());
+      setActiveTerm(loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
+    };
+    window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncTermAndGrades);
+    window.addEventListener(CURRICULUM_UNITS_UPDATED_EVENT, syncTermAndGrades);
+    return () => {
+      window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncTermAndGrades);
+      window.removeEventListener(CURRICULUM_UNITS_UPDATED_EVENT, syncTermAndGrades);
+    };
+  }, []);
 
   useEffect(() => {
     setEnabledGrades(loadEnabledGradesSSOT());
-    const loaded = loadActiveCurriculumUnitsSSOT(selectedGradeId);
+    const loaded = loadActiveCurriculumUnitsSSOT(selectedGradeId, activeTerm);
     setUnits(loaded);
-    if (loaded.length === 0) return;
+    if (loaded.length === 0) {
+      if (selectedUnitIds.length > 0 || selectedLessonIds.length > 0) {
+        onChangeScopeSelection?.([], []);
+      }
+      return;
+    }
 
-    // إذا لم يكن هناك تحديد مسبق للوحدات والدروس، نحدد أول وحدة افتراضياً
-    if (selectedUnitIds.length === 0 && selectedLessonIds.length === 0) {
+    const validUnitIds = new Set(loaded.map((u) => u.id));
+    const hasMatchingSelection = selectedUnitIds.some((id) => validUnitIds.has(id));
+
+    // إذا لم يكن هناك تحديد مطابق لوحدات الترم/الصف المختار، نحدد أول وحدة تلقائياً
+    if (!hasMatchingSelection) {
       const firstUnit = loaded[0];
       const initialUnitIds = [firstUnit.id];
       const initialLessonIds = firstUnit.lessons.map((l) => l.id);
@@ -92,7 +119,7 @@ export default function StudioContextRibbonBar({
         onChangeBranch(matchedUnit.branchId);
       }
     }
-  }, [selectedGradeId]);
+  }, [selectedGradeId, activeTerm]);
 
   const handleToggleUnit = (unitId: string) => {
     const targetUnit = units.find((u) => u.id === unitId);

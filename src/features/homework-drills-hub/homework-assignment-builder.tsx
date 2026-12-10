@@ -8,8 +8,16 @@
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { loadActiveCurriculumUnitsSSOT, type CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
-import { copyPromptAndOpenGradeNotebookLmSSOT, loadEnabledGradesSSOT } from "@/core/ssot/teacher-identity-ssot";
+import {
+  CURRICULUM_UNITS_UPDATED_EVENT,
+  loadActiveCurriculumUnitsSSOT,
+  type CurriculumUnitNode,
+} from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
+import {
+  IDENTITY_UPDATED_EVENT_NAME,
+  copyPromptAndOpenGradeNotebookLmSSOT,
+  loadEnabledGradesSSOT,
+} from "@/core/ssot/teacher-identity-ssot";
 import { buildWorksheetDrillNotebookLMPrompt } from "@math-pdf-core/prompts/worksheet-drill-prompt-builder";
 import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
 import { publishOnlineHomeworkAssignment, type PublishedOnlineHomeworkAssignment } from "./homework-auto-grading-engine";
@@ -34,12 +42,21 @@ export default function HomeworkAssignmentBuilder({ onHomeworkPublished }: Homew
   const [publishedSuccess, setPublishedSuccess] = useState<boolean>(false);
 
   useEffect(() => {
-    setEnabledGrades(loadEnabledGradesSSOT());
-    const loaded = loadActiveCurriculumUnitsSSOT(gradeId);
-    setUnits(loaded);
-    const firstUnit = loaded[0];
-    setSelectedUnitId(firstUnit?.id || "");
-    setSelectedLessonId(firstUnit?.lessons[0]?.id || "");
+    const syncUnits = () => {
+      setEnabledGrades(loadEnabledGradesSSOT());
+      const loaded = loadActiveCurriculumUnitsSSOT(gradeId);
+      setUnits(loaded);
+      const firstUnit = loaded[0];
+      setSelectedUnitId(firstUnit?.id || "");
+      setSelectedLessonId(firstUnit?.lessons[0]?.id || "");
+    };
+    syncUnits();
+    window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncUnits);
+    window.addEventListener(CURRICULUM_UNITS_UPDATED_EVENT, syncUnits);
+    return () => {
+      window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncUnits);
+      window.removeEventListener(CURRICULUM_UNITS_UPDATED_EVENT, syncUnits);
+    };
   }, [gradeId]);
 
   const activeGrade = enabledGrades.find((g) => g.id === gradeId) || enabledGrades[0];

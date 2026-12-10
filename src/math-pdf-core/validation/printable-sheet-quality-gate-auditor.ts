@@ -13,6 +13,10 @@ import { detectCrowdedAngleLabelsInFigure } from "../geometry-engine/geometry-an
 import { validatePieSectorsAndProbability } from "./statistics-metrics-validator";
 import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
 import {
+  detectEssayAnswerStepsMismatch,
+  type EssayAnswerStepsMismatchSuggestion,
+} from "../ingestion/essay-answer-steps-reconciler";
+import {
   analyzePrintableSheetTopicCoverage,
   type TopicCoverageBucket,
 } from "./printable-sheet-topic-coverage-analyzer";
@@ -35,6 +39,7 @@ export interface QualityGateFlaggedItem {
   readonly status: "yellow" | "red";
   readonly category?: QualityGateIssueCategory;
   readonly canAutoZoomFigure?: boolean;
+  readonly answerFixSuggestion?: EssayAnswerStepsMismatchSuggestion;
   readonly reasonsAr: readonly string[];
 }
 
@@ -171,6 +176,27 @@ function auditSinglePrintableQuestion(
     }
   }
 
+  // 5. فحص تعارض الإجابة النهائية مع آخر خطوة في الحل للمقالي والواجب (تحذير + مقترح تصحيح يدوي)
+  const isProofOnlyPrompt =
+    /^\s*(?:إذا\s+كانت?.*)?(?:ف?أثبت\s*أن|ف?برهن\s*أن)/i.test(q.promptAr || "") &&
+    !/(?:أوجد|احسب)/i.test(q.promptAr || "");
+  const answerToAudit =
+    q.finalCanonicalAnswerAr?.trim() ||
+    (q.modelAnswerAr && q.modelAnswerAr !== q.solutionStepsAr?.join(" ⇐ ") ? q.modelAnswerAr : "");
+  const answerFixSuggestion =
+    q.kind !== "mcq" && answerToAudit && q.solutionStepsAr && q.solutionStepsAr.length > 0
+      ? detectEssayAnswerStepsMismatch({
+          isMcq: false,
+          isProofOnly: isProofOnlyPrompt,
+          finalAnswerArabic: answerToAudit,
+          solutionStepsArabic: q.solutionStepsAr,
+        }) ?? undefined
+      : undefined;
+  if (answerFixSuggestion) {
+    yellowReasons.push("تعارض بين الإجابة النهائية وآخر خطوة في الحل — اضغط «تصحيح تلقائي» بعد المراجعة.");
+    category = category ?? "math_integrity";
+  }
+
   if (redReasons.length > 0) {
     return {
       questionId: q.id,
@@ -180,6 +206,7 @@ function auditSinglePrintableQuestion(
       status: "red",
       category: category ?? "mcq_or_text",
       ...(canAutoZoomFigure ? { canAutoZoomFigure: true } : {}),
+      ...(answerFixSuggestion ? { answerFixSuggestion } : {}),
       reasonsAr: [...redReasons, ...yellowReasons],
     };
   }
@@ -192,6 +219,7 @@ function auditSinglePrintableQuestion(
       status: "yellow",
       category: category ?? "mcq_or_text",
       ...(canAutoZoomFigure ? { canAutoZoomFigure: true } : {}),
+      ...(answerFixSuggestion ? { answerFixSuggestion } : {}),
       reasonsAr: yellowReasons,
     };
   }

@@ -212,6 +212,19 @@ export default function StudioPrintableQuestionsVisualEditor({
       <StudioQualityGateSummaryCard
         report={qualityReport}
         onJumpToQuestion={jumpAndOpenQuestion}
+        onApplyAnswerFix={(questionId, suggestedAnswerAr, formIdx) => {
+          pushSnapshot({ questions, forms });
+          const applyPatch = (q: PrintableMathQuestionItem): PrintableMathQuestionItem =>
+            q.id === questionId
+              ? { ...q, finalCanonicalAnswerAr: suggestedAnswerAr, ...(q.solutionStepsAr?.length ? {} : { modelAnswerAr: suggestedAnswerAr }) }
+              : q;
+          if (hasForms) {
+            const targetIdx = typeof formIdx === "number" ? formIdx : safeFormIdx;
+            onUpdateForms(forms!.map((f, idx) => (idx === targetIdx ? { ...f, questions: f.questions.map(applyPatch) } : f)));
+          } else {
+            onUpdateQuestions((questions ?? []).map(applyPatch));
+          }
+        }}
         repairContext={{
           questions,
           forms,

@@ -2,18 +2,21 @@
 
 /**
  * @file student-assigned-booklets-tab.tsx
- * @description تبويب المذكرات وأوراق المراجعة المخصصة لصف الطالب (من خزينة المنصة السحابية)،
- * مع فتح المذكرة ومعاينتها وطباعتها مباشرة داخل الموقع دون مغادرة المنصة.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 115 سطراً).
+ * @description تبويب المذكرات والمراجعات وأوراق العمل المعزولة لصف الطالب فقط (100% عزل للصف)،
+ * مع الضغط على اسم أي ملف لتصييره والمذاكرة أونلاين أو طباعته/تصديره PDF مباشرة داخل الموقع.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 170 سطراً).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
-import { loadEnabledGradesSSOT } from "@/core/ssot/teacher-identity-ssot";
+import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
+  OVERMATH_DRIVE_UPDATED_EVENT,
+  filterVaultDocumentsForStudentGrade,
   loadOvermathDriveArchive,
   pullVaultArchiveFromSupabaseCloud,
   type OvermathDriveArchivedRecord,
+  type VaultDocumentKind,
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 import DriveArchivePreviewModal from "@/features/curriculum-library-hub/drive-archive-preview-modal";
 import StudentPublishedRemedialWorksheetsCard from "./student-published-remedial-worksheets-card";
@@ -21,72 +24,145 @@ import StudentPublishedRemedialWorksheetsCard from "./student-published-remedial
 export const MODULE_ID_STUDENT_ASSIGNED_BOOKLETS_TAB =
   "student_assigned_booklets_tab" as const;
 
+type StudentVaultCategory = "all" | "booklet" | "reviews" | "worksheet";
+
+const KIND_LABELS: Readonly<Record<VaultDocumentKind, string>> = {
+  booklet: "مذكرة درس",
+  monthly_review: "مراجعة شهرية",
+  final_review: "مراجعة نهائية",
+  worksheet: "ورقة عمل",
+  exam: "اختبار",
+};
+
 export default function StudentAssignedBookletsTab({
   gradeId,
 }: {
   readonly gradeId?: string;
 }) {
-  const [records, setRecords] = useState<readonly OvermathDriveArchivedRecord[]>([]);
+  const [allRecords, setAllRecords] = useState<readonly OvermathDriveArchivedRecord[]>([]);
+  const [category, setCategory] = useState<StudentVaultCategory>("all");
   const [previewRecord, setPreviewRecord] = useState<OvermathDriveArchivedRecord | null>(null);
+  const [defaultModalMode, setDefaultModalMode] = useState<"questions_only" | "questions_with_answers">("questions_only");
 
   useEffect(() => {
-    const gradeName = loadEnabledGradesSSOT().find((g) => g.id === gradeId)?.nameArabic;
-    const filterForStudent = (all: readonly OvermathDriveArchivedRecord[]) =>
-      all.filter(
-        (r) =>
-          r.docKind !== "exam" && (!gradeName || r.gradeAr === gradeName)
-      );
+    const syncLocal = () => setAllRecords(loadOvermathDriveArchive());
+    syncLocal();
+    void pullVaultArchiveFromSupabaseCloud().then((merged) => setAllRecords(merged));
+    window.addEventListener(OVERMATH_DRIVE_UPDATED_EVENT, syncLocal);
+    window.addEventListener("storage", syncLocal);
+    return () => {
+      window.removeEventListener(OVERMATH_DRIVE_UPDATED_EVENT, syncLocal);
+      window.removeEventListener("storage", syncLocal);
+    };
+  }, []);
 
-    setRecords(filterForStudent(loadOvermathDriveArchive()));
-    void pullVaultArchiveFromSupabaseCloud().then((merged) => {
-      setRecords(filterForStudent(merged));
-    });
-  }, [gradeId]);
+  const gradeName = useMemo(
+    () => EGYPTIAN_MATH_GRADES_SSOT.find((g) => g.id === gradeId)?.nameArabic,
+    [gradeId]
+  );
+
+  const visibleRecords = useMemo(
+    () =>
+      filterVaultDocumentsForStudentGrade({
+        records: allRecords,
+        gradeId,
+        gradeNameAr: gradeName,
+        category,
+      }),
+    [allRecords, gradeId, gradeName, category]
+  );
+
+  const openDocument = (
+    doc: OvermathDriveArchivedRecord,
+    mode: "questions_only" | "questions_with_answers"
+  ) => {
+    setDefaultModalMode(mode);
+    setPreviewRecord(doc);
+  };
 
   return (
     <div className="space-y-4">
       <StudentPublishedRemedialWorksheetsCard gradeId={gradeId} compactIfEmpty />
 
-      {records.length === 0 ? (
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-1">
+        {([
+          { id: "all", label: "الكل" },
+          { id: "booklet", label: "المذكرات" },
+          { id: "reviews", label: "المراجعات" },
+          { id: "worksheet", label: "أوراق العمل" },
+        ] as const).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setCategory(tab.id)}
+            className={`min-h-[38px] px-3.5 rounded-xl text-xs font-black cursor-pointer shrink-0 transition-colors ${
+              category === tab.id
+                ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]"
+                : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {visibleRecords.length === 0 ? (
         <div className="p-8 rounded-3xl bg-[var(--bg-surface)] border border-dashed border-[var(--border-strong)] text-center space-y-2">
           <div className="w-11 h-11 mx-auto rounded-2xl bg-[var(--bg-surface-muted)] text-[var(--brand-gold)] flex items-center justify-center">
             <PlatformVectorIcon name="book" className="w-5 h-5" />
           </div>
           <h3 className="text-sm font-black text-[var(--text-primary)]">
-            لا توجد مذكرات محفوظة لصفك بعد
+            لا توجد ملفات محفوظة لصفك في هذا القسم بعد
           </h3>
           <p className="text-xs font-bold text-[var(--text-secondary)]">
-            ستظهر المذكرات والمراجعات هنا فور حفظها من المعلم.
+            ستظهر المذكرات والمراجعات وأوراق العمل الخاصة بصفك هنا فور حفظها من المعلم.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {records.map((bk) => (
+          {visibleRecords.map((bk) => (
             <div
               key={bk.id}
               className="p-4 rounded-2xl platform-card flex flex-col justify-between gap-3"
             >
               <div>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-[var(--brand-gold)]/15 text-[var(--brand-gold)] text-[11px] font-black">
+                  <span className="px-2 py-0.5 rounded-lg bg-[var(--brand-gold)]/15 text-[var(--brand-gold)] text-[10px] font-black">
+                    {KIND_LABELS[bk.docKind] || "ملف دراسي"}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] text-[10px] font-bold">
                     {bk.branchAr}
                   </span>
-                  <span className="text-[11px] font-bold text-[var(--text-secondary)]">
+                  <span className="text-[10px] font-bold text-[var(--text-secondary)]">
                     {bk.pagesCount} صفحة
                   </span>
                 </div>
-                <h4 className="text-sm font-black mt-1.5 text-[var(--text-primary)]">
+                <button
+                  type="button"
+                  onClick={() => openDocument(bk, "questions_only")}
+                  className="text-right text-sm font-black mt-2 text-[var(--text-primary)] hover:text-[var(--brand-primary)] cursor-pointer block w-full"
+                >
                   {bk.titleAr}
-                </h4>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewRecord(bk)}
-                className="min-h-[42px] rounded-xl bg-[var(--hero-bg)] hover:opacity-95 text-[var(--hero-fg)] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <PlatformVectorIcon name="file" className="w-4 h-4 text-[var(--brand-gold)]" />
-                <span>فتح ومعاينة المذكرة</span>
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => openDocument(bk, "questions_with_answers")}
+                  className="min-h-[42px] px-2.5 rounded-xl bg-[var(--hero-bg)] hover:opacity-95 text-[var(--hero-fg)] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>📖</span>
+                  <span>مذاكرة أونلاين</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openDocument(bk, "questions_only")}
+                  className="min-h-[42px] px-2.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] hover:border-[var(--brand-gold)]/50 text-[var(--text-primary)] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>📄</span>
+                  <span>نسخة PDF</span>
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -94,6 +170,8 @@ export default function StudentAssignedBookletsTab({
 
       <DriveArchivePreviewModal
         record={previewRecord}
+        isStudentView
+        defaultAnswerMode={defaultModalMode}
         onClose={() => setPreviewRecord(null)}
       />
     </div>

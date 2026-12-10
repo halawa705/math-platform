@@ -1,14 +1,19 @@
 /**
  * @file essay-answer-steps-reconciler.ts
- * @description مصحح ذري لمطابقة الناتج النهائي في الأسئلة المقالية مع آخر خطوة في الحل النموذجي
- * عند حدوث سهو عددي أو رمزي من النموذج اللغوي (مثل ناتج التبسيط الأخير)، مع حماية الإجابات متعددة الأجزاء والمجموعات.
+ * @description كاشف ذري لمطابقة الناتج النهائي في الأسئلة المقالية والواجب مع آخر خطوة في الحل النموذجي،
+ * يُصدر تحذيراً ومقترح تصحيح مرئي للمعلم عند وجود تعارض عددي أو رمزي دون تعديل صامت للبيانات.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 90 سطراً).
  */
 
-import type { MathQuestionPatternKind } from "../ir/question-assessment-ir";
-
 export const MODULE_ID_ESSAY_ANSWER_STEPS_RECONCILER =
   "essay_answer_steps_reconciler" as const;
+
+export interface EssayAnswerStepsMismatchSuggestion {
+  readonly currentAnswerAr: string;
+  readonly suggestedAnswerAr: string;
+  readonly currentExprAr: string;
+  readonly suggestedExprAr: string;
+}
 
 const PROTECTED_ANSWER_PREFIX_RE = /^(?:رأس\s*المنحنى|المجال|نعم|لا|\(\d+\))/;
 const SINGLE_VAR_LHS_RE = /^[a-zA-Z](?:_\d+)?$/;
@@ -35,38 +40,42 @@ function extractFinalSimplifiedRhsFromLastStep(lastStep: string): string | null 
   return rhs;
 }
 
-export function reconcileEssayFinalAnswerWithSteps(params: {
-  readonly patternKind: MathQuestionPatternKind;
-  readonly rawKind?: string;
-  readonly finalAnswerArabic: string;
-  readonly solutionStepsArabic: readonly string[];
-}): string {
-  const { patternKind, rawKind = "", finalAnswerArabic, solutionStepsArabic } = params;
-  if (patternKind === "mcq" || /\bproof\b|برهان/i.test(rawKind)) return finalAnswerArabic;
+export function detectEssayAnswerStepsMismatch(params: {
+  readonly isMcq: boolean;
+  readonly isProofOnly?: boolean;
+  readonly finalAnswerArabic?: string;
+  readonly solutionStepsArabic?: readonly string[];
+}): EssayAnswerStepsMismatchSuggestion | null {
+  if (params.isMcq || params.isProofOnly) return null;
 
-  const trimmed = (finalAnswerArabic || "").trim();
-  if (!trimmed || PROTECTED_ANSWER_PREFIX_RE.test(trimmed)) return finalAnswerArabic;
+  const trimmed = (params.finalAnswerArabic || "").trim();
+  if (!trimmed || PROTECTED_ANSWER_PREFIX_RE.test(trimmed)) return null;
 
   const mathSegments = Array.from(trimmed.matchAll(/\$([^$]+)\$/g));
-  if (mathSegments.length === 0) return finalAnswerArabic;
-  // حماية الإجابات ذات القيمتين مثل "$y^{20}$ ، $m^{6}n^{2}$" (مع استثناء "، المجال $...$")
-  if (mathSegments.length >= 2 && !/،\s*المجال/.test(trimmed)) return finalAnswerArabic;
+  if (mathSegments.length === 0) return null;
+  if (mathSegments.length >= 2 && !/،\s*المجال/.test(trimmed)) return null;
 
   const leadingMatch = trimmed.match(/^\$([^$]+)\$([\s\S]*)$/);
-  if (!leadingMatch) return finalAnswerArabic;
+  if (!leadingMatch) return null;
   const leadingExpr = leadingMatch[1].trim();
   const trailingSuffix = leadingMatch[2] ?? "";
   if (/^\{.*\}$/.test(leadingExpr) || leadingExpr.includes("=") || /\\mathbb\{R\}|\\emptyset/.test(leadingExpr)) {
-    return finalAnswerArabic;
+    return null;
   }
 
-  const nonEmptySteps = solutionStepsArabic.map((s) => s.trim()).filter(Boolean);
-  if (nonEmptySteps.length === 0) return finalAnswerArabic;
+  const nonEmptySteps = (params.solutionStepsArabic ?? []).map((s) => s.trim()).filter(Boolean);
+  if (nonEmptySteps.length === 0) return null;
   const stepRhs = extractFinalSimplifiedRhsFromLastStep(nonEmptySteps[nonEmptySteps.length - 1]);
-  if (!stepRhs) return finalAnswerArabic;
+  if (!stepRhs) return null;
 
   if (normalizeMathForCompare(leadingExpr) === normalizeMathForCompare(stepRhs)) {
-    return finalAnswerArabic;
+    return null;
   }
-  return `$${stepRhs}$${trailingSuffix}`;
+
+  return {
+    currentAnswerAr: trimmed,
+    suggestedAnswerAr: `$${stepRhs}$${trailingSuffix}`,
+    currentExprAr: `$${leadingExpr}$`,
+    suggestedExprAr: `$${stepRhs}$`,
+  };
 }
