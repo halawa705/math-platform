@@ -31,6 +31,7 @@ export interface FlowItemRendererProps {
   readonly identity: OwnerTeacherIdentity;
   readonly questions: readonly PrintableMathQuestionItem[];
   readonly extraStretchPx?: number;
+  readonly extraAutoFillLines?: number;
 }
 
 export function FlowItemRenderer({
@@ -39,6 +40,7 @@ export function FlowItemRenderer({
   palette,
   identity,
   questions,
+  extraAutoFillLines,
 }: FlowItemRendererProps) {
   const isSchoolExam = settings.paperTemplateId === "official_school_exam";
   const isSolvedMode = settings.answerVisibilityMode !== "questions_only";
@@ -101,6 +103,7 @@ export function FlowItemRenderer({
               settings={settings}
               palette={palette}
               isSolvedMode={effectiveSolved}
+              extraAutoFillLines={extraAutoFillLines}
             />
           ) : (
             <SideBySideDiagramDocker

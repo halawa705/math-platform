@@ -27,6 +27,7 @@ export interface OfficialSchoolExamQuestionRowProps {
   readonly settings: PDFPrintSettingsStateSSOT;
   readonly palette: PrintThemePaletteTokens;
   readonly isSolvedMode?: boolean;
+  readonly extraAutoFillLines?: number;
 }
 
 export function OfficialSchoolExamQuestionRow({
@@ -35,11 +36,12 @@ export function OfficialSchoolExamQuestionRow({
   settings,
   palette,
   isSolvedMode = false,
+  extraAutoFillLines = 0,
 }: OfficialSchoolExamQuestionRowProps) {
   const numeralMode = settings.numeralMode;
   const notationLanguage = settings.notationLanguage;
   const qNum = sectionLocalNumber ?? question.questionNumber;
-  const qNumStr = `${formatNumeralsByModeSSOT(qNum, numeralMode)} .`;
+  const qNumStr = `${formatNumeralsByModeSSOT(qNum, numeralMode)}.`;
 
   const marksNum = question.marks || 1;
   const marksStr = `[${formatNumeralsByModeSSOT(marksNum, numeralMode)} ${marksNum > 2 ? "درجات" : "درجة"}]`;
@@ -49,23 +51,29 @@ export function OfficialSchoolExamQuestionRow({
     question.kind === "mcq" ||
     (question.mcqChoicesAr !== undefined && question.mcqChoicesAr.length > 0);
 
-  const effectiveLinesCount = isMcqQuestion
+  const baseLinesCount = isMcqQuestion
     ? 0
     : (question.hasCustomAnswerLines && typeof question.answerLinesCount === "number"
         ? question.answerLinesCount
         : (settings.essayAnswerLinesCount ?? settings.answerSpaceLines ?? question.answerLinesCount ?? 3));
+  const appliedExtraLines =
+    isMcqQuestion || isSolvedMode || question.hasCustomAnswerLines ? 0 : Math.max(0, extraAutoFillLines);
+  const effectiveLinesCount = baseLinesCount + appliedExtraLines;
 
   const hasDottedDivider = question.hasDottedDivider !== false;
+  const hasAutoFill = appliedExtraLines > 0;
 
-  const lineHeightClass =
-    effectiveLinesCount <= 3
+  const lineHeightClass = hasAutoFill
+    ? "h-5"
+    : effectiveLinesCount <= 3
       ? "h-5"
       : effectiveLinesCount <= 7
         ? "h-4.5"
         : "h-4";
 
-  const spacingClass =
-    effectiveLinesCount <= 4
+  const spacingClass = hasAutoFill
+    ? "space-y-1 pt-1 pb-0.5"
+    : effectiveLinesCount <= 4
       ? "space-y-1 pt-1 pb-0.5"
       : effectiveLinesCount <= 8
         ? "space-y-0.5 pt-1 pb-0.5"

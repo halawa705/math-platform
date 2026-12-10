@@ -20,7 +20,6 @@ import {
   isQuadrantOrAxisIdentificationLeakPrompt,
 } from "../geometry-engine/analytic-function-family/coordinate-quadrant-and-projection-leak-guard";
 import { isStudentAskedToConstructStatsChart } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
-import { matchAndRenderStatisticsFigure } from "../statistics-engine/statistics-orchestrator";
 import { detectAndBuildMathElementaryVisualFigure } from "../geometry-engine/elementary-visuals/math-elementary-visuals-dispatcher";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 import { buildStructuredStatisticsFigure } from "../structured-figures/structured-statistics-figure-builder";
@@ -78,15 +77,7 @@ export function extractExamQuestionDiagrams(params: {
   const effectiveWorkedExample = Boolean(isWorkedExample || /_ex_\d+$/i.test(lessonId));
 
   const cleanRawDrawing = sanitizeRawDrawingField(rawDrawing);
-  const graphMatch = block.match(/`?[ \t]*\[?\s*رسم\s*بياني\s*:\s*([^\]\n`]+)\][ \t]*`?/i);
-  const tagMatch = block.match(
-    /`?[ \t]*\[?\s*(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:\s*([^\]\n`]+)\][ \t]*`?/i
-  );
-
-  const explicitTagText =
-    cleanRawDrawing ||
-    graphMatch?.[1] ||
-    sanitizeRawDrawingField(tagMatch?.[1] ?? "");
+  const explicitTagText = cleanRawDrawing;
   const hasExplicitTag = Boolean(explicitTagText.trim());
 
   const fullDrawingContext = `${basePrompt} ${explicitTagText}`.trim();
@@ -169,24 +160,6 @@ export function extractExamQuestionDiagrams(params: {
       return { rawSvgMarkup: areaModelSvg, rawDrawingTagArabic: explicitTagText || undefined };
     }
   }
-  const isExplicitStatsTag =
-    /\[\s*رسم\s*(?:إحصائي|احصائي)/i.test(block) ||
-    /(?:مخطط\s*(?:ال)?(?:نقاط|صندوق)|الساق\s*والأوراق|ساق\s*وأوراق|مدرج\s*تكراري|أعمدة\s*(?:بيانية|مزدوجة)|قطاع(?:ات)?\s*(?:ال)?دائري|مضلع\s*تكراري|منحنى\s*تكراري|منحنى\s*(?:متجمع\s*)?(?:صاعد|نازل|هابط)|شجر(?:ة)?\s*(?:ال)?احتمال|جدول\s*(?:توزيع\s*)?تكراري|نوع\s*=\s*(?:مخطط|أعمدة|مدرج|صندوق|نقاط|ساق|قطاعات))/i.test(
-      explicitTagText
-    );
-  if (hasExplicitTag && isExplicitStatsTag) {
-    const preferFullContext =
-      /(?:مخطط\s*(?:ال)?نقاط|التمثيل\s*بالنقاط)/i.test(basePrompt) && /نوع\s*=\s*أعمدة/i.test(explicitTagText);
-    const statsFig =
-      (preferFullContext
-        ? matchAndRenderStatisticsFigure(fullDrawingContext, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage)
-        : matchAndRenderStatisticsFigure(explicitTagText, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage)) ??
-      matchAndRenderStatisticsFigure(fullDrawingContext, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage);
-    if (statsFig) {
-      return { attachedGeometryFigure: statsFig, rawDrawingTagArabic: explicitTagText || undefined };
-    }
-    return {};
-  }
   const graphSpec =
     synthesizeQuadraticCurveFromPrompt(basePrompt, explicitTagText) ??
     synthesizeLinearIntersectionFromPrompt(basePrompt, explicitTagText);
@@ -228,19 +201,6 @@ export function extractExamQuestionDiagrams(params: {
     return {
       attachedGeometryFigure: elementaryVisualFig, rawSvgMarkup: elementaryVisualFig.rawSvgMarkup, rawDrawingTagArabic: explicitTagText || undefined,
     };
-  }
-  const hasProseStatsCue =
-    /(?:مخطط\s*(?:ال)?(?:أعمدة|نقاط|صندوق)|مدرج\s*تكراري|الساق\s*والأوراق|قطاع(?:ات)?\s*(?:ال)?دائري|التكرار\s*=|تكرارها\s*\d|يرتفع\s*إلى\s*التكرار|فوق\s*القيمة\s*\d)/i.test(
-      fullDrawingContext
-    );
-  if ((branchId === "statistics_probability" || hasProseStatsCue) && !/\[\s*رسم\s*هندسي\s*:/i.test(block)) {
-    const implicitStats =
-      matchAndRenderStatisticsFigure(explicitTagText || basePrompt, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage) ??
-      matchAndRenderStatisticsFigure(fullDrawingContext, `stats_${lessonId}_${orderNumber}`, numeralMode, notationLanguage);
-    if (implicitStats) {
-      return { attachedGeometryFigure: implicitStats, rawDrawingTagArabic: explicitTagText || undefined };
-    }
-    if (branchId === "statistics_probability") return {};
   }
   return explicitTagText ? { rawDrawingTagArabic: explicitTagText } : {};
 }

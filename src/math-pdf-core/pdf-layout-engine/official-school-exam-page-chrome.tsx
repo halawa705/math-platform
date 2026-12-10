@@ -31,6 +31,24 @@ export interface OfficialSchoolFirstPageHeaderProps {
   readonly showGradeBadge?: boolean;
   readonly showDuration?: boolean;
   readonly compact?: boolean;
+  readonly totalMarks?: number;
+}
+
+function splitExamTitleAndFormBadge(rawTitle: string): {
+  readonly mainTitle: string;
+  readonly formBadge?: string;
+} {
+  const cleaned = (rawTitle || "").trim();
+  const trailingMatch = cleaned.match(/^(.*?)\s*[—–\-]\s*(النموذج\s*\([^)]+\))\s*$/);
+  if (trailingMatch) {
+    return { mainTitle: trailingMatch[1].trim(), formBadge: trailingMatch[2].trim() };
+  }
+  const inlineMatch = cleaned.match(/(النموذج\s*\([^)]+\))/);
+  if (inlineMatch) {
+    const rest = cleaned.replace(inlineMatch[1], "").replace(/[—–\-\s]+$/g, "").trim();
+    return { mainTitle: rest || cleaned, formBadge: inlineMatch[1].trim() };
+  }
+  return { mainTitle: cleaned };
 }
 
 export function OfficialSchoolFirstPageHeader({
@@ -45,30 +63,31 @@ export function OfficialSchoolFirstPageHeader({
   showGradeBadge = true,
   showDuration = true,
   compact = false,
+  totalMarks,
 }: OfficialSchoolFirstPageHeaderProps) {
   const teacherName = identity.teacherFullName || "أ/ إسلام محمد";
   const teacherPhone = identity.teacherPhone || "";
-  const academyName = identity.platformBrandName || "أكاديمية وسنتر الفارس";
-  const gradeName = subtitleAr || "الصف الثالث الابتدائي";
+  const academyName = identity.platformBrandName || "منصة الفارس";
+  const gradeName = subtitleAr || "الصف الثالث الإعدادي";
   const duration = durationText || "ساعة ونصف";
   const primaryHex = palette?.primaryHex || "#172B5E";
-  const borderHex = palette?.borderHex || "#4A6FA5";
-  const badgeBgHex = palette?.badgeBgHex || "#EEF3FA";
-  const softSurfaceHex = palette?.softSurfaceHex || "#F7F9FC";
   const isPhotocopy = primaryHex === "#000000";
+  const accentHex = isPhotocopy ? "#0F172A" : primaryHex;
+  const { mainTitle, formBadge } = splitExamTitleAndFormBadge(documentTitle);
 
   return (
     <header
       style={{
         backgroundColor: "#ffffff",
-        border: `1.6px solid ${primaryHex}`,
-        borderRadius: "9px",
-        padding: compact ? "4px 10px" : "6px 10px",
-        marginBottom: compact ? "4px" : "6px",
+        border: `1px solid ${isPhotocopy ? "#0F172A" : "#CBD5E1"}`,
+        borderTop: `3.5px solid ${accentHex}`,
+        borderRadius: "8px",
+        padding: compact ? "5px 10px" : "7px 11px",
+        marginBottom: compact ? "5px" : "7px",
       }}
       className="w-full bg-white text-slate-900 select-none"
     >
-      {/* ١. الصف الأول: البيانات المؤسسية يميناً ويساراً بدون تكدس */}
+      {/* ١. الصف الأول: الهوية المؤسسية بتباين عالٍ على خلفية بيضاء نقية */}
       <div
         style={{ borderBottom: "1px solid #E2E8F0", paddingBottom: "4px" }}
         className="flex items-center justify-between gap-2 text-[11px] font-bold"
@@ -76,50 +95,42 @@ export function OfficialSchoolFirstPageHeader({
         <div className="flex items-center gap-1.5 min-w-0">
           <span
             style={{
-              backgroundColor: isPhotocopy ? "#FFFFFF" : badgeBgHex,
-              border: `1px solid ${isPhotocopy ? "#334155" : `${borderHex}66`}`,
-              color: primaryHex,
+              backgroundColor: isPhotocopy ? "#FFFFFF" : "#F8FAFC",
+              border: `1.2px solid ${accentHex}`,
+              color: accentHex,
             }}
             className="w-[18px] h-[18px] rounded-sm flex items-center justify-center text-[10px] font-black overflow-hidden shrink-0"
           >
             {identity.platformLogoUrl ? (
-              <img
-                src={identity.platformLogoUrl}
-                alt={academyName}
-                className="w-full h-full object-cover"
-              />
-            ) : !identity.platformLogoSymbol ||
-              BITMAP_EMOJI_SYMBOL_REGEX.test(identity.platformLogoSymbol) ? (
+              <img src={identity.platformLogoUrl} alt={academyName} className="w-full h-full object-cover" />
+            ) : !identity.platformLogoSymbol || BITMAP_EMOJI_SYMBOL_REGEX.test(identity.platformLogoSymbol) ? (
               <PdfShieldIcon />
             ) : (
               <span>{identity.platformLogoSymbol}</span>
             )}
           </span>
-          <span style={{ color: primaryHex }} className="font-black truncate">
-            {academyName}
-          </span>
+          <span className="font-black text-slate-900 truncate">{academyName}</span>
           <span className="text-slate-300">|</span>
           <span className="text-slate-700 font-extrabold truncate">
-            {showGradeBadge ? `الرياضيات — ${gradeName}` : "الرياضيات"}
+            {showGradeBadge ? `الرياضيات • ${gradeName}` : "الرياضيات"}
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0 text-[10.5px]">
           <span className="text-slate-700">
-            المعلم:{" "}
-            <strong style={{ color: primaryHex }} className="font-black">
-              {teacherName}
-            </strong>
-            {teacherPhone ? ` (${formatNumeralsByModeSSOT(teacherPhone, numeralMode)})` : ""}
+            المعلم: <strong className="font-black text-slate-900">{teacherName}</strong>
+            {teacherPhone ? (
+              <span className="text-slate-600 font-bold"> ({formatNumeralsByModeSSOT(teacherPhone, numeralMode)})</span>
+            ) : null}
           </span>
           {showDuration && (
             <span
               style={{
-                backgroundColor: isPhotocopy ? "#ffffff" : badgeBgHex,
-                border: `1px solid ${isPhotocopy ? "#334155" : `${borderHex}66`}`,
-                color: primaryHex,
+                backgroundColor: isPhotocopy ? "#ffffff" : "#F8FAFC",
+                border: "1px solid #CBD5E1",
+                color: "#0F172A",
                 borderRadius: "9999px",
-                padding: "0.5px 7px",
+                padding: "1px 8px",
               }}
               className="font-black text-[10px] whitespace-nowrap inline-flex items-center gap-1"
             >
@@ -130,28 +141,39 @@ export function OfficialSchoolFirstPageHeader({
         </div>
       </div>
 
-      {/* ٢. الصف الثاني: شريط عنوان المستند العرضي الكامل بنبرة هادئة متزنة */}
+      {/* ٢. الصف الثاني: شريط العنوان الرسمي مع شارة النموذج البارزة */}
       <div
         style={{
-          backgroundColor: isPhotocopy ? "#ffffff" : softSurfaceHex,
-          borderTop: `1px solid ${isPhotocopy ? "#CBD5E1" : `${borderHex}45`}`,
-          borderBottom: `1px solid ${isPhotocopy ? "#CBD5E1" : `${borderHex}45`}`,
-          borderRight: `3.5px solid ${primaryHex}`,
-          borderLeft: `3.5px solid ${primaryHex}`,
+          backgroundColor: isPhotocopy ? "#ffffff" : "#F8FAFC",
+          border: "1px solid #E2E8F0",
+          borderRadius: "6px",
         }}
-        className="w-full my-1 py-1 px-3 rounded-md flex flex-wrap items-center justify-center gap-2 text-center"
+        className="w-full my-1.5 py-1.5 px-3 flex flex-wrap items-center justify-center gap-2 text-center"
       >
-        <span style={{ color: primaryHex }} className="text-[12px] font-black tracking-tight leading-snug">
-          {documentTitle}
+        <span className="text-[12.5px] font-black text-slate-900 tracking-tight leading-snug">
+          {mainTitle}
         </span>
+        {formBadge && (
+          <span
+            style={{
+              backgroundColor: accentHex,
+              color: "#ffffff",
+              WebkitPrintColorAdjust: "exact",
+              printColorAdjust: "exact",
+            }}
+            className="px-2.5 py-0.5 rounded-full text-[10.5px] font-black shrink-0"
+          >
+            {formBadge}
+          </span>
+        )}
         {isSolvedMode && (
           <span
             style={{
-              backgroundColor: isPhotocopy ? "#ffffff" : badgeBgHex,
-              border: `1px solid ${primaryHex}55`,
-              color: primaryHex,
+              backgroundColor: "#ffffff",
+              border: `1.2px solid ${accentHex}`,
+              color: accentHex,
             }}
-            className="px-2 py-0.2 rounded-full text-[10px] font-black shrink-0"
+            className="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0"
           >
             نموذج الإجابة
           </span>
@@ -162,30 +184,26 @@ export function OfficialSchoolFirstPageHeader({
       {showStudentInfoBar && (
         <div className="grid grid-cols-12 gap-2.5 pt-0.5 text-[11px] font-bold text-slate-900 items-center">
           <div className="col-span-6 flex items-center gap-1.5">
-            <span style={{ color: primaryHex }} className="shrink-0 font-black">
-              اسم الطالب:
-            </span>
-            <span style={{ borderBottom: `1.4px dotted ${primaryHex}88` }} className="flex-1 h-3.5 block" />
+            <span className="shrink-0 font-black text-slate-900">اسم الطالب:</span>
+            <span style={{ borderBottom: "1.4px dotted #94A3B8" }} className="flex-1 h-3.5 block" />
           </div>
           <div className="col-span-3 flex items-center gap-1.5">
-            <span style={{ color: primaryHex }} className="shrink-0 font-black">
-              المجموعة:
-            </span>
-            <span style={{ borderBottom: `1.4px dotted ${primaryHex}88` }} className="flex-1 h-3.5 block" />
+            <span className="shrink-0 font-black text-slate-900">المجموعة:</span>
+            <span style={{ borderBottom: "1.4px dotted #94A3B8" }} className="flex-1 h-3.5 block" />
           </div>
           <div className="col-span-3 flex items-center gap-1.5">
-            <span style={{ color: primaryHex }} className="shrink-0 font-black">
-              الدرجة:
-            </span>
+            <span className="shrink-0 font-black text-slate-900">الدرجة:</span>
             <span
               style={{
                 backgroundColor: "#ffffff",
-                border: `1.3px solid ${isPhotocopy ? "#334155" : borderHex}`,
-                borderRadius: "6px",
-                height: "18px",
+                border: "1.3px solid #64748B",
+                borderRadius: "5px",
+                height: "19px",
               }}
-              className="flex-1 block"
-            />
+              className="flex-1 flex items-center justify-end px-1.5 text-[9.5px] font-black text-slate-500"
+            >
+              {totalMarks && totalMarks > 0 ? `/ ${formatNumeralsByModeSSOT(totalMarks, numeralMode)}` : ""}
+            </span>
           </div>
         </div>
       )}
@@ -213,40 +231,50 @@ export function OfficialSchoolRunningPageHeader({
   palette,
 }: OfficialSchoolRunningPageHeaderProps) {
   const teacherName = identity.teacherFullName || "أ/ إسلام محمد";
-  const gradeName = subtitleAr || "الصف الثالث الابتدائي";
+  const gradeName = subtitleAr || "الصف الثالث الإعدادي";
   const primaryHex = palette?.primaryHex || "#172B5E";
-  const borderHex = palette?.borderHex || "#4A6FA5";
-  const badgeBgHex = palette?.badgeBgHex || "#EEF3FA";
   const isPhotocopy = primaryHex === "#000000";
+  const accentHex = isPhotocopy ? "#0F172A" : primaryHex;
+  const { mainTitle, formBadge } = splitExamTitleAndFormBadge(documentTitle);
 
   return (
     <div
       style={{
         backgroundColor: "#ffffff",
-        border: `1.3px solid ${primaryHex}`,
-        borderRadius: "8px",
-        padding: "3px 8px",
+        border: "1px solid #E2E8F0",
+        borderBottom: `1.5px solid ${accentHex}`,
+        borderRadius: "7px",
+        padding: "4px 9px",
         marginBottom: "6px",
       }}
       className="w-full flex items-center justify-between gap-2 text-[11px] font-bold text-slate-900 select-none"
     >
       <div className="flex items-center gap-1.5 min-w-0 truncate">
-        <span style={{ color: primaryHex }} className="font-black text-[10.5px] truncate">
-          {documentTitle}
-        </span>
-        <span className="text-slate-600 font-bold text-[10px] shrink-0">
-          ({gradeName})
-        </span>
+        <span className="font-black text-[10.5px] text-slate-900 truncate">{mainTitle}</span>
+        {formBadge && (
+          <span
+            style={{
+              backgroundColor: accentHex,
+              color: "#ffffff",
+              WebkitPrintColorAdjust: "exact",
+              printColorAdjust: "exact",
+            }}
+            className="px-2 py-0.2 rounded-full text-[9.5px] font-black shrink-0"
+          >
+            {formBadge}
+          </span>
+        )}
+        <span className="text-slate-500 font-bold text-[10px] shrink-0">({gradeName})</span>
       </div>
       <div className="flex items-center gap-2.5 text-[10.5px] shrink-0">
-        <span>
-          المعلم: <strong style={{ color: primaryHex }} className="font-black">{teacherName}</strong>
+        <span className="text-slate-700">
+          المعلم: <strong className="font-black text-slate-900">{teacherName}</strong>
         </span>
         <span
           style={{
-            backgroundColor: isPhotocopy ? "#ffffff" : badgeBgHex,
-            color: primaryHex,
-            border: `1px solid ${isPhotocopy ? "#334155" : `${borderHex}77`}`,
+            backgroundColor: isPhotocopy ? "#ffffff" : "#F1F5F9",
+            color: "#0F172A",
+            border: "1px solid #CBD5E1",
             borderRadius: "9999px",
             padding: "1px 8px",
           }}

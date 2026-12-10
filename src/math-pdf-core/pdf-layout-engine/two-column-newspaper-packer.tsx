@@ -208,7 +208,7 @@ export default function TwoColumnNewspaperPacker({
     <FlowItemRenderer key={item.id} item={item} settings={effSettings} palette={palette} identity={identity} questions={questions} />
   );
   const renderViewItem = React.useCallback(
-    (item: FlowItem, extraStretchPx?: number) => (
+    (item: FlowItem, extraStretchPx?: number, extraAutoFillLines?: number) => (
       <FlowItemRenderer
         key={item.id}
         item={item}
@@ -217,6 +217,7 @@ export default function TwoColumnNewspaperPacker({
         identity={identity}
         questions={questions}
         extraStretchPx={extraStretchPx}
+        extraAutoFillLines={extraAutoFillLines}
       />
     ),
     [viewSettings, palette, identity, questions]

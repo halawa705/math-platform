@@ -133,6 +133,7 @@ export interface PDFPrintSettingsStateSSOT extends PDFHeaderBrandingOptionsSSOT 
   readonly answerSpaceLines?: 1 | 2 | 3;
   readonly essayAnswerLinesCount?: number;
   readonly hasManualEssayLinesLock?: boolean;
+  readonly autoFillExamEssaySpace?: boolean;
   readonly compactHeader?: boolean;
   readonly hideAccreditation?: boolean;
   readonly boldProseText?: boolean;
@@ -166,6 +167,7 @@ export const DEFAULT_PDF_PRINT_SETTINGS_SSOT: PDFPrintSettingsStateSSOT = {
   showColumnDivider: true,
   answerSpaceStyle: "dotted",
   essayAnswerLinesCount: 3,
+  autoFillExamEssaySpace: true,
   colorThemeId: "sky_editorial",
   autoFitMode: "booklet_fill",
   boldProseText: false,

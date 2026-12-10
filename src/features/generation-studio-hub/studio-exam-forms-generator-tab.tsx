@@ -213,7 +213,14 @@ export default function StudioExamFormsGeneratorTab({
     }
     setNotice(null);
     const scopeTitle = scopeKind === "end_of_term" ? "اختبار نهاية الترم" : scopeKind === "monthly_exam" ? "اختبار شهر" : "مراجعة تدريبية";
-    const baseStdTitle = buildStandardDocumentTitleSSOT({ gradeId, unitTitleInput: unitTitleAr, lessonTitleInput: activeScopeDesc, promptText: prompt, rawReplyText: reply });
+    const baseStdTitle = buildStandardDocumentTitleSSOT({
+      gradeId,
+      unitTitleInput: targetedScopeText?.trim() ? "" : (unitTitleAr || branchNameAr),
+      lessonTitleInput: activeScopeDesc,
+      promptText: prompt,
+      rawReplyText: reply,
+      omitLessonOrder: true,
+    });
     const finalBaseTitle = `${scopeTitle} — ${baseStdTitle}`;
     const printableForms: PrintableExamFormGroup[] = activeForms.map((f) => ({
       formId: f.formId, formIndex: f.formIndex, formLetterAr: f.formLetterAr, formTitleAr: f.formTitleAr,

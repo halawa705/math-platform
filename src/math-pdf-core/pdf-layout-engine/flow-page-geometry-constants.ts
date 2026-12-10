@@ -57,8 +57,8 @@ export const FLOW_COLUMN_WIDTH_PX = (FLOW_PAGE_INNER_WIDTH_PX - FLOW_COLUMN_GAP_
 /** الارتفاع الداخلي المتاح بين هامشي الصفحة الرأسيين قبل خصم الترويسة والتذييل. */
 export const FLOW_PAGE_INNER_HEIGHT_PX = FLOW_PAGE_HEIGHT_PX - FLOW_PAGE_PADDING_Y_PX * 2;
 
-/** هامش أمان لتقريب البكسلات الجزئية وفروق الطباعة (لا يُترك أقل منه تحت المحتوى). */
-export const FLOW_PAGE_SAFETY_PX = 6;
+/** هامش أمان لتقريب البكسلات الجزئية وفروق الطباعة لمنع قص التذييل السفلي (لا يُترك أقل منه تحت المحتوى). */
+export const FLOW_PAGE_SAFETY_PX = 14;
 
 /** ميزانيات احتياطية تُستعمل فقط قبل اكتمال أول قياس حي للترويسة والتذييل. */
 export const FLOW_FALLBACK_FIRST_PAGE_BUDGET_PX = 930;

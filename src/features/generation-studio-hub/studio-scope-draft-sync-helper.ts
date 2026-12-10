@@ -58,8 +58,9 @@ export function buildExpectedStudioTabDocumentTitle(
   if (activeTabId === "forms") {
     const std = buildStandardDocumentTitleSSOT({
       gradeId,
-      unitTitleInput: unitTitle,
+      unitTitleInput: targetedScopeText ? "" : unitTitle,
       lessonTitleInput: targetedScopeText || lessonTitle,
+      omitLessonOrder: true,
     });
     return std.includes("نماذج") ? std : `نماذج اختبار — ${std}`;
   }

@@ -46,48 +46,69 @@ export interface SovereignDiscretePageViewProps {
   readonly totalIdeasCount: number;
   readonly totalQuestionsCount: number;
   readonly totalMarks: number;
-  readonly renderFlowItem: (item: FlowItem, extraStretchPx?: number) => React.ReactNode;
+  readonly renderFlowItem: (item: FlowItem, extraStretchPx?: number, extraAutoFillLines?: number) => React.ReactNode;
+}
+
+function isAutoFillEssayCandidate(item: FlowItem): boolean {
+  return (
+    item.kind === "question" &&
+    item.question.kind !== "mcq" &&
+    !(item.question.mcqChoicesAr && item.question.mcqChoicesAr.length > 0) &&
+    !item.question.hasCustomAnswerLines
+  );
+}
+
+export function computeExamPageAutoFillEssayLines(params: {
+  readonly page: FlowPage;
+  readonly isSchoolExam: boolean;
+  readonly isSolvedMode: boolean;
+  readonly autoFillExamEssaySpace?: boolean;
+  readonly answerSpaceStyle?: string;
+}): number {
+  if (!params.isSchoolExam || params.isSolvedMode || params.autoFillExamEssaySpace === false || params.answerSpaceStyle === "hidden") {
+    return 0;
+  }
+  const pageItems: FlowItem[] = [];
+  for (const seg of params.page.segments) {
+    if (seg.kind === "full") pageItems.push(seg.item);
+    else pageItems.push(...seg.rightItems, ...seg.leftItems);
+  }
+  const essayCount = pageItems.filter(isAutoFillEssayCandidate).length;
+  const remainingSlackPx = Math.max(0, params.page.budgetHeightPx - params.page.usedHeightPx - 16);
+  if (essayCount <= 0 || remainingSlackPx < 24 * essayCount) return 0;
+  return Math.min(8, Math.floor(remainingSlackPx / (essayCount * 24)));
 }
 
 /** غلاف الكائن في الصفحة: يمنحه الارتفاع المستهدف (عند التمديد) ويملأ المحتوى هذا الارتفاع بدل ترك فراغ تحت البطاقة. */
-function FlowItemSlot({ item, baseHeightPx, targetHeightPx, renderFlowItem, isSchoolExam = false }: {
+function FlowItemSlot({ item, baseHeightPx, targetHeightPx, renderFlowItem, isSchoolExam = false, extraEssayLines = 0 }: {
   readonly item: FlowItem;
   readonly baseHeightPx?: number;
   readonly targetHeightPx: number | undefined;
-  readonly renderFlowItem: (item: FlowItem, extraStretchPx?: number) => React.ReactNode;
+  readonly renderFlowItem: (item: FlowItem, extraStretchPx?: number, extraAutoFillLines?: number) => React.ReactNode;
   readonly isSchoolExam?: boolean;
+  readonly extraEssayLines?: number;
 }) {
-  const extraStretchPx =
-    !isSchoolExam && targetHeightPx && baseHeightPx !== undefined
-      ? Math.max(0, targetHeightPx - baseHeightPx)
-      : 0;
+  const extraStretchPx = !isSchoolExam && targetHeightPx && baseHeightPx !== undefined ? Math.max(0, targetHeightPx - baseHeightPx) : 0;
+  const appliedLines = extraEssayLines > 0 && isAutoFillEssayCandidate(item) ? extraEssayLines : 0;
   return (
-    <div
-      className="w-full min-w-0 flex flex-col"
-      style={!isSchoolExam && targetHeightPx ? { minHeight: `${targetHeightPx}px` } : undefined}
-    >
-      <div className="flex-1 min-w-0 flex flex-col">{renderFlowItem(item, extraStretchPx)}</div>
+    <div className="w-full min-w-0 flex flex-col" style={!isSchoolExam && targetHeightPx ? { minHeight: `${targetHeightPx}px` } : undefined}>
+      <div className="flex-1 min-w-0 flex flex-col">{renderFlowItem(item, extraStretchPx, appliedLines)}</div>
     </div>
   );
 }
 
-function FlowColumn({ items, gapPx, targets, renderFlowItem, isSchoolExam = false }: {
+function FlowColumn({ items, gapPx, targets, renderFlowItem, isSchoolExam = false, extraEssayLines = 0 }: {
   readonly items: readonly FlowItem[];
   readonly gapPx: number;
   readonly targets: Readonly<Record<string, number>>;
-  readonly renderFlowItem: (item: FlowItem, extraStretchPx?: number) => React.ReactNode;
+  readonly renderFlowItem: (item: FlowItem, extraStretchPx?: number, extraAutoFillLines?: number) => React.ReactNode;
   readonly isSchoolExam?: boolean;
+  readonly extraEssayLines?: number;
 }) {
   return (
     <div className="flex flex-col min-w-0" style={{ gap: `${gapPx}px` }}>
       {items.map((item) => (
-        <FlowItemSlot
-          key={item.id}
-          item={item}
-          targetHeightPx={targets[item.id]}
-          renderFlowItem={renderFlowItem}
-          isSchoolExam={isSchoolExam}
-        />
+        <FlowItemSlot key={item.id} item={item} targetHeightPx={targets[item.id]} renderFlowItem={renderFlowItem} isSchoolExam={isSchoolExam} extraEssayLines={extraEssayLines} />
       ))}
     </div>
   );
@@ -107,6 +128,13 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
   const baseDims = resolveFlowPageDimensions(baseOrientation);
   const mixedScaleFactor = sheetOrientation !== baseOrientation ? Number((baseDims.pageWidthPx / pageDims.pageWidthPx).toFixed(4)) : 1;
   const isMixedScaled = mixedScaleFactor < 1;
+  const extraEssayLines = computeExamPageAutoFillEssayLines({
+    page,
+    isSchoolExam,
+    isSolvedMode,
+    autoFillExamEssaySpace: settings.autoFillExamEssaySpace,
+    answerSpaceStyle: settings.answerSpaceStyle,
+  });
 
   const sheetSection = (
     <section
@@ -142,54 +170,29 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
         {isSchoolExam ? (
           page.isFirstPage ? (
             <OfficialSchoolFirstPageHeader
-              identity={effectiveIdentity}
-              documentTitle={settings.customDocumentTitle}
-              subtitleAr={effectiveSubtitle}
-              durationText={settings.customDurationText}
-              numeralMode={settings.numeralMode}
-              isSolvedMode={isSolvedMode}
-              palette={palette}
-              showStudentInfoBar={settings.headerShowStudentInfoBar ?? true}
-              showGradeBadge={settings.headerShowGradeBadge !== false}
-              showDuration={settings.headerShowDuration !== false}
-              compact={settings.compactHeader}
+              identity={effectiveIdentity} documentTitle={settings.customDocumentTitle} subtitleAr={effectiveSubtitle}
+              durationText={settings.customDurationText} numeralMode={settings.numeralMode} isSolvedMode={isSolvedMode}
+              palette={palette} showStudentInfoBar={settings.headerShowStudentInfoBar ?? true}
+              showGradeBadge={settings.headerShowGradeBadge !== false} showDuration={settings.headerShowDuration !== false}
+              compact={settings.compactHeader} totalMarks={totalMarks}
             />
           ) : (
             <OfficialSchoolRunningPageHeader
-              identity={effectiveIdentity}
-              documentTitle={settings.customDocumentTitle}
-              subtitleAr={effectiveSubtitle}
-              pageNumber={page.pageNumber}
-              totalPages={totalPagesCount}
-              numeralMode={settings.numeralMode}
-              palette={palette}
+              identity={effectiveIdentity} documentTitle={settings.customDocumentTitle} subtitleAr={effectiveSubtitle}
+              pageNumber={page.pageNumber} totalPages={totalPagesCount} numeralMode={settings.numeralMode} palette={palette}
             />
           )
         ) : page.isFirstPage ? (
           <SovereignFirstPageHeader
-            identity={effectiveIdentity}
-            palette={palette}
-            documentTitle={settings.customDocumentTitle}
-            subtitleAr={effectiveSubtitle}
-            isSolvedMode={isSolvedMode}
-            totalIdeasCount={totalIdeasCount}
-            totalQuestionsCount={totalQuestionsCount}
-            totalMarks={totalMarks}
-            numeralMode={settings.numeralMode}
-            compact={page.isHeaderCompact ?? settings.compactHeader}
-            showStudentInfoBar={settings.headerShowStudentInfoBar ?? true}
-            durationText={settings.customDurationText}
-            showDuration={Boolean(settings.headerShowDuration)}
+            identity={effectiveIdentity} palette={palette} documentTitle={settings.customDocumentTitle} subtitleAr={effectiveSubtitle}
+            isSolvedMode={isSolvedMode} totalIdeasCount={totalIdeasCount} totalQuestionsCount={totalQuestionsCount} totalMarks={totalMarks}
+            numeralMode={settings.numeralMode} compact={page.isHeaderCompact ?? settings.compactHeader}
+            showStudentInfoBar={settings.headerShowStudentInfoBar ?? true} durationText={settings.customDurationText} showDuration={Boolean(settings.headerShowDuration)}
           />
         ) : (
           <SovereignRunningPageHeader
-            identity={effectiveIdentity}
-            palette={palette}
-            documentTitle={settings.customDocumentTitle}
-            subtitleAr={effectiveSubtitle}
-            pageNumber={page.pageNumber}
-            totalPages={totalPagesCount}
-            numeralMode={settings.numeralMode}
+            identity={effectiveIdentity} palette={palette} documentTitle={settings.customDocumentTitle} subtitleAr={effectiveSubtitle}
+            pageNumber={page.pageNumber} totalPages={totalPagesCount} numeralMode={settings.numeralMode}
           />
         )}
 
@@ -197,43 +200,16 @@ export const SovereignDiscretePageView = React.memo(function SovereignDiscretePa
           {page.segments.map((segment, index) =>
             segment.kind === "full" ? (
               <FlowItemSlot
-                key={segment.item.id}
-                item={segment.item}
-                baseHeightPx={segment.heightPx}
-                targetHeightPx={page.targetHeightPxById[segment.item.id]}
-                renderFlowItem={renderFlowItem}
-                isSchoolExam={isSchoolExam}
+                key={segment.item.id} item={segment.item} baseHeightPx={segment.heightPx} targetHeightPx={page.targetHeightPxById[segment.item.id]}
+                renderFlowItem={renderFlowItem} isSchoolExam={isSchoolExam} extraEssayLines={extraEssayLines}
               />
             ) : (
-              <div
-                key={`columns-${index}`}
-                className="relative grid grid-cols-2 items-start w-full min-w-0"
-                style={{ columnGap: `${FLOW_COLUMN_GAP_PX}px` }}
-              >
-                {settings.showColumnDivider &&
-                  !isSchoolExam &&
-                  segment.leftItems.length > 0 &&
-                  segment.rightItems.length > 0 && (
-                    <span
-                      aria-hidden="true"
-                      style={{ backgroundColor: `${palette.borderHex}26` }}
-                      className="pointer-events-none absolute inset-y-1 left-1/2 -translate-x-1/2 w-px"
-                    />
-                  )}
-                <FlowColumn
-                  items={segment.rightItems}
-                  gapPx={isSchoolExam ? 2 : page.gapPx}
-                  targets={page.targetHeightPxById}
-                  renderFlowItem={renderFlowItem}
-                  isSchoolExam={isSchoolExam}
-                />
-                <FlowColumn
-                  items={segment.leftItems}
-                  gapPx={isSchoolExam ? 2 : page.gapPx}
-                  targets={page.targetHeightPxById}
-                  renderFlowItem={renderFlowItem}
-                  isSchoolExam={isSchoolExam}
-                />
+              <div key={`columns-${index}`} className="relative grid grid-cols-2 items-start w-full min-w-0" style={{ columnGap: `${FLOW_COLUMN_GAP_PX}px` }}>
+                {settings.showColumnDivider && !isSchoolExam && segment.leftItems.length > 0 && segment.rightItems.length > 0 && (
+                  <span aria-hidden="true" style={{ backgroundColor: `${palette.borderHex}26` }} className="pointer-events-none absolute inset-y-1 left-1/2 -translate-x-1/2 w-px" />
+                )}
+                <FlowColumn items={segment.rightItems} gapPx={isSchoolExam ? 2 : page.gapPx} targets={page.targetHeightPxById} renderFlowItem={renderFlowItem} isSchoolExam={isSchoolExam} extraEssayLines={extraEssayLines} />
+                <FlowColumn items={segment.leftItems} gapPx={isSchoolExam ? 2 : page.gapPx} targets={page.targetHeightPxById} renderFlowItem={renderFlowItem} isSchoolExam={isSchoolExam} extraEssayLines={extraEssayLines} />
               </div>
             )
           )}

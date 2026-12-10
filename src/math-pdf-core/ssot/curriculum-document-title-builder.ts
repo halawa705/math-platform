@@ -138,9 +138,7 @@ export function buildStandardDocumentTitleSSOT(params: {
     /^(?:idea[-_\d]*|معرف|نوع|أكمل|اختر)$/i.test(resolvedLessonTitle);
 
   if (isJunkOrGeneric) {
-    if (/ضرب.*قسمة|قسمة.*ضرب/i.test(replyRaw)) {
-      resolvedLessonTitle = "ضرب وقسمة الأعداد والكسور العشرية";
-    } else if (/ضرب\s+الأعداد/i.test(replyRaw)) {
+    if (/ضرب\s+الأعداد/i.test(replyRaw)) {
       resolvedLessonTitle = "ضرب الأعداد الصحيحة";
     } else if (/القسمة\s+على/i.test(replyRaw)) {
       resolvedLessonTitle = "القسمة على أعداد صحيحة";
@@ -163,13 +161,9 @@ export function buildStandardDocumentTitleSSOT(params: {
 
   // إذا كان العنوان طويلاً جداً نتيجة تحديد عدة وحدات بالشيك بوكس
   if (resolvedLessonTitle.length > 35 && resolvedLessonTitle.includes("الوحدة")) {
-    if (/ضرب.*قسمة|قسمة.*ضرب/i.test(resolvedLessonTitle) || /ضرب.*قسمة|قسمة.*ضرب/i.test(replyRaw)) {
-      resolvedLessonTitle = "ضرب وقسمة الأعداد والكسور العشرية";
-    } else {
-      const unitsMatches = Array.from(resolvedLessonTitle.matchAll(/الوحدة\s+([0-9٠-٩]+)/g)).map((m) => m[1]);
-      if (unitsMatches.length > 1) {
-        resolvedLessonTitle = `تطبيقات الوحدات (${unitsMatches.join("، ")})`;
-      }
+    const unitsMatches = Array.from(resolvedLessonTitle.matchAll(/الوحدة\s+([0-9٠-٩]+)/g)).map((m) => m[1]);
+    if (unitsMatches.length > 1) {
+      resolvedLessonTitle = `تطبيقات الوحدات (${unitsMatches.join("، ")})`;
     }
   }
 

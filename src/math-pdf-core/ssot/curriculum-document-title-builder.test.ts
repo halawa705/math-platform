@@ -12,9 +12,23 @@ describe("curriculum-document-title-builder", () => {
 
     expect(title).toContain("5ب");
     expect(title).toContain("الوحدات (3، 4، 5)");
-    expect(title).toContain("ضرب وقسمة الأعداد والكسور العشرية");
+    expect(title).toContain("تطبيقات الوحدات (3، 4، 5)");
     expect(title).not.toContain("تشابه المضلعات");
     expect(title).not.toContain("الوحدة الأولى");
+  });
+
+  it("never hijacks 3rd Prep Algebra titles containing 'الضرب والقسمة' and omits order prefix when omitLessonOrder is true", () => {
+    const title = buildStandardDocumentTitleSSOT({
+      gradeId: "prep-3",
+      unitTitleInput: "الجبر",
+      lessonTitleInput: "القوى والأسس، الدالة التربيعية، الكسور الجبرية",
+      rawReplyText: "الدرس: العمليات على الكسور الجبرية النسبية (الضرب والقسمة)",
+      omitLessonOrder: true,
+    });
+
+    expect(title).toContain("3ع");
+    expect(title).not.toContain("ضرب وقسمة الأعداد والكسور العشرية");
+    expect(title.startsWith("1 -")).toBe(false);
   });
 
   it("builds standard title for single lesson within primary grade 5", () => {

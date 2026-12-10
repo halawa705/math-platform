@@ -216,11 +216,11 @@ export default function MultiFormNewspaperPacker({
     }
   }, [totalPagesAllForms, isSweeping, mode, viewForms, hasManualLines, onPagesCountChange, onAutoFitResolvedFontPt, onAutoFitResolvedLines]);
 
-  const renderItem = (item: FlowItem, itemSettings: PDFPrintSettingsStateSSOT, questions: PrintableExamFormGroup["questions"], extraStretchPx?: number) =>
+  const renderItem = (item: FlowItem, itemSettings: PDFPrintSettingsStateSSOT, questions: PrintableExamFormGroup["questions"], extraStretchPx?: number, extraAutoFillLines?: number) =>
     isModernEditorial ? (
       <ModernEditorialItemRenderer key={item.id} item={item} settings={itemSettings} palette={palette} identity={identity} questions={questions} extraStretchPx={extraStretchPx} />
     ) : (
-      <FlowItemRenderer key={item.id} item={item} settings={itemSettings} palette={palette} identity={identity} questions={questions} extraStretchPx={extraStretchPx} />
+      <FlowItemRenderer key={item.id} item={item} settings={itemSettings} palette={palette} identity={identity} questions={questions} extraStretchPx={extraStretchPx} extraAutoFillLines={extraAutoFillLines} />
     );
 
   const editorialHeader = isModernEditorial ? (
@@ -277,8 +277,8 @@ export default function MultiFormNewspaperPacker({
                       page={page} totalPagesCount={fp.pages.length} settings={formSpecificSettings} identity={identity} palette={palette}
                       activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode} totalIdeasCount={fp.totalIdeasCount}
                       totalQuestionsCount={fp.form.questions.length} totalMarks={fp.totalMarks}
-                      renderFlowItem={(item, extraStretchPx) =>
-                        renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx)
+                      renderFlowItem={(item, extraStretchPx, extraAutoFillLines) =>
+                        renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx, extraAutoFillLines)
                       }
                     />
                   )

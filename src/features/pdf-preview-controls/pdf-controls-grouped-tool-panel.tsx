@@ -24,6 +24,7 @@ import PDFPaperTemplateSelector from "./pdf-paper-template-selector";
 import PDFWatermarkControl from "./pdf-watermark-control";
 import PDFWorksheetTableDrillToggle from "./pdf-worksheet-table-drill-toggle";
 import PDFSolutionStepsStyleToggle from "./pdf-solution-steps-style-toggle";
+import PDFExamEssayAutoFillToggle from "./pdf-exam-essay-autofill-toggle";
 
 export const MODULE_ID_PDF_CONTROLS_GROUPED_TOOL_PANEL =
   "pdf_controls_grouped_tool_panel" as const;
@@ -119,6 +120,12 @@ export default function PDFControlsGroupedToolPanel({
               </ToolRow>
             )}
           </div>
+          {settings.answerSpaceStyle !== "hidden" && (
+            <PDFExamEssayAutoFillToggle
+              enabled={settings.autoFillExamEssaySpace !== false}
+              onToggle={(autoFillExamEssaySpace) => set({ autoFillExamEssaySpace })}
+            />
+          )}
           {settings.paperTemplateId === "classic_sovereign" && (
             <ToolRow labelAr="الأعمدة (خاص بالقالب السيادي)">
               <PDFColumnsLayoutToggle
