@@ -28,6 +28,7 @@ import {
 import DriveArchiveGradeGroupCard from "./drive-archive-grade-group-card";
 import DriveArchivePreviewModal from "./drive-archive-preview-modal";
 import VaultDoubleConfirmDeleteModal from "./vault-double-confirm-delete-modal";
+import CloudStorageHealthWarningCard from "@/features/teacher-home-dashboard/cloud-storage-health-warning-card";
 
 export const MODULE_ID_SAVED_BOOKLETS_REVIEWS_ARCHIVE_TAB =
   "saved_booklets_reviews_archive_tab" as const;
@@ -135,6 +136,8 @@ export default function SavedBookletsReviewsArchiveTab() {
 
   return (
     <div className="space-y-3">
+      <CloudStorageHealthWarningCard compactWarningOnly />
+
       <div className="p-3.5 rounded-2xl platform-card flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 flex items-center justify-center text-lg shrink-0">

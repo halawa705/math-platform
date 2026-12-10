@@ -40,6 +40,7 @@ import {
 import { subscribeToSupabaseRealtimeTables } from "@/core/supabase/supabase-realtime-submissions-channel";
 import HonorRollPodium from "./honor-roll-podium";
 import TeacherPinResetRequestsBanner from "./teacher-pin-reset-requests-banner";
+import CloudStorageHealthWarningCard from "./cloud-storage-health-warning-card";
 import GradeDeepDiagnosticAnalyticsPanel from "./grade-deep-diagnostic-analytics-panel";
 import DashboardOverviewChartsPanel from "./dashboard-overview-charts-panel";
 
@@ -180,6 +181,8 @@ export default function TeacherExecutiveDashboardView() {
         </section>
 
         <TeacherPinResetRequestsBanner refreshTick={refreshTick} />
+
+        <CloudStorageHealthWarningCard />
 
         {/* 2. شريط Bento الثلاثي للمؤشرات */}
         <section className="grid grid-cols-3 gap-2.5 sm:gap-4">

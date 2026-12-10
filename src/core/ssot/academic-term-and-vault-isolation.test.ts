@@ -18,6 +18,7 @@ import {
   loadOvermathDriveArchive,
   saveDocumentToOvermathDriveVault,
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
+import { buildCloudStorageHealthReport } from "@/core/supabase/cloud-storage-health-calculator";
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 
 function createMockLocalStorage() {
@@ -232,5 +233,94 @@ describe("Term 1 / Term 2 Isolation & Lightweight In-Site Vault", () => {
 
     deleteAllDocumentsFromOvermathDriveVault();
     expect(loadOvermathDriveArchive()).toHaveLength(0);
+  });
+
+  it("5. Filters student vault documents strictly by active termNumber (treating legacy records as Term 1)", () => {
+    vi.spyOn(Date, "now").mockReturnValueOnce(3001).mockReturnValueOnce(3002).mockReturnValueOnce(3003);
+
+    saveDocumentToOvermathDriveVault({
+      titleAr: "مذكرة ترم أول",
+      docKind: "booklet",
+      branchAr: "الجبر",
+      gradeAr: "الصف الثاني الإعدادي",
+      gradeId: "prep-2",
+      termNumber: 1,
+      pagesCount: 3,
+      fontUsed: "Cairo 13pt",
+      questions: [SAMPLE_QUESTION],
+    });
+    saveDocumentToOvermathDriveVault({
+      titleAr: "مذكرة قديمة بلا ترم",
+      docKind: "booklet",
+      branchAr: "الجبر",
+      gradeAr: "الصف الثاني الإعدادي",
+      gradeId: "prep-2",
+      pagesCount: 2,
+      fontUsed: "Cairo 13pt",
+      questions: [SAMPLE_QUESTION],
+    });
+    saveDocumentToOvermathDriveVault({
+      titleAr: "مراجعة ترم ثاني",
+      docKind: "monthly_review",
+      branchAr: "الجبر",
+      gradeAr: "الصف الثاني الإعدادي",
+      gradeId: "prep-2",
+      termNumber: 2,
+      pagesCount: 4,
+      fontUsed: "Cairo 13pt",
+      questions: [SAMPLE_QUESTION],
+    });
+
+    const allSaved = loadOvermathDriveArchive();
+    const term1Docs = filterVaultDocumentsForStudentGrade({
+      records: allSaved,
+      gradeId: "prep-2",
+      gradeNameAr: "الصف الثاني الإعدادي",
+      termNumber: 1,
+    });
+    const term2Docs = filterVaultDocumentsForStudentGrade({
+      records: allSaved,
+      gradeId: "prep-2",
+      gradeNameAr: "الصف الثاني الإعدادي",
+      termNumber: 2,
+    });
+
+    expect(term1Docs.map((d) => d.titleAr)).toEqual(["مذكرة قديمة بلا ترم", "مذكرة ترم أول"]);
+    expect(term2Docs.map((d) => d.titleAr)).toEqual(["مراجعة ترم ثاني"]);
+  });
+
+  it("6. Computes cloud storage health thresholds (safe / warning / critical) with 1.35x overhead and top consumer", () => {
+    const mb = 1024 * 1024;
+    const safeReport = buildCloudStorageHealthReport({
+      vaultBytes: 10 * mb,
+      examsBytes: 5 * mb,
+      submissionsBytes: 20 * mb,
+      curriculumAndUsersBytes: 5 * mb,
+    });
+    expect(safeReport.status).toBe("safe");
+    expect(safeReport.estimatedDbMb).toBe(54); // 40 * 1.35
+    expect(safeReport.topConsumerAr).toBe("تسليمات الطلاب وصور الحل");
+
+    const warningReport = buildCloudStorageHealthReport({
+      vaultBytes: 200 * mb,
+      examsBytes: 20 * mb,
+      submissionsBytes: 30 * mb,
+      curriculumAndUsersBytes: 10 * mb,
+    });
+    // 260 * 1.35 = 351 MB -> 70.2%
+    expect(warningReport.status).toBe("warning");
+    expect(warningReport.usagePct).toBe(70.2);
+    expect(warningReport.topConsumerAr).toBe("المذكرات والمراجعات");
+
+    const criticalReport = buildCloudStorageHealthReport({
+      vaultBytes: 50 * mb,
+      examsBytes: 50 * mb,
+      submissionsBytes: 210 * mb,
+      curriculumAndUsersBytes: 10 * mb,
+    });
+    // 320 * 1.35 = 432 MB -> 86.4%
+    expect(criticalReport.status).toBe("critical");
+    expect(criticalReport.usagePct).toBe(86.4);
+    expect(criticalReport.topConsumerAr).toBe("تسليمات الطلاب وصور الحل");
   });
 });

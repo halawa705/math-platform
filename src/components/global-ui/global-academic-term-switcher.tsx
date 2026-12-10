@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import {
   IDENTITY_UPDATED_EVENT_NAME,
   loadTeacherIdentitySSOT,
+  refreshTeacherIdentityFromSupabaseSSOT,
   setActiveTermNumberSSOT,
   type AcademicTermNumber,
 } from "@/core/ssot/teacher-identity-ssot";
@@ -25,6 +26,9 @@ export default function GlobalAcademicTermSwitcher() {
       setTermNumber(loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
     };
     sync();
+    void refreshTeacherIdentityFromSupabaseSSOT().then((synced) => {
+      setTermNumber(synced.activeTermNumber === 2 ? 2 : 1);
+    });
     window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, sync);
     window.addEventListener("storage", sync);
     return () => {

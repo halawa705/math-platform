@@ -158,11 +158,13 @@ export function filterVaultDocumentsForStudentGrade(params: {
   readonly gradeId?: string;
   readonly gradeNameAr?: string;
   readonly category?: "all" | "booklet" | "reviews" | "worksheet";
+  readonly termNumber?: 1 | 2;
 }): readonly OvermathDriveArchivedRecord[] {
-  const { records, gradeId, gradeNameAr, category = "all" } = params;
+  const { records, gradeId, gradeNameAr, category = "all", termNumber } = params;
   if (!gradeId && !gradeNameAr) return [];
   return records.filter((r) => {
     if (r.docKind === "exam") return false;
+    if (termNumber && (r.termNumber ?? 1) !== termNumber) return false;
     if (category !== "all" && !matchesVaultKindGroup(r.docKind, category)) return false;
     if (r.gradeId && gradeId) return r.gradeId === gradeId;
     if (gradeNameAr) return r.gradeAr === gradeNameAr;

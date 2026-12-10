@@ -11,6 +11,11 @@ import { useEffect, useMemo, useState } from "react";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
+  IDENTITY_UPDATED_EVENT_NAME,
+  loadTeacherIdentitySSOT,
+  type AcademicTermNumber,
+} from "@/core/ssot/teacher-identity-ssot";
+import {
   OVERMATH_DRIVE_UPDATED_EVENT,
   filterVaultDocumentsForStudentGrade,
   loadOvermathDriveArchive,
@@ -40,19 +45,29 @@ export default function StudentAssignedBookletsTab({
   readonly gradeId?: string;
 }) {
   const [allRecords, setAllRecords] = useState<readonly OvermathDriveArchivedRecord[]>([]);
+  const [activeTerm, setActiveTerm] = useState<AcademicTermNumber>(() =>
+    loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1
+  );
   const [category, setCategory] = useState<StudentVaultCategory>("all");
   const [previewRecord, setPreviewRecord] = useState<OvermathDriveArchivedRecord | null>(null);
   const [defaultModalMode, setDefaultModalMode] = useState<"questions_only" | "questions_with_answers">("questions_only");
 
   useEffect(() => {
     const syncLocal = () => setAllRecords(loadOvermathDriveArchive());
+    const syncTerm = () =>
+      setActiveTerm(loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
     syncLocal();
+    syncTerm();
     void pullVaultArchiveFromSupabaseCloud().then((merged) => setAllRecords(merged));
     window.addEventListener(OVERMATH_DRIVE_UPDATED_EVENT, syncLocal);
+    window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncTerm);
     window.addEventListener("storage", syncLocal);
+    window.addEventListener("storage", syncTerm);
     return () => {
       window.removeEventListener(OVERMATH_DRIVE_UPDATED_EVENT, syncLocal);
+      window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncTerm);
       window.removeEventListener("storage", syncLocal);
+      window.removeEventListener("storage", syncTerm);
     };
   }, []);
 
@@ -68,8 +83,9 @@ export default function StudentAssignedBookletsTab({
         gradeId,
         gradeNameAr: gradeName,
         category,
+        termNumber: activeTerm,
       }),
-    [allRecords, gradeId, gradeName, category]
+    [allRecords, gradeId, gradeName, category, activeTerm]
   );
 
   const openDocument = (
@@ -85,6 +101,9 @@ export default function StudentAssignedBookletsTab({
       <StudentPublishedRemedialWorksheetsCard gradeId={gradeId} compactIfEmpty />
 
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-1">
+        <span className="px-3 py-1.5 rounded-xl bg-[var(--brand-gold)]/15 text-[var(--brand-gold)] border border-[var(--brand-gold)]/35 text-[11px] font-black shrink-0">
+          {activeTerm === 2 ? "الفصل الدراسي الثاني" : "الفصل الدراسي الأول"}
+        </span>
         {([
           { id: "all", label: "الكل" },
           { id: "booklet", label: "المذكرات" },
