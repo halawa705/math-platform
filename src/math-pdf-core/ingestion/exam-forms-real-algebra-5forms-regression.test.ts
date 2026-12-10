@@ -572,6 +572,39 @@ describe("Real 5-Form Prep-3 Algebra Regression & Auto-Fixes", () => {
     expect(hwReport.flaggedItems[0].answerFixSuggestion?.suggestedAnswerAr).toBe("$8$");
   });
 
+  it("applies manual-graphing exception and answer-mismatch detection in online_exam audit mode", () => {
+    const onlineReport = auditPrintableSheetQualityGate({
+      questions: [
+        {
+          id: "q-online-graph",
+          questionNumber: 1,
+          kind: "essay_algebra",
+          branchBadgeAr: "الجبر",
+          marks: 3,
+          promptAr: "مثل بيانياً الدالة $f(x)=x^{2}-2x-3$، ومن الرسم أوجد رأس المنحنى.",
+          modelAnswerAr: "رأس المنحنى $(1, -4)$",
+          solutionStepsAr: ["رأس المنحنى $(1, -4)$"],
+        },
+        {
+          id: "q-online-mismatch",
+          questionNumber: 2,
+          kind: "essay_algebra",
+          branchBadgeAr: "الجبر",
+          marks: 2,
+          promptAr: "اختصر المقدار $\\frac{(2^{11})^{2}\\times 2^{3}}{(2^{6})^{3}\\times 2^{4}}$.",
+          modelAnswerAr: "$2$",
+          solutionStepsAr: ["$\\therefore$ الناتج $= 2^{25-22}=2^{3}=8$"],
+        },
+      ],
+      auditMode: "online_exam",
+    });
+
+    expect(onlineReport.redCount).toBe(0);
+    expect(onlineReport.yellowCount).toBe(1);
+    expect(onlineReport.flaggedItems[0].questionId).toBe("q-online-mismatch");
+    expect(onlineReport.flaggedItems[0].answerFixSuggestion?.suggestedAnswerAr).toBe("$8$");
+  });
+
   it("never produces primary-school 'ضرب وقسمة الأعداد والكسور العشرية' title for Prep-3 Algebra forms", () => {
     const stdTitle = buildStandardDocumentTitleSSOT({
       gradeId: "prep-3",

@@ -267,6 +267,10 @@ export default function SavedBookletsReviewsArchiveTab() {
 
       <DriveArchivePreviewModal
         record={previewRecord}
+        onRecordUpdated={(updated) => {
+          setPreviewRecord(updated);
+          setRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+        }}
         onClose={() => setPreviewRecord(null)}
       />
 

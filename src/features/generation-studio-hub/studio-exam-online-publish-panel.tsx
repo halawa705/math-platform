@@ -27,6 +27,7 @@ export interface StudioExamOnlinePublishPanelProps {
   readonly statusMessageAr: string | null;
   readonly publishedExamInfo?: PublishedExamSummaryInfo | null;
   readonly redErrorsCount?: number;
+  readonly answerMismatchesCount?: number;
   readonly onPublish: (params: {
     readonly customTitleAr: string;
     readonly durationMinutes: number;
@@ -48,6 +49,7 @@ export default function StudioExamOnlinePublishPanel({
   statusMessageAr,
   publishedExamInfo,
   redErrorsCount = 0,
+  answerMismatchesCount = 0,
   onPublish,
 }: StudioExamOnlinePublishPanelProps) {
   const [customTitleAr, setCustomTitleAr] = useState(defaultTitleAr);
@@ -64,7 +66,7 @@ export default function StudioExamOnlinePublishPanel({
 
   useEffect(() => {
     setShowErrorsWarning(false);
-  }, [redErrorsCount]);
+  }, [redErrorsCount, answerMismatchesCount]);
 
   const days = preset === "custom" ? Math.max(1, customDays) : Number(preset);
 
@@ -146,10 +148,16 @@ export default function StudioExamOnlinePublishPanel({
           />
         </label>
 
+        {answerMismatchesCount > 0 && (
+          <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-xs font-bold text-amber-950 dark:text-amber-100">
+            ⚠️ تنبيه قبل النشر الإلكتروني: يوجد {answerMismatchesCount} سؤال به تعارض بين الإجابة النهائية وخطوات الحل — راجع بطاقة فحص الجودة بالأعلى لضمان دقة التصحيح الآلي للطلاب.
+          </div>
+        )}
+
         <button
           type="button"
           onClick={() => {
-            if (redErrorsCount > 0 && !showErrorsWarning) {
+            if ((redErrorsCount > 0 || answerMismatchesCount > 0) && !showErrorsWarning) {
               setShowErrorsWarning(true);
               return;
             }
@@ -166,10 +174,17 @@ export default function StudioExamOnlinePublishPanel({
           🚀 نشر / تحديث الاختبار للطلاب الآن
         </button>
 
-        {showErrorsWarning && redErrorsCount > 0 && (
+        {showErrorsWarning && (redErrorsCount > 0 || answerMismatchesCount > 0) && (
           <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border-2 border-rose-300 dark:border-rose-700 space-y-2 text-xs font-bold text-rose-950 dark:text-rose-100">
             <div>
-              ⚠️ يوجد {redErrorsCount} سؤالاً به أخطاء رياضية أو اختيارات ناقصة/مكررة. يُنصح بتعديلها أولاً قبل نشر الاختبار الإلكتروني للطلاب.
+              ⚠️ يوجد{" "}
+              {[
+                redErrorsCount > 0 ? `${redErrorsCount} سؤالاً بأخطاء رياضية أو اختيارات ناقصة` : "",
+                answerMismatchesCount > 0 ? `${answerMismatchesCount} سؤالاً بتعارض في الإجابة النهائية` : "",
+              ]
+                .filter(Boolean)
+                .join(" و")}
+              . يُنصح بمراجعتها في بطاقة الجودة أولاً قبل نشر الاختبار الإلكتروني للطلاب.
             </div>
             <button
               type="button"

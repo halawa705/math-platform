@@ -282,7 +282,12 @@ export default function StudioExamGeneratorTab({
       )}
       <StudioExamQuestionsInspectorCard questions={parsedQuestions} gradeId={gradeId} focusedQuestionId={focusRequest?.questionId} focusNonce={focusRequest?.nonce} onChangeQuestions={handleUpdateQuestions} />
       <div id="online-publish-section">
-        <StudioExamOnlinePublishPanel gradeNameAr={gradeNameAr} defaultTitleAr={`اختبار — ${unitTitleAr ? `${unitTitleAr} — ` : ""}${lessonTitle}`} statusMessageAr={publishMsg} publishedExamInfo={publishedInfo} redErrorsCount={examQualityReport.redCount} onPublish={handlePublish} />
+        <StudioExamOnlinePublishPanel
+          gradeNameAr={gradeNameAr} defaultTitleAr={`اختبار — ${unitTitleAr ? `${unitTitleAr} — ` : ""}${lessonTitle}`}
+          statusMessageAr={publishMsg} publishedExamInfo={publishedInfo} redErrorsCount={examQualityReport.redCount}
+          answerMismatchesCount={examQualityReport.flaggedItems.filter((i) => Boolean(i.answerFixSuggestion)).length}
+          onPublish={handlePublish}
+        />
       </div>
       <StudioStickyPrimaryActionBar primaryLabelAr="📄 تصيير الاختبار كـ PDF ومعاينته" onPrimary={handleRender} noticeAr={notice} />
     </div>
