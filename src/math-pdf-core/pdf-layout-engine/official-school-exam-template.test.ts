@@ -288,7 +288,7 @@ describe("Official School Exam Template & Flow Items Builder", () => {
     }
     expect(DEFAULT_PDF_PRINT_SETTINGS_SSOT.watermarkScalePct).toBe(100);
     expect(DEFAULT_PDF_PRINT_SETTINGS_SSOT.watermarkPlacement).toBe("auto");
-    expect(DEFAULT_PDF_PRINT_SETTINGS_SSOT.watermarkCalligraphyFont).toBe("aref_ruqaa");
+    expect(DEFAULT_PDF_PRINT_SETTINGS_SSOT.watermarkCalligraphyFont).toBe("amiri");
     expect(items.some((it) => it.kind === "question" && it.question.kind === "mcq")).toBe(true);
   });
 });

@@ -25,6 +25,8 @@ import {
   type OvermathDriveArchivedRecord,
   type VaultArchiveKindGroup,
 } from "./overmath-google-drive-vault";
+import { deleteFilesFromGoogleDriveBridge } from "./google-drive-bridge-uploader";
+import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import DriveArchiveGradeGroupCard from "./drive-archive-grade-group-card";
 import DriveArchivePreviewModal from "./drive-archive-preview-modal";
 import VaultDoubleConfirmDeleteModal from "./vault-double-confirm-delete-modal";
@@ -38,7 +40,8 @@ const ARCHIVE_KIND_TABS: readonly SegmentedTabItem[] = [
   { id: "reviews", labelAr: "المراجعات", icon: "award" },
   { id: "worksheet", labelAr: "أوراق العمل", icon: "zap" },
   { id: "exam", labelAr: "الاختبارات", icon: "file" },
-  { id: "all", labelAr: "الكل", icon: "archive" },
+  { id: "exam_forms", labelAr: "النماذج", icon: "archive" },
+  { id: "all", labelAr: "الكل", icon: "compass" },
 ];
 
 export default function SavedBookletsReviewsArchiveTab() {
@@ -110,12 +113,26 @@ export default function SavedBookletsReviewsArchiveTab() {
     [kindAndTermFiltered, effectiveGradeFilter]
   );
 
+  const getDriveWebhookUrl = () =>
+    (loadTeacherIdentitySSOT().googleDriveWebhookUrl || process.env.NEXT_PUBLIC_OVERMATH_DRIVE_WEBHOOK_URL || "").trim();
+
   const handleDelete = (id: string) => {
+    const target = records.find((r) => r.id === id);
+    if (target?.externalDriveFileId) {
+      void deleteFilesFromGoogleDriveBridge(getDriveWebhookUrl(), [target.externalDriveFileId]);
+    }
     setRecords(deleteDocumentFromOvermathDriveVault(id));
     if (previewRecord?.id === id) setPreviewRecord(null);
   };
 
   const handleConfirmDeleteAll = () => {
+    const idsToDeleteInDrive = (effectiveGradeFilter === "all"
+      ? kindAndTermFiltered
+      : kindAndTermFiltered.filter((r) => (r.gradeAr || "صفوف عامة") === effectiveGradeFilter)
+    ).map((r) => r.externalDriveFileId);
+    if (idsToDeleteInDrive.some(Boolean)) {
+      void deleteFilesFromGoogleDriveBridge(getDriveWebhookUrl(), idsToDeleteInDrive);
+    }
     const next = deleteAllDocumentsFromOvermathDriveVault({
       kindGroup: activeKind,
       gradeAr: effectiveGradeFilter,
@@ -201,41 +218,38 @@ export default function SavedBookletsReviewsArchiveTab() {
           </button>
         ))}
 
-        {availableGrades.length > 0 && (
-          <>
-            <span className="text-slate-300 px-1">|</span>
+        <span className="text-slate-300 px-1">|</span>
+        <span className="text-[11px] font-black text-slate-500 shrink-0">الصف:</span>
+        <button
+          type="button"
+          onClick={() => setSelectedGradeAr("all")}
+          className={`min-h-[36px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${
+            effectiveGradeFilter === "all"
+              ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]"
+              : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
+          }`}
+        >
+          كل الصفوف ({kindAndTermFiltered.length})
+        </button>
+        {availableGrades.map((gradeName) => {
+          const count = kindAndTermFiltered.filter(
+            (r) => (r.gradeAr || "صفوف عامة") === gradeName
+          ).length;
+          return (
             <button
+              key={gradeName}
               type="button"
-              onClick={() => setSelectedGradeAr("all")}
+              onClick={() => setSelectedGradeAr(gradeName)}
               className={`min-h-[36px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${
-                effectiveGradeFilter === "all"
+                effectiveGradeFilter === gradeName
                   ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]"
                   : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
               }`}
             >
-              كل الصفوف ({kindAndTermFiltered.length})
+              {gradeName} ({count})
             </button>
-            {availableGrades.map((gradeName) => {
-              const count = kindAndTermFiltered.filter(
-                (r) => (r.gradeAr || "صفوف عامة") === gradeName
-              ).length;
-              return (
-                <button
-                  key={gradeName}
-                  type="button"
-                  onClick={() => setSelectedGradeAr(gradeName)}
-                  className={`min-h-[36px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${
-                    effectiveGradeFilter === gradeName
-                      ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]"
-                      : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
-                  }`}
-                >
-                  {gradeName} ({count})
-                </button>
-              );
-            })}
-          </>
-        )}
+          );
+        })}
       </div>
 
       {kindAndTermFiltered.length === 0 ? (

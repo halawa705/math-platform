@@ -29,9 +29,9 @@ const PLACEMENT_OPTIONS: readonly { readonly id: WatermarkPlacementMode; readonl
 ];
 
 const CALLIGRAPHY_FONTS: readonly { readonly id: WatermarkCalligraphyFontId; readonly label: string }[] = [
-  { id: "aref_ruqaa", label: "خط الرقعة السلطاني" },
+  { id: "scheherazade_new", label: "خط النسخ الملكي (شهرزاد)" },
   { id: "amiri", label: "خط الثلث الأميري" },
-  { id: "reem_kufi", label: "الكوفي المزخرف" },
+  { id: "rakkas", label: "خط الرقعة الديواني العريض (رقّاص)" },
 ];
 
 export default function PDFWatermarkControl({
@@ -44,7 +44,7 @@ export default function PDFWatermarkControl({
   const opacityPct = settings.watermarkOpacityPct ?? 16;
   const mode = settings.watermarkMode ?? "decorative_svg";
   const placement = settings.watermarkPlacement ?? "auto";
-  const calligraphyFont = settings.watermarkCalligraphyFont ?? "aref_ruqaa";
+  const calligraphyFont = settings.watermarkCalligraphyFont ?? "amiri";
   const showOrnament = settings.watermarkShowFrameOrnament !== false;
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -118,7 +118,7 @@ export default function PDFWatermarkControl({
         </div>
       </div>
 
-      {/* ٢. مزاليج الشفافية (0-100%) والحجم (40-180%) والميلان (-60° إلى +60°) */}
+      {/* ٢. مزاليج الشفافية (0-100%) والحجم (40-300%) والميلان (-60° إلى +60°) */}
       <PDFWatermarkSlidersGroup settings={settings} onChange={onChange} />
 
       {/* ٣. نمط المخطوطة الاحترافية أو الصورة الخاصة */}

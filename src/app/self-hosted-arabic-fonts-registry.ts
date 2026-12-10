@@ -8,11 +8,11 @@
 import {
   Almarai,
   Amiri,
-  Aref_Ruqaa,
   Cairo,
   IBM_Plex_Sans_Arabic,
+  Rakkas,
   Readex_Pro,
-  Reem_Kufi,
+  Scheherazade_New,
   Tajawal,
 } from "next/font/google";
 
@@ -58,18 +58,18 @@ const amiri = Amiri({
   variable: "--font-amiri",
 });
 
-const arefRuqaa = Aref_Ruqaa({
+const scheherazadeNew = Scheherazade_New({
   subsets: ["arabic", "latin"],
   weight: ["400", "700"],
   display: "swap",
-  variable: "--font-aref-ruqaa",
+  variable: "--font-scheherazade-new",
 });
 
-const reemKufi = Reem_Kufi({
+const rakkas = Rakkas({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700"],
+  weight: ["400"],
   display: "swap",
-  variable: "--font-reem-kufi",
+  variable: "--font-rakkas",
 });
 
 export const SELF_HOSTED_ARABIC_FONTS_CLASS_NAME = [
@@ -79,6 +79,6 @@ export const SELF_HOSTED_ARABIC_FONTS_CLASS_NAME = [
   readexPro.variable,
   tajawal.variable,
   amiri.variable,
-  arefRuqaa.variable,
-  reemKufi.variable,
+  scheherazadeNew.variable,
+  rakkas.variable,
 ].join(" ");

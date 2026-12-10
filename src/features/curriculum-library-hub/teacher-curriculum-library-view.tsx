@@ -19,6 +19,7 @@ import SegmentedWorkspaceTabsBar, {
 import CurriculumExplorerTreeTab from "./curriculum-explorer-tree-tab";
 import CurriculumNotebooklmSplitterTab from "./curriculum-notebooklm-splitter-tab";
 import SavedBookletsReviewsArchiveTab from "./saved-booklets-reviews-archive-tab";
+import ArchivedElectronicExamsLibraryTab from "./archived-electronic-exams-library-tab";
 import SavedFiguresLibraryHubTab from "./saved-figures-library-hub-tab";
 
 export const MODULE_ID_TEACHER_CURRICULUM_LIBRARY_VIEW =
@@ -28,6 +29,7 @@ const LIBRARY_TABS: readonly SegmentedTabItem[] = [
   { id: "explorer", labelAr: "مستكشف المنهج المعتمد", icon: "compass" },
   { id: "splitter", labelAr: "تقسيم واستيراد المنهج", icon: "download" },
   { id: "archive", labelAr: "خزينة المذكرات والاختبارات (Drive)", icon: "cloud" },
+  { id: "archived_exams", labelAr: "أرشيف الاختبارات الإلكترونية", icon: "archive" },
   { id: "figures", labelAr: "مكتبة الرسومات المحفوظة", icon: "pen" },
 ];
 
@@ -38,7 +40,7 @@ export default function TeacherCurriculumLibraryView() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab");
-    if (tab === "explorer" || tab === "splitter" || tab === "archive" || tab === "figures") {
+    if (tab === "explorer" || tab === "splitter" || tab === "archive" || tab === "archived_exams" || tab === "figures") {
       setActiveTabId(tab);
     }
   }, []);
@@ -77,6 +79,7 @@ export default function TeacherCurriculumLibraryView() {
           />
         )}
         {activeTabId === "archive" && <SavedBookletsReviewsArchiveTab />}
+        {activeTabId === "archived_exams" && <ArchivedElectronicExamsLibraryTab />}
         {activeTabId === "figures" && <SavedFiguresLibraryHubTab />}
       </main>
     </div>

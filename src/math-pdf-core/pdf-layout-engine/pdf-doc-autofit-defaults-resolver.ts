@@ -45,6 +45,12 @@ export function resolveExamAwarePDFSettings(params: {
   readonly preserveAutoFit?: boolean;
   readonly preserveTemplate?: boolean;
   readonly preserveOrientation?: boolean;
+  readonly preserveCustomTitle?: boolean;
+  readonly docHeaderOverride?: {
+    readonly customDocumentTitle?: string;
+    readonly headerCustomSubtitle?: string;
+    readonly customDurationText?: string;
+  } | null;
   readonly prevSettings?: PDFPrintSettingsStateSSOT;
 }): PDFPrintSettingsStateSSOT {
   const {
@@ -55,6 +61,8 @@ export function resolveExamAwarePDFSettings(params: {
     preserveAutoFit,
     preserveTemplate,
     preserveOrientation,
+    preserveCustomTitle,
+    docHeaderOverride,
     prevSettings,
   } = params;
   const { isBookletOrReview, isExamDoc } = resolveDocAutoFitDefaults(
@@ -103,6 +111,20 @@ export function resolveExamAwarePDFSettings(params: {
           : isBookletOrReview
             ? undefined
             : persisted.targetMaxPages,
-    customDocumentTitle: customTitle || prevSettings?.customDocumentTitle || persisted.customDocumentTitle,
+    customDocumentTitle:
+      preserveCustomTitle && prevSettings?.customDocumentTitle?.trim()
+        ? prevSettings.customDocumentTitle
+        : docHeaderOverride?.customDocumentTitle?.trim() ||
+          customTitle ||
+          prevSettings?.customDocumentTitle ||
+          persisted.customDocumentTitle,
+    headerCustomSubtitle:
+      preserveCustomTitle && prevSettings?.headerCustomSubtitle !== undefined
+        ? prevSettings.headerCustomSubtitle
+        : docHeaderOverride?.headerCustomSubtitle ?? prevSettings?.headerCustomSubtitle ?? persisted.headerCustomSubtitle,
+    customDurationText:
+      preserveCustomTitle && prevSettings?.customDurationText !== undefined
+        ? prevSettings.customDurationText
+        : docHeaderOverride?.customDurationText?.trim() || prevSettings?.customDurationText || persisted.customDurationText,
   };
 }

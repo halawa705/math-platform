@@ -9,7 +9,11 @@
  */
 
 import { useState } from "react";
-import type { OvermathDriveArchivedRecord } from "./overmath-google-drive-vault";
+import {
+  DEFAULT_VAULT_UNIT_FOLDER_AR,
+  sanitizeUnitFolderName,
+  type OvermathDriveArchivedRecord,
+} from "./overmath-google-drive-vault";
 import PlatformVectorIcon, { type PlatformVectorIconName } from "@/core/design-system/platform-vector-icon-registry";
 
 export const MODULE_ID_DRIVE_ARCHIVE_GRADE_GROUP_CARD =
@@ -52,6 +56,11 @@ const DOC_KIND_BADGE: Record<
     icon: "file",
     colorClass: "bg-[var(--bg-surface-muted)] text-[var(--brand-gold)] border-[var(--brand-gold)]/40",
   },
+  exam_forms: {
+    label: "نماذج امتحانية",
+    icon: "archive",
+    colorClass: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 border-indigo-300/60",
+  },
 };
 
 export default function DriveArchiveGradeGroupCard({
@@ -72,6 +81,17 @@ export default function DriveArchiveGradeGroupCard({
     setTimeout(() => setCopiedId((prev) => (prev === docId ? null : prev)), 2500);
   };
 
+  const unitGroups = (() => {
+    const map = new Map<string, OvermathDriveArchivedRecord[]>();
+    for (const doc of items) {
+      const unitKey = sanitizeUnitFolderName(doc.unitAr);
+      const list = map.get(unitKey) ?? [];
+      list.push(doc);
+      map.set(unitKey, list);
+    }
+    return [...map.entries()];
+  })();
+
   return (
     <section className="rounded-2xl platform-card overflow-hidden">
       <button
@@ -88,7 +108,7 @@ export default function DriveArchiveGradeGroupCard({
               {gradeNameAr}
             </h3>
             <p className="text-[11px] font-bold text-slate-500">
-              {items.length} {items.length === 1 ? "ملف محفوظ" : "ملفات محفوظة"}
+              {items.length} {items.length === 1 ? "ملف محفوظ" : "ملفات محفوظة"} • {unitGroups.length} مجلد وحدة
             </p>
           </div>
         </div>
@@ -103,8 +123,15 @@ export default function DriveArchiveGradeGroupCard({
       </button>
 
       {isOpen && (
-        <ul className="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
-          {items.map((doc) => {
+        <div className="border-t border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)]">
+          {unitGroups.map(([unitFolderName, unitItems]) => (
+            <div key={unitFolderName}>
+              <div className="px-3.5 sm:px-4 py-1.5 bg-[var(--bg-surface-muted)]/65 flex items-center justify-between text-[11px] font-black text-slate-700 dark:text-slate-200">
+                <span>📁 {unitFolderName === DEFAULT_VAULT_UNIT_FOLDER_AR ? "ملفات عامة / بدون وحدة محددة" : unitFolderName}</span>
+                <span className="text-[10px] text-slate-500">{unitItems.length}</span>
+              </div>
+              <ul className="divide-y divide-[var(--border-hairline)]">
+                {unitItems.map((doc) => {
             const badge = DOC_KIND_BADGE[doc.docKind] || DOC_KIND_BADGE.booklet;
             const dateStr = doc.syncedAtIso
               ? new Date(doc.syncedAtIso).toLocaleDateString("ar-EG", {
@@ -177,9 +204,12 @@ export default function DriveArchiveGradeGroupCard({
                   </button>
                 </div>
               </li>
-            );
-          })}
-        </ul>
+                );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
       )}
     </section>
   );

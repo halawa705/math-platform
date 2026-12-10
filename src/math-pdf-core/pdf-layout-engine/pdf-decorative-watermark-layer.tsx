@@ -32,7 +32,7 @@ export function PdfDecorativeWatermarkLayer({
   if (clampedPct <= 0) return null;
 
   const opacity = clampedPct / 100;
-  const scale = Math.max(40, Math.min(180, settings.watermarkScalePct ?? 100)) / 100;
+  const scale = Math.max(40, Math.min(300, settings.watermarkScalePct ?? 100)) / 100;
   const rotationDeg = Math.max(-60, Math.min(60, settings.watermarkRotationDeg ?? 0));
 
   const rawPlacement = settings.watermarkPlacement ?? "auto";
@@ -93,7 +93,7 @@ export function PdfDecorativeWatermarkLayer({
         ) : (
           <PdfWatermarkOrnamentalSvg
             displayName={displayName}
-            fontId={settings.watermarkCalligraphyFont ?? "aref_ruqaa"}
+            fontId={settings.watermarkCalligraphyFont ?? "amiri"}
             showFrameOrnament={settings.watermarkShowFrameOrnament !== false}
             inkPrimary={inkPrimary}
             inkAccent={inkAccent}

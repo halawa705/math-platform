@@ -14,7 +14,7 @@ export const MODULE_ID_PDF_WATERMARK_SLIDERS_GROUP =
   "pdf_watermark_sliders_group" as const;
 
 const OPACITY_PRESETS = [0, 12, 18, 30, 50, 100] as const;
-const SCALE_PRESETS = [60, 80, 100, 125, 150] as const;
+const SCALE_PRESETS = [80, 100, 150, 200, 250, 300] as const;
 const ROTATION_PRESETS = [-45, -25, -18, 0, 18, 35] as const;
 
 export function PDFWatermarkSlidersGroup({
@@ -72,7 +72,7 @@ export function PDFWatermarkSlidersGroup({
         </div>
       </div>
 
-      {/* ٢. مزلاج الحجم والتكبير/التصغير (40% - 180%) */}
+      {/* ٢. مزلاج الحجم والتكبير/التصغير (40% - 300%) */}
       <div className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="font-black text-slate-700 dark:text-slate-200">الحجم (تكبير/تصغير)</span>
@@ -85,14 +85,14 @@ export function PDFWatermarkSlidersGroup({
           <input
             type="range"
             min={40}
-            max={180}
+            max={300}
             step={5}
             value={scalePct}
             aria-label="حجم العلامة المائية"
-            onChange={(e) => onChange({ watermarkScalePct: Math.max(40, Math.min(180, Number(e.target.value))) })}
+            onChange={(e) => onChange({ watermarkScalePct: Math.max(40, Math.min(300, Number(e.target.value))) })}
             className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[var(--brand-primary)]"
           />
-          <span className="text-[10px] font-mono text-slate-500">180%</span>
+          <span className="text-[10px] font-mono text-slate-500">300%</span>
         </div>
         <div className="flex flex-wrap gap-1">
           {SCALE_PRESETS.map((s) => (

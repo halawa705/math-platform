@@ -14,9 +14,9 @@ export const MODULE_ID_PDF_WATERMARK_ORNAMENTAL_SVG =
   "pdf_watermark_ornamental_svg" as const;
 
 const CALLIGRAPHY_FONT_STACKS: Record<WatermarkCalligraphyFontId, string> = {
-  aref_ruqaa: "var(--font-aref-ruqaa), 'Aref Ruqaa', var(--font-amiri), 'Amiri', var(--font-cairo), 'Cairo', serif",
-  amiri: "var(--font-amiri), 'Amiri', var(--font-aref-ruqaa), 'Aref Ruqaa', var(--font-cairo), 'Cairo', serif",
-  reem_kufi: "var(--font-reem-kufi), 'Reem Kufi', var(--font-cairo), 'Cairo', sans-serif",
+  scheherazade_new: "var(--font-scheherazade-new), 'Scheherazade New', var(--font-amiri), 'Amiri', serif",
+  amiri: "var(--font-amiri), 'Amiri', var(--font-scheherazade-new), 'Scheherazade New', serif",
+  rakkas: "var(--font-rakkas), 'Rakkas', var(--font-amiri), 'Amiri', serif",
 };
 
 export interface PdfWatermarkOrnamentalSvgProps {
@@ -34,7 +34,7 @@ export function PdfWatermarkOrnamentalSvg({
   inkPrimary,
   inkAccent,
 }: PdfWatermarkOrnamentalSvgProps) {
-  const fontStack = CALLIGRAPHY_FONT_STACKS[fontId] ?? CALLIGRAPHY_FONT_STACKS.aref_ruqaa;
+  const fontStack = CALLIGRAPHY_FONT_STACKS[fontId] ?? CALLIGRAPHY_FONT_STACKS.amiri;
   const approxFontPx =
     displayName.length > 22 ? 54 : displayName.length > 15 ? 64 : 78;
 

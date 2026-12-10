@@ -1,65 +1,38 @@
 /**
  * @file overmath-google-drive-vault.ts
  * @description محرك خزينة الموقع السحابية (In-Platform Cloud Document Vault):
- * يحفظ المذكرات والمراجعات النهائية والاختبارات المولدة داخل قاعدة بيانات المنصة السحابية (Supabase)
- * والمتصفح مع أسئلتها وإعدادات طباعتها وروابطها الداخلية (`/library?doc=...`) لمعاينتها وطباعتها مباشرة داخل الموقع.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 195 سطراً).
+ * يحفظ المذكرات والمراجعات والاختبارات والنماذج في سحابة المنصة بصيغة خفيفة، مع منع التكرار
+ * عبر التحديث في نفس السجل وتمرير معرف ملف Google Drive للحذف والاستبدال الدقيقين.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 240 سطراً).
  */
 
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
-import type {
-  VaultQuestionOverridePatch,
-  VaultRawNotebookSourcePayload,
-} from "./vault-raw-reply-rehydrator";
+import type { VaultQuestionOverridePatch, VaultRawNotebookSourcePayload } from "./vault-raw-reply-rehydrator";
+import {
+  OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL,
+  buildOvermathDriveFolderSegments,
+  matchesVaultKindGroup,
+  type OvermathDriveArchivedRecord,
+  type VaultArchiveKindGroup,
+  type VaultDocumentKind,
+} from "./overmath-drive-folder-hierarchy";
+
+export {
+  DEFAULT_VAULT_UNIT_FOLDER_AR,
+  OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL,
+  buildCanonicalVaultFileTitle,
+  buildOvermathDriveFolderSegments,
+  filterVaultDocumentsForStudentGrade,
+  matchesVaultKindGroup,
+  sanitizeUnitFolderName,
+  type OvermathDriveArchivedRecord,
+  type VaultArchiveKindGroup,
+  type VaultDocumentKind,
+} from "./overmath-drive-folder-hierarchy";
 
 export const MODULE_ID_OVERMATH_GOOGLE_DRIVE_VAULT = "overmath_google_drive_vault" as const;
-export const OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL = "overmath.math@gmail.com" as const;
-export type VaultDocumentKind = "booklet" | "monthly_review" | "final_review" | "worksheet" | "exam";
-export type VaultArchiveKindGroup = "all" | "booklet" | "reviews" | "worksheet" | "exam";
-
-export interface OvermathDriveArchivedRecord {
-  readonly id: string;
-  readonly titleAr: string;
-  readonly docKind: VaultDocumentKind;
-  readonly branchAr: string;
-  readonly gradeAr: string;
-  readonly gradeId?: string;
-  readonly termNumber?: 1 | 2;
-  readonly pagesCount: number;
-  readonly fontUsed: string;
-  readonly driveOwnerEmail: typeof OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL;
-  readonly driveFolderPathAr: string;
-  readonly syncStatus: "synced_in_drive" | "pending_upload";
-  /** الرابط الداخلي للمذكرة داخل الموقع نفسه */
-  readonly driveViewUrl: string;
-  readonly driveDownloadUrl: string;
-  readonly syncedAtIso: string;
-  readonly rawSourcePayload?: VaultRawNotebookSourcePayload;
-  readonly questionPatchesById?: Readonly<Record<string, VaultQuestionOverridePatch>>;
-  readonly externalDriveUrl?: string;
-  readonly questions?: readonly PrintableMathQuestionItem[];
-  readonly settings?: PDFPrintSettingsStateSSOT;
-  readonly htmlContent?: string;
-}
-
-export function buildOvermathDriveFolderSegments(
-  termNumber: 1 | 2 | undefined,
-  docKind: VaultDocumentKind,
-  gradeAr: string
-): readonly [string, string, string, string] {
-  const termFolder = termNumber === 2 ? "الترم الثاني" : "الترم الأول";
-  const categoryMap: Record<VaultDocumentKind, string> = {
-    booklet: "المذكرات",
-    monthly_review: "المراجعات الشهرية",
-    final_review: "المراجعات النهائية",
-    worksheet: "أوراق العمل",
-    exam: "الاختبارات والنماذج",
-  };
-  return ["منصة الفارس", termFolder, categoryMap[docKind], gradeAr?.trim() || "صفوف عامة"];
-}
-
 const STORAGE_KEY_OVERMATH_DRIVE_ARCHIVE = "math_platform_overmath_drive_archive_v1" as const;
 const SUPABASE_VAULT_STATE_ID = "vault_archive_v2" as const;
 export const OVERMATH_DRIVE_UPDATED_EVENT = "overmath_drive_archive_updated" as const;
@@ -73,13 +46,8 @@ function buildSupabaseHeaders(): HeadersInit {
   };
 }
 
-/**
- * استرجاع قائمة المذكرات والمراجعات والاختبارات المحفوظة محلياً
- */
 export function loadOvermathDriveArchive(): readonly OvermathDriveArchivedRecord[] {
-  if (typeof window === "undefined") {
-    return [];
-  }
+  if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY_OVERMATH_DRIVE_ARCHIVE);
     if (!raw) return [];
@@ -90,15 +58,9 @@ export function loadOvermathDriveArchive(): readonly OvermathDriveArchivedRecord
   }
 }
 
-/**
- * مزامنة سجل الخزينة إلى قاعدة بيانات المنصة السحابية (Supabase)
- */
-export async function syncVaultArchiveToSupabaseCloud(
-  records: readonly OvermathDriveArchivedRecord[]
-): Promise<boolean> {
+export async function syncVaultArchiveToSupabaseCloud(records: readonly OvermathDriveArchivedRecord[]): Promise<boolean> {
   if (typeof window === "undefined") return false;
   try {
-    // نخزن الأسئلة والإعدادات والبيانات الوصفية دون تكرار htmlContent الثقيل إذا كانت الأسئلة موجودة
     const cloudRecords = records.map((r) => ({
       ...r,
       questions: r.rawSourcePayload ? undefined : r.questions,
@@ -119,9 +81,6 @@ export async function syncVaultArchiveToSupabaseCloud(
   }
 }
 
-/**
- * سحب المذكرات والاختبارات المحفوظة من سحابة المنصة (Supabase) ودمجها مع النسخة المحلية
- */
 export async function pullVaultArchiveFromSupabaseCloud(): Promise<readonly OvermathDriveArchivedRecord[]> {
   const local = loadOvermathDriveArchive();
   if (typeof window === "undefined") return local;
@@ -149,30 +108,6 @@ export async function pullVaultArchiveFromSupabaseCloud(): Promise<readonly Over
   }
 }
 
-export function matchesVaultKindGroup(docKind: VaultDocumentKind, group: VaultArchiveKindGroup): boolean {
-  if (group === "all") return true;
-  if (group === "reviews") return docKind === "monthly_review" || docKind === "final_review";
-  return docKind === group;
-}
-
-export function filterVaultDocumentsForStudentGrade(params: {
-  readonly records: readonly OvermathDriveArchivedRecord[];
-  readonly gradeId?: string;
-  readonly gradeNameAr?: string;
-  readonly category?: "all" | "booklet" | "reviews" | "worksheet";
-  readonly termNumber?: 1 | 2;
-}): readonly OvermathDriveArchivedRecord[] {
-  const { records, gradeId, gradeNameAr, category = "all", termNumber } = params;
-  if (!gradeId && !gradeNameAr) return [];
-  return records.filter((r) => {
-    if (r.docKind === "exam") return false;
-    if (termNumber && (r.termNumber ?? 1) !== termNumber) return false;
-    if (category !== "all" && !matchesVaultKindGroup(r.docKind, category)) return false;
-    if (r.gradeId && gradeId) return r.gradeId === gradeId;
-    return gradeNameAr ? r.gradeAr === gradeNameAr : false;
-  });
-}
-
 function persistLocalVaultArchive(records: readonly OvermathDriveArchivedRecord[], syncToCloud: boolean): void {
   if (typeof window === "undefined") return;
   try {
@@ -187,30 +122,19 @@ function persistLocalVaultArchive(records: readonly OvermathDriveArchivedRecord[
   if (syncToCloud) void syncVaultArchiveToSupabaseCloud(records);
 }
 
-/**
- * حذف ملف محفوظ من سجل الخزينة المحلية والسحابية
- */
 export function deleteDocumentFromOvermathDriveVault(recordId: string): readonly OvermathDriveArchivedRecord[] {
   const next = loadOvermathDriveArchive().filter((r) => r.id !== recordId);
   persistLocalVaultArchive(next, true);
   return next;
 }
 
-/**
- * مسح جماعي للمستندات المحفوظة (حسب الفلتر أو الكل) من المتصفح والسحابة
- */
 export function deleteAllDocumentsFromOvermathDriveVault(filter?: {
   readonly kindGroup?: VaultArchiveKindGroup;
   readonly gradeAr?: string;
   readonly termNumber?: 1 | 2 | "all";
 }): readonly OvermathDriveArchivedRecord[] {
   const current = loadOvermathDriveArchive();
-  const hasFilter =
-    filter &&
-    ((filter.kindGroup && filter.kindGroup !== "all") ||
-      (filter.gradeAr && filter.gradeAr !== "all") ||
-      (filter.termNumber && filter.termNumber !== "all"));
-
+  const hasFilter = filter && ((filter.kindGroup && filter.kindGroup !== "all") || (filter.gradeAr && filter.gradeAr !== "all") || (filter.termNumber && filter.termNumber !== "all"));
   const next = hasFilter
     ? current.filter((r) => {
         const matchKind = !filter.kindGroup || matchesVaultKindGroup(r.docKind, filter.kindGroup);
@@ -219,33 +143,44 @@ export function deleteAllDocumentsFromOvermathDriveVault(filter?: {
         return !(matchKind && matchGrade && matchTerm);
       })
     : [];
-
   persistLocalVaultArchive(next, true);
   return next;
 }
 
-/**
- * تحديث رقع التصحيحات أو رابط Google Drive لسجل محفوظ في الخزينة
- */
-export function updateVaultRecordPatchOrDriveUrl(
-  recordId: string,
-  patch: {
-    readonly questionPatchesById?: Readonly<Record<string, VaultQuestionOverridePatch>>;
-    readonly questions?: readonly PrintableMathQuestionItem[];
-    readonly externalDriveUrl?: string;
-  }
-): OvermathDriveArchivedRecord | null {
+export interface VaultRecordUpdatePatch {
+  readonly titleAr?: string;
+  readonly docKind?: VaultDocumentKind;
+  readonly termNumber?: 1 | 2;
+  readonly unitAr?: string;
+  readonly settings?: PDFPrintSettingsStateSSOT;
+  readonly questionPatchesById?: Readonly<Record<string, VaultQuestionOverridePatch>>;
+  readonly questions?: readonly PrintableMathQuestionItem[];
+  readonly externalDriveUrl?: string;
+  readonly externalDriveFileId?: string;
+}
+
+export function updateVaultRecordFullMetadata(recordId: string, patch: VaultRecordUpdatePatch): OvermathDriveArchivedRecord | null {
   const current = loadOvermathDriveArchive();
   let updatedRecord: OvermathDriveArchivedRecord | null = null;
   const next = current.map((r) => {
     if (r.id !== recordId) return r;
+    const nextTitle = patch.titleAr?.trim() || r.titleAr;
+    const nextKind = patch.docKind ?? r.docKind;
+    const nextTerm = patch.termNumber ?? r.termNumber;
+    const nextUnit = patch.unitAr !== undefined ? patch.unitAr.trim() || undefined : r.unitAr;
+    const slimSettings = patch.settings ? { ...patch.settings, watermarkImageDataUrl: undefined, customDocumentTitle: nextTitle } : r.settings;
     updatedRecord = {
       ...r,
+      titleAr: nextTitle,
+      docKind: nextKind,
+      termNumber: nextTerm,
+      unitAr: nextUnit,
+      settings: slimSettings,
+      driveFolderPathAr: buildOvermathDriveFolderSegments(nextTerm, nextKind, r.gradeAr, nextUnit).join(" / "),
       ...(patch.questionPatchesById !== undefined ? { questionPatchesById: patch.questionPatchesById } : {}),
       ...(patch.questions !== undefined ? { questions: patch.questions } : {}),
-      ...(patch.externalDriveUrl !== undefined
-        ? { externalDriveUrl: patch.externalDriveUrl, driveViewUrl: patch.externalDriveUrl, syncStatus: "synced_in_drive" as const }
-        : {}),
+      ...(patch.externalDriveUrl !== undefined ? { externalDriveUrl: patch.externalDriveUrl, driveViewUrl: patch.externalDriveUrl, syncStatus: "synced_in_drive" as const } : {}),
+      ...(patch.externalDriveFileId !== undefined ? { externalDriveFileId: patch.externalDriveFileId } : {}),
       syncedAtIso: new Date().toISOString(),
     };
     return updatedRecord;
@@ -255,17 +190,29 @@ export function updateVaultRecordPatchOrDriveUrl(
   return updatedRecord;
 }
 
+export const updateVaultRecordPatchOrDriveUrl = updateVaultRecordFullMetadata;
+
+const normalizeMatchKey = (v?: string): string => (v || "").replace(/\s+/g, " ").trim().toLowerCase();
+
 export function saveDocumentToOvermathDriveVault(input: {
+  readonly existingRecordId?: string;
   readonly titleAr: string; readonly docKind: VaultDocumentKind; readonly branchAr: string;
-  readonly gradeAr: string; readonly gradeId?: string; readonly termNumber?: 1 | 2;
+  readonly gradeAr: string; readonly gradeId?: string; readonly unitAr?: string; readonly termNumber?: 1 | 2;
   readonly pagesCount: number; readonly fontUsed: string;
   readonly rawSourcePayload?: VaultRawNotebookSourcePayload;
   readonly questionPatchesById?: Readonly<Record<string, VaultQuestionOverridePatch>>;
   readonly questions?: readonly PrintableMathQuestionItem[];
   readonly settings?: PDFPrintSettingsStateSSOT; readonly htmlContent?: string;
 }): OvermathDriveArchivedRecord {
-  const folderSegments = buildOvermathDriveFolderSegments(input.termNumber, input.docKind, input.gradeAr);
-  const docId = `doc_${Date.now()}`;
+  const current = loadOvermathDriveArchive();
+  const normTitle = normalizeMatchKey(input.titleAr);
+  const normGrade = normalizeMatchKey(input.gradeAr);
+  const matched =
+    (input.existingRecordId ? current.find((r) => r.id === input.existingRecordId) : undefined) ??
+    current.find((r) => r.docKind === input.docKind && (r.termNumber ?? 1) === (input.termNumber ?? 1) && normalizeMatchKey(r.gradeAr) === normGrade && normalizeMatchKey(r.titleAr) === normTitle);
+
+  const docId = matched?.id ?? `doc_${Date.now()}`;
+  const folderSegments = buildOvermathDriveFolderSegments(input.termNumber, input.docKind, input.gradeAr, input.unitAr);
   const inSiteLink = `/library?tab=archive&doc=${docId}`;
   const hasRawSource = Boolean(input.rawSourcePayload);
   const hasStructuredQuestions = Boolean(input.questions && input.questions.length > 0);
@@ -273,11 +220,15 @@ export function saveDocumentToOvermathDriveVault(input: {
 
   const newRecord: OvermathDriveArchivedRecord = {
     id: docId, titleAr: input.titleAr, docKind: input.docKind, branchAr: input.branchAr,
-    gradeAr: input.gradeAr, gradeId: input.gradeId, termNumber: input.termNumber,
+    gradeAr: input.gradeAr, gradeId: input.gradeId, unitAr: input.unitAr?.trim() || undefined, termNumber: input.termNumber,
     pagesCount: input.pagesCount, fontUsed: input.fontUsed,
     driveOwnerEmail: OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL,
     driveFolderPathAr: folderSegments.join(" / "),
-    syncStatus: "synced_in_drive", driveViewUrl: inSiteLink, driveDownloadUrl: inSiteLink,
+    syncStatus: "synced_in_drive",
+    driveViewUrl: matched?.externalDriveUrl || inSiteLink,
+    driveDownloadUrl: inSiteLink,
+    externalDriveUrl: matched?.externalDriveUrl,
+    externalDriveFileId: matched?.externalDriveFileId,
     syncedAtIso: new Date().toISOString(),
     rawSourcePayload: input.rawSourcePayload,
     questionPatchesById: input.questionPatchesById,
@@ -286,7 +237,7 @@ export function saveDocumentToOvermathDriveVault(input: {
     htmlContent: hasRawSource || hasStructuredQuestions ? undefined : input.htmlContent,
   };
 
-  persistLocalVaultArchive([newRecord, ...loadOvermathDriveArchive()], false);
+  persistLocalVaultArchive([newRecord, ...current.filter((r) => r.id !== docId)], false);
   return newRecord;
 }
 
@@ -294,7 +245,6 @@ export async function saveDocumentToOvermathDriveVaultAsync(
   input: Parameters<typeof saveDocumentToOvermathDriveVault>[0]
 ): Promise<{ readonly record: OvermathDriveArchivedRecord; readonly cloudSynced: boolean }> {
   const record = saveDocumentToOvermathDriveVault(input);
-  const all = loadOvermathDriveArchive();
-  const cloudSynced = await syncVaultArchiveToSupabaseCloud(all);
+  const cloudSynced = await syncVaultArchiveToSupabaseCloud(loadOvermathDriveArchive());
   return { record, cloudSynced };
 }

@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import CalmEmptyStateCard from "@/components/global-ui/calm-empty-state-card";
+import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   PUBLISHED_EXAMS_UPDATED_EVENT,
   archiveOnlineExamSSOT,
@@ -42,6 +43,7 @@ export default function PublishedExamsListTab() {
   const [subs, setSubs] = useState<readonly OnlineExamSubmissionRecord[]>([]);
   const [filter, setFilter] = useState<ExamFilterStatus>("all");
   const [termFilter, setTermFilter] = useState<"all" | 1 | 2>("all");
+  const [gradeFilter, setGradeFilter] = useState<string>("all");
   const [openExamId, setOpenExamId] = useState<string | null>(null);
   const [editingExam, setEditingExam] = useState<PublishedOnlineExam | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -80,14 +82,16 @@ export default function PublishedExamsListTab() {
     );
   }
 
-  const termFilteredExams = exams.filter((e) =>
-    termFilter === "all" ? true : resolveExamTermNumber(e) === termFilter
+  const termFilteredExams = exams.filter((e) => (termFilter === "all" ? true : resolveExamTermNumber(e) === termFilter));
+  const gradeOrder = new Map(EGYPTIAN_MATH_GRADES_SSOT.map((g, i) => [g.nameArabic, i]));
+  const availableGrades = [...new Set(termFilteredExams.map((e) => e.gradeNameArabic || "صفوف عامة"))].sort(
+    (a, b) => (gradeOrder.get(a) ?? 99) - (gradeOrder.get(b) ?? 99)
   );
-  const activeCount = termFilteredExams.filter((e) => e.status === "active").length;
-  const archivedCount = termFilteredExams.filter((e) => e.status === "archived").length;
-  const visibleExams = termFilteredExams.filter((e) =>
-    filter === "all" ? true : e.status === filter
-  );
+  const effectiveGrade = gradeFilter === "all" || availableGrades.includes(gradeFilter) ? gradeFilter : "all";
+  const gradeFilteredExams = effectiveGrade === "all" ? termFilteredExams : termFilteredExams.filter((e) => (e.gradeNameArabic || "صفوف عامة") === effectiveGrade);
+  const activeCount = gradeFilteredExams.filter((e) => e.status === "active").length;
+  const archivedCount = gradeFilteredExams.filter((e) => e.status === "archived").length;
+  const visibleExams = gradeFilteredExams.filter((e) => (filter === "all" ? true : e.status === filter));
 
   const copyShareUrl = (exam: PublishedOnlineExam) => {
     if (typeof navigator === "undefined") return;
@@ -101,7 +105,7 @@ export default function PublishedExamsListTab() {
       <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-2xl platform-card">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {([
-            { id: "all", label: `📋 الكل (${termFilteredExams.length})` },
+            { id: "all", label: `📋 الكل (${gradeFilteredExams.length})` },
             { id: "active", label: `🟢 النشطة حالياً (${activeCount})` },
             { id: "archived", label: `🗄️ أرشيف المنتهية (${archivedCount})` },
           ] as const).map((tab) => (
@@ -120,33 +124,32 @@ export default function PublishedExamsListTab() {
           ))}
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
-          {([
-            { id: "all", label: "كل الترمين" },
-            { id: 1, label: "ترم ١" },
-            { id: 2, label: "ترم ٢" },
-          ] as const).map((tf) => (
-            <button
-              key={String(tf.id)}
-              type="button"
-              onClick={() => setTermFilter(tf.id)}
-              className={`min-h-[36px] px-2.5 rounded-xl text-[11px] font-black cursor-pointer ${
-                termFilter === tf.id
-                  ? "bg-[var(--brand-gold)] text-[var(--brand-gold-fg)]"
-                  : "bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]"
-              }`}
-            >
+          {([{ id: "all", label: "كل الترمين" }, { id: 1, label: "ترم ١" }, { id: 2, label: "ترم ٢" }] as const).map((tf) => (
+            <button key={String(tf.id)} type="button" onClick={() => setTermFilter(tf.id)} className={`min-h-[36px] px-2.5 rounded-xl text-[11px] font-black cursor-pointer ${termFilter === tf.id ? "bg-[var(--brand-gold)] text-[var(--brand-gold-fg)]" : "bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]"}`}>
               {tf.label}
             </button>
           ))}
-          <Link
-            href="/studio"
-            className="min-h-[40px] px-3.5 rounded-xl bg-emerald-600 text-white text-xs font-black flex items-center gap-1"
-          >
-            <span>➕</span>
-            <span>إنشاء اختبار جديد</span>
+          <Link href="/studio" className="min-h-[40px] px-3.5 rounded-xl bg-emerald-600 text-white text-xs font-black flex items-center gap-1">
+            <span>➕</span><span>إنشاء اختبار جديد</span>
           </Link>
         </div>
       </div>
+      {availableGrades.length > 0 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5">
+          <span className="text-[11px] font-black text-slate-500 px-1 shrink-0">الصف:</span>
+          <button type="button" onClick={() => setGradeFilter("all")} className={`min-h-[34px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${effectiveGrade === "all" ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]" : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"}`}>
+            الكل ({termFilteredExams.length})
+          </button>
+          {availableGrades.map((gName) => {
+            const cnt = termFilteredExams.filter((e) => (e.gradeNameArabic || "صفوف عامة") === gName).length;
+            return (
+              <button key={gName} type="button" onClick={() => setGradeFilter(gName)} className={`min-h-[34px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${effectiveGrade === gName ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]" : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"}`}>
+                {gName} ({cnt})
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {visibleExams.length === 0 ? (
         <div className="p-8 rounded-2xl platform-card text-center text-xs font-black text-[var(--text-secondary)]">
@@ -199,82 +202,23 @@ export default function PublishedExamsListTab() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => copyShareUrl(exam)}
-                  className="min-h-[42px] px-3.5 rounded-xl bg-[var(--hero-bg)] text-[var(--hero-fg)] text-xs font-black cursor-pointer"
-                >
+                <button type="button" onClick={() => copyShareUrl(exam)} className="min-h-[42px] px-3.5 rounded-xl bg-[var(--hero-bg)] text-[var(--hero-fg)] text-xs font-black cursor-pointer">
                   {copiedId === exam.examId ? "✓ تم نسخ رابط الطلاب" : "🔗 نسخ رابط الاختبار للطلاب"}
                 </button>
-
-                <Link
-                  href={`/student?tab=live_exam&gradeId=${encodeURIComponent(exam.gradeId)}&examId=${encodeURIComponent(exam.examId)}`}
-                  className="min-h-[42px] px-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-black flex items-center gap-1"
-                >
-                  <span>🧑‍🎓</span>
-                  <span>تجربة ومعاينة كطالب</span>
+                <Link href={`/student?tab=live_exam&gradeId=${encodeURIComponent(exam.gradeId)}&examId=${encodeURIComponent(exam.examId)}`} className="min-h-[42px] px-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-black flex items-center gap-1">
+                  <span>🧑‍🎓</span><span>تجربة ومعاينة كطالب</span>
                 </Link>
-
-                <button
-                  type="button"
-                  onClick={() => setEditingExam(exam)}
-                  className="min-h-[42px] px-3.5 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer"
-                >
-                  ⚙️ تعديل الوقت / المدة / الأسئلة
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setOpenExamId((prev) => (prev === exam.examId ? null : exam.examId))}
-                  className="min-h-[42px] px-3.5 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer"
-                >
-                  📋 التسليمات ({examSubs.length})
-                </button>
-
+                <button type="button" onClick={() => setEditingExam(exam)} className="min-h-[42px] px-3.5 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer">⚙️ تعديل الوقت / المدة / الأسئلة</button>
+                <button type="button" onClick={() => setOpenExamId((prev) => (prev === exam.examId ? null : exam.examId))} className="min-h-[42px] px-3.5 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer">📋 التسليمات ({examSubs.length})</button>
                 {pending > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => markExamSubmissionsReviewedSSOT(exam.examId)}
-                    className="min-h-[42px] px-3.5 rounded-xl border border-[var(--border-hairline)] text-xs font-black cursor-pointer"
-                  >
-                    ✓ اعتماد مراجعة {pending} تسليم
-                  </button>
+                  <button type="button" onClick={() => markExamSubmissionsReviewedSSOT(exam.examId)} className="min-h-[42px] px-3.5 rounded-xl border border-[var(--border-hairline)] text-xs font-black cursor-pointer">✓ اعتماد مراجعة {pending} تسليم</button>
                 )}
-
                 {isActive ? (
-                  <button
-                    type="button"
-                    onClick={() => archiveOnlineExamSSOT(exam.examId)}
-                    className="min-h-[42px] px-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-xs font-black text-rose-600 dark:text-rose-300 cursor-pointer"
-                  >
-                    🗄️ نقل للأرشيف
-                  </button>
+                  <button type="button" onClick={() => archiveOnlineExamSSOT(exam.examId)} className="min-h-[42px] px-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-xs font-black text-rose-600 dark:text-rose-300 cursor-pointer">🗄️ نقل للأرشيف</button>
                 ) : (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateOnlineExamSettingsSSOT({
-                          examId: exam.examId,
-                          availabilityDays: 7,
-                          status: "active",
-                        });
-                        refresh();
-                      }}
-                      className="min-h-[42px] px-3.5 rounded-xl bg-[var(--brand-gold)] text-white text-xs font-black cursor-pointer"
-                    >
-                      🔄 إعادة فتح وتفعيل (٧ أيام)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        deleteOnlineExamSSOT(exam.examId);
-                        refresh();
-                      }}
-                      className="min-h-[42px] px-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-xs font-black text-rose-600 cursor-pointer"
-                    >
-                      🗑️ حذف
-                    </button>
+                    <button type="button" onClick={() => { updateOnlineExamSettingsSSOT({ examId: exam.examId, availabilityDays: 7, status: "active" }); refresh(); }} className="min-h-[42px] px-3.5 rounded-xl bg-[var(--brand-gold)] text-white text-xs font-black cursor-pointer">🔄 إعادة فتح وتفعيل (٧ أيام)</button>
+                    <button type="button" onClick={() => { deleteOnlineExamSSOT(exam.examId); refresh(); }} className="min-h-[42px] px-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-xs font-black text-rose-600 cursor-pointer">🗑️ حذف</button>
                   </>
                 )}
               </div>

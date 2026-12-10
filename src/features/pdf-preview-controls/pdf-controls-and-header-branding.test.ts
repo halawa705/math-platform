@@ -3,8 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   DEFAULT_PDF_PRINT_SETTINGS_SSOT,
+  buildMultiFormHeaderTitle,
+  loadDocHeaderOverrideSSOT,
   loadPersistedPDFPrintSettingsSSOT,
   resolveEffectiveHeaderIdentitySSOT,
+  saveDocHeaderOverrideSSOT,
 } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT } from "@/core/ssot/teacher-identity-ssot";
 import { resolvePrintThemePalette } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
@@ -68,6 +71,7 @@ describe("Reorganized PDF Controls & Extended Header/Footer Branding", () => {
     expect(html).toContain("إظهار الزمن في الترويسة");
     expect(html).toContain("التذييل السفلي");
     expect(html).toContain("صندوق الاعتماد الختامي");
+    expect(html).toContain("تطبيق وحفظ تعديلات الترويسة");
   });
 
   it("4. Applies header overrides, student info bar, subtitle, duration, and footer toggle across templates", () => {
@@ -164,6 +168,49 @@ describe("Reorganized PDF Controls & Extended Header/Footer Branding", () => {
       expect(loaded.headerShowStudentInfoBar).toBe(true);
       expect(loaded.headerShowFooter).toBe(false);
       expect(loaded.compactHeader).toBe(true);
+    } finally {
+      Object.defineProperty(globalThis, "window", { configurable: true, value: prevWindow });
+    }
+  });
+
+  it("6. Preserves edited multi-form header titles, per-doc header overrides, 300% watermark scale, and font migration", () => {
+    expect(
+      buildMultiFormHeaderTitle("اختبار الجبر الشامل — النموذج (أ)", "عنوان افتراضي — النموذج (ب)", "ب", "عنوان افتراضي — النموذج (أ)")
+    ).toBe("اختبار الجبر الشامل — النموذج (ب)");
+    expect(
+      buildMultiFormHeaderTitle("عنوان افتراضي — النموذج (أ)", "عنوان افتراضي — النموذج (جـ)", "جـ", "عنوان افتراضي — النموذج (أ)")
+    ).toBe("عنوان افتراضي — النموذج (جـ)");
+
+    const store = new Map<string, string>();
+    store.set(
+      "math_platform_pdf_print_settings_ssot_v4",
+      JSON.stringify({ watermarkScalePct: 275, watermarkCalligraphyFont: "aref_ruqaa" })
+    );
+    const prevWindow = globalThis.window;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => store.set(k, v),
+        },
+      },
+    });
+    try {
+      const migrated = loadPersistedPDFPrintSettingsSSOT();
+      expect(migrated.watermarkScalePct).toBe(275);
+      expect(migrated.watermarkCalligraphyFont).toBe("scheherazade_new");
+
+      saveDocHeaderOverrideSSOT("اختبار وحدة 1", {
+        customDocumentTitle: "اختبار وحدة 1 المعدّل",
+        headerCustomSubtitle: "ترم أول",
+        customDurationText: "ساعتان",
+      });
+      expect(loadDocHeaderOverrideSSOT("اختبار وحدة 1")).toEqual({
+        customDocumentTitle: "اختبار وحدة 1 المعدّل",
+        headerCustomSubtitle: "ترم أول",
+        customDurationText: "ساعتان",
+      });
     } finally {
       Object.defineProperty(globalThis, "window", { configurable: true, value: prevWindow });
     }

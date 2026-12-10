@@ -17,15 +17,23 @@
 import type { MathNotationLanguage, NumeralDisplayMode } from "./numeral-and-unit-ssot";
 import {
   DEFAULT_PDF_HEADER_BRANDING_OPTIONS_SSOT,
+  buildMultiFormHeaderTitle,
+  loadDocHeaderOverrideSSOT,
   resolveEffectiveHeaderIdentitySSOT,
   sanitizeHeaderBrandingOptionsSSOT,
+  saveDocHeaderOverrideSSOT,
+  type DocumentSpecificHeaderOverride,
   type PDFHeaderBrandingOptionsSSOT,
 } from "./pdf-header-branding-options-ssot";
 
 export {
   DEFAULT_PDF_HEADER_BRANDING_OPTIONS_SSOT,
+  buildMultiFormHeaderTitle,
+  loadDocHeaderOverrideSSOT,
   resolveEffectiveHeaderIdentitySSOT,
   sanitizeHeaderBrandingOptionsSSOT,
+  saveDocHeaderOverrideSSOT,
+  type DocumentSpecificHeaderOverride,
   type PDFHeaderBrandingOptionsSSOT,
 };
 
@@ -65,52 +73,19 @@ export type PrintColorThemeId =
 
 export type WatermarkRenderMode = "decorative_svg" | "custom_image";
 export type WatermarkPlacementMode = "auto" | "front" | "behind";
-export type WatermarkCalligraphyFontId = "aref_ruqaa" | "amiri" | "reem_kufi";
+export type WatermarkCalligraphyFontId = "scheherazade_new" | "amiri" | "rakkas";
 
 export interface PrintFontFamilySpecification {
-  readonly id: PrintFontFamilyId;
-  readonly nameArabic: string;
-  readonly cssFontStack: string;
-  readonly optimalLineHeight: number;
-  readonly spaceSavingFactor: number;
+  readonly id: PrintFontFamilyId; readonly nameArabic: string;
+  readonly cssFontStack: string; readonly optimalLineHeight: number; readonly spaceSavingFactor: number;
 }
 
 export const PRINT_FONT_FAMILIES_SSOT: Record<PrintFontFamilyId, PrintFontFamilySpecification> = {
-  almarai: {
-    id: "almarai",
-    nameArabic: "خط المراعي (Almarai) — فائق الرشاقة وموفر للمساحة",
-    cssFontStack: "var(--font-almarai), 'Almarai', var(--font-cairo), 'Cairo', system-ui, sans-serif",
-    optimalLineHeight: 1.32,
-    spaceSavingFactor: 0.82,
-  },
-  cairo: {
-    id: "cairo",
-    nameArabic: "خط كايرو (Cairo) — هندسي رسمي للمذكرات والرياضيات",
-    cssFontStack: "var(--font-cairo), 'Cairo', var(--font-almarai), 'Almarai', system-ui, sans-serif",
-    optimalLineHeight: 1.35,
-    spaceSavingFactor: 0.90,
-  },
-  ibm_plex: {
-    id: "ibm_plex",
-    nameArabic: "خط آي بي إم بلكس (IBM Plex) — تناغم المعادلات",
-    cssFontStack: "var(--font-ibm-plex), 'IBM Plex Sans Arabic', var(--font-cairo), 'Cairo', system-ui, sans-serif",
-    optimalLineHeight: 1.36,
-    spaceSavingFactor: 0.92,
-  },
-  readex_pro: {
-    id: "readex_pro",
-    nameArabic: "خط ريدكس برو (Readex Pro) — واضح للمرحلة التأسيسية",
-    cssFontStack: "var(--font-readex-pro), 'Readex Pro', var(--font-cairo), 'Cairo', system-ui, sans-serif",
-    optimalLineHeight: 1.38,
-    spaceSavingFactor: 0.96,
-  },
-  tajawal: {
-    id: "tajawal",
-    nameArabic: "خط تجوال (Tajawal) — عصري وناعم",
-    cssFontStack: "var(--font-tajawal), 'Tajawal', var(--font-cairo), 'Cairo', system-ui, sans-serif",
-    optimalLineHeight: 1.34,
-    spaceSavingFactor: 0.86,
-  },
+  almarai: { id: "almarai", nameArabic: "خط المراعي (Almarai) — فائق الرشاقة وموفر للمساحة", cssFontStack: "var(--font-almarai), 'Almarai', var(--font-cairo), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.32, spaceSavingFactor: 0.82 },
+  cairo: { id: "cairo", nameArabic: "خط كايرو (Cairo) — هندسي رسمي للمذكرات والرياضيات", cssFontStack: "var(--font-cairo), 'Cairo', var(--font-almarai), 'Almarai', system-ui, sans-serif", optimalLineHeight: 1.35, spaceSavingFactor: 0.90 },
+  ibm_plex: { id: "ibm_plex", nameArabic: "خط آي بي إم بلكس (IBM Plex) — تناغم المعادلات", cssFontStack: "var(--font-ibm-plex), 'IBM Plex Sans Arabic', var(--font-cairo), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.36, spaceSavingFactor: 0.92 },
+  readex_pro: { id: "readex_pro", nameArabic: "خط ريدكس برو (Readex Pro) — واضح للمرحلة التأسيسية", cssFontStack: "var(--font-readex-pro), 'Readex Pro', var(--font-cairo), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.38, spaceSavingFactor: 0.96 },
+  tajawal: { id: "tajawal", nameArabic: "خط تجوال (Tajawal) — عصري وناعم", cssFontStack: "var(--font-tajawal), 'Tajawal', var(--font-cairo), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.34, spaceSavingFactor: 0.86 },
 };
 
 export interface PDFPrintSettingsStateSSOT extends PDFHeaderBrandingOptionsSSOT {
@@ -178,7 +153,7 @@ export const DEFAULT_PDF_PRINT_SETTINGS_SSOT: PDFPrintSettingsStateSSOT = {
   watermarkOpacityPct: 16,
   watermarkScalePct: 100,
   watermarkPlacement: "auto",
-  watermarkCalligraphyFont: "aref_ruqaa",
+  watermarkCalligraphyFont: "amiri",
   watermarkShowFrameOrnament: true,
   watermarkMode: "decorative_svg",
   watermarkRotationDeg: 0,
@@ -187,29 +162,18 @@ export const DEFAULT_PDF_PRINT_SETTINGS_SSOT: PDFPrintSettingsStateSSOT = {
   customDurationText: "ساعة ونصف",
 };
 
-const PDF_PRINT_SETTINGS_STORAGE_KEY =
-  "math_platform_pdf_print_settings_ssot_v4" as const;
-const LEGACY_V3_SETTINGS_STORAGE_KEY =
-  "math_platform_pdf_print_settings_ssot_v3" as const;
-
-const VALID_PAPER_TEMPLATES: readonly PrintPaperTemplateId[] = [
-  "classic_sovereign",
-  "modern_editorial_handout",
-  "official_school_exam",
-];
-
-const VALID_COLOR_THEMES: readonly PrintColorThemeId[] = [
-  "sky_editorial",
-  "royal_indigo",
-  "emerald_moasser",
-  "math_teal",
-  "amber_gold",
-  "navy_gold",
-  "photocopy_black",
-];
-
+const PDF_PRINT_SETTINGS_STORAGE_KEY = "math_platform_pdf_print_settings_ssot_v4" as const;
+const LEGACY_V3_SETTINGS_STORAGE_KEY = "math_platform_pdf_print_settings_ssot_v3" as const;
+const VALID_PAPER_TEMPLATES: readonly PrintPaperTemplateId[] = ["classic_sovereign", "modern_editorial_handout", "official_school_exam"];
+const VALID_COLOR_THEMES: readonly PrintColorThemeId[] = ["sky_editorial", "royal_indigo", "emerald_moasser", "math_teal", "amber_gold", "navy_gold", "photocopy_black"];
 const VALID_PLACEMENTS: readonly WatermarkPlacementMode[] = ["auto", "front", "behind"];
-const VALID_CALLIGRAPHY_FONTS: readonly WatermarkCalligraphyFontId[] = ["aref_ruqaa", "amiri", "reem_kufi"];
+const VALID_CALLIGRAPHY_FONTS: readonly WatermarkCalligraphyFontId[] = ["scheherazade_new", "amiri", "rakkas"];
+
+function migrateLegacyCalligraphyFont(raw: unknown): WatermarkCalligraphyFontId {
+  if (raw === "aref_ruqaa") return "scheherazade_new";
+  if (raw === "reem_kufi") return "rakkas";
+  return oneOf(raw, VALID_CALLIGRAPHY_FONTS, "amiri");
+}
 
 const clampInt = (v: unknown, min: number, max: number, fb: number): number =>
   typeof v === "number" && !Number.isNaN(v) ? Math.max(min, Math.min(max, Math.round(v))) : fb;
@@ -266,9 +230,9 @@ export function loadPersistedPDFPrintSettingsSSOT(): PDFPrintSettingsStateSSOT {
       watermarkEnabled: typeof p.watermarkEnabled === "boolean" ? p.watermarkEnabled : d.watermarkEnabled,
       watermarkText: typeof p.watermarkText === "string" ? p.watermarkText : d.watermarkText,
       watermarkOpacityPct: clampInt(p.watermarkOpacityPct, 0, 100, d.watermarkOpacityPct ?? 16),
-      watermarkScalePct: clampInt(p.watermarkScalePct, 40, 180, d.watermarkScalePct ?? 100),
+      watermarkScalePct: clampInt(p.watermarkScalePct, 40, 300, d.watermarkScalePct ?? 100),
       watermarkPlacement: oneOf(p.watermarkPlacement, VALID_PLACEMENTS, d.watermarkPlacement ?? "auto"),
-      watermarkCalligraphyFont: oneOf(p.watermarkCalligraphyFont, VALID_CALLIGRAPHY_FONTS, d.watermarkCalligraphyFont ?? "aref_ruqaa"),
+      watermarkCalligraphyFont: migrateLegacyCalligraphyFont(p.watermarkCalligraphyFont),
       watermarkShowFrameOrnament: typeof p.watermarkShowFrameOrnament === "boolean" ? p.watermarkShowFrameOrnament : d.watermarkShowFrameOrnament,
       watermarkMode: oneOf<WatermarkRenderMode>(
         p.watermarkMode,
@@ -295,19 +259,11 @@ export function savePersistedPDFPrintSettingsSSOT(
     ...persistedPrefs
   } = settings;
   try {
-    window.localStorage.setItem(
-      PDF_PRINT_SETTINGS_STORAGE_KEY,
-      JSON.stringify(persistedPrefs)
-    );
+    window.localStorage.setItem(PDF_PRINT_SETTINGS_STORAGE_KEY, JSON.stringify(persistedPrefs));
   } catch {
     try {
       const { watermarkImageDataUrl: _dropLargeImg, ...lightweight } = persistedPrefs;
-      window.localStorage.setItem(
-        PDF_PRINT_SETTINGS_STORAGE_KEY,
-        JSON.stringify(lightweight)
-      );
-    } catch {
-      // ignore storage write error
-    }
+      window.localStorage.setItem(PDF_PRINT_SETTINGS_STORAGE_KEY, JSON.stringify(lightweight));
+    } catch { /* ignore storage write error */ }
   }
 }

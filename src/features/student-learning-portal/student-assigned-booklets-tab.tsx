@@ -37,6 +37,7 @@ const KIND_LABELS: Readonly<Record<VaultDocumentKind, string>> = {
   final_review: "مراجعة نهائية",
   worksheet: "ورقة عمل",
   exam: "اختبار",
+  exam_forms: "نماذج امتحانية",
 };
 
 export default function StudentAssignedBookletsTab({

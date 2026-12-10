@@ -74,3 +74,62 @@ export function resolveEffectiveHeaderIdentitySSOT(
     teacherPhone: showPhone ? customPhone || identity.teacherPhone : "",
   };
 }
+
+export interface DocumentSpecificHeaderOverride {
+  readonly customDocumentTitle?: string;
+  readonly headerCustomSubtitle?: string;
+  readonly customDurationText?: string;
+}
+
+const DOC_HEADER_OVERRIDES_STORAGE_KEY = "math_platform_pdf_doc_header_overrides_v1" as const;
+
+export function loadDocHeaderOverrideSSOT(
+  baseTitleKey: string | undefined
+): DocumentSpecificHeaderOverride | null {
+  if (typeof window === "undefined") return null;
+  const key = (baseTitleKey || "").trim();
+  if (!key) return null;
+  try {
+    const raw = window.localStorage.getItem(DOC_HEADER_OVERRIDES_STORAGE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, DocumentSpecificHeaderOverride>;
+    return map[key] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDocHeaderOverrideSSOT(
+  baseTitleKey: string | undefined,
+  override: DocumentSpecificHeaderOverride
+): void {
+  if (typeof window === "undefined") return;
+  const key = (baseTitleKey || "").trim();
+  if (!key) return;
+  try {
+    const raw = window.localStorage.getItem(DOC_HEADER_OVERRIDES_STORAGE_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, DocumentSpecificHeaderOverride>) : {};
+    map[key] = {
+      customDocumentTitle: override.customDocumentTitle ?? "",
+      headerCustomSubtitle: override.headerCustomSubtitle ?? "",
+      customDurationText: override.customDurationText ?? "",
+    };
+    const keys = Object.keys(map);
+    if (keys.length > 40) delete map[keys[0]];
+    window.localStorage.setItem(DOC_HEADER_OVERRIDES_STORAGE_KEY, JSON.stringify(map));
+  } catch { /* ignore storage quota errors */ }
+}
+
+export function buildMultiFormHeaderTitle(
+  settingsTitle: string | undefined,
+  defaultFormFullTitle: string,
+  formLetterAr: string,
+  firstFormDefaultTitle?: string
+): string {
+  const custom = (settingsTitle || "").trim();
+  if (!custom || custom === "مستند رياضيات" || (firstFormDefaultTitle && custom === firstFormDefaultTitle.trim())) {
+    return defaultFormFullTitle;
+  }
+  const stripped = custom.replace(/\s*[—–\-]\s*النموذج\s*\([^)]+\)\s*$/, "").trim();
+  return `${stripped || custom} — النموذج (${formLetterAr})`;
+}

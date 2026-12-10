@@ -18,11 +18,7 @@ import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/pr
 import { applyOrientationTransformToForms, applyOrientationTransformToQuestions, type GeometryFigureOrientationAction } from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
 import { applyFigureScaleDeltaToForms, applyFigureScaleDeltaToQuestions, applyPreviewFigureMutationToSheet, applyQuestionFigurePatchToForms, applyQuestionFigurePatchToQuestions } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
 import PDFPreviewOrchestrator from "@/features/pdf-preview-controls/pdf-preview-orchestrator";
-import {
-  loadStudioGlobalContextSSOT,
-  loadStudioReviewSettingsSSOT,
-  saveStudioGlobalContextSSOT,
-} from "@/core/ssot/studio-state-persistence-ssot";
+import { loadStudioGlobalContextSSOT, loadStudioReviewSettingsSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
 import type { FinalReviewScopeKind } from "@math-pdf-core/prompts/final-review-prompt-builder";
 import { loadStudioEditedSheetDraft, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
 import { loadPersistedPDFPrintSettingsSSOT, savePersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
@@ -119,6 +115,11 @@ export default function TeacherGenerationStudioView() {
 
   const gradeUnits = useMemo(() => loadActiveCurriculumUnitsSSOT(gradeId, activeTerm), [gradeId, activeTerm]);
   const targetedScopeText = useMemo(() => formatSelectedCurriculumScopeArabic(gradeUnits, selectedUnitIds, selectedLessonIds), [gradeUnits, selectedUnitIds, selectedLessonIds]);
+  const activeUnitDisplayAr = useMemo(() => {
+    const selectedTitles = gradeUnits.filter((u) => selectedUnitIds.includes(u.id)).map((u) => u.titleArabic.trim()).filter(Boolean);
+    if (selectedTitles.length > 0) return selectedTitles.slice(0, 3).join(" + ");
+    return unitTitle.trim();
+  }, [gradeUnits, selectedUnitIds, unitTitle]);
 
   // مزامنة الحالة المحفوظة فوراً عند تحميل الصفحة في المتصفح (لتفادي ضياع التبويب والشاشة بعد SSR أو Refresh)
   useEffect(() => {
@@ -197,37 +198,27 @@ export default function TeacherGenerationStudioView() {
           <div className="flex flex-wrap items-center gap-1.5">
             <StudioSchemaReferenceDownloadButton />
             {totalEditableQuestions > 0 && activeTabId !== "geometry_lab" && (
-              <button
-                type="button"
-                onClick={() => updatePane(pane === "inspect" ? "preview" : "inspect")}
-                className="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer shadow-xs"
-              >
+              <button type="button" onClick={() => updatePane(pane === "inspect" ? "preview" : "inspect")} className="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer shadow-xs">
                 {pane === "inspect" ? "🖨️ طباعة / تصدير PDF" : `✏️ معاينة وتعديل الأسئلة (${totalEditableQuestions})`}
               </button>
             )}
           </div>
         </header>
-
         <SegmentedWorkspaceTabsBar tabs={STUDIO_TABS} activeTabId={activeTabId} onSelectTab={updateTab} />
-
         {pane === "builder" && hasSavedDraft && totalEditableQuestions > 0 && activeTabId !== "geometry_lab" && (
           <StudioSavedDraftResumeBar questionsCount={totalEditableQuestions} onOpenInspect={() => updatePane("inspect")} onOpenPreview={() => updatePane("preview")} />
         )}
-
         <StudioCollapsibleSectionCard icon="target" titleAr="النطاق والدروس المستهدفة" summaryAr={contextSummary}>
           <StudioContextRibbonBar
             selectedGradeId={gradeId} selectedBranchId={branchId} selectedUnitTitle={unitTitle}
             selectedLessonTitle={lessonTitle} selectedLessonOrder={lessonOrder}
             notationLanguage={notationLanguage} onChangeNotationLanguage={updateNotationLanguage}
             selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
-            essayAnswerLinesCount={essayAnswerLinesCount}
-            onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
+            essayAnswerLinesCount={essayAnswerLinesCount} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
             onChangeGrade={updateGrade} onChangeBranch={updateBranch} onChangeUnitTitle={updateUnit}
-            onChangeLessonTitle={updateLesson} onChangeLessonOrder={updateOrder}
-            onChangeScopeSelection={handleScopeSelection}
+            onChangeLessonTitle={updateLesson} onChangeLessonOrder={updateOrder} onChangeScopeSelection={handleScopeSelection}
           />
         </StudioCollapsibleSectionCard>
-
         <StudioDraftScopeMismatchBanner
           currentSheetTitle={sheetTitle} expectedScopeTitle={expectedScopeTitle} questionsCount={totalEditableQuestions}
           wasAutoSynced={scopeTitleAutoSynced} onSyncTitleToScope={(t) => { applyTitle(t); setScopeTitleAutoSynced(true); }} onClearDraft={handleClearDraft}
@@ -279,7 +270,6 @@ export default function TeacherGenerationStudioView() {
           )}
           {activeTabId === "geometry_lab" && <StudioVisualGeometryLabTab gradeId={gradeId} branchId={branchId} />}
         </div>
-
         {pane === "inspect" && (
           <StudioPrintableQuestionsVisualEditor
             questions={sheetQuestions} forms={sheetForms} branchId={branchId} gradeId={gradeId} notationLanguage={notationLanguage}
@@ -289,13 +279,11 @@ export default function TeacherGenerationStudioView() {
             onReplaceQuestionsAndForms={replaceSheetContent} onGoToPreview={() => updatePane("preview")} onBackToBuilder={() => updatePane("builder")}
           />
         )}
-
         {pane === "preview" && (
           <PDFPreviewOrchestrator
             key={sheetTitle} customTitle={sheetTitle} customQuestions={sheetQuestions} customForms={sheetForms}
-            gradeNameAr={grade.nameArabic} branchNameAr={branch.nameArabic} branchId={branchId} gradeId={gradeId}
-            sourceTabId={activeTabId} reviewScope={reviewScope}
-            essayAnswerLinesCount={essayAnswerLinesCount} hasManualEssayLinesLock={hasManualLinesLock}
+            gradeNameAr={grade.nameArabic} branchNameAr={branch.nameArabic} unitNameAr={activeUnitDisplayAr} branchId={branchId} gradeId={gradeId}
+            sourceTabId={activeTabId} reviewScope={reviewScope} essayAnswerLinesCount={essayAnswerLinesCount} hasManualEssayLinesLock={hasManualLinesLock}
             onAutoFitResolvedLines={handleAutoFitResolvedLines} questionsCount={totalEditableQuestions}
             onOpenQuestionsEditor={() => updatePane("inspect")} onClosePreview={() => updatePane("builder")}
             onJumpToQuestionInEditor={(questionId, formIdx) => { setEditorFocusTarget({ questionId, formIdx, nonce: Date.now() }); updatePane("inspect"); }}
@@ -306,10 +294,7 @@ export default function TeacherGenerationStudioView() {
           />
         )}
       </main>
-
-      {activeTabId !== "geometry_lab" && (
-        <StudioMobilePaneFloatingSwitch activePane={pane} questionsCount={totalEditableQuestions} onChangePane={updatePane} />
-      )}
+      {activeTabId !== "geometry_lab" && <StudioMobilePaneFloatingSwitch activePane={pane} questionsCount={totalEditableQuestions} onChangePane={updatePane} />}
     </div>
   );
 }

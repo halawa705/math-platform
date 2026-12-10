@@ -8,7 +8,7 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { loadPersistedPDFPrintSettingsSSOT, PRINT_FONT_FAMILIES_SSOT, savePersistedPDFPrintSettingsSSOT, type PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import { loadDocHeaderOverrideSSOT, loadPersistedPDFPrintSettingsSSOT, PRINT_FONT_FAMILIES_SSOT, saveDocHeaderOverrideSSOT, savePersistedPDFPrintSettingsSSOT, type PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import { auditPrintableSheetQualityGate } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
 import StudioQualityGateSummaryCard from "@/features/generation-studio-hub/studio-quality-gate-summary-card";
 import { saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
@@ -25,9 +25,7 @@ import {
   saveDocumentToOvermathDriveVaultAsync, updateVaultRecordPatchOrDriveUrl, type VaultDocumentKind,
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 import { uploadSheetToGoogleDriveBridge } from "@/features/curriculum-library-hub/google-drive-bridge-uploader";
-import {
-  collectActiveStudioRawSourcePayload, computeMinimalQuestionOverridePatches, rehydrateFromRawSourcePayload,
-} from "@/features/curriculum-library-hub/vault-raw-reply-rehydrator";
+import { collectActiveStudioRawSourcePayload, computeMinimalQuestionOverridePatches, rehydrateFromRawSourcePayload } from "@/features/curriculum-library-hub/vault-raw-reply-rehydrator";
 import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import type { FinalReviewScopeKind } from "@math-pdf-core/prompts/final-review-prompt-builder";
 import type { GeometryFigureOrientationAction } from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
@@ -39,34 +37,20 @@ import PDFPreviewRedWarningBanner from "./pdf-preview-red-warning-banner";
 import PDFPreviewFormsPillTabs from "./pdf-preview-forms-pill-tabs";
 
 export interface PDFPreviewOrchestratorProps {
-  readonly customTitle?: string;
-  readonly customQuestions?: readonly PrintableMathQuestionItem[];
-  readonly customForms?: readonly PrintableExamFormGroup[];
-  readonly gradeNameAr?: string;
-  readonly branchNameAr?: string;
-  readonly branchId?: MathBranchId;
-  readonly gradeId?: string;
-  readonly sourceTabId?: string;
-  readonly reviewScope?: FinalReviewScopeKind;
-  readonly essayAnswerLinesCount?: number;
-  readonly hasManualEssayLinesLock?: boolean;
-  readonly onAutoFitResolvedLines?: (lines: number) => void;
-  readonly onClosePreview?: () => void;
-  readonly questionsCount?: number;
-  readonly onOpenQuestionsEditor?: () => void;
-  readonly onJumpToQuestionInEditor?: (questionId: string, formIdx?: number) => void;
+  readonly customTitle?: string; readonly customQuestions?: readonly PrintableMathQuestionItem[]; readonly customForms?: readonly PrintableExamFormGroup[];
+  readonly gradeNameAr?: string; readonly branchNameAr?: string; readonly unitNameAr?: string; readonly branchId?: MathBranchId; readonly gradeId?: string;
+  readonly sourceTabId?: string; readonly reviewScope?: FinalReviewScopeKind; readonly essayAnswerLinesCount?: number; readonly hasManualEssayLinesLock?: boolean;
+  readonly onAutoFitResolvedLines?: (lines: number) => void; readonly onClosePreview?: () => void; readonly questionsCount?: number;
+  readonly onOpenQuestionsEditor?: () => void; readonly onJumpToQuestionInEditor?: (questionId: string, formIdx?: number) => void;
   readonly onTransformGeometryFigure?: (figureId: string, action: GeometryFigureOrientationAction) => void;
   readonly onScaleQuestionFigure?: (targetId: string, mode: PreviewFigureScaleMode) => void;
   readonly onPatchQuestionFigure?: (questionId: string, patch: Partial<PrintableMathQuestionItem>) => void;
-  readonly onApplyTargetedRepair?: (next: {
-    readonly questions?: readonly PrintableMathQuestionItem[];
-    readonly forms?: readonly PrintableExamFormGroup[];
-  }) => void;
+  readonly onApplyTargetedRepair?: (next: { readonly questions?: readonly PrintableMathQuestionItem[]; readonly forms?: readonly PrintableExamFormGroup[] }) => void;
   readonly children?: React.ReactNode;
 }
 
 export default function PDFPreviewOrchestrator({
-  customTitle, customQuestions, customForms, gradeNameAr = "", branchNameAr = "",
+  customTitle, customQuestions, customForms, gradeNameAr = "", branchNameAr = "", unitNameAr = "",
   branchId = "plane_geometry", gradeId, sourceTabId, reviewScope,
   essayAnswerLinesCount, hasManualEssayLinesLock = false, onAutoFitResolvedLines,
   onClosePreview, questionsCount, onOpenQuestionsEditor, onJumpToQuestionInEditor,
@@ -76,11 +60,15 @@ export default function PDFPreviewOrchestrator({
   const userChangedAutoFitRef = useRef<boolean>(false);
   const userChangedTemplateRef = useRef<boolean>(false);
   const userChangedOrientationRef = useRef<boolean>(false);
+  const userEditedHeaderTextRef = useRef<boolean>(false);
   const [pagesCount, setPagesCount] = useState<number>(1);
   const [autoFitResolvedFontPt, setAutoFitResolvedFontPt] = useState<number | null>(null);
   const [selectedFormId, setSelectedFormId] = useState<string>("all");
   const [settings, setSettings] = useState<PDFPrintSettingsStateSSOT>(() =>
-    resolveExamAwarePDFSettings({ persisted: loadPersistedPDFPrintSettingsSSOT(), customTitle, customQuestions, customForms })
+    resolveExamAwarePDFSettings({
+      persisted: loadPersistedPDFPrintSettingsSSOT(), customTitle, customQuestions, customForms,
+      docHeaderOverride: loadDocHeaderOverrideSSOT(customTitle),
+    })
   );
   const [isToolsOpen, setIsToolsOpen] = useState<boolean>(false);
   const [driveFeedback, setDriveFeedback] = useState<string | null>(null);
@@ -88,24 +76,17 @@ export default function PDFPreviewOrchestrator({
   const [editingFigureQuestionId, setEditingFigureQuestionId] = useState<string | null>(null);
   const sheetContainerRef = useRef<HTMLDivElement>(null);
 
-  const editingTarget = useMemo(
-    () => findEditableFigureTargetInPreview(editingFigureQuestionId, customQuestions, customForms),
-    [editingFigureQuestionId, customQuestions, customForms]
-  );
-
+  const editingTarget = useMemo(() => findEditableFigureTargetInPreview(editingFigureQuestionId, customQuestions, customForms), [editingFigureQuestionId, customQuestions, customForms]);
   useEffect(() => {
-    userChangedOrientationRef.current = false;
-    setShowPrintRedWarning(false);
-    setSelectedFormId((prev) =>
-      customForms && prev !== "all" && !customForms.some((f) => f.formId === prev) ? "all" : prev
-    );
+    userChangedOrientationRef.current = false; setShowPrintRedWarning(false);
+    setSelectedFormId((prev) => customForms && prev !== "all" && !customForms.some((f) => f.formId === prev) ? "all" : prev);
   }, [customQuestions, customForms]);
-
   useEffect(() => {
     setSettings((prev) => resolveExamAwarePDFSettings({
       persisted: loadPersistedPDFPrintSettingsSSOT(), customTitle, customQuestions, customForms,
       preserveAutoFit: userChangedAutoFitRef.current, preserveTemplate: userChangedTemplateRef.current,
-      preserveOrientation: userChangedOrientationRef.current, prevSettings: prev,
+      preserveOrientation: userChangedOrientationRef.current, preserveCustomTitle: userEditedHeaderTextRef.current,
+      docHeaderOverride: loadDocHeaderOverrideSSOT(customTitle), prevSettings: prev,
     }));
   }, [customTitle, customQuestions, customForms]);
 
@@ -127,12 +108,27 @@ export default function PDFPreviewOrchestrator({
     }
     if (next.paperTemplateId !== settings.paperTemplateId) userChangedTemplateRef.current = true;
     if (next.pageOrientation !== settings.pageOrientation) userChangedOrientationRef.current = true;
+    if (next.customDocumentTitle !== settings.customDocumentTitle || next.headerCustomSubtitle !== settings.headerCustomSubtitle || next.customDurationText !== settings.customDurationText) {
+      userEditedHeaderTextRef.current = true;
+      saveDocHeaderOverrideSSOT(customTitle, {
+        customDocumentTitle: next.customDocumentTitle, headerCustomSubtitle: next.headerCustomSubtitle, customDurationText: next.customDurationText,
+      });
+    }
     const withLock = next.essayAnswerLinesCount !== settings.essayAnswerLinesCount ? { ...next, hasManualEssayLinesLock: true } : next;
     setSettings(withLock);
     savePersistedPDFPrintSettingsSSOT(withLock);
     if (next.essayAnswerLinesCount !== undefined) {
       saveStudioGlobalContextSSOT({ essayAnswerLinesCount: next.essayAnswerLinesCount, hasManualEssayLinesLock: withLock.hasManualEssayLinesLock });
     }
+  };
+
+  const handleApplyHeaderChanges = () => {
+    userEditedHeaderTextRef.current = true;
+    savePersistedPDFPrintSettingsSSOT(settings);
+    saveDocHeaderOverrideSSOT(customTitle, {
+      customDocumentTitle: settings.customDocumentTitle, headerCustomSubtitle: settings.headerCustomSubtitle, customDurationText: settings.customDurationText,
+    });
+    setSettings((prev) => ({ ...prev }));
   };
 
   const activeFont = PRINT_FONT_FAMILIES_SSOT[settings.fontFamilyId];
@@ -188,10 +184,11 @@ export default function PDFPreviewOrchestrator({
   };
 
   const resolveVaultDocKind = (title: string): VaultDocumentKind => {
+    if (sourceTabId === "forms" || (customForms && customForms.length > 0)) return "exam_forms";
     if (sourceTabId === "worksheet") return "worksheet";
     if (sourceTabId === "review") return reviewScope === "monthly_revision" || title.includes("شهر") ? "monthly_review" : "final_review";
     if (sourceTabId === "booklet") return "booklet";
-    if (sourceTabId === "exam" || sourceTabId === "forms" || (customForms && customForms.length > 0)) return "exam";
+    if (sourceTabId === "exam") return "exam";
     if (title.includes("ورقة عمل")) return "worksheet";
     if (title.includes("مراجعة") && title.includes("شهر")) return "monthly_review";
     if (title.includes("مراجعة")) return "final_review";
@@ -206,6 +203,7 @@ export default function PDFPreviewOrchestrator({
     const docKind = resolveVaultDocKind(title);
     const branchDisplay = branchNameAr || "الرياضيات";
     const gradeDisplay = gradeNameAr || "غير محدد";
+    const unitDisplay = unitNameAr.trim() || undefined;
     setDriveFeedback("⏳ جارٍ الحفظ السحابي...");
 
     const rawSourcePayload = collectActiveStudioRawSourcePayload({
@@ -218,18 +216,20 @@ export default function PDFPreviewOrchestrator({
         : undefined;
 
     const { record, cloudSynced } = await saveDocumentToOvermathDriveVaultAsync({
-      titleAr: title, docKind, branchAr: branchDisplay, gradeAr: gradeDisplay,
-      gradeId, termNumber: activeTerm, pagesCount: Math.max(1, pagesCount),
+      titleAr: title, docKind, branchAr: branchDisplay, gradeAr: gradeDisplay, gradeId, unitAr: unitDisplay,
+      termNumber: activeTerm, pagesCount: Math.max(1, pagesCount),
       fontUsed: `${activeFont.nameArabic.split("—")[0].trim()} ${settings.exactFontSizePt}pt`,
       rawSourcePayload, questionPatchesById, questions: structuredQuestions, settings,
     });
 
     const webhookUrl = (identity.googleDriveWebhookUrl || process.env.NEXT_PUBLIC_OVERMATH_DRIVE_WEBHOOK_URL || "").trim();
     const driveRes = await uploadSheetToGoogleDriveBridge({
-      webhookUrl, innerHtml: sheetContainerRef.current?.innerHTML || "", titleAr: title,
-      settings, termNumber: activeTerm, docKind, gradeDisplay,
+      webhookUrl, innerHtml: sheetContainerRef.current?.innerHTML || "", titleAr: title, settings,
+      termNumber: activeTerm, docKind, gradeDisplay, unitAr: unitDisplay, existingFileId: record.externalDriveFileId,
     });
-    if (driveRes.uploaded && driveRes.fileUrl) updateVaultRecordPatchOrDriveUrl(record.id, { externalDriveUrl: driveRes.fileUrl });
+    if (driveRes.uploaded && (driveRes.fileUrl || driveRes.fileId)) {
+      updateVaultRecordPatchOrDriveUrl(record.id, { externalDriveUrl: driveRes.fileUrl, externalDriveFileId: driveRes.fileId });
+    }
 
     setDriveFeedback(
       driveRes.uploaded && cloudSynced ? "✓ تم الحفظ سحابياً + في Google Drive"
@@ -267,7 +267,7 @@ export default function PDFPreviewOrchestrator({
         />
       )}
 
-      {isToolsOpen && <PDFControlsGroupedToolPanel settings={settings} orientationRecommendationAr={orientationAdvice.adviceMessageAr} onChangeSettings={handleUpdateSettings} />}
+      {isToolsOpen && <PDFControlsGroupedToolPanel settings={settings} orientationRecommendationAr={orientationAdvice.adviceMessageAr} onChangeSettings={handleUpdateSettings} onApplyHeaderChanges={handleApplyHeaderChanges} />}
 
       <PDFOrientationRecommendationBanner advice={orientationAdvice} currentOrientation={settings.pageOrientation ?? "portrait"} onSwitchOrientation={(pageOrientation) => handleUpdateSettings({ ...settings, pageOrientation })} />
 

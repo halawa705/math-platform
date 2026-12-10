@@ -31,11 +31,25 @@ function doPost(e) {
       return ContentService.createTextOutput(JSON.stringify({ ok: true, message: "Connected" }))
         .setMimeType(ContentService.MimeType.JSON);
     }
+    if (data.action === "delete") {
+      var ids = data.fileIds || [];
+      var deletedCount = 0;
+      for (var i = 0; i < ids.length; i++) {
+        if (!ids[i]) continue;
+        try { DriveApp.getFileById(String(ids[i])).setTrashed(true); deletedCount++; } catch (errDel) {}
+      }
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, deletedCount: deletedCount }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     var root = getOrCreateFolder(DriveApp.getRootFolder(), "منصة الفارس");
     var term = getOrCreateFolder(root, data.termFolderAr || "الترم الأول");
     var cat = getOrCreateFolder(term, data.categoryFolderAr || "المذكرات");
     var grade = getOrCreateFolder(cat, data.gradeFolderAr || "صفوف عامة");
-    var safeTitle = String(data.titleAr || "مستند رياضيات").replace(/[\\\\/:*?"<>|]/g, "-").slice(0, 140);
+    var unit = getOrCreateFolder(grade, data.unitFolderAr || "عام - كل الوحدات");
+    if (data.existingFileId) {
+      try { DriveApp.getFileById(String(data.existingFileId)).setTrashed(true); } catch (errPrev) {}
+    }
+    var safeTitle = String(data.titleAr || "مستند رياضيات").replace(/[\\\\/:*?"<>|]/g, "-").slice(0, 150);
     var fileName = safeTitle + ".pdf";
     var blob;
     try {
@@ -45,14 +59,15 @@ function doPost(e) {
       fileName = safeTitle + ".html";
       blob = Utilities.newBlob(data.htmlContent || "", "text/html", fileName);
     }
-    var old = grade.getFilesByName(fileName);
+    var old = unit.getFilesByName(fileName);
     while (old.hasNext()) old.next().setTrashed(true);
-    var file = grade.createFile(blob);
+    var file = unit.createFile(blob);
     return ContentService.createTextOutput(JSON.stringify({
       ok: true,
+      fileId: file.getId(),
       fileUrl: file.getUrl(),
       downloadUrl: file.getDownloadUrl(),
-      folderPath: ["منصة الفارس", data.termFolderAr, data.categoryFolderAr, data.gradeFolderAr].join(" / ")
+      folderPath: ["منصة الفارس", data.termFolderAr, data.categoryFolderAr, data.gradeFolderAr, data.unitFolderAr].join(" / ")
     })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
@@ -105,7 +120,7 @@ export default function SettingsGoogleDriveBridgeCard({
       <div className="p-2.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-1 font-bold">
         <div>📧 الحساب المستهدف: <span className="font-mono text-[var(--brand-primary)]">{OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL}</span></div>
         <div className="text-[11px] text-slate-600 dark:text-slate-300">
-          📁 التنظيم التلقائي: منصة الفارس ← الترم (الأول/الثاني) ← النوع (مذكرات/مراجعات/أوراق عمل/اختبارات ونماذج) ← مجلد كل صف دراسي.
+          📁 التنظيم التلقائي: منصة الفارس ← الترم (الأول/الثاني) ← النوع (مذكرات/مراجعات/أوراق عمل/اختبارات/نماذج امتحانية) ← مجلد الصف ← مجلد كل وحدة.
         </div>
       </div>
 

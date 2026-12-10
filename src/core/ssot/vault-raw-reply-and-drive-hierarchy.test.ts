@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  buildCanonicalVaultFileTitle,
   buildOvermathDriveFolderSegments,
+  filterVaultDocumentsForStudentGrade,
+  loadOvermathDriveArchive,
   saveDocumentToOvermathDriveVault,
+  updateVaultRecordFullMetadata,
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 import {
   computeMinimalQuestionOverridePatches,
@@ -30,37 +34,101 @@ describe("Ultra-Light Raw Reply Cloud Vault & Drive Folder Hierarchy", () => {
     });
   });
 
-  it("organizes Google Drive folders strictly as منصة الفارس / Term / Category / Grade", () => {
-    expect(buildOvermathDriveFolderSegments(1, "booklet", "الصف الثالث الإعدادي")).toEqual([
+  it("organizes Google Drive folders strictly as منصة الفارس / Term / Category / Grade / Unit and embeds unit in filename", () => {
+    expect(buildOvermathDriveFolderSegments(1, "booklet", "الصف الثالث الإعدادي", "الوحدة الأولى: العلاقات")).toEqual([
       "منصة الفارس",
       "الترم الأول",
       "المذكرات",
       "الصف الثالث الإعدادي",
+      "الوحدة الأولى: العلاقات",
     ]);
     expect(buildOvermathDriveFolderSegments(2, "monthly_review", "الصف الثاني الإعدادي")).toEqual([
       "منصة الفارس",
       "الترم الثاني",
       "المراجعات الشهرية",
       "الصف الثاني الإعدادي",
+      "عام - كل الوحدات",
     ]);
-    expect(buildOvermathDriveFolderSegments(2, "final_review", "الصف الأول الإعدادي")).toEqual([
+    expect(buildOvermathDriveFolderSegments(2, "final_review", "الصف الأول الإعدادي", "الجبر")).toEqual([
       "منصة الفارس",
       "الترم الثاني",
       "المراجعات النهائية",
       "الصف الأول الإعدادي",
+      "الجبر",
     ]);
-    expect(buildOvermathDriveFolderSegments(1, "worksheet", "الصف السادس الابتدائي")).toEqual([
+    expect(buildOvermathDriveFolderSegments(1, "worksheet", "الصف السادس الابتدائي", "الوحدة 2")).toEqual([
       "منصة الفارس",
       "الترم الأول",
       "أوراق العمل",
       "الصف السادس الابتدائي",
+      "الوحدة 2",
     ]);
     expect(buildOvermathDriveFolderSegments(2, "exam", "الصف الثالث الإعدادي")).toEqual([
       "منصة الفارس",
       "الترم الثاني",
-      "الاختبارات والنماذج",
+      "الاختبارات",
       "الصف الثالث الإعدادي",
+      "عام - كل الوحدات",
     ]);
+    expect(buildOvermathDriveFolderSegments(2, "exam_forms", "الصف الثالث الإعدادي", "الوحدة الأولى")).toEqual([
+      "منصة الفارس",
+      "الترم الثاني",
+      "النماذج الامتحانية",
+      "الصف الثالث الإعدادي",
+      "الوحدة الأولى",
+    ]);
+    expect(buildCanonicalVaultFileTitle("مذكرة جبر", "الوحدة الأولى")).toBe("مذكرة جبر — [الوحدة الأولى]");
+    expect(buildCanonicalVaultFileTitle("مراجعة الوحدة الأولى", "الوحدة الأولى")).toBe("مراجعة الوحدة الأولى");
+  });
+
+  it("overwrites existing vault records cleanly without duplicates and hides both exam & exam_forms from students", () => {
+    const first = saveDocumentToOvermathDriveVault({
+      titleAr: "مذكرة الدوال",
+      docKind: "booklet",
+      branchAr: "الجبر",
+      gradeAr: "الصف الثالث الإعدادي",
+      gradeId: "prep-3",
+      unitAr: "الوحدة الأولى",
+      termNumber: 1,
+      pagesCount: 2,
+      fontUsed: "Cairo 12.5pt",
+    });
+    updateVaultRecordFullMetadata(first.id, {
+      externalDriveFileId: "drive_file_123",
+      externalDriveUrl: "https://drive.google.com/file/d/drive_file_123/view",
+    });
+    const reSaved = saveDocumentToOvermathDriveVault({
+      titleAr: "مذكرة الدوال",
+      docKind: "booklet",
+      branchAr: "الجبر",
+      gradeAr: "الصف الثالث الإعدادي",
+      gradeId: "prep-3",
+      unitAr: "الوحدة الأولى",
+      termNumber: 1,
+      pagesCount: 3,
+      fontUsed: "Cairo 13pt",
+    });
+    expect(reSaved.id).toBe(first.id);
+    expect(reSaved.externalDriveFileId).toBe("drive_file_123");
+    expect(loadOvermathDriveArchive().length).toBe(1);
+
+    const formsDoc = saveDocumentToOvermathDriveVault({
+      titleAr: "نماذج شهر أكتوبر",
+      docKind: "exam_forms",
+      branchAr: "الجبر",
+      gradeAr: "الصف الثالث الإعدادي",
+      gradeId: "prep-3",
+      termNumber: 1,
+      pagesCount: 2,
+      fontUsed: "Cairo 12.5pt",
+    });
+    expect(formsDoc.docKind).toBe("exam_forms");
+    const studentVisible = filterVaultDocumentsForStudentGrade({
+      records: loadOvermathDriveArchive(),
+      gradeId: "prep-3",
+      termNumber: 1,
+    });
+    expect(studentVisible.map((r) => r.id)).toEqual([first.id]);
   });
 
   it("rehydrates Exam Forms, Single Exam, and Worksheet from raw replies + manual patches and strips heavy fields", () => {
@@ -124,7 +192,7 @@ describe("Ultra-Light Raw Reply Cloud Vault & Drive Folder Hierarchy", () => {
     expect(saved.questions).toBeUndefined();
     expect(saved.htmlContent).toBeUndefined();
     expect(saved.settings?.watermarkImageDataUrl).toBeUndefined();
-    expect(saved.driveFolderPathAr).toBe("منصة الفارس / الترم الأول / الاختبارات والنماذج / الصف الثالث الإعدادي");
+    expect(saved.driveFolderPathAr).toBe("منصة الفارس / الترم الأول / الاختبارات / الصف الثالث الإعدادي / عام - كل الوحدات");
 
     const restored = rehydrateVaultRecordToPrintableContent(saved);
     expect(restored.forms?.length).toBe(2);

@@ -33,6 +33,7 @@ export interface PDFControlsGroupedToolPanelProps {
   readonly settings: PDFPrintSettingsStateSSOT;
   readonly orientationRecommendationAr?: string;
   readonly onChangeSettings: (next: PDFPrintSettingsStateSSOT) => void;
+  readonly onApplyHeaderChanges?: () => void;
 }
 
 const GROUP_TABS: readonly SegmentedTabItem[] = [
@@ -53,6 +54,7 @@ function ToolRow({ labelAr, children }: { readonly labelAr: string; readonly chi
 export default function PDFControlsGroupedToolPanel({
   settings,
   onChangeSettings,
+  onApplyHeaderChanges,
 }: PDFControlsGroupedToolPanelProps) {
   const [activeGroup, setActiveGroup] = useState<string>("format");
   const set = (patch: Partial<PDFPrintSettingsStateSSOT>) =>
@@ -146,7 +148,7 @@ export default function PDFControlsGroupedToolPanel({
       )}
 
       {activeGroup === "header" && (
-        <PDFHeaderBrandingEditor settings={settings} onChange={set} />
+        <PDFHeaderBrandingEditor settings={settings} onChange={set} onApplyAndSave={onApplyHeaderChanges} />
       )}
 
       {activeGroup === "watermark" && (

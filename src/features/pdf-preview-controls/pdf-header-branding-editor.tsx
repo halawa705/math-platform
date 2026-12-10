@@ -7,6 +7,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 175 سطراً).
  */
 
+import { useState } from "react";
 import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 
 export const MODULE_ID_PDF_HEADER_BRANDING_EDITOR = "pdf_header_branding_editor" as const;
@@ -14,6 +15,7 @@ export const MODULE_ID_PDF_HEADER_BRANDING_EDITOR = "pdf_header_branding_editor"
 export interface PDFHeaderBrandingEditorProps {
   readonly settings: PDFPrintSettingsStateSSOT;
   readonly onChange: (patch: Partial<PDFPrintSettingsStateSSOT>) => void;
+  readonly onApplyAndSave?: () => void;
 }
 
 function ToggleChip({
@@ -45,7 +47,9 @@ function ToggleChip({
 export default function PDFHeaderBrandingEditor({
   settings,
   onChange,
+  onApplyAndSave,
 }: PDFHeaderBrandingEditorProps) {
+  const [savedToast, setSavedToast] = useState(false);
   const defaultStudentBar = settings.paperTemplateId !== "modern_editorial_handout";
   const showStudentBar = settings.headerShowStudentInfoBar ?? defaultStudentBar;
   const showGradeBadge = settings.headerShowGradeBadge !== false;
@@ -181,6 +185,24 @@ export default function PDFHeaderBrandingEditor({
             onClick={() => onChange({ hideAccreditation: showAccreditation })}
           />
         </div>
+      </div>
+
+      {/* 4. زر تطبيق وحفظ صريح للترويسة والتذييل */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border-hairline)]">
+        <button
+          type="button"
+          onClick={() => {
+            onApplyAndSave?.();
+            setSavedToast(true);
+            setTimeout(() => setSavedToast(false), 3000);
+          }}
+          className="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
+        >
+          <span>{savedToast ? "✓ تم تطبيق وحفظ التعديلات على الورقة" : "✓ تطبيق وحفظ تعديلات الترويسة"}</span>
+        </button>
+        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+          تُحفظ تعديلاتك وتبقى ظاهرة حتى بعد تحديث الصفحة (Refresh)
+        </span>
       </div>
     </div>
   );

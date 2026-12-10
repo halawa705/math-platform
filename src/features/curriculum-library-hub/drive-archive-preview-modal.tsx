@@ -11,8 +11,7 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import {
-  loadPersistedPDFPrintSettingsSSOT,
-  type DocumentAnswerVisibilityMode,
+  loadPersistedPDFPrintSettingsSSOT, type DocumentAnswerVisibilityMode, type PrintColorThemeId,
 } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import TwoColumnNewspaperPacker from "@math-pdf-core/pdf-layout-engine/two-column-newspaper-packer";
 import ModernEditorialTemplatePacker from "@math-pdf-core/pdf-layout-engine/modern-editorial-template-packer";
@@ -20,15 +19,12 @@ import MultiFormNewspaperPacker from "@math-pdf-core/pdf-layout-engine/multi-for
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { auditPrintableSheetQualityGate } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
 import { triggerIsolatedA4Print } from "@/features/pdf-preview-controls/pdf-isolated-print-trigger";
+import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import DriveArchiveMismatchBanner from "./drive-archive-mismatch-banner";
-import {
-  updateVaultRecordPatchOrDriveUrl,
-  type OvermathDriveArchivedRecord,
-} from "./overmath-google-drive-vault";
-import {
-  rehydrateVaultRecordToPrintableContent,
-  type VaultQuestionOverridePatch,
-} from "./vault-raw-reply-rehydrator";
+import DriveArchiveQuickEditBar from "./drive-archive-quick-edit-bar";
+import { uploadSheetToGoogleDriveBridge } from "./google-drive-bridge-uploader";
+import { updateVaultRecordFullMetadata, updateVaultRecordPatchOrDriveUrl, type OvermathDriveArchivedRecord, type VaultDocumentKind } from "./overmath-google-drive-vault";
+import { rehydrateVaultRecordToPrintableContent, type VaultQuestionOverridePatch } from "./vault-raw-reply-rehydrator";
 
 export const MODULE_ID_DRIVE_ARCHIVE_PREVIEW_MODAL =
   "drive_archive_preview_modal" as const;
@@ -61,12 +57,25 @@ export default function DriveArchivePreviewModal({
   const [answerMode, setAnswerMode] = useState<DocumentAnswerVisibilityMode>(
     defaultAnswerMode ?? record?.settings?.answerVisibilityMode ?? "questions_only"
   );
+  const [editTitle, setEditTitle] = useState(record?.titleAr ?? "");
+  const [editUnit, setEditUnit] = useState(record?.unitAr ?? "");
+  const [editTerm, setEditTerm] = useState<1 | 2>(record?.termNumber === 2 ? 2 : 1);
+  const [editKind, setEditKind] = useState<VaultDocumentKind>(record?.docKind ?? "booklet");
+  const [editColorThemeId, setEditColorThemeId] = useState<PrintColorThemeId>(record?.settings?.colorThemeId ?? "sky_editorial");
+  const [savingQuickEdit, setSavingQuickEdit] = useState(false);
+  const [quickEditFeedback, setQuickEditFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     setAnswerMode(defaultAnswerMode ?? record?.settings?.answerVisibilityMode ?? "questions_only");
     setLocalQuestions(rehydratedInitial.questions);
+    setEditTitle(record?.titleAr ?? "");
+    setEditUnit(record?.unitAr ?? "");
+    setEditTerm(record?.termNumber === 2 ? 2 : 1);
+    setEditKind(record?.docKind ?? "booklet");
+    setEditColorThemeId(record?.settings?.colorThemeId ?? loadPersistedPDFPrintSettingsSSOT().colorThemeId);
     setSavedFixFeedback(null);
-  }, [record?.id, rehydratedInitial.questions, defaultAnswerMode, record?.settings?.answerVisibilityMode]);
+    setQuickEditFeedback(null);
+  }, [record?.id, record?.titleAr, record?.unitAr, record?.termNumber, record?.docKind, record?.settings?.colorThemeId, rehydratedInitial.questions, defaultAnswerMode, record?.settings?.answerVisibilityMode]);
 
   const archiveAnswerMismatches = useMemo(() => {
     if (isStudentView || localQuestions.length === 0) return [];
@@ -112,8 +121,43 @@ export default function DriveArchivePreviewModal({
   const baseSettings = record.settings ?? loadPersistedPDFPrintSettingsSSOT();
   const effectiveSettings = {
     ...baseSettings,
-    customDocumentTitle: record.titleAr,
+    colorThemeId: isStudentView ? baseSettings.colorThemeId : editColorThemeId,
+    customDocumentTitle: isStudentView ? record.titleAr : (editTitle.trim() || record.titleAr),
     answerVisibilityMode: answerMode,
+  };
+
+  const handleSaveDualQuickEdit = async () => {
+    setSavingQuickEdit(true);
+    setQuickEditFeedback(null);
+    const updatedLocal = updateVaultRecordFullMetadata(record.id, {
+      titleAr: editTitle,
+      unitAr: editUnit,
+      termNumber: editTerm,
+      docKind: editKind,
+      settings: effectiveSettings,
+    });
+    const identity = loadTeacherIdentitySSOT();
+    const webhookUrl = (identity.googleDriveWebhookUrl || process.env.NEXT_PUBLIC_OVERMATH_DRIVE_WEBHOOK_URL || "").trim();
+    const driveRes = webhookUrl && sheetRef.current?.innerHTML
+      ? await uploadSheetToGoogleDriveBridge({
+          webhookUrl,
+          innerHtml: sheetRef.current.innerHTML,
+          titleAr: editTitle.trim() || record.titleAr,
+          settings: effectiveSettings,
+          termNumber: editTerm,
+          docKind: editKind,
+          gradeDisplay: record.gradeAr,
+          unitAr: editUnit.trim() || undefined,
+          existingFileId: record.externalDriveFileId,
+        })
+      : { uploaded: false };
+    const finalRec = driveRes.uploaded && (driveRes.fileUrl || driveRes.fileId)
+      ? updateVaultRecordPatchOrDriveUrl(record.id, { externalDriveUrl: driveRes.fileUrl, externalDriveFileId: driveRes.fileId })
+      : updatedLocal;
+    if (finalRec) onRecordUpdated?.(finalRec);
+    setSavingQuickEdit(false);
+    setQuickEditFeedback(driveRes.uploaded ? "✓ تم التحديث في الموقع + Google Drive" : "✓ تم التحديث وحُفظ في الموقع");
+    setTimeout(() => setQuickEditFeedback(null), 4000);
   };
 
   const handlePrintSavedDoc = () => {
@@ -131,145 +175,69 @@ export default function DriveArchivePreviewModal({
   };
 
   return (
-    <div
-      dir="rtl"
-      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-4xl max-h-[94vh] flex flex-col rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-hairline)] shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* شريط علوي للتحكم والطباعة ونسخ رابط المذكرة داخل الموقع */}
+    <div dir="rtl" className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={onClose}>
+      <div className="w-full max-w-4xl max-h-[94vh] flex flex-col rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-hairline)] shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="p-3 sm:p-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">
-              {record.titleAr}
-            </h3>
-            <p className="text-[11px] font-bold text-slate-500 truncate">
-              {record.gradeAr} • {record.branchAr} • {record.pagesCount} صفحة • {record.fontUsed}
-            </p>
+            <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">{record.titleAr}</h3>
+            <p className="text-[11px] font-bold text-slate-500 truncate">{record.gradeAr} • {record.branchAr} • {record.pagesCount} صفحة • {record.fontUsed}</p>
           </div>
-
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {hasLiveQuestions && (
-              <button
-                type="button"
-                onClick={() =>
-                  setAnswerMode((m) =>
-                    m === "questions_with_answers" ? "questions_only" : "questions_with_answers"
-                  )
-                }
-                className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-200 text-xs font-black cursor-pointer"
-              >
-                {answerMode === "questions_with_answers"
-                  ? isStudentView
-                    ? "📖 المذاكرة بالحلول"
-                    : "👁️ بالحلول"
-                  : isStudentView
-                  ? "📝 إظهار الحلول للمذاكرة"
-                  : "📝 أسئلة فقط"}
+              <button type="button" onClick={() => setAnswerMode((m) => (m === "questions_with_answers" ? "questions_only" : "questions_with_answers"))} className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-200 text-xs font-black cursor-pointer">
+                {answerMode === "questions_with_answers" ? (isStudentView ? "📖 المذاكرة بالحلول" : "👁️ بالحلول") : isStudentView ? "📝 إظهار الحلول للمذاكرة" : "📝 أسئلة فقط"}
               </button>
             )}
-
             {(hasLiveQuestions || hasHtmlSnapshot) && (
-              <button
-                type="button"
-                onClick={handlePrintSavedDoc}
-                className="min-h-[40px] px-3.5 rounded-xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer flex items-center gap-1.5 shadow-xs"
-              >
-                <span>🖨️</span>
-                <span>{isStudentView ? "تحميل / طباعة PDF" : "طباعة / PDF"}</span>
+              <button type="button" onClick={handlePrintSavedDoc} className="min-h-[40px] px-3.5 rounded-xl bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer flex items-center gap-1.5 shadow-xs">
+                <span>🖨️</span><span>{isStudentView ? "تحميل / طباعة PDF" : "طباعة / PDF"}</span>
               </button>
             )}
-
             {!isStudentView && record.externalDriveUrl && (
-              <a
-                href={record.externalDriveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1"
-              >
-                <span>📂</span>
-                <span>Google Drive</span>
+              <a href={record.externalDriveUrl} target="_blank" rel="noopener noreferrer" className="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1">
+                <span>📂</span><span>Google Drive</span>
               </a>
             )}
-
             {!isStudentView && (
-              <button
-                type="button"
-                onClick={handleCopyInSiteLink}
-                className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 text-[var(--brand-gold)] text-xs font-black cursor-pointer flex items-center gap-1"
-              >
-                <span>🔗</span>
-                <span>{copiedLink ? "✓ تم نسخ الرابط" : "نسخ رابط المذكرة"}</span>
+              <button type="button" onClick={handleCopyInSiteLink} className="min-h-[40px] px-3 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/45 text-[var(--brand-gold)] text-xs font-black cursor-pointer flex items-center gap-1">
+                <span>🔗</span><span>{copiedLink ? "✓ تم نسخ الرابط" : "نسخ رابط المذكرة"}</span>
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[40px] px-3 rounded-xl border border-[var(--border-hairline)] text-xs font-black text-slate-600 dark:text-slate-300 hover:bg-[var(--bg-surface-muted)] cursor-pointer"
-            >
-              ✕ إغلاق
-            </button>
+            <button type="button" onClick={onClose} className="min-h-[40px] px-3 rounded-xl border border-[var(--border-hairline)] text-xs font-black text-slate-600 dark:text-slate-300 hover:bg-[var(--bg-surface-muted)] cursor-pointer">✕ إغلاق</button>
           </div>
         </div>
 
-        {/* تنبيه مراجعة وتصحيح تعارض الإجابات المحفوظة للمعلم قبل إعادة الطباعة */}
         {!isStudentView && (
-          <DriveArchiveMismatchBanner
-            mismatches={archiveAnswerMismatches}
-            savedFixFeedback={savedFixFeedback}
-            numeralMode={effectiveSettings.numeralMode}
-            notationLanguage={effectiveSettings.notationLanguage}
-            onApplyFixes={applyVaultAnswerFixes}
+          <DriveArchiveQuickEditBar
+            titleAr={editTitle} unitAr={editUnit} termNumber={editTerm} docKind={editKind} colorThemeId={editColorThemeId}
+            saving={savingQuickEdit} feedback={quickEditFeedback} onChangeTitle={setEditTitle} onChangeUnit={setEditUnit}
+            onChangeTerm={setEditTerm} onChangeDocKind={setEditKind} onChangeColorTheme={setEditColorThemeId} onSaveDualSync={() => void handleSaveDualQuickEdit()}
           />
         )}
 
-        {/* عارض ورق الـ A4 الفعلي داخل الموقع */}
+        {!isStudentView && (
+          <DriveArchiveMismatchBanner
+            mismatches={archiveAnswerMismatches} savedFixFeedback={savedFixFeedback}
+            numeralMode={effectiveSettings.numeralMode} notationLanguage={effectiveSettings.notationLanguage} onApplyFixes={applyVaultAnswerFixes}
+          />
+        )}
+
         <div className="flex-1 overflow-y-auto p-3 sm:p-5 flex flex-col items-center">
           {hasLiveQuestions && patchedForms && patchedForms.length > 0 ? (
-            <MultiFormNewspaperPacker
-              forms={patchedForms}
-              settings={effectiveSettings}
-              subtitleAr={record.gradeAr}
-              sheetContainerRef={sheetRef}
-            />
+            <MultiFormNewspaperPacker forms={patchedForms} settings={effectiveSettings} subtitleAr={record.gradeAr} sheetContainerRef={sheetRef} />
           ) : hasLiveQuestions && effectiveSettings.paperTemplateId === "modern_editorial_handout" ? (
-            <ModernEditorialTemplatePacker
-              settings={effectiveSettings}
-              questions={localQuestions}
-              subtitleAr={record.gradeAr}
-              sheetContainerRef={sheetRef}
-            />
+            <ModernEditorialTemplatePacker settings={effectiveSettings} questions={localQuestions} subtitleAr={record.gradeAr} sheetContainerRef={sheetRef} />
           ) : hasLiveQuestions ? (
-            <TwoColumnNewspaperPacker
-              settings={effectiveSettings}
-              questions={localQuestions}
-              subtitleAr={record.gradeAr}
-              sheetContainerRef={sheetRef}
-            />
+            <TwoColumnNewspaperPacker settings={effectiveSettings} questions={localQuestions} subtitleAr={record.gradeAr} sheetContainerRef={sheetRef} />
           ) : hasHtmlSnapshot ? (
-            <div
-              ref={sheetRef}
-              className="w-full overflow-x-auto flex flex-col items-center gap-4"
-              dangerouslySetInnerHTML={{ __html: record.htmlContent! }}
-            />
+            <div ref={sheetRef} className="w-full overflow-x-auto flex flex-col items-center gap-4" dangerouslySetInnerHTML={{ __html: record.htmlContent! }} />
           ) : (
             <div className="my-10 p-6 rounded-2xl platform-card text-center max-w-md space-y-3">
               <div className="text-3xl">📄</div>
               <h4 className="text-sm font-black">هذا السجل قديم وتم حفظه كعنوان فقط قبل تفعيل حفظ الصفحات</h4>
-              <p className="text-xs font-bold text-slate-500 leading-relaxed">
-                عند حفظ أي مذكرة أو اختبار جديد من الاستوديو الآن، يتم حفظ صفحات الـ A4 كاملة داخل الموقع لتفتح هنا مباشرة مع رابطها الداخلي.
-              </p>
+              <p className="text-xs font-bold text-slate-500 leading-relaxed">عند حفظ أي مذكرة أو اختبار جديد من الاستوديو الآن، يتم حفظ صفحات الـ A4 كاملة داخل الموقع لتفتح هنا مباشرة.</p>
               <div className="flex items-center justify-center gap-2 pt-2">
-                <Link
-                  href="/studio"
-                  className="min-h-[42px] px-4 rounded-xl bg-[var(--hero-bg)] text-white text-xs font-black flex items-center"
-                >
-                  ⚡ الذهاب إلى الاستوديو
-                </Link>
+                <Link href="/studio" className="min-h-[42px] px-4 rounded-xl bg-[var(--hero-bg)] text-white text-xs font-black flex items-center">⚡ الذهاب إلى الاستوديو</Link>
               </div>
             </div>
           )}
