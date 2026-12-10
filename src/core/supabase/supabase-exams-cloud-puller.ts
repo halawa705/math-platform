@@ -61,6 +61,7 @@ export async function pullPublishedExamsFromSupabaseCloud(): Promise<
         gradeId: r.grade_id,
         gradeNameArabic: r.grade_name_ar || "",
         titleAr: r.title_ar,
+        termNumber: /_t2_/i.test(r.exam_code) ? 2 : 1,
         durationMinutes: r.duration_minutes || 60,
         availabilityDays,
         publishedAtIso,

@@ -33,6 +33,7 @@ export async function POST(req: Request) {
       gradeId?: string;
       gradeNameArabic?: string;
       titleAr?: string;
+      termNumber?: 1 | 2;
       durationMinutes?: number;
       availabilityDays?: number;
       revealAnswers?: boolean;
@@ -65,9 +66,12 @@ export async function POST(req: Request) {
     const revealAnswers = body.revealAnswers !== false;
 
     const nowMs = Date.now();
+    const termNumber: 1 | 2 = body.termNumber === 2 ? 2 : 1;
     const publishedAtIso = new Date(nowMs).toISOString();
     const expiresAtIso = new Date(nowMs + availabilityDays * 86_400_000).toISOString();
-    const examCode = (body.examCode || "").trim() || `exam_${gradeId}_${nowMs}`;
+    const examCode =
+      (body.examCode || "").trim() ||
+      (termNumber === 2 ? `exam_${gradeId}_t2_${nowMs}` : `exam_${gradeId}_${nowMs}`);
 
     await sbInsert(
       "exam_answer_keys",
@@ -103,6 +107,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       examCode,
+      termNumber,
       publishedCount: publicQuestions.length,
       excludedQuestionNumbers,
       publicQuestions,

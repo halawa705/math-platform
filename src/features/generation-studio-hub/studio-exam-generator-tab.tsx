@@ -20,7 +20,7 @@ import { useStudioExamUnitFocusWeights } from "./use-studio-exam-unit-focus-weig
 import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
 import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
 import { convertQuestionAssessmentIRToPrintableItem, type PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import { copyPromptAndOpenGradeNotebookLmSSOT } from "@/core/ssot/teacher-identity-ssot";
+import { copyPromptAndOpenGradeNotebookLmSSOT, loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import { buildStudentExamShareUrlSSOT, publishOnlineExamSSOT, refreshPublishedExamsFromSupabaseSSOT } from "@/features/electronic-exams-hub/published-online-exams-store";
 import { loadStudioExamSettingsSSOT, saveStudioExamSettingsSSOT, loadStudioGlobalContextSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
@@ -212,19 +212,20 @@ export default function StudioExamGeneratorTab({
     const numeralMode = loadPersistedPDFPrintSettingsSSOT().numeralMode ?? "western";
     const qs = rawQs.map((q) => ({ ...q, notationLanguage: q.notationLanguage ?? notationLanguage, numeralMode: q.numeralMode ?? numeralMode }));
     const finalTitle = p.customTitleAr.trim() || `اختبار — ${targetedScopeText || lessonTitle}`;
+    const activeTerm: 1 | 2 = loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1;
     let examCode = publishedInfo?.examId;
     let excl: readonly number[] = [];
 
     try {
       const res = await fetch("/api/exams/publish", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ examCode, gradeId, gradeNameArabic: gradeNameAr, titleAr: finalTitle, durationMinutes: p.durationMinutes, availabilityDays: p.availabilityDays, revealAnswers: p.revealAnswers, questions: qs }),
+        body: JSON.stringify({ examCode, gradeId, gradeNameArabic: gradeNameAr, titleAr: finalTitle, termNumber: activeTerm, durationMinutes: p.durationMinutes, availabilityDays: p.availabilityDays, revealAnswers: p.revealAnswers, questions: qs }),
       });
       const data = (await res.json()) as { success: boolean; examCode?: string; excludedQuestionNumbers?: readonly number[]; };
       if (res.ok && data.success && data.examCode) { examCode = data.examCode; excl = data.excludedQuestionNumbers ?? []; }
     } catch { /* المتابعة بالحفظ المحلي */ }
     const created = publishOnlineExamSSOT({
-      examId: examCode, gradeId, gradeNameArabic: gradeNameAr, titleAr: finalTitle,
+      examId: examCode, gradeId, gradeNameArabic: gradeNameAr, titleAr: finalTitle, termNumber: activeTerm,
       durationMinutes: p.durationMinutes, availabilityDays: p.availabilityDays, questions: qs,
     });
     void refreshPublishedExamsFromSupabaseSSOT();

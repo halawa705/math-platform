@@ -19,6 +19,16 @@ import {
   saveDocumentToOvermathDriveVault,
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 import { buildCloudStorageHealthReport } from "@/core/supabase/cloud-storage-health-calculator";
+import {
+  loadActiveExamsForGradeSSOT,
+  publishOnlineExamSSOT,
+  resolveExamTermNumber,
+} from "@/features/electronic-exams-hub/published-online-exams-store";
+import {
+  loadActiveOnlineHomeworkAssignment,
+  publishOnlineHomeworkAssignment,
+} from "@/features/homework-drills-hub/homework-auto-grading-engine";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 
 function createMockLocalStorage() {
@@ -46,6 +56,24 @@ const SAMPLE_QUESTION: PrintableMathQuestionItem = {
   promptAr: "أوجد قيمة س إذا كان س + ٢ = ٥",
   modelAnswerAr: "٣",
   solutionStepsAr: ["س = ٥ - ٢", "س = ٣"],
+};
+
+const SAMPLE_IR_QUESTION: QuestionAssessmentIR = {
+  questionId: "ir-1",
+  displayOrderNumber: 1,
+  branchId: "algebra",
+  unitId: "u1",
+  lessonId: "l1",
+  lessonTitleArabic: "التحليل",
+  patternKind: "mcq",
+  cognitiveDepth: "direct_application",
+  allocatedMarks: 1,
+  estimatedSolveMinutes: 1,
+  promptArabic: "ناتج ٢ + ٣ يساوي ...",
+  mcqChoicesArabic: ["٤", "٥", "٦", "٧"],
+  correctMcqChoiceIndex: 1,
+  modelSolutionStepsArabic: ["٢ + ٣ = ٥"],
+  finalCanonicalAnswerArabic: "٥",
 };
 
 describe("Term 1 / Term 2 Isolation & Lightweight In-Site Vault", () => {
@@ -322,5 +350,66 @@ describe("Term 1 / Term 2 Isolation & Lightweight In-Site Vault", () => {
     expect(criticalReport.status).toBe("critical");
     expect(criticalReport.usagePct).toBe(86.4);
     expect(criticalReport.topConsumerAr).toBe("تسليمات الطلاب وصور الحل");
+  });
+
+  it("7. Tags and isolates published online exams by termNumber (_t2_ suffix vs Term 1 default)", () => {
+    const realNow = Date.now();
+    vi.spyOn(Date, "now").mockReturnValueOnce(realNow + 1).mockReturnValueOnce(realNow + 2);
+
+    const t1Exam = publishOnlineExamSSOT({
+      gradeId: "prep-2",
+      gradeNameArabic: "الصف الثاني الإعدادي",
+      titleAr: "اختبار ترم أول",
+      termNumber: 1,
+      durationMinutes: 30,
+      questions: [SAMPLE_IR_QUESTION],
+    });
+    const t2Exam = publishOnlineExamSSOT({
+      gradeId: "prep-2",
+      gradeNameArabic: "الصف الثاني الإعدادي",
+      titleAr: "اختبار ترم ثاني",
+      termNumber: 2,
+      durationMinutes: 30,
+      questions: [SAMPLE_IR_QUESTION],
+    });
+
+    expect(resolveExamTermNumber(t1Exam)).toBe(1);
+    expect(resolveExamTermNumber(t2Exam)).toBe(2);
+    expect(t2Exam.examId).toContain("_t2_");
+
+    expect(loadActiveExamsForGradeSSOT("prep-2", 1).map((e) => e.titleAr)).toEqual(["اختبار ترم أول"]);
+    expect(loadActiveExamsForGradeSSOT("prep-2", 2).map((e) => e.titleAr)).toEqual(["اختبار ترم ثاني"]);
+  });
+
+  it("8. Tags and isolates online homework assignments by termNumber", () => {
+    publishOnlineHomeworkAssignment({
+      assignmentId: "hw-t1",
+      gradeId: "prep-2",
+      gradeNameArabic: "الصف الثاني الإعدادي",
+      unitId: "u1",
+      unitTitleArabic: "الجبر",
+      lessonId: "l1",
+      lessonTitleArabic: "واجب الترم الأول",
+      branchId: "algebra",
+      termNumber: 1,
+      createdAtIso: "2026-10-01",
+      questions: [SAMPLE_IR_QUESTION],
+    });
+    publishOnlineHomeworkAssignment({
+      assignmentId: "hw-t2",
+      gradeId: "prep-2",
+      gradeNameArabic: "الصف الثاني الإعدادي",
+      unitId: "u2",
+      unitTitleArabic: "الجبر",
+      lessonId: "l2",
+      lessonTitleArabic: "واجب الترم الثاني",
+      branchId: "algebra",
+      termNumber: 2,
+      createdAtIso: "2026-12-10",
+      questions: [SAMPLE_IR_QUESTION],
+    });
+
+    expect(loadActiveOnlineHomeworkAssignment("prep-2", 1)?.lessonTitleArabic).toBe("واجب الترم الأول");
+    expect(loadActiveOnlineHomeworkAssignment("prep-2", 2)?.lessonTitleArabic).toBe("واجب الترم الثاني");
   });
 });

@@ -22,6 +22,7 @@ import {
   gradeStudentHomeworkAnswer,
   type PublishedOnlineHomeworkAssignment,
 } from "./homework-auto-grading-engine";
+import { IDENTITY_UPDATED_EVENT_NAME } from "@/core/ssot/teacher-identity-ssot";
 
 export const MODULE_ID_STUDENT_HOMEWORK_INTERACTIVE_SOLVER = "student_homework_interactive_solver" as const;
 
@@ -39,7 +40,16 @@ export default function StudentHomeworkInteractiveSolver({
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
 
   useEffect(() => {
-    setAssignment(loadActiveOnlineHomeworkAssignment(gradeId));
+    const syncHomework = () => {
+      setAssignment(loadActiveOnlineHomeworkAssignment(gradeId));
+    };
+    syncHomework();
+    window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncHomework);
+    window.addEventListener("storage", syncHomework);
+    return () => {
+      window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncHomework);
+      window.removeEventListener("storage", syncHomework);
+    };
   }, [gradeId]);
 
   if (!assignment) {

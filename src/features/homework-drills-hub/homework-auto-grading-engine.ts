@@ -8,6 +8,7 @@
 import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import { isStudentShortAnswerCorrect } from "@/core/exam-grading/short-answer-matcher";
+import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 
 export const MODULE_ID_HOMEWORK_AUTO_GRADING_ENGINE =
   "homework_auto_grading_engine" as const;
@@ -21,6 +22,7 @@ export interface PublishedOnlineHomeworkAssignment {
   readonly lessonId: string;
   readonly lessonTitleArabic: string;
   readonly branchId: MathBranchId;
+  readonly termNumber?: 1 | 2;
   readonly createdAtIso: string;
   readonly questions: readonly QuestionAssessmentIR[];
 }
@@ -42,11 +44,16 @@ function readHomeworkList(): PublishedOnlineHomeworkAssignment[] {
   }
 }
 
-/** أحدث واجب منشور فعلياً للصف المحدد (أو أحدث واجب عموماً)، أو null إن لم ينشر المعلم أي واجب. */
+/** أحدث واجب منشور فعلياً للصف المحدد والفصل الدراسي النشط (أو null إن لم ينشر). */
 export function loadActiveOnlineHomeworkAssignment(
-  gradeId?: string
+  gradeId?: string,
+  termNumber?: 1 | 2
 ): PublishedOnlineHomeworkAssignment | null {
-  const list = readHomeworkList();
+  const effectiveTerm: 1 | 2 =
+    termNumber ?? (loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
+  const list = readHomeworkList().filter(
+    (a) => (a.termNumber ?? 1) === effectiveTerm
+  );
   return (gradeId ? list.find((a) => a.gradeId === gradeId) : list[0]) || null;
 }
 
@@ -55,10 +62,16 @@ export function publishOnlineHomeworkAssignment(
 ): void {
   if (typeof window === "undefined") return;
   try {
-    const others = readHomeworkList().filter((a) => a.assignmentId !== assignment.assignmentId);
+    const stamped: PublishedOnlineHomeworkAssignment = {
+      ...assignment,
+      termNumber:
+        assignment.termNumber ??
+        (loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1),
+    };
+    const others = readHomeworkList().filter((a) => a.assignmentId !== stamped.assignmentId);
     window.localStorage.setItem(
       HOMEWORK_STORAGE_KEY,
-      JSON.stringify([assignment, ...others].slice(0, 30))
+      JSON.stringify([stamped, ...others].slice(0, 30))
     );
   } catch {
     // ignore storage write error

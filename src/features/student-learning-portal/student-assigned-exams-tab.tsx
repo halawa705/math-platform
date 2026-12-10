@@ -21,6 +21,7 @@ import {
   EXAM_SUBMISSIONS_UPDATED_EVENT,
   refreshExamSubmissionsFromSupabaseSSOT,
 } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
+import { IDENTITY_UPDATED_EVENT_NAME } from "@/core/ssot/teacher-identity-ssot";
 import { useExamSession } from "./exam-session/use-exam-session";
 import ExamModeSelectionGate from "./exam-session/exam-mode-selection-gate";
 import ExamTopProgressBar from "./exam-session/exam-top-progress-bar";
@@ -81,9 +82,13 @@ export default function StudentAssignedExamsTab({
     void refreshExamSubmissionsFromSupabaseSSOT();
     window.addEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, syncLocal);
     window.addEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, syncLocal);
+    window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncLocal);
+    window.addEventListener("storage", syncLocal);
     return () => {
       window.removeEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, syncLocal);
       window.removeEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, syncLocal);
+      window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncLocal);
+      window.removeEventListener("storage", syncLocal);
     };
   }, [gradeId, initialExamId, isTeacherPreview]);
 

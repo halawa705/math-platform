@@ -2,13 +2,19 @@
 
 /**
  * @file cloud-storage-health-warning-card.tsx
- * @description بطاقة مراقبة استهلاك مساحة التخزين السحابي المجانية (500 ميجا) مع تحذيرات مبكرة قبل الامتلاء.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 145 سطراً).
+ * @description بطاقة مراقبة استهلاك مساحة التخزين السحابي المجانية (500 ميجا) مع تحذيرات مبكرة وتفريغ ملفات الترم الأول بضغطة واحدة.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 175 سطراً).
  */
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { CloudStorageHealthReport } from "@/core/supabase/cloud-storage-health-calculator";
+import {
+  OVERMATH_DRIVE_UPDATED_EVENT,
+  deleteAllDocumentsFromOvermathDriveVault,
+  loadOvermathDriveArchive,
+} from "@/features/curriculum-library-hub/overmath-google-drive-vault";
+import VaultDoubleConfirmDeleteModal from "@/features/curriculum-library-hub/vault-double-confirm-delete-modal";
 
 export const MODULE_ID_CLOUD_STORAGE_HEALTH_WARNING_CARD =
   "cloud_storage_health_warning_card" as const;
@@ -23,6 +29,8 @@ export default function CloudStorageHealthWarningCard({
 }) {
   const [report, setReport] = useState<CloudStorageHealthReport | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
+  const [term1VaultCount, setTerm1VaultCount] = useState<number>(0);
+  const [cleanupModalOpen, setCleanupModalOpen] = useState<boolean>(false);
 
   const fetchReport = async (forceRefresh = false) => {
     if (!forceRefresh && typeof window !== "undefined") {
@@ -61,8 +69,31 @@ export default function CloudStorageHealthWarningCard({
   };
 
   useEffect(() => {
+    const syncTerm1Count = () => {
+      const count = loadOvermathDriveArchive().filter((r) => (r.termNumber ?? 1) === 1).length;
+      setTerm1VaultCount(count);
+    };
+    syncTerm1Count();
     void fetchReport(false);
+    window.addEventListener(OVERMATH_DRIVE_UPDATED_EVENT, syncTerm1Count);
+    window.addEventListener("storage", syncTerm1Count);
+    return () => {
+      window.removeEventListener(OVERMATH_DRIVE_UPDATED_EVENT, syncTerm1Count);
+      window.removeEventListener("storage", syncTerm1Count);
+    };
   }, []);
+
+  const handleConfirmCleanupTerm1 = () => {
+    deleteAllDocumentsFromOvermathDriveVault({ termNumber: 1 });
+    setCleanupModalOpen(false);
+    setTerm1VaultCount(0);
+    try {
+      window.sessionStorage.removeItem(CACHE_KEY);
+    } catch {
+      // ignore
+    }
+    window.setTimeout(() => void fetchReport(true), 600);
+  };
 
   if (!report) return null;
   if (compactWarningOnly && report.status === "safe") return null;
@@ -100,14 +131,25 @@ export default function CloudStorageHealthWarningCard({
             {report.estimatedDbMb} ميجا / {report.limitMb} ميجا ({report.usagePct}٪)
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => void fetchReport(true)}
-          disabled={loading}
-          className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11px] font-black text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
-        >
-          {loading ? "جارٍ الفحص..." : "تحديث القياس"}
-        </button>
+        <div className="flex items-center gap-1.5">
+          {!compactWarningOnly && term1VaultCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setCleanupModalOpen(true)}
+              className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11px] font-black text-rose-700 dark:text-rose-300 hover:bg-rose-50 cursor-pointer"
+            >
+              🧹 تفريغ الترم ١ ({term1VaultCount})
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void fetchReport(true)}
+            disabled={loading}
+            className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11px] font-black text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
+          >
+            {loading ? "جارٍ الفحص..." : "تحديث القياس"}
+          </button>
+        </div>
       </div>
 
       <div className="h-2.5 rounded-full bg-[var(--bg-surface-muted)] overflow-hidden">
@@ -122,12 +164,23 @@ export default function CloudStorageHealthWarningCard({
           <span className="text-rose-900 dark:text-rose-200">
             ⚠️ أكبر مستهلك حالياً: {report.topConsumerAr}. فرّغ الملفات أو الاختبارات القديمة للبقاء في الخطة المجانية.
           </span>
-          <Link
-            href="/library?tab=archive"
-            className="px-3 py-1.5 rounded-xl bg-[var(--hero-bg)] text-[var(--hero-fg)] text-xs font-black shrink-0"
-          >
-            فتح الخزينة للتفريغ ←
-          </Link>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {term1VaultCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setCleanupModalOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black cursor-pointer shrink-0"
+              >
+                🧹 تفريغ ملفات الترم الأول ({term1VaultCount})
+              </button>
+            )}
+            <Link
+              href="/library?tab=archive"
+              className="px-3 py-1.5 rounded-xl bg-[var(--hero-bg)] text-[var(--hero-fg)] text-xs font-black shrink-0"
+            >
+              فتح الخزينة للتفريغ ←
+            </Link>
+          </div>
         </div>
       )}
 
@@ -144,6 +197,14 @@ export default function CloudStorageHealthWarningCard({
           ))}
         </div>
       )}
+
+      <VaultDoubleConfirmDeleteModal
+        isOpen={cleanupModalOpen}
+        targetCount={term1VaultCount}
+        scopeLabelAr="جميع ملفات الترم الأول في الخزينة"
+        onCancel={() => setCleanupModalOpen(false)}
+        onConfirmFinalDelete={handleConfirmCleanupTerm1}
+      />
     </section>
   );
 }

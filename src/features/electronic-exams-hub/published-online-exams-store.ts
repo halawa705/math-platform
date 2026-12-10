@@ -13,6 +13,7 @@ import {
 } from "@/core/exam-grading/online-exam-public-key-splitter";
 import { pullPublishedExamsFromSupabaseCloud } from "@/core/supabase/supabase-cloud-sync-ssot";
 import { notifyRealtimeTableUpdated } from "@/core/supabase/supabase-realtime-submissions-channel";
+import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 
 export type PublishedExamQuestionItem = OnlinePublicQuestion &
   Partial<Omit<QuestionAssessmentIR, "mcqChoicesArabic">>;
@@ -22,6 +23,7 @@ export interface PublishedOnlineExam {
   readonly gradeId: string;
   readonly gradeNameArabic: string;
   readonly titleAr: string;
+  readonly termNumber?: 1 | 2;
   readonly durationMinutes: number;
   readonly availabilityDays: number;
   readonly publishedAtIso: string;
@@ -146,8 +148,25 @@ export async function refreshPublishedExamsFromSupabaseSSOT(): Promise<readonly 
   return exams;
 }
 
-export function loadActiveExamsForGradeSSOT(gradeId: string): readonly PublishedOnlineExam[] {
-  return loadAllPublishedExamsSSOT().filter((e) => e.gradeId === gradeId && e.status === "active");
+export function resolveExamTermNumber(
+  exam: Pick<PublishedOnlineExam, "examId" | "termNumber">
+): 1 | 2 {
+  if (exam.termNumber === 2 || /_t2_/i.test(exam.examId)) return 2;
+  return 1;
+}
+
+export function loadActiveExamsForGradeSSOT(
+  gradeId: string,
+  termNumber?: 1 | 2
+): readonly PublishedOnlineExam[] {
+  const effectiveTerm =
+    termNumber ?? (loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
+  return loadAllPublishedExamsSSOT().filter(
+    (e) =>
+      e.gradeId === gradeId &&
+      e.status === "active" &&
+      resolveExamTermNumber(e) === effectiveTerm
+  );
 }
 
 export function publishOnlineExamSSOT(input: {
@@ -155,6 +174,7 @@ export function publishOnlineExamSSOT(input: {
   readonly gradeId: string;
   readonly gradeNameArabic: string;
   readonly titleAr: string;
+  readonly termNumber?: 1 | 2;
   readonly durationMinutes: number;
   readonly availabilityDays?: number;
   readonly questions: readonly QuestionAssessmentIR[];
@@ -162,10 +182,14 @@ export function publishOnlineExamSSOT(input: {
   const existing = loadAllPublishedExamsSSOT();
   const safeDays = Math.max(1, Math.round(input.availabilityDays ?? 7));
   const nowMs = Date.now();
+  const activeTerm: 1 | 2 =
+    input.termNumber ?? (loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
   const publishedAtIso = new Date(nowMs).toISOString();
   const expiresAtIso = new Date(nowMs + safeDays * 86_400_000).toISOString();
   const { publicQuestions, answerKey } = splitExamIntoPublicAndKey(input.questions);
-  const resolvedExamId = input.examId || `exam_${input.gradeId}_${nowMs}`;
+  const resolvedExamId =
+    input.examId ||
+    (activeTerm === 2 ? `exam_${input.gradeId}_t2_${nowMs}` : `exam_${input.gradeId}_${nowMs}`);
 
   saveLocalExamAnswerKeySSOT(resolvedExamId, answerKey);
 
@@ -174,6 +198,7 @@ export function publishOnlineExamSSOT(input: {
     gradeId: input.gradeId,
     gradeNameArabic: input.gradeNameArabic,
     titleAr: input.titleAr,
+    termNumber: activeTerm,
     durationMinutes: input.durationMinutes,
     availabilityDays: safeDays,
     publishedAtIso,
