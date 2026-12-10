@@ -16,22 +16,34 @@ export interface ExpectedStudioTabTitleParams {
   readonly lessonTitle: string;
   readonly lessonOrder: number;
   readonly targetedScopeText: string;
+  readonly reviewScope?: "final_exam_night_capsule" | "monthly_revision";
 }
 
 export function buildExpectedStudioTabDocumentTitle(
   params: ExpectedStudioTabTitleParams
 ): string {
-  const { activeTabId, gradeId, unitTitle, lessonTitle, lessonOrder, targetedScopeText } = params;
+  const {
+    activeTabId,
+    gradeId,
+    unitTitle,
+    lessonTitle,
+    lessonOrder,
+    targetedScopeText,
+    reviewScope,
+  } = params;
   if (activeTabId === "geometry_lab") return "";
 
   if (activeTabId === "review") {
+    const isExamNight = reviewScope === "final_exam_night_capsule";
+    const fallbackLesson = isExamNight ? "مراجعة ليلة الامتحان" : "مراجعة اختبار الشهر";
+    const prefix = isExamNight ? "مراجعة ليلة الامتحان" : "مراجعة شهر";
     const std = buildStandardDocumentTitleSSOT({
       gradeId,
       unitTitleInput: targetedScopeText ? "" : unitTitle,
-      lessonTitleInput: targetedScopeText || "مراجعة اختبار الشهر",
+      lessonTitleInput: targetedScopeText || fallbackLesson,
       omitLessonOrder: true,
     });
-    return std.includes("مراجعة") ? std : `مراجعة شهر • ${std}`;
+    return std.includes("مراجعة") ? std : `${prefix} • ${std}`;
   }
 
   if (activeTabId === "exam") {

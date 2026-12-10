@@ -21,6 +21,7 @@ import {
   repairStrippedGeometryPointFields,
 } from "./structured-geometry-spec-normalizer";
 import { tryRecoverStrippedGeometryScene } from "./structured-geometry-scene-recovery";
+import { normalizeAndRecoverPrimaryBarOrAreaRecord } from "./structured-primary-bar-and-area-normalizer";
 
 export const MODULE_ID_STRUCTURED_FIGURE_JSON_EXTRACTOR =
   "structured_figure_json_extractor" as const;
@@ -75,7 +76,12 @@ function normalizeJsonQuotesAndDigits(rawInner: string): string {
     }
     out += inString ? ch : toWesternNumeralsSSOT(ch).replace(/،/g, ",");
   }
-  return out.replace(/,\s*([}\]])/g, "$1");
+  return out
+    .replace(/\[\s*,\s*\]/g, "[null,null]")
+    .replace(/\[\s*,/g, "[null,")
+    .replace(/,\s*(?=,)/g, ",null")
+    .replace(/\]\s*,\s*\]/g, "],null]")
+    .replace(/,\s*([}\]])/g, "$1");
 }
 
 /**
@@ -155,10 +161,14 @@ export function extractStructuredFigurePayload(
     };
   }
 
-  const strippedArrayFieldRe = /"(values|slices|counts|bins|rows|points|leaves)"\s*:\s*([},])/g;
+  const strippedArrayFieldRe =
+    /"(values|slices|counts|bins|rows|cols|topParts|leftParts|parts|topQuotients|innerDividends|cells|points|leaves)"\s*:\s*([},])/g;
   const strippedValuesDetected = strippedArrayFieldRe.test(normalized);
   const arrayRepaired = strippedValuesDetected
-    ? normalized.replace(/"(values|slices|counts|bins|rows|points|leaves)"\s*:\s*([},])/g, '"$1":[]$2')
+    ? normalized.replace(
+        /"(values|slices|counts|bins|rows|cols|topParts|leftParts|parts|topQuotients|innerDividends|cells|points|leaves)"\s*:\s*([},])/g,
+        '"$1":[]$2'
+      )
     : normalized;
   const pointRepair = repairStrippedGeometryPointFields(arrayRepaired);
   const repairForParse = pointRepair.repaired;
@@ -199,6 +209,16 @@ export function extractStructuredFigurePayload(
     const statsNormalized = normalizeRawStructuredStatsSpec(rawRecord);
     const geomNormalized = normalizeRawStructuredGeometrySpec(statsNormalized, contextPromptArabic);
     let record = geomNormalized.record;
+    const primaryNormalized = normalizeAndRecoverPrimaryBarOrAreaRecord(record, contextPromptArabic);
+    record = primaryNormalized.record;
+    if (primaryNormalized.recoveryDiagnosticAr) {
+      return {
+        found: true,
+        isExplicitNull: false,
+        parseErrorAr: primaryNormalized.recoveryDiagnosticAr,
+        rawTag: span.rawTag,
+      };
+    }
     const isGeoScene = record.template === "geometry_scene" || record.template === "geometry_points";
     const hasMissingPts = geomNormalized.missingGeometryPoints.length > 0 || pointRepair.strippedPointsDetected;
     const hasConstraintHint = Boolean(contextPromptArabic && /\/\/|∥|\\parallel|⊥|على\s+استقامة/.test(contextPromptArabic));

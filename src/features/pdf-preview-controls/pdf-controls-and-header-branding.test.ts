@@ -137,12 +137,14 @@ describe("Reorganized PDF Controls & Extended Header/Footer Branding", () => {
     expect(sovereignHtml).not.toContain("اسم الطالب:");
   });
 
-  it("5. Persists and restores expanded header branding options in SSOT cleanly", () => {
+  it("5. Persists header branding options while dropping document-specific title & subtitle across sessions", () => {
     const store = new Map<string, string>([
       [
         "math_platform_pdf_print_settings_ssot_v4",
         JSON.stringify({
+          customDocumentTitle: "عنوان قديم",
           headerCustomSubtitle: "التقييم الأسبوعي",
+          headerCustomBrandName: "أكاديمية الفارس",
           headerShowStudentInfoBar: true,
           headerShowFooter: false,
           compactHeader: true,
@@ -156,7 +158,9 @@ describe("Reorganized PDF Controls & Extended Header/Footer Branding", () => {
     });
     try {
       const loaded = loadPersistedPDFPrintSettingsSSOT();
-      expect(loaded.headerCustomSubtitle).toBe("التقييم الأسبوعي");
+      expect(loaded.headerCustomSubtitle).toBe("");
+      expect(loaded.customDocumentTitle).toBe(DEFAULT_PDF_PRINT_SETTINGS_SSOT.customDocumentTitle);
+      expect(loaded.headerCustomBrandName).toBe("أكاديمية الفارس");
       expect(loaded.headerShowStudentInfoBar).toBe(true);
       expect(loaded.headerShowFooter).toBe(false);
       expect(loaded.compactHeader).toBe(true);

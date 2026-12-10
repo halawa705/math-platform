@@ -70,21 +70,28 @@ export function OfficialMcqAnswerKeySummaryTable({
           const rawChoiceVal = q.mcqChoicesAr?.[idx] || q.modelAnswerAr || "";
           const choiceVal = rawChoiceVal.replace(/[،,.;]+$/g, "").trim();
           const visLen = estimateVisualChoiceLength(choiceVal);
-          const maxLen = gridCols === 5 ? 24 : 30;
+          const maxLen = gridCols === 5 ? 22 : 30;
           const showChoiceValue = choiceVal.length > 0 && visLen <= maxLen;
-          const isLongChoice = visLen > 18;
-          const isMediumChoice = visLen > 12;
+          const isLongChoice = visLen > (gridCols === 5 ? 16 : 18);
+          const isMediumChoice = visLen > (gridCols === 5 ? 11 : 12);
+          const valueFontClass = isLongChoice
+            ? gridCols === 5
+              ? "text-[0.52em]"
+              : "text-[0.58em]"
+            : isMediumChoice
+              ? gridCols === 5
+                ? "text-[0.62em]"
+                : "text-[0.65em]"
+              : "text-[0.80em]";
           return (
-            <div key={q.id} className="px-1.5 py-0.5 border-l border-b border-slate-200 flex items-center justify-between gap-1 min-w-0 overflow-hidden">
+            <div key={q.id} className={`${isLongChoice && gridCols === 5 ? "px-1" : "px-1.5"} py-0.5 border-l border-b border-slate-200 flex items-center justify-between gap-0.5 min-w-0 overflow-hidden`}>
               <span style={{ backgroundColor: palette.primaryHex }} className="text-white font-black px-1.5 py-0.2 rounded text-[0.82em] shrink-0 shadow-2xs whitespace-nowrap">
                 س{formatNumeralsByModeSSOT(displayNum, numeralMode)}
               </span>
               <span
                 data-no-math-wrap="true"
                 style={{ color: palette.primaryHex }}
-                className={`font-bold inline-flex flex-nowrap items-center justify-end gap-1 min-w-0 whitespace-nowrap ${
-                  isLongChoice ? "text-[0.60em]" : isMediumChoice ? "text-[0.65em]" : "text-[0.80em]"
-                } leading-tight text-right overflow-hidden`}
+                className={`font-bold inline-flex flex-nowrap items-center justify-end gap-0.5 min-w-0 whitespace-nowrap ${valueFontClass} leading-tight text-right overflow-hidden`}
               >
                 <bdi dir="ltr" className="font-black text-slate-800 shrink-0">({letter})</bdi>
                 {showChoiceValue && (

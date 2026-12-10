@@ -259,6 +259,8 @@ export function loadPersistedPDFPrintSettingsSSOT(): PDFPrintSettingsStateSSOT {
       hideAccreditation:
         typeof p.hideAccreditation === "boolean" ? p.hideAccreditation : d.hideAccreditation,
       ...sanitizeHeaderBrandingOptionsSSOT(p),
+      headerCustomSubtitle: "",
+      customDocumentTitle: d.customDocumentTitle,
       watermarkEnabled: typeof p.watermarkEnabled === "boolean" ? p.watermarkEnabled : d.watermarkEnabled,
       watermarkText: typeof p.watermarkText === "string" ? p.watermarkText : d.watermarkText,
       watermarkOpacityPct: clampInt(p.watermarkOpacityPct, 0, 100, d.watermarkOpacityPct ?? 16),
@@ -285,7 +287,11 @@ export function savePersistedPDFPrintSettingsSSOT(
   settings: PDFPrintSettingsStateSSOT
 ): void {
   if (typeof window === "undefined") return;
-  const { customDocumentTitle: _ignoreTitle, ...persistedPrefs } = settings;
+  const {
+    customDocumentTitle: _ignoreTitle,
+    headerCustomSubtitle: _ignoreSubtitle,
+    ...persistedPrefs
+  } = settings;
   try {
     window.localStorage.setItem(
       PDF_PRINT_SETTINGS_STORAGE_KEY,

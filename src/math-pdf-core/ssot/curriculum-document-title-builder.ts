@@ -114,14 +114,18 @@ export function buildStandardDocumentTitleSSOT(params: {
         resolvedLessonTitle = matchedLesson.titleArabic;
       }
     }
-  } else if (isSelfContainedUnitScope && !resolvedUnitTitle && explicitUnitMatch) {
+  } else if (!isMultiUnitScope && isSelfContainedUnitScope && !resolvedUnitTitle && explicitUnitMatch) {
     resolvedUnitTitle = explicitUnitMatch;
   }
 
   const unitFromReply = replyRaw.match(
     /(?:الوحدة\s+(?:الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|[0-9٠-٩]+))/i
   )?.[0];
-  if (unitFromReply && (!resolvedUnitTitle || resolvedUnitTitle === "الوحدة" || resolvedUnitTitle === "الوحدة الأولى")) {
+  if (
+    !isMultiUnitScope &&
+    unitFromReply &&
+    (!resolvedUnitTitle || resolvedUnitTitle === "الوحدة" || resolvedUnitTitle === "الوحدة الأولى")
+  ) {
     resolvedUnitTitle = unitFromReply.trim();
   }
 

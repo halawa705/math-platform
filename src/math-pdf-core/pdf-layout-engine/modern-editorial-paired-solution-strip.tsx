@@ -12,6 +12,7 @@ import type { PDFPrintSettingsStateSSOT } from "../ssot/pdf-print-settings-ssot"
 import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
 import { SolutionCartesianGraphBox } from "./solution-cartesian-graph-box";
 import { ModernEditorialSolutionStepsList } from "./modern-editorial-solution-steps-list";
+import { resolveMinimumAlgorithmAnswerLines } from "./long-division-and-algorithm-space-detector";
 
 export const MODULE_ID_MODERN_EDITORIAL_PAIRED_SOLUTION_STRIP =
   "modern_editorial_paired_solution_strip" as const;
@@ -35,17 +36,20 @@ function resolveSlotAnswerLines(
   if (question.hasCustomAnswerLines && typeof question.answerLinesCount === "number") {
     return question.answerLinesCount;
   }
+  const minAlgLines = resolveMinimumAlgorithmAnswerLines(question);
+  let resolved: number;
   if (settings.hasManualEssayLinesLock && typeof settings.essayAnswerLinesCount === "number") {
-    return settings.essayAnswerLinesCount;
+    resolved = settings.essayAnswerLinesCount;
+  } else if (typeof settings.answerSpaceLines === "number" && settings.answerSpaceLines > 0) {
+    resolved = hasFigure ? Math.max(settings.answerSpaceLines, 3) : settings.answerSpaceLines;
+  } else if (typeof question.answerLinesCount === "number" && question.answerLinesCount > 0) {
+    resolved = question.answerLinesCount;
+  } else if (hasFigure) {
+    resolved = 3;
+  } else {
+    resolved = slotsCount === 3 ? 2 : 3;
   }
-  if (typeof settings.answerSpaceLines === "number" && settings.answerSpaceLines > 0) {
-    return hasFigure ? Math.max(settings.answerSpaceLines, 3) : settings.answerSpaceLines;
-  }
-  if (typeof question.answerLinesCount === "number" && question.answerLinesCount > 0) {
-    return question.answerLinesCount;
-  }
-  if (hasFigure) return 3;
-  return slotsCount === 3 ? 2 : 3;
+  return minAlgLines > 0 ? Math.max(resolved, minAlgLines) : resolved;
 }
 
 export function ModernEditorialPairedSolutionStrip({

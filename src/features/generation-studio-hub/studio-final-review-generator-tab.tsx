@@ -46,6 +46,7 @@ export interface StudioFinalReviewGeneratorTabProps {
   readonly targetedScopeText?: string;
   readonly essayAnswerLinesCount?: number;
   readonly onChangeEssayAnswerLinesCount?: (cnt: number) => void;
+  readonly onChangeReviewScope?: (scope: FinalReviewScopeKind) => void;
   readonly onApplyReviewTitleToSheet: (newTitle: string) => void;
   readonly onApplyParsedQuestionsToSheet?: (questions: readonly PrintableMathQuestionItem[]) => void;
 }
@@ -61,6 +62,7 @@ export default function StudioFinalReviewGeneratorTab({
   unitTitleAr = "جميع وحدات المنهج", branchNameAr,
   targetedScopeText,
   essayAnswerLinesCount, onChangeEssayAnswerLinesCount,
+  onChangeReviewScope,
   onApplyReviewTitleToSheet, onApplyParsedQuestionsToSheet,
 }: StudioFinalReviewGeneratorTabProps) {
   const [initial] = useState(() => loadStudioReviewSettingsSSOT());
@@ -122,7 +124,7 @@ export default function StudioFinalReviewGeneratorTab({
   }, [scope, activeStage, gradeNameAr, branchId, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, essays, customDirectives]);
 
   const buildPdf = (withStage3: boolean) => {
-    const defaultScope = scope === "final_exam_night_capsule" ? "المراجعة النهائية الشاملة" : "مراجعة اختبار الشهر";
+    const defaultScope = scope === "final_exam_night_capsule" ? "مراجعة ليلة الامتحان" : "مراجعة اختبار الشهر";
     const activeScope = targetedScopeText || defaultScope;
     const items = mergeFinalReviewThreeStagesToPrintableItems({
       stage1Raw: replies[1], stage2Raw: replies[2], stage3Raw: withStage3 ? replies[3] : "", branchId, branchNameAr,
@@ -146,7 +148,7 @@ export default function StudioFinalReviewGeneratorTab({
       rawReplyText: replies[1] || replies[2],
       omitLessonOrder: true,
     });
-    const reviewPrefix = scope === "final_exam_night_capsule" ? "المراجعة النهائية" : "مراجعة شهر";
+    const reviewPrefix = scope === "final_exam_night_capsule" ? "مراجعة ليلة الامتحان" : "مراجعة شهر";
     const finalReviewTitle = standardTitle.includes("مراجعة")
       ? standardTitle
       : `${reviewPrefix} • ${standardTitle}`;
@@ -162,7 +164,7 @@ export default function StudioFinalReviewGeneratorTab({
       <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-900">
         {([{ id: "final_exam_night_capsule", label: "🌟 ليلة الامتحان" }, { id: "monthly_revision", label: "📅 مراجعة الشهر" }] as const).map((opt) => (
           <button
-            key={opt.id} type="button" onClick={() => { setScope(opt.id); persist({ scope: opt.id }); }}
+            key={opt.id} type="button" onClick={() => { setScope(opt.id); persist({ scope: opt.id }); onChangeReviewScope?.(opt.id); }}
             className={`min-h-[44px] rounded-xl text-xs font-black cursor-pointer ${scope === opt.id ? "bg-[var(--bg-surface)] text-amber-700 dark:text-amber-300 shadow-sm" : "text-slate-600 dark:text-slate-400"}`}
           >
             {opt.label}

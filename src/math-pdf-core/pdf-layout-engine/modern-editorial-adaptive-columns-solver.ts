@@ -13,6 +13,10 @@ import type { FlowItem } from "./flow-item-model";
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
 import { hasWideInlineFrequencyTable } from "../statistics-engine/statistics-inline-frequency-table-normalizer";
 import { isWideFrequencyTableSvgMarkup } from "../statistics-engine/frequency-table-svg-detector";
+import {
+  isLongDivisionEssayPrompt,
+  isStudentAreaModelDrawingPrompt,
+} from "./long-division-and-algorithm-space-detector";
 
 export const MODULE_ID_MODERN_EDITORIAL_ADAPTIVE_COLUMNS_SOLVER =
   "modern_editorial_adaptive_columns_solver" as const;
@@ -180,6 +184,10 @@ export function classifyEditorialSlotTier(
 
   if (qHasFig) {
     return qLen <= 168 && arabicWords <= 22 ? 2 : 1;
+  }
+
+  if (isLongDivisionEssayPrompt(q.promptAr) || isStudentAreaModelDrawingPrompt(q.promptAr, qHasFig)) {
+    return qLen > 110 ? 1 : 2;
   }
 
   if (qLen > 142 || arabicWords >= 18) {

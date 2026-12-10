@@ -19,6 +19,18 @@ describe("studio-scope-draft-sync-helper", () => {
     expect(reviewTitle).toContain("الوحدة الأولى");
     expect(reviewTitle).not.toContain("الوحدة الثالثة");
 
+    const examNightReviewTitle = buildExpectedStudioTabDocumentTitle({
+      activeTabId: "review",
+      gradeId: "prim-5",
+      unitTitle: "الوحدة الأولى",
+      lessonTitle: "",
+      lessonOrder: 1,
+      targetedScopeText: "الوحدة 1 (القيمة المكانية) كاملة + الوحدة 2 (العلاقات) كاملة + الوحدة 3 (الضرب) كاملة",
+      reviewScope: "final_exam_night_capsule",
+    });
+    expect(examNightReviewTitle).toBe("مراجعة ليلة الامتحان • 5ب - تطبيقات الوحدات (1، 2، 3)");
+    expect(examNightReviewTitle).not.toContain("القيمة المكانية");
+
     const examTitle = buildExpectedStudioTabDocumentTitle({
       activeTabId: "exam",
       gradeId: "prep-1",

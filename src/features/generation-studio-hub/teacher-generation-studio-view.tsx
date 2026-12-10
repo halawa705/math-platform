@@ -17,7 +17,12 @@ import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/pr
 import { applyOrientationTransformToForms, applyOrientationTransformToQuestions, type GeometryFigureOrientationAction } from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
 import { applyFigureScaleDeltaToForms, applyFigureScaleDeltaToQuestions, applyPreviewFigureMutationToSheet, applyQuestionFigurePatchToForms, applyQuestionFigurePatchToQuestions } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
 import PDFPreviewOrchestrator from "@/features/pdf-preview-controls/pdf-preview-orchestrator";
-import { loadStudioGlobalContextSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
+import {
+  loadStudioGlobalContextSSOT,
+  loadStudioReviewSettingsSSOT,
+  saveStudioGlobalContextSSOT,
+} from "@/core/ssot/studio-state-persistence-ssot";
+import type { FinalReviewScopeKind } from "@math-pdf-core/prompts/final-review-prompt-builder";
 import { loadStudioEditedSheetDraft, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
 import { loadPersistedPDFPrintSettingsSSOT, savePersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
@@ -66,6 +71,7 @@ export default function TeacherGenerationStudioView() {
   const [editorFocusTarget, setEditorFocusTarget] = useState<{ readonly questionId: string; readonly formIdx?: number; readonly nonce: number } | null>(null);
   const [essayAnswerLinesCount, setEssayAnswerLinesCount] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
   const [hasManualLinesLock, setHasManualLinesLock] = useState<boolean>(false);
+  const [reviewScope, setReviewScope] = useState<FinalReviewScopeKind>(() => loadStudioReviewSettingsSSOT().scope);
   const [notationLanguage, setNotationLanguage] = useState<MathNotationLanguage>(() => loadPersistedPDFPrintSettingsSSOT().notationLanguage ?? "english");
   const {
     sheetQuestions, setSheetQuestions, sheetForms, setSheetForms,
@@ -120,6 +126,7 @@ export default function TeacherGenerationStudioView() {
     setSheetTitle(p.sheetTitle); setSelectedUnitIds(p.selectedUnitIds || []); setSelectedLessonIds(p.selectedLessonIds || []);
     if (p.essayAnswerLinesCount !== undefined) setEssayAnswerLinesCount(p.essayAnswerLinesCount);
     if (p.hasManualEssayLinesLock !== undefined) setHasManualLinesLock(p.hasManualEssayLinesLock);
+    setReviewScope(loadStudioReviewSettingsSSOT().scope);
     setIsClientHydrated(true);
   }, []);
 
@@ -129,20 +136,21 @@ export default function TeacherGenerationStudioView() {
   }, []);
 
   const expectedScopeTitle = useMemo(() => buildExpectedStudioTabDocumentTitle({
-    activeTabId, gradeId, unitTitle, lessonTitle, lessonOrder, targetedScopeText,
-  }), [activeTabId, gradeId, unitTitle, lessonTitle, lessonOrder, targetedScopeText]);
+    activeTabId, gradeId, unitTitle, lessonTitle, lessonOrder, targetedScopeText, reviewScope,
+  }), [activeTabId, gradeId, unitTitle, lessonTitle, lessonOrder, targetedScopeText, reviewScope]);
 
   const applyTitle = (t: string) => {
     sheetTitleRef.current = t; setSheetTitle(t); saveStudioGlobalContextSSOT({ sheetTitle: t });
     const d = loadStudioEditedSheetDraft(activeTabId);
     if (d) saveStudioEditedSheetDraft({ ...d, sheetTitle: t, savedAtIso: new Date().toISOString() });
   };
-  const syncTitleIfDraftExists = (opts: { g?: string; u?: string; l?: string; o?: number; s?: string }) => {
+  const syncTitleIfDraftExists = (opts: { g?: string; u?: string; l?: string; o?: number; s?: string; rs?: FinalReviewScopeKind }) => {
     const count = sheetForms ? sheetForms.reduce((sum, f) => sum + f.questions.length, 0) : (sheetQuestions?.length ?? 0);
     if (!hasSavedDraft && count <= 0) return;
     const nextT = buildExpectedStudioTabDocumentTitle({
       activeTabId, gradeId: opts.g ?? gradeId, unitTitle: opts.u ?? unitTitle,
       lessonTitle: opts.l ?? lessonTitle, lessonOrder: opts.o ?? lessonOrder, targetedScopeText: opts.s ?? targetedScopeText,
+      reviewScope: opts.rs ?? reviewScope,
     });
     if (nextT) { applyTitle(nextT); setScopeTitleAutoSynced(true); }
   };
@@ -250,7 +258,9 @@ export default function TeacherGenerationStudioView() {
             <StudioFinalReviewGeneratorTab
               gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "جميع وحدات المنهج"}
               branchNameAr={branch.nameArabic} targetedScopeText={targetedScopeText} essayAnswerLinesCount={essayAnswerLinesCount}
-              onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount} onApplyReviewTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
+              onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
+              onChangeReviewScope={(nextScope) => { setReviewScope(nextScope); syncTitleIfDraftExists({ rs: nextScope }); }}
+              onApplyReviewTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
             />
           )}
           {activeTabId === "worksheet" && (

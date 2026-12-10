@@ -16,6 +16,14 @@ export function validatePrimaryStructuredFigureSpec(
 
   switch (spec.template) {
     case "bar_model":
+      if (
+        spec.whole === undefined ||
+        spec.whole === null ||
+        String(spec.whole).trim().length === 0 ||
+        String(spec.whole).trim() === "undefined"
+      ) {
+        errors.push("النموذج الشريطي يتطلب قيمة الكل (whole).");
+      }
       if (!spec.parts || spec.parts.length < 1) {
         errors.push("النموذج الشريطي يتطلب جزءاً واحداً على الأقل.");
       }

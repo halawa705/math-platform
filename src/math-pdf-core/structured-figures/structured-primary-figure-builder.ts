@@ -57,9 +57,13 @@ export function buildStructuredPrimaryFigure(
 ): CanonicalGeometryFigureIR | undefined {
   switch (spec.template) {
     case "bar_model": {
+      const safeWhole =
+        spec.whole !== undefined && spec.whole !== null && String(spec.whole).trim() !== "undefined"
+          ? spec.whole
+          : "؟";
       const svg = buildMathBarModelSvgMarkup(
         {
-          whole: toBarCell(spec.whole),
+          whole: toBarCell(safeWhole),
           parts: spec.parts.map(toBarCell),
         },
         numeralMode

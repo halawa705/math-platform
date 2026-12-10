@@ -114,12 +114,14 @@ export function extractExamQuestionDiagrams(params: {
 
   // 0. المسار الرئيسي المهيكل (`[شكل: {...}]` / `[شكل: null]`): أولوية مطلقة بدون تخمين نصي
   const structuredCandidate = cleanRawDrawing || block;
+  const fullContextForRecovery =
+    block && block.length > basePrompt.length ? `${basePrompt}\n${block}` : basePrompt || block;
   const structured = resolveStructuredFigureFromInput({
     rawText: structuredCandidate,
     figureId: `struct_${lessonId}_${orderNumber}`,
     notationLanguage,
     numeralMode,
-    contextPromptArabic: basePrompt || block,
+    contextPromptArabic: fullContextForRecovery,
   });
   if (structured.handled) {
     if (!structured.rawSvgMarkup && !structured.figure && structured.partialStatsSpec) {

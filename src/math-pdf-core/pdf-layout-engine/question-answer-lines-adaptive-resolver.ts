@@ -7,6 +7,7 @@
  */
 
 import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
+import { resolveMinimumAlgorithmAnswerLines } from "./long-division-and-algorithm-space-detector";
 
 export const MODULE_ID_QUESTION_ANSWER_LINES_ADAPTIVE_RESOLVER =
   "question_answer_lines_adaptive_resolver" as const;
@@ -35,14 +36,20 @@ export function resolveAdaptiveAnswerLinesCount(params: {
     return question.answerLinesCount;
   }
 
+  const minAlgLines = resolveMinimumAlgorithmAnswerLines(question);
+
   // إذا تم تحديد عدد سطور المقالي صراحة (من قفل المعلم أو محرك AutoFit)
   if (typeof defaultSettingsLines === "number") {
-    return defaultSettingsLines;
+    return minAlgLines > 0 ? Math.max(defaultSettingsLines, minAlgLines) : defaultSettingsLines;
   }
 
   // إذا حُدد عدد الأسطر سابقاً في السؤال
   if (typeof question.answerLinesCount === "number" && question.answerLinesCount >= 0) {
-    return question.answerLinesCount;
+    return minAlgLines > 0 ? Math.max(question.answerLinesCount, minAlgLines) : question.answerLinesCount;
+  }
+
+  if (minAlgLines > 0) {
+    return minAlgLines;
   }
 
   const prompt = question.promptAr || "";
