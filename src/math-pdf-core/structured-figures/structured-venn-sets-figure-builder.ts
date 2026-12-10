@@ -18,6 +18,14 @@ function formatRegionVal(v: string | readonly (string | number)[] | undefined): 
   return String(v).trim();
 }
 
+function pickRegionFontSize(txt: string, isCenter = false): number {
+  const len = txt.trim().length;
+  if (len <= 4) return 16;
+  if (len <= 7) return isCenter ? 13.5 : 14.5;
+  if (len <= 11) return isCenter ? 12.5 : 13;
+  return 12;
+}
+
 export function buildStructuredVennDiagramIR(
   spec: VennDiagramFigureSpec,
   figureId: string,
@@ -28,35 +36,36 @@ export function buildStructuredVennDiagramIR(
   const labels = spec.setLabels ?? (setsCount === 3 ? ["A", "B", "C"] : setsCount === 1 ? ["X"] : ["X", "Y"]);
   const univ = spec.universalLabel ?? (notationLanguage === "arabic" ? "ش" : "U");
   const r = spec.regions ?? {};
-  const w = 310;
-  const h = setsCount === 3 ? 215 : 180;
+  const w = setsCount === 1 ? 220 : setsCount === 3 ? 256 : 248;
+  const h = setsCount === 1 ? (spec.title ? 168 : 148) : setsCount === 3 ? (spec.title ? 216 : 196) : (spec.title ? 172 : 152);
   const parts: string[] = [];
 
   if (spec.title) {
-    parts.push(`<text x="${w / 2}" y="16" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0F172A">${spec.title}</text>`);
+    parts.push(`<text x="${w / 2}" y="17" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0F172A">${spec.title}</text>`);
   }
-  const topY = spec.title ? 24 : 10;
-  const boxH = h - topY - 10;
+  const topY = spec.title ? 24 : 8;
+  const boxH = h - topY - 8;
   const fillCol = "#BFDBFE";
   if (spec.shade === "complement") {
-    parts.push(`<rect x="14" y="${topY}" width="${w - 28}" height="${boxH}" rx="10" fill="${fillCol}" fill-opacity="0.65" stroke="#334155" stroke-width="1.5" />`);
+    parts.push(`<rect x="8" y="${topY}" width="${w - 16}" height="${boxH}" rx="10" fill="${fillCol}" fill-opacity="0.65" stroke="#334155" stroke-width="1.6" />`);
   } else {
-    parts.push(`<rect x="14" y="${topY}" width="${w - 28}" height="${boxH}" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" />`);
+    parts.push(`<rect x="8" y="${topY}" width="${w - 16}" height="${boxH}" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="1.6" />`);
   }
-  parts.push(`<text x="26" y="${topY + 17}" font-size="11" font-weight="900" fill="#0F172A">${univ}</text>`);
+  parts.push(`<text x="18" y="${topY + 19}" font-size="13.5" font-weight="900" fill="#0F172A">${univ}</text>`);
 
   if (setsCount === 1) {
-    const cx = 155, cy = topY + boxH / 2 + 4, rad = 52;
+    const cx = 110, cy = topY + boxH / 2 + 8, rad = 52;
     const fill = spec.shade === "union" || spec.shade === "left_only" ? fillCol : spec.shade === "complement" ? "#FFFFFF" : "none";
+    const insideTxt = formatRegionVal(r.leftOnly ?? r.inside);
     parts.push(
-      `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="${fill}" fill-opacity="${fill === "none" ? 0 : 0.72}" stroke="#1D4ED8" stroke-width="1.8" />`,
-      `<text x="${cx}" y="${cy - rad - 5}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1D4ED8">${labels[0] ?? "X"}</text>`,
-      `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F172A">${formatRegionVal(r.leftOnly ?? r.inside)}</text>`
+      `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="${fill}" fill-opacity="${fill === "none" ? 0 : 0.72}" stroke="#1D4ED8" stroke-width="2" />`,
+      `<text x="${cx}" y="${cy - rad - 5}" text-anchor="middle" font-size="15" font-weight="900" fill="#1D4ED8">${labels[0] ?? "X"}</text>`,
+      `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="${pickRegionFontSize(insideTxt)}" font-weight="800" direction="ltr" unicode-bidi="isolate" fill="#0F172A">${insideTxt}</text>`
     );
   } else if (setsCount === 2) {
-    const cy = topY + boxH / 2 + 6;
-    const c1 = relation === "disjoint" ? { x: 102, y: cy, r: 44 } : relation === "subset" ? { x: 155, y: cy, r: 58 } : { x: 122, y: cy, r: 52 };
-    const c2 = relation === "disjoint" ? { x: 208, y: cy, r: 44 } : relation === "subset" ? { x: 162, y: cy + 4, r: 32 } : { x: 188, y: cy, r: 52 };
+    const cy = topY + boxH / 2 + 8;
+    const c1 = relation === "disjoint" ? { x: 74, y: cy, r: 46 } : relation === "subset" ? { x: 124, y: cy, r: 58 } : { x: 88, y: cy, r: 54 };
+    const c2 = relation === "disjoint" ? { x: 174, y: cy, r: 46 } : relation === "subset" ? { x: 134, y: cy + 4, r: 34 } : { x: 160, y: cy, r: 54 };
 
     let defs = `<clipPath id="${figureId}_va"><circle cx="${c1.x}" cy="${c1.y}" r="${c1.r}" /></clipPath>`;
     if (spec.shade === "intersection") {
@@ -81,38 +90,41 @@ export function buildStructuredVennDiagramIR(
     if (defs) parts.unshift(`<defs>${defs}</defs>`);
 
     parts.push(
-      `<circle cx="${c1.x}" cy="${c1.y}" r="${c1.r}" fill="none" stroke="#1D4ED8" stroke-width="1.8" />`,
-      `<circle cx="${c2.x}" cy="${c2.y}" r="${c2.r}" fill="none" stroke="#0D9488" stroke-width="1.8" />`,
-      `<text x="${c1.x - (relation === "subset" ? 36 : 16)}" y="${c1.y - c1.r - 4}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1D4ED8">${labels[0] ?? "X"}</text>`,
-      `<text x="${c2.x + (relation === "subset" ? 0 : 16)}" y="${c2.y - c2.r - 4}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0D9488">${labels[1] ?? "Y"}</text>`
+      `<circle cx="${c1.x}" cy="${c1.y}" r="${c1.r}" fill="none" stroke="#1D4ED8" stroke-width="2" />`,
+      `<circle cx="${c2.x}" cy="${c2.y}" r="${c2.r}" fill="none" stroke="#0D9488" stroke-width="2" />`,
+      `<text x="${c1.x - (relation === "subset" ? 34 : 14)}" y="${c1.y - c1.r - 5}" text-anchor="middle" font-size="15" font-weight="900" fill="#1D4ED8">${labels[0] ?? "X"}</text>`,
+      `<text x="${c2.x + (relation === "subset" ? 0 : 14)}" y="${c2.y - c2.r - 5}" text-anchor="middle" font-size="15" font-weight="900" fill="#0D9488">${labels[1] ?? "Y"}</text>`
     );
 
     const lTxt = formatRegionVal(r.leftOnly);
     const mTxt = formatRegionVal(r.both ?? r.intersection);
     const rTxt = formatRegionVal(r.rightOnly);
-    if (lTxt) parts.push(`<text x="${relation === "disjoint" ? c1.x : relation === "subset" ? 114 : 98}" y="${cy + 4}" text-anchor="middle" font-size="10" font-weight="800" fill="#0F172A">${lTxt}</text>`);
-    if (mTxt && relation !== "disjoint") parts.push(`<text x="${relation === "subset" ? c2.x : 155}" y="${cy + 4}" text-anchor="middle" font-size="10" font-weight="900" fill="#0F172A">${mTxt}</text>`);
-    if (rTxt) parts.push(`<text x="${relation === "disjoint" ? c2.x : 212}" y="${cy + 4}" text-anchor="middle" font-size="10" font-weight="800" fill="#0F172A">${rTxt}</text>`);
+    const lX = relation === "disjoint" ? c1.x : relation === "subset" ? 80 : 63;
+    const mX = relation === "subset" ? c2.x : 124;
+    const rX = relation === "disjoint" ? c2.x : 185;
+    if (lTxt) parts.push(`<text x="${lX}" y="${cy + 5}" text-anchor="middle" font-size="${pickRegionFontSize(lTxt)}" font-weight="900" direction="ltr" unicode-bidi="isolate" fill="#0F172A">${lTxt}</text>`);
+    if (mTxt && relation !== "disjoint") parts.push(`<text x="${mX}" y="${cy + 5}" text-anchor="middle" font-size="${pickRegionFontSize(mTxt, true)}" font-weight="900" direction="ltr" unicode-bidi="isolate" fill="#0F172A">${mTxt}</text>`);
+    if (rTxt) parts.push(`<text x="${rX}" y="${cy + 5}" text-anchor="middle" font-size="${pickRegionFontSize(rTxt)}" font-weight="900" direction="ltr" unicode-bidi="isolate" fill="#0F172A">${rTxt}</text>`);
   } else {
-    const c1 = { x: 128, y: topY + 62, r: 44 };
-    const c2 = { x: 182, y: topY + 62, r: 44 };
-    const c3 = { x: 155, y: topY + 106, r: 44 };
+    const c1 = { x: 96, y: topY + 62, r: 46 };
+    const c2 = { x: 160, y: topY + 62, r: 46 };
+    const c3 = { x: 128, y: topY + 108, r: 46 };
     parts.push(
-      `<circle cx="${c1.x}" cy="${c1.y}" r="${c1.r}" fill="${spec.shade === "union" ? fillCol : "none"}" fill-opacity="0.55" stroke="#1D4ED8" stroke-width="1.7" />`,
-      `<circle cx="${c2.x}" cy="${c2.y}" r="${c2.r}" fill="${spec.shade === "union" ? fillCol : "none"}" fill-opacity="0.55" stroke="#0D9488" stroke-width="1.7" />`,
-      `<circle cx="${c3.x}" cy="${c3.y}" r="${c3.r}" fill="${spec.shade === "union" ? fillCol : "none"}" fill-opacity="0.55" stroke="#B45309" stroke-width="1.7" />`,
-      `<text x="${c1.x - 42}" y="${c1.y - 32}" font-size="11" font-weight="900" fill="#1D4ED8">${labels[0] ?? "A"}</text>`,
-      `<text x="${c2.x + 34}" y="${c2.y - 32}" font-size="11" font-weight="900" fill="#0D9488">${labels[1] ?? "B"}</text>`,
-      `<text x="${c3.x}" y="${c3.y + c3.r + 13}" text-anchor="middle" font-size="11" font-weight="900" fill="#B45309">${labels[2] ?? "C"}</text>`
+      `<circle cx="${c1.x}" cy="${c1.y}" r="${c1.r}" fill="${spec.shade === "union" ? fillCol : "none"}" fill-opacity="0.55" stroke="#1D4ED8" stroke-width="1.9" />`,
+      `<circle cx="${c2.x}" cy="${c2.y}" r="${c2.r}" fill="${spec.shade === "union" ? fillCol : "none"}" fill-opacity="0.55" stroke="#0D9488" stroke-width="1.9" />`,
+      `<circle cx="${c3.x}" cy="${c3.y}" r="${c3.r}" fill="${spec.shade === "union" ? fillCol : "none"}" fill-opacity="0.55" stroke="#B45309" stroke-width="1.9" />`,
+      `<text x="${c1.x - 42}" y="${c1.y - 34}" font-size="14.5" font-weight="900" fill="#1D4ED8">${labels[0] ?? "A"}</text>`,
+      `<text x="${c2.x + 34}" y="${c2.y - 34}" font-size="14.5" font-weight="900" fill="#0D9488">${labels[1] ?? "B"}</text>`,
+      `<text x="${c3.x}" y="${c3.y + c3.r + 16}" text-anchor="middle" font-size="14.5" font-weight="900" fill="#B45309">${labels[2] ?? "C"}</text>`
     );
     const allTxt = formatRegionVal(r.allThree ?? r.intersection);
-    if (allTxt) parts.push(`<text x="155" y="${topY + 80}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#0F172A">${allTxt}</text>`);
+    if (allTxt) parts.push(`<text x="128" y="${topY + 82}" text-anchor="middle" font-size="${pickRegionFontSize(allTxt, true)}" font-weight="900" direction="ltr" unicode-bidi="isolate" fill="#0F172A">${allTxt}</text>`);
   }
 
   const outTxt = formatRegionVal(r.outside);
-  if (outTxt) parts.push(`<text x="${w - 28}" y="${topY + boxH - 12}" text-anchor="end" font-size="9.5" font-weight="700" fill="#334155">${outTxt}</text>`);
+  if (outTxt) parts.push(`<text x="${w - 18}" y="${topY + boxH - 10}" text-anchor="end" font-size="13" font-weight="800" direction="ltr" unicode-bidi="isolate" fill="#334155">${outTxt}</text>`);
 
-  const rawSvgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" class="w-full h-auto select-none" style="background:#ffffff">${parts.join("")}</svg>`;
+  const rawSvgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="0 0 ${w} ${h}" class="w-full h-auto select-none" style="background:#ffffff">${parts.join("")}</svg>`;
   return {
     figureId,
     familyId: "statistics_family",

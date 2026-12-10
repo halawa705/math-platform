@@ -8,6 +8,7 @@ import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-a
 import { projectGeometryFigureToSVGMarkup } from "../geometry-engine/vector-svg-figure-projector";
 import { projectCartesianGraphToSVGMarkup } from "../geometry-engine/graph-compositor/graph-svg-projector";
 import { enhanceQuestionFigureSvgForPrint } from "./svg-monochrome-and-primary-print-enhancer";
+import { enforceSvgMobileLegibilityFontFloor } from "./svg-mobile-legibility-font-floor";
 
 export const MODULE_ID_QUESTION_FIGURE_SVG_RENDERER = "question_figure_svg_renderer" as const;
 
@@ -45,10 +46,12 @@ export function renderQuestionFigureSvg(
     }
   }
   if (!rawSvg) return null;
-  return options.monochromePrintSafe || (options.strokeWidthMultiplier && options.strokeWidthMultiplier > 1)
-    ? enhanceQuestionFigureSvgForPrint(rawSvg, {
-        monochromePrintSafe: options.monochromePrintSafe,
-        strokeWidthMultiplier: options.strokeWidthMultiplier,
-      })
-    : rawSvg;
+  const enhancedSvg =
+    options.monochromePrintSafe || (options.strokeWidthMultiplier && options.strokeWidthMultiplier > 1)
+      ? enhanceQuestionFigureSvgForPrint(rawSvg, {
+          monochromePrintSafe: options.monochromePrintSafe,
+          strokeWidthMultiplier: options.strokeWidthMultiplier,
+        })
+      : rawSvg;
+  return enforceSvgMobileLegibilityFontFloor(enhancedSvg);
 }

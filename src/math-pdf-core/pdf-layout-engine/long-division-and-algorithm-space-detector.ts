@@ -20,6 +20,8 @@ const DIVISION_WORD_PROBLEM_RE =
   /(?:تقسيم(?:هم|ها|ه)?|توزيع(?:هم|ها|ه)?|تعبئتها\s+في|وزع(?:ت|ها)?\s+الباقي|بالتساوي\s+على|يحتوي\s+كل\s+(?:ملف|علبة|صندوق|كيس|منها)\s+على)/;
 const STUDENT_AREA_MODEL_DRAW_RE =
   /(?:باستخدام|مستخدماً?|استخدم|املأ|ارسم)\s+نموذج\s+مساحة\s+المستطيل/i;
+const STUDENT_NUMBER_LINE_DRAW_RE =
+  /(?:ارسم|مث[ّ]?ل|عي[ّ]?ن)\s+(?:[\u0600-\u06FF\d\s،,\.\-]+\s+)?(?:على\s+)?خط\s+الأعداد/i;
 
 const isPowerOfTenStr = (raw: string): boolean => /^(?:10+|0\.0*1)$/.test(raw.trim());
 
@@ -74,9 +76,13 @@ export function isLongDivisionEssayPrompt(promptAr: string): boolean {
 
   if (DIVISION_WORD_PROBLEM_RE.test(normalized)) {
     const nums = Array.from(normalized.matchAll(/\d+(?:\.\d+)?/g)).map((m) => Number(m[0]));
-    const hasLargeDividend = nums.some((n) => n >= 100);
-    const hasNonPow10Divisor = nums.some((n) => n >= 2 && !isPowerOfTenStr(String(n)));
-    if (hasLargeDividend && hasNonPow10Divisor) return true;
+    if (nums.length >= 2) {
+      const maxNum = Math.max(...nums);
+      const hasMultiDigitDivisor = nums.some(
+        (n) => n >= 11 && n < maxNum && !isPowerOfTenStr(String(n))
+      );
+      if (maxNum >= 100 && hasMultiDigitDivisor) return true;
+    }
   }
 
   return false;
@@ -88,6 +94,14 @@ export function isStudentAreaModelDrawingPrompt(
 ): boolean {
   if (hasPreDrawnFigure) return false;
   return STUDENT_AREA_MODEL_DRAW_RE.test(promptAr || "");
+}
+
+export function isStudentNumberLineDrawingPrompt(
+  promptAr: string,
+  hasPreDrawnFigure: boolean
+): boolean {
+  if (hasPreDrawnFigure) return false;
+  return STUDENT_NUMBER_LINE_DRAW_RE.test(promptAr || "");
 }
 
 export function resolveMinimumAlgorithmAnswerLines(
@@ -105,6 +119,7 @@ export function resolveMinimumAlgorithmAnswerLines(
     question.geometryFigure || question.graphSpec || question.rawSvgMarkup
   );
   if (isStudentAreaModelDrawingPrompt(prompt, hasPreDrawnFigure)) return 4;
+  if (isStudentNumberLineDrawingPrompt(prompt, hasPreDrawnFigure)) return 4;
 
   return 0;
 }

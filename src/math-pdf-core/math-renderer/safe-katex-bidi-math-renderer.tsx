@@ -211,8 +211,19 @@ export default function SafeKaTeXBiDiMathRenderer({
             idx += 1;
             continue;
           }
-          if (prefix) {
-            const localizedPre = localizeGeometricEntitiesInPlainText(prefix, notationLanguage);
+          const tailWordMatch = prefix.match(/^([\s\S]*?\s+)([^\s،؛.:()]+)\s*$/);
+          const headPrefix = tailWordMatch
+            ? tailWordMatch[1]
+            : prefix.trim() && !/\s/.test(prefix.trim())
+              ? ""
+              : prefix;
+          const gluedWord = tailWordMatch
+            ? `${tailWordMatch[2]}\u00A0`
+            : prefix.trim() && !/\s/.test(prefix.trim())
+              ? `${prefix.trim()}\u00A0`
+              : "";
+          if (headPrefix) {
+            const localizedPre = localizeGeometricEntitiesInPlainText(headPrefix, notationLanguage);
             rendered.push(
               <span key={`${idx}-op-pre`} className="math-prose-segment">
                 {formatNumeralsByModeSSOT(localizedPre, numeralMode)}
@@ -221,6 +232,14 @@ export default function SafeKaTeXBiDiMathRenderer({
           }
           rendered.push(
             <span key={`${idx}-op-glue`} className="inline-block whitespace-nowrap">
+              {gluedWord && (
+                <span className="math-prose-segment">
+                  {formatNumeralsByModeSSOT(
+                    localizeGeometricEntitiesInPlainText(gluedWord, notationLanguage),
+                    numeralMode
+                  )}
+                </span>
+              )}
               <span className="math-prose-segment">{op}{"\u00A0"}</span>
               {renderFormula(nextNode.latex)}
               {nextNode.kind === "quantity" && (

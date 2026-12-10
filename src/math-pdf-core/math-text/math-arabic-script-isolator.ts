@@ -333,6 +333,20 @@ export function isolateArabicInMath(inner: string): string {
         continue;
       }
 
+      const DEFINITIONAL_UNARY_CUE_RE =
+        /(?:تعني|يعني|تُكتب|تكتب|يكتب|تساوي|يساوي|هو|هي|يمثل|تمثل|صورته|صورتها|بمقدار|[:：«])\s*$/;
+      if (
+        prevIsArabicProse &&
+        leading.length === 1 &&
+        /^(?:\+|−|-)$/.test(leading[0]) &&
+        core &&
+        DEFINITIONAL_UNARY_CUE_RE.test(atoms[atoms.length - 1] ?? "")
+      ) {
+        const unaryOp = leading[0] === "−" ? "-" : leading[0];
+        atoms.push(wrapMath(`${unaryOp} ${core}`), ...trailing);
+        continue;
+      }
+
       atoms.push(...leading);
       if (core) atoms.push(wrapMath(core));
       atoms.push(...trailing);

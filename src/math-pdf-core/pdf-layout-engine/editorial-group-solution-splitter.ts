@@ -40,6 +40,12 @@ export function buildEditorialGroupSplitVariants(
 
   const variants: SolutionSplitVariant[] = [];
   for (let k = startK; k < maxSteps; k++) {
+    const wouldOrphanFinalResultOnly = item.slots.every((_, idx) => {
+      const len = slotStepsList[idx].length;
+      return len <= k || (len >= 3 && len - k === 1);
+    });
+    if (wouldOrphanFinalResultOnly) continue;
+
     const headSlots = item.slots.map((slot, idx) => ({
       ...slot,
       isContinuedOnNextPage: slotStepsList[idx].length > k,
