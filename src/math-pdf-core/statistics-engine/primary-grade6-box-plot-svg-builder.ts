@@ -82,14 +82,14 @@ function renderBoxRowSvg(
       const txt = kp.custom ?? formatNumeralsByModeSSOT(Math.round(kp.val * 100) / 100, numMode);
       const fill = kp.custom ? "#C81E1E" : stroke;
       pointAnnotations.push(
-        `<text x="${kp.x.toFixed(1)}" y="${kp.y.toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="800" font-family="system-ui, sans-serif" fill="${fill}">${txt}</text>`
+        `<text x="${kp.x.toFixed(1)}" y="${kp.y.toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="system-ui, sans-serif" fill="${fill}">${txt}</text>`
       );
     }
   }
 
   const seriesTag =
     row.labelArabic && labelAnchorX !== undefined
-      ? `<text x="${labelAnchorX.toFixed(1)}" y="${(boxCenterY + 3).toFixed(1)}" text-anchor="start" font-size="8.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${row.labelArabic}</text>`
+      ? `<text x="${labelAnchorX.toFixed(1)}" y="${(boxCenterY + 3).toFixed(1)}" text-anchor="start" font-size="11" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${row.labelArabic}</text>`
       : "";
 
   const summaryAttr = `data-given-values="${row.minVal},${row.q1Val},${row.medianVal},${row.q3Val},${row.maxVal}"`;
@@ -110,16 +110,16 @@ export function buildGrade6BoxPlotSvgMarkup(
   options: BoxPlotSvgOptions = {}
 ): string {
   const isDouble = Boolean(spec.secondarySeries);
-  const width = options.widthPx ?? (isDouble ? 360 : 340);
-  const height = options.heightPx ?? (isDouble ? 210 : 180);
+  const width = options.widthPx ?? (isDouble ? 360 : 320);
+  const height = options.heightPx ?? (isDouble ? 176 : 130);
   const stroke = options.strokeColorHex ?? "#0F172A";
   const accent = options.accentColorHex ?? "#0D9488";
   const numMode = options.numeralMode ?? "western";
   const showDashes = options.showProjectionDashes ?? true;
 
-  const padLeft = isDouble ? 68 : 32;
-  const padRight = 28;
-  const padBottom = 42;
+  const padLeft = isDouble ? 68 : 28;
+  const padRight = 26;
+  const padBottom = spec.xLabelArabic ? 42 : 30;
   const axisY = height - padBottom;
   const plotWidth = width - padLeft - padRight;
 
@@ -136,19 +136,22 @@ export function buildGrade6BoxPlotSvgMarkup(
   const lineEndX = width - padRight + 14;
 
   const arrows = `
-    <polygon points="${lineStartX},${axisY} ${lineStartX + 8},${axisY - 3.5} ${lineStartX + 8},${axisY + 3.5}" fill="${stroke}" />
-    <polygon points="${lineEndX},${axisY} ${lineEndX - 8},${axisY - 3.5} ${lineEndX - 8},${axisY + 3.5}" fill="${stroke}" />
+    <polygon points="${lineStartX},${axisY} ${lineStartX + 8},${axisY - 3.8} ${lineStartX + 8},${axisY + 3.8}" fill="${stroke}" />
+    <polygon points="${lineEndX},${axisY} ${lineEndX - 8},${axisY - 3.8} ${lineEndX - 8},${axisY + 3.8}" fill="${stroke}" />
   `;
+
+  const ticksCount = Math.floor(span / step) + 1;
+  const tickFontSize = ticksCount > 10 ? 10.5 : 11.5;
 
   const ticksAndLabels: string[] = [];
   for (let v = minA; v <= maxA + 0.001; v += step) {
     const x = toX(v);
     ticksAndLabels.push(
-      `<line x1="${x.toFixed(1)}" y1="${axisY - 4.5}" x2="${x.toFixed(1)}" y2="${axisY + 4.5}" stroke="${stroke}" stroke-width="1.2" />`
+      `<line x1="${x.toFixed(1)}" y1="${axisY - 5}" x2="${x.toFixed(1)}" y2="${axisY + 5}" stroke="${stroke}" stroke-width="1.4" />`
     );
     const labelText = formatNumeralsByModeSSOT(Math.round(v * 10) / 10, numMode);
     ticksAndLabels.push(
-      `<text data-furniture="1" x="${x.toFixed(1)}" y="${axisY + 16}" text-anchor="middle" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${labelText}</text>`
+      `<text data-furniture="1" x="${x.toFixed(1)}" y="${axisY + 18}" text-anchor="middle" font-size="${tickFontSize}" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${labelText}</text>`
     );
   }
 
@@ -156,8 +159,8 @@ export function buildGrade6BoxPlotSvgMarkup(
     ? [
         renderBoxRowSvg(
           { ...spec, labelArabic: spec.primarySeriesLabelArabic ?? "المجموعة 1" },
-          36,
-          26,
+          32,
+          24,
           axisY,
           toX,
           "#1D4ED8",
@@ -168,8 +171,8 @@ export function buildGrade6BoxPlotSvgMarkup(
         ),
         renderBoxRowSvg(
           spec.secondarySeries,
-          94,
-          26,
+          82,
+          24,
           axisY,
           toX,
           "#0F766E",
@@ -179,18 +182,18 @@ export function buildGrade6BoxPlotSvgMarkup(
           10
         ),
       ].join("\n  ")
-    : renderBoxRowSvg(spec, 44, 38, axisY, toX, stroke, "#F8FAFC", numMode, showDashes);
+    : renderBoxRowSvg(spec, 34, 36, axisY, toX, stroke, "#F8FAFC", numMode, showDashes);
 
   const titleSvg = spec.titleArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="18" text-anchor="middle" font-size="11" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="19" text-anchor="middle" font-size="13.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>`
     : "";
 
   const xLabelSvg = spec.xLabelArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="9.5" font-weight="700" font-family="system-ui, sans-serif" fill="${accent}">${spec.xLabelArabic}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="${height - 6}" text-anchor="middle" font-size="12" font-weight="800" font-family="system-ui, sans-serif" fill="${accent}">${spec.xLabelArabic}</text>`
     : "";
 
   return `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="background-color: #ffffff;">
+<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="background-color: #ffffff;">
   ${titleSvg}
   ${boxesMarkup}
   <!-- خط الأعداد الرئيسي -->

@@ -63,7 +63,7 @@ export function buildGrade6HistogramSvgMarkup(
     // رقم التدريج الرأسي معزولاً LTR
     const label = formatNumeralsByModeSSOT(yVal, numMode);
     gridAndYTicks.push(
-      `<text data-furniture="1" x="${(padLeft - 8).toFixed(1)}" y="${(yPx + 3).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="#64748B">${label}</text>`
+      `<text data-furniture="1" x="${(padLeft - 8).toFixed(1)}" y="${(yPx + 4).toFixed(1)}" direction="ltr" unicode-bidi="isolate" text-anchor="end" font-size="11.5" font-weight="800" font-family="system-ui, sans-serif" fill="#475569">${label}</text>`
     );
   }
 
@@ -112,7 +112,7 @@ export function buildGrade6HistogramSvgMarkup(
       const midX = x + barWidth / 2;
       const cleanLabel = formatNumeralsByModeSSOT(interval.intervalLabel.replace(/\s+/g, ""), numMode);
       xLabelsSvg.push(
-        `<text data-given-values="${interval.frequency}" x="${midX.toFixed(1)}" y="${(baselineY + 14).toFixed(1)}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="8.8" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${cleanLabel}</text>`
+        `<text data-given-values="${interval.frequency}" x="${midX.toFixed(1)}" y="${(baselineY + 16).toFixed(1)}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="${n > 6 ? 10 : 11}" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${cleanLabel}</text>`
       );
     }
   });
@@ -123,8 +123,8 @@ export function buildGrade6HistogramSvgMarkup(
       const edgeX = padLeft + eIdx * barWidth;
       const freqAttr = eIdx < n ? ` data-given-values="${spec.intervals[eIdx].frequency}"` : "";
       xLabelsSvg.push(
-        `<line x1="${edgeX.toFixed(1)}" y1="${baselineY}" x2="${edgeX.toFixed(1)}" y2="${(baselineY + 3.5).toFixed(1)}" stroke="${stroke}" stroke-width="1" />`,
-        `<text${freqAttr} x="${edgeX.toFixed(1)}" y="${(baselineY + 14.5).toFixed(1)}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="8.8" font-weight="700" font-family="system-ui, sans-serif" fill="${stroke}">${formatNumeralsByModeSSOT(bVal, numMode)}</text>`
+        `<line x1="${edgeX.toFixed(1)}" y1="${baselineY}" x2="${edgeX.toFixed(1)}" y2="${(baselineY + 4).toFixed(1)}" stroke="${stroke}" stroke-width="1.2" />`,
+        `<text${freqAttr} x="${edgeX.toFixed(1)}" y="${(baselineY + 16).toFixed(1)}" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-size="${n > 6 ? 10 : 11}" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${formatNumeralsByModeSSOT(bVal, numMode)}</text>`
       );
     });
   }
@@ -160,15 +160,15 @@ export function buildGrade6HistogramSvgMarkup(
   }
 
   const titleSvg = spec.titleArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="17" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="11" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="18" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="13" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>`
     : "";
 
   const xLabelSvg = spec.xLabelArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="${height - 6}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.xLabelArabic}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="${height - 5}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="11.5" font-weight="800" font-family="system-ui, sans-serif" fill="#0D9488">${spec.xLabelArabic}</text>`
     : "";
 
   const yLabelSvg = spec.yLabelArabic
-    ? `<text x="${padLeft + 34}" y="${padTop - 8}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="8.5" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.yLabelArabic}</text>`
+    ? `<text x="${padLeft + 34}" y="${padTop - 8}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="11.5" font-weight="800" font-family="system-ui, sans-serif" fill="#0D9488">${spec.yLabelArabic}</text>`
     : "";
 
   return `

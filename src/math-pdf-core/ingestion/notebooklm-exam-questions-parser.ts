@@ -87,21 +87,26 @@ export function parseNotebookLMExamQuestionsToIR(params: {
   cleanedText = cleanedText.replace(/^[\s"“«]+|[\s"”»]+$/g, "").trim();
 
   let rawBlocks: string[] = [];
+  let hasExplicitNumbering = false;
   if (/===\s*\[(?:QUESTION|سؤال|Q)\s*:\s*\d+\]/i.test(cleanedText)) {
+    hasExplicitNumbering = true;
     rawBlocks = cleanedText.split(/===\s*\[(?:QUESTION|سؤال|Q)\s*:\s*\d+\][^\n]*===/i).map((b) => b.trim()).filter((b) => b.length > 6);
   } else if (/(?:^|\n)\s*(?:\[\d+\]|#\d+)(?:\s*[:.-]?\s+|\s*(?=\[))/m.test(cleanedText)) {
+    hasExplicitNumbering = true;
     rawBlocks = cleanedText
       .split(/(?:^|\n)\s*(?=(?:\[\d+\]|#\d+)(?:\s*[:.-]?\s+|\s*(?=\[)))/m)
       .filter((b) => /^\s*(?:\[\d+\]|#\d+)/.test(b))
       .map((b) => b.replace(/^\s*(?:\[\d+\]|#\d+)\s*[:.-]?\s*/, "").trim())
       .filter((b) => b.length > 6 && !isNonQuestionMetaBlock(b));
   } else if (hasTrueSequentialParenthesesNumbering(cleanedText)) {
+    hasExplicitNumbering = true;
     rawBlocks = cleanedText
       .split(/(?:^|\n)\s*(?=\(\d+\)\s+)/m)
       .filter((b) => /^\s*\(\d+\)\s+/.test(b))
       .map((b) => b.replace(/^\s*\(\d+\)\s*/, "").trim())
       .filter((b) => b.length > 6 && !isNonQuestionMetaBlock(b));
   } else if (hasTrueSequentialDotNumbering(cleanedText)) {
+    hasExplicitNumbering = true;
     rawBlocks = cleanedText
       .split(/(?:^|\n)\s*(?=(?:(?:السؤال|سؤال)\s+(?:\[\d+\]|\(\d+\)|\d+|الأول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر|[1-9]\d*)\s*[:.-]?|\d+[.)-]\s+))/m)
       .filter((b) => /^\s*(?:(?:السؤال|سؤال)\s+|\d+[.)-]\s+)/i.test(b))
@@ -133,11 +138,11 @@ export function parseNotebookLMExamQuestionsToIR(params: {
     if (!trimmed) continue;
     const hasMcqChoices = /(?:^|\n)\s*\([أابجدA-D]\)/m.test(trimmed);
     const hasAnswerKey = /(?:الإجابة\s+الصحيحة|الناتج\s+النهائي)\s*[:：]/.test(trimmed);
-    const hasQuestionStem = /(?:أوجد|احسب|اكتب|حدد|ما|هل|إذا|كم|من\s+جدول|لاحظ\s+الجدول|قاعدة\s+النمط|الجدول\s+(?:التالي|المقابل|الآتي))/i.test(trimmed);
+    const hasQuestionStem = /(?:أوجد|احسب|اكتب|حدد|ما|هل|إذا|كم|مثل|ارسم|أكمل|كو[ّ]?ن|قارن|رتب|صنف|حلل|اختر|ضع|بي[ّ]?ن|وضح|استخدم|من\s+جدول|لاحظ\s+الجدول|قاعدة\s+النمط|(?:الجدول|البيانات)\s+(?:التالي|المقابل|الآتي|التالية|الآتية))/i.test(trimmed);
     const isTable =
       !hasMcqChoices &&
       !hasAnswerKey &&
-      (trimmed.startsWith("|") || (/^\s*\|.*\|\s*$/m.test(trimmed) && !hasQuestionStem));
+      (trimmed.startsWith("|") || (!hasExplicitNumbering && /^\s*\|.*\|\s*$/m.test(trimmed) && !hasQuestionStem));
     if (isTable && consolidated.length > 0) {
       consolidated[consolidated.length - 1] = `${consolidated[consolidated.length - 1]}\n\n${trimmed}`;
     } else {

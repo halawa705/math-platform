@@ -228,15 +228,53 @@ function normalizeAreaModel(
   return { record: next };
 }
 
+function parseBalanceScalePanString(raw: unknown): Record<string, unknown> | undefined {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    return raw as Record<string, unknown>;
+  }
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    return Number.isInteger(raw) && raw > 0 && raw <= 12 ? { unitSquares: raw } : { constant: raw };
+  }
+  if (typeof raw !== "string") return undefined;
+
+  const cleaned = toWesternNumeralsSSOT(raw).replace(/\\+\(|\\+\)|[$`]/g, " ").replace(/,/g, "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return undefined;
+
+  let varCount = 0;
+  let varSymbol = "x";
+  let rest = cleaned;
+  const varMatch = rest.match(/(\d*)\s*([A-Za-z\u0633\u0635\u0639\u0646\u0645])/);
+  if (varMatch && varMatch.index !== undefined) {
+    varCount = varMatch[1] ? Math.max(1, Number(varMatch[1])) : 1;
+    varSymbol = varMatch[2];
+    rest = `${rest.slice(0, varMatch.index)} ${rest.slice(varMatch.index + varMatch[0].length)}`.trim();
+  }
+
+  const numMatch = rest.match(/(\d+(?:\.\d+)?)/);
+  const numVal = numMatch ? Number(numMatch[1]) : NaN;
+  const isSmallSq = Number.isInteger(numVal) && numVal > 0 && numVal <= 12;
+  const unitSquares = Number.isFinite(numVal) && isSmallSq ? numVal : undefined;
+  const constant = Number.isFinite(numVal) && !isSmallSq ? numVal : varCount === 0 && unitSquares === undefined ? cleaned : undefined;
+
+  const out: Record<string, unknown> = {};
+  if (varCount > 0) { out.varCount = varCount; out.varSymbol = varSymbol; }
+  if (unitSquares !== undefined) out.unitSquares = unitSquares;
+  if (constant !== undefined) out.constant = constant;
+  return out;
+}
+
+function normalizeBalanceScale(record: Record<string, unknown>): PrimaryBarOrAreaNormalizationResult {
+  const left = parseBalanceScalePanString(record.left);
+  const right = parseBalanceScalePanString(record.right);
+  return { record: { ...record, ...(left ? { left } : {}), ...(right ? { right } : {}) } };
+}
+
 export function normalizeAndRecoverPrimaryBarOrAreaRecord(
   record: Record<string, unknown>,
   contextPromptArabic?: string
 ): PrimaryBarOrAreaNormalizationResult {
-  if (record.template === "bar_model") {
-    return normalizeBarModel(record);
-  }
-  if (record.template === "area_model") {
-    return normalizeAreaModel(record, contextPromptArabic);
-  }
+  if (record.template === "bar_model") return normalizeBarModel(record);
+  if (record.template === "area_model") return normalizeAreaModel(record, contextPromptArabic);
+  if (record.template === "balance_scale") return normalizeBalanceScale(record);
   return { record };
 }

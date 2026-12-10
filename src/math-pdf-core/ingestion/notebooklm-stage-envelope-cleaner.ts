@@ -103,6 +103,16 @@ export function stripNotebookLMSelfTalkMonologue(promptText: string): string {
     .trim();
 }
 
+function stripOuterEnvelopeQuotes(raw: string): string {
+  let t = raw.replace(/^[\s"“]+|[\s"”]+$/g, "").trim();
+  while (t.startsWith("«") && t.endsWith("»")) {
+    const inner = t.slice(1, -1);
+    if (inner.includes("»") && !inner.includes("«")) break;
+    t = inner.trim();
+  }
+  return t;
+}
+
 /** يطهر أعلى وأسفل وداخل رد NotebookLM من عناوين المراحل وإحصاءات البدائل وعبارات الانتقال الحوارية. */
 export function stripNotebookLMStageEnvelope(raw: string): string {
   if (!raw) return "";
@@ -112,7 +122,7 @@ export function stripNotebookLMStageEnvelope(raw: string): string {
     .replace(BARE_LESSON_HEADER_LINE_RE, "")
     .replace(ORPHAN_HASH_LINE_RE, "")
     .trim();
-  text = text.replace(/^[\s"“«]+|[\s"”»]+$/g, "").trim();
+  text = stripOuterEnvelopeQuotes(text);
 
   // إزالة ترويسة المرحلة والبيانات الوصفية وعبارات الانتقال والجداول المرجعية التمهيدية من بداية الرد
   const lines = text.split("\n");
@@ -177,7 +187,7 @@ export function stripNotebookLMStageEnvelope(raw: string): string {
     text = text.replace(pat, "").trim();
   }
   text = text.replace(/(?:\n\s*[-*_]{3,}\s*)+$/g, "").trim();
-  text = text.replace(/^[\s"“«]+|[\s"”»]+$/g, "").trim();
+  text = stripOuterEnvelopeQuotes(text);
   return text;
 }
 
