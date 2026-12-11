@@ -93,4 +93,10 @@ export const STATS_AND_PRIMARY_ALIAS_MAP: Readonly<Record<string, TemplateAliasR
   net: { template: "solid_net" },
   protractor: { template: "protractor_angle" },
   ruler: { template: "ruler_measurement" },
+  meter_tape_measure: { template: "meter_tape_measure" },
+  meter_tape: { template: "meter_tape_measure" },
+  tape_measure: { template: "meter_tape_measure" },
+  meter_scale: { template: "meter_tape_measure" },
+  شريط_القياس: { template: "meter_tape_measure" },
+  مقياس_المتر: { template: "meter_tape_measure" },
 };

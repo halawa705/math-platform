@@ -91,7 +91,9 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
   - الصندوق والطرفين (\`box_plot\`): \`[شكل: {"template":"box_plot","min":10,"q1":15,"median":25,"q3":32,"max":40}]\`
   - الجدول التكراري (\`frequency_table\`): \`[شكل: {"template":"frequency_table","headers":["الفئة","التكرار"],"rows":[["10-",5],["20-",8]]}]\`
 
-## 6. قوالب المرحلة الابتدائية (18 قالباً معتمداً)
-- \`bar_model\` | \`balance_scale\` | \`value_table\` | \`fraction_model\` | \`decimal_grid\` | \`area_model\` | \`partial_quotients\` | \`factor_tree\` | \`number_sets_venn\` | \`place_value_table\` | \`dot_array\` | \`midpoint_rounding\` | \`analog_clock\` | \`elapsed_time_line\` | \`area_grid\` | \`protractor_angle\` | \`ruler_measurement\` | \`solid_net\`.
+## 6. قوالب المرحلة الابتدائية (19 قالباً معتمداً)
+- \`bar_model\` | \`balance_scale\` | \`value_table\` | \`fraction_model\` | \`decimal_grid\` | \`area_model\` | \`partial_quotients\` | \`factor_tree\` | \`number_sets_venn\` | \`place_value_table\` | \`dot_array\` | \`midpoint_rounding\` | \`analog_clock\` | \`elapsed_time_line\` | \`area_grid\` | \`protractor_angle\` | \`ruler_measurement\` | \`meter_tape_measure\` | \`solid_net\`.
+- **شريط قياس المتر بالسهم (للصف الثالث الابتدائي — قراءة الطول قبل أو عند أو بعد المتر الأحمر \`meter_tape_measure\`):**
+  \`[شكل: {"template":"meter_tape_measure","meters":4,"cm":95}]\` (للسهم قبل علامة \`5 م\` بـ 5 سم) أو \`[شكل: {"template":"meter_tape_measure","meters":4,"cm":25}]\` (للسهم بعد \`4 م\` بـ 25 سم).
 `;
 }

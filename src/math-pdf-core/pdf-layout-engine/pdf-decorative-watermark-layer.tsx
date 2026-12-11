@@ -65,7 +65,6 @@ export function PdfDecorativeWatermarkLayer({
         userSelect: "none",
         zIndex: isFrontOverlay ? 50 : 1,
         opacity,
-        mixBlendMode: isFrontOverlay ? "multiply" : undefined,
         overflow: "hidden",
       }}
     >

@@ -15,8 +15,8 @@ export function buildPrimaryStageFigurePromptGuidance(
   _notationLanguage: MathNotationLanguage = "english"
 ): string {
   return (
-    `📐 بطاقة النماذج والأشكال للابتدائي (بلا SVG): ممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` كاملة الأرقام من: ` +
-    `bar_model|analog_clock|fraction_model|area_grid|number_sets_venn|balance_scale|value_table|factor_tree|place_value_table|decimal_grid|dot_array|midpoint_rounding|elapsed_time_line|area_model|partial_quotients|protractor_angle|ruler_measurement|solid_net|triangle|quadrilateral|solid_3d|geometry_scene أو \`[شكل: null]\`. ` +
-    `الأرقام كنصوص \`"30"\`؛ bar_model(whole,parts) وarea_model(leftParts,topParts,cells/division:divisor,topQuotients).`
+    `📐 بطاقة النماذج والأشكال (بلا SVG): ممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` من: ` +
+    `bar_model|analog_clock|fraction_model|area_grid|number_sets_venn|balance_scale|value_table|factor_tree|place_value_table|decimal_grid|dot_array|midpoint_rounding|elapsed_time_line|area_model|partial_quotients|protractor_angle|ruler_measurement|meter_tape_measure|solid_net|triangle|quadrilateral|solid_3d|geometry_scene أو \`[شكل: null]\`. ` +
+    `meter_tape_measure(meters,cm) للمتر بالسهم؛ bar_model وarea_model كاملة الأرقام.`
   );
 }

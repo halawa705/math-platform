@@ -77,6 +77,25 @@ export function formatNumeralsByModeSSOT(
 }
 
 /**
+ * يحدد نظام الأرقام ولغة الترميز التلقائي وفق الصف الدراسي:
+ * الصفوف (الأول، الثاني، الثالث الابتدائي) ← أرقام مشرقية (٠-٩) ورموز عربية،
+ * ومن الصف الرابع الابتدائي فصاعداً ← أرقام غربية (0-9) ورموز إنجليزية.
+ */
+export function getDefaultNumeralAndNotationForGradeSSOT(gradeIdOrName: string): {
+  readonly numeralMode: NumeralDisplayMode;
+  readonly notationLanguage: MathNotationLanguage;
+} {
+  const normalized = toWesternNumeralsSSOT(gradeIdOrName).trim().toLowerCase();
+  const isLowerPrimary =
+    /^prim-[123]$/.test(normalized) ||
+    /(?:^|[\s\-•])[123]\s*ب(?=$|[\s\-•])/.test(normalized) ||
+    /(?:الأول|الاول|أول|اول|الثاني|الثانى|ثاني|ثانى|الثالث|ثالث)\s+(?:ال)?ابتدائي/.test(normalized);
+  return isLowerPrimary
+    ? { numeralMode: "eastern", notationLanguage: "arabic" }
+    : { numeralMode: "western", notationLanguage: "english" };
+}
+
+/**
  * يحول الرموز والدوال والمجموعات داخل التعبير الرياضي بين الترميز العربي (س، ص، ح، جا، جتا، ظا)
  * والترميز الإنجليزي (x, y, \mathbb{R}, \sin, \cos, \tan) وفق إعداد المستند.
  */

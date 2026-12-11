@@ -161,4 +161,7 @@
   .no-print {
     display: none !important;
   }
+  [data-pdf-watermark="true"] {
+    mix-blend-mode: normal !important;
+  }
 }

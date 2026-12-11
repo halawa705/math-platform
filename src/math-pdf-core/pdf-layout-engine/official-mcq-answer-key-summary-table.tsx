@@ -45,7 +45,12 @@ export function OfficialMcqAnswerKeySummaryTable({
   );
   if (mcqItems.length === 0) return null;
 
-  const gridCols = mcqItems.length >= 25 ? 5 : 4;
+  const longAnswerCount = mcqItems.filter((q) => {
+    const idx = q.correctMcqIndex ?? 0;
+    const raw = (q.mcqChoicesAr?.[idx] || q.modelAnswerAr || "").replace(/[،,.;]+$/g, "").trim();
+    return estimateVisualChoiceLength(raw) > 22;
+  }).length;
+  const gridCols = mcqItems.length >= 25 && longAnswerCount < 3 ? 5 : 4;
 
   return (
     <div style={{ borderColor: palette.primaryHex }} className="mt-2 pt-1 border-t-2 break-inside-avoid print:break-inside-avoid">
@@ -70,18 +75,17 @@ export function OfficialMcqAnswerKeySummaryTable({
           const rawChoiceVal = q.mcqChoicesAr?.[idx] || q.modelAnswerAr || "";
           const choiceVal = rawChoiceVal.replace(/[،,.;]+$/g, "").trim();
           const visLen = estimateVisualChoiceLength(choiceVal);
-          const maxLen = gridCols === 5 ? 22 : 30;
-          const showChoiceValue = choiceVal.length > 0 && visLen <= maxLen;
+          const showChoiceValue = choiceVal.length > 0;
           const isLongChoice = visLen > (gridCols === 5 ? 16 : 18);
           const isMediumChoice = visLen > (gridCols === 5 ? 11 : 12);
           const valueFontClass = isLongChoice
             ? gridCols === 5
-              ? "text-[0.52em]"
-              : "text-[0.58em]"
+              ? "text-[0.62em]"
+              : "text-[0.65em]"
             : isMediumChoice
               ? gridCols === 5
-                ? "text-[0.62em]"
-                : "text-[0.65em]"
+                ? "text-[0.66em]"
+                : "text-[0.70em]"
               : "text-[0.80em]";
           return (
             <div key={q.id} className={`${isLongChoice && gridCols === 5 ? "px-1" : "px-1.5"} py-0.5 border-l border-b border-slate-200 flex items-center justify-between gap-0.5 min-w-0 overflow-hidden`}>

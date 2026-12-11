@@ -96,6 +96,10 @@ export const STRUCTURED_LAB_TEMPLATES_CATALOG: readonly LabCardSample[] = [
     cardText: `[شكل: {"template":"ruler_measurement","maxCm":10,"startCm":1,"endCm":6.5,"showLengthLabel":false,"unit":"سم"}]`,
   },
   {
+    id: "meter_tape_measure", category: "primary", labelAr: "مقياس المتر بالسهم",
+    cardText: `[شكل: {"template":"meter_tape_measure","meters":7,"cm":98,"showAnswerLabel":false}]`,
+  },
+  {
     id: "solid_net", category: "primary", labelAr: "شبكة مجسم",
     cardText: `[شكل: {"template":"solid_net","solid":"cuboid","length":6,"width":4,"height":3,"unit":"سم"}]`,
   },

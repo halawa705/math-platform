@@ -17,6 +17,7 @@ import { renderMathMidpointRoundingSVG } from "../geometry-engine/elementary-vis
 import { renderElapsedTimeNumberLineSvg } from "../geometry-engine/elementary-visuals/math-elapsed-time-number-line-svg-builder";
 import { renderMathProtractorAngleSvg } from "../geometry-engine/elementary-visuals/math-protractor-angle-svg-builder";
 import { renderMathRulerMeasurementSvg } from "../geometry-engine/elementary-visuals/math-ruler-measurement-svg-builder";
+import { renderMathMeterTapeMeasureSvg } from "../geometry-engine/elementary-visuals/math-meter-tape-measure-svg-builder";
 import { renderMathSolidNetSvg } from "../geometry-engine/elementary-visuals/math-solid-net-svg-builder";
 import { renderAreaModelToSvg } from "../geometry-engine/arithmetic-area-model/area-model-arithmetic-svg-builder";
 import { renderPartialQuotientsDivisionToSvg } from "../geometry-engine/arithmetic-area-model/partial-quotients-division-svg-builder";
@@ -189,6 +190,13 @@ export function buildExtendedStructuredPrimaryFigure(
       return wrapExtendedPrimaryIR(
         figureId, spec.title || "القياس بالمسطرة المدرجة",
         renderMathRulerMeasurementSvg({ ...spec, numeralMode }),
+        notationLanguage
+      );
+
+    case "meter_tape_measure":
+      return wrapExtendedPrimaryIR(
+        figureId, spec.title || "شريط قياس المتر بالسهم",
+        renderMathMeterTapeMeasureSvg(spec, numeralMode),
         notationLanguage
       );
 

@@ -64,6 +64,8 @@ export function localizeCanonicalLatex(
     out = reverseLatexForEasternRtl(out);
   }
   if (/\\frac|\\sqrt/.test(out) && !out.includes("\\displaystyle")) out = `\\displaystyle ${out}`;
+  // تضييق نقطتي الساعة الرقمية (مثل 6:40 ← 6{:}40) بدلاً من مسافة العلاقة الواسعة في KaTeX
+  out = out.replace(/(?<![0-9٠-٩:]\s*)(?<!\\)(\d{1,2}):([0-5]\d)(?![0-9٠-٩:.])/g, "$1{:}$2");
   if (numeralMode === "western") {
     const hasThousandsComma = /\d,\d{3}(?![0-9])/.test(out);
     out = out
@@ -72,6 +74,13 @@ export function localizeCanonicalLatex(
     if (hasThousandsComma) {
       out = out.replace(/,\s+(?=[^\s])/g, ",\\;");
     }
+  } else {
+    out = out
+      .replace(/(\d),(\d{3})(?![0-9])/g, "$1{,}$2")
+      .replace(/(\d),(\d{3})(?![0-9])/g, "$1{,}$2");
+    out = out.replace(/\\text\{[^{}]*\}|\s*,\s*/g, (m) =>
+      m.startsWith("\\text{") ? m : "\\;\\text{،}\\;"
+    );
   }
   return formatNumeralsByModeSSOT(out, numeralMode);
 }

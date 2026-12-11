@@ -22,7 +22,7 @@ import { loadStudioGlobalContextSSOT, loadStudioReviewSettingsSSOT, saveStudioGl
 import type { FinalReviewScopeKind } from "@math-pdf-core/prompts/final-review-prompt-builder";
 import { loadStudioEditedSheetDraft, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
 import { loadPersistedPDFPrintSettingsSSOT, savePersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
-import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { getDefaultNumeralAndNotationForGradeSSOT, type MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import { useStudioSheetDraftController } from "./use-studio-sheet-draft-controller";
 import StudioSchemaReferenceDownloadButton from "./studio-schema-reference-download-button";
 import StudioContextRibbonBar from "./studio-context-ribbon-bar";
@@ -106,13 +106,10 @@ export default function TeacherGenerationStudioView() {
 
   const updateNotationLanguage = (lang: MathNotationLanguage) => {
     setNotationLanguage(lang);
-    const curr = loadPersistedPDFPrintSettingsSSOT();
-    savePersistedPDFPrintSettingsSSOT({ ...curr, notationLanguage: lang });
+    savePersistedPDFPrintSettingsSSOT({ ...loadPersistedPDFPrintSettingsSSOT(), notationLanguage: lang });
   };
-
   const branch = MATH_BRANCHES_SSOT[branchId] || MATH_BRANCHES_SSOT.plane_geometry;
   const grade = EGYPTIAN_MATH_GRADES_SSOT.find((g) => g.id === gradeId) || EGYPTIAN_MATH_GRADES_SSOT[6];
-
   const gradeUnits = useMemo(() => loadActiveCurriculumUnitsSSOT(gradeId, activeTerm), [gradeId, activeTerm]);
   const targetedScopeText = useMemo(() => formatSelectedCurriculumScopeArabic(gradeUnits, selectedUnitIds, selectedLessonIds), [gradeUnits, selectedUnitIds, selectedLessonIds]);
   const activeUnitDisplayAr = useMemo(() => {
@@ -165,6 +162,9 @@ export default function TeacherGenerationStudioView() {
   const updateTab = (id: string) => { setActiveTabId(id); setScopeTitleAutoSynced(false); updatePane("builder"); saveStudioGlobalContextSSOT({ activeTabId: id, activePane: "builder" }); };
   const updateGrade = (id: string) => {
     setGradeId(id); saveStudioGlobalContextSSOT({ gradeId: id });
+    const defaults = getDefaultNumeralAndNotationForGradeSSOT(id);
+    setNotationLanguage(defaults.notationLanguage);
+    savePersistedPDFPrintSettingsSSOT({ ...loadPersistedPDFPrintSettingsSSOT(), ...defaults });
     const nextUnits = loadActiveCurriculumUnitsSSOT(id, activeTerm);
     syncTitleIfDraftExists({ g: id, u: nextUnits[0]?.titleArabic || "", l: nextUnits[0]?.lessons[0]?.titleArabic || "", s: formatSelectedCurriculumScopeArabic(nextUnits, selectedUnitIds, selectedLessonIds) });
   };

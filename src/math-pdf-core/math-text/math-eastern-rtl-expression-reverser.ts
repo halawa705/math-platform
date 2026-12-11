@@ -13,41 +13,60 @@ import { extractBalancedBraces, isEscapedAt } from "./math-balanced-brace-scanne
 export const MODULE_ID_MATH_EASTERN_RTL_EXPRESSION_REVERSER =
   "math_eastern_rtl_expression_reverser" as const;
 
-const COMMAND_OPERATORS_LONGEST_FIRST: readonly string[] = [
+const RELATION_COMMANDS_LONGEST_FIRST: readonly string[] = [
   "\\Longleftrightarrow", "\\Leftrightarrow", "\\longrightarrow", "\\longleftarrow",
   "\\Rightarrow", "\\Leftarrow", "\\leftrightarrow", "\\rightarrow", "\\leftarrow",
-  "\\implies", "\\iff", "\\approx", "\\equiv", "\\times", "\\div", "\\cdot",
-  "\\neq", "\\leq", "\\geq", "\\sim", "\\cong", "\\ne", "\\le", "\\ge", "\\pm", "\\mp", "\\to",
+  "\\implies", "\\iff", "\\approx", "\\equiv", "\\neq", "\\leq", "\\geq",
+  "\\sim", "\\cong", "\\ne", "\\le", "\\ge", "\\lt", "\\gt", "\\to",
+];
+
+const RELATION_SYMBOLS_LONGEST_FIRST: readonly string[] = [
+  "<=", ">=", "!=", "=", "<", ">", "≠", "≤", "≥", "≈", "→", "←", ",", "،",
+];
+
+const BLANK_SEPARATOR_TOKENS: readonly string[] = [
+  "\\ldots", "\\cdots", "\\bigcirc", "\\dots", "...", "…",
+];
+
+const ARITHMETIC_COMMANDS_LONGEST_FIRST: readonly string[] = [
+  "\\times", "\\div", "\\cdot", "\\pm", "\\mp",
+];
+
+const ARITHMETIC_SYMBOLS_LONGEST_FIRST: readonly string[] = [
+  "+", "-", "−", "×", "÷", "±", "*", "/",
+];
+
+const COMMAND_OPERATORS_LONGEST_FIRST: readonly string[] = [
+  ...RELATION_COMMANDS_LONGEST_FIRST,
+  ...ARITHMETIC_COMMANDS_LONGEST_FIRST,
 ];
 
 const SYMBOL_OPERATORS_LONGEST_FIRST: readonly string[] = [
-  "<=", ">=", "!=", "=", "<", ">", "+", "-", "−", "×", "÷", "±", "≠", "≤", "≥", "≈", "→", "←", ",", "،",
+  ...RELATION_SYMBOLS_LONGEST_FIRST,
+  ...ARITHMETIC_SYMBOLS_LONGEST_FIRST,
 ];
 
 const UNARY_CAPABLE_OPERATORS: ReadonlySet<string> = new Set(["+", "-", "−", "\\pm", "\\mp", "±"]);
 
 const DIRECTIONAL_OPERATOR_MIRROR: Readonly<Record<string, string>> = {
-  "<": ">",
-  ">": "<",
-  "<=": ">=",
-  ">=": "<=",
-  "≤": "≥",
-  "≥": "≤",
-  "\\le": "\\ge",
-  "\\leq": "\\geq",
-  "\\ge": "\\le",
-  "\\geq": "\\leq",
-  "\\rightarrow": "\\leftarrow",
-  "\\to": "\\leftarrow",
-  "\\leftarrow": "\\rightarrow",
-  "\\longrightarrow": "\\longleftarrow",
-  "\\longleftarrow": "\\longrightarrow",
-  "\\Rightarrow": "\\Leftarrow",
-  "\\implies": "\\Leftarrow",
-  "\\Leftarrow": "\\Rightarrow",
-  "→": "←",
-  "←": "→",
+  "<": ">", ">": "<", "<=": ">=", ">=": "<=", "≤": "≥", "≥": "≤",
+  "\\le": "\\ge", "\\leq": "\\geq", "\\ge": "\\le", "\\geq": "\\leq",
+  "\\rightarrow": "\\leftarrow", "\\to": "\\leftarrow", "\\leftarrow": "\\rightarrow",
+  "\\longrightarrow": "\\longleftarrow", "\\longleftarrow": "\\longrightarrow",
+  "\\Rightarrow": "\\Leftarrow", "\\implies": "\\Leftarrow", "\\Leftarrow": "\\Rightarrow",
+  "→": "←", "←": "→",
 };
+
+interface DelimiterDepths { brace: number; bracket: number; paren: number; }
+
+function stepDelimiterDepth(src: string, i: number, depths: DelimiterDepths): boolean {
+  if (isEscapedAt(src, i)) return false;
+  const ch = src[i];
+  if (ch === "{" || ch === "}") { depths.brace = Math.max(0, depths.brace + (ch === "{" ? 1 : -1)); return true; }
+  if (ch === "[" || ch === "]") { depths.bracket = Math.max(0, depths.bracket + (ch === "[" ? 1 : -1)); return true; }
+  if (ch === "(" || ch === ")") { depths.paren = Math.max(0, depths.paren + (ch === "(" ? 1 : -1)); return true; }
+  return false;
+}
 
 /** يتحقق من أن التعبير حسابي عددي خالص (بلا متغيرات جبرية أو رموز هندسية) ليعكس اتجاهه في وضع الأرقام المشرقية. */
 export function shouldReverseForEasternRtl(latex: string): boolean {
@@ -62,17 +81,88 @@ export function shouldReverseForEasternRtl(latex: string): boolean {
   return !/[a-zA-Z]/.test(stripped);
 }
 
-function matchOperatorAt(src: string, index: number): string | null {
+function matchFromListAt(src: string, index: number, cmds: readonly string[], syms: readonly string[]): string | null {
   const slice = src.slice(index);
-  for (const cmd of COMMAND_OPERATORS_LONGEST_FIRST) {
+  for (const cmd of cmds) {
     if (slice.startsWith(cmd) && !/[a-zA-Z]/.test(slice[cmd.length] ?? "")) {
       return cmd;
     }
   }
-  for (const sym of SYMBOL_OPERATORS_LONGEST_FIRST) {
+  for (const sym of syms) {
     if (slice.startsWith(sym)) return sym;
   }
   return null;
+}
+
+function matchOperatorAt(src: string, index: number): string | null {
+  return matchFromListAt(src, index, COMMAND_OPERATORS_LONGEST_FIRST, SYMBOL_OPERATORS_LONGEST_FIRST);
+}
+
+function endsWithBinaryOperator(leftSegment: string): boolean {
+  const trimmed = leftSegment.replace(/(?:\\qquad|\\quad|\\;|\\:|\\,|\s)+$/g, "");
+  if (!trimmed) return true;
+  if (ARITHMETIC_COMMANDS_LONGEST_FIRST.some((cmd) => trimmed.endsWith(cmd))) return true;
+  if ([...ARITHMETIC_SYMBOLS_LONGEST_FIRST, ...RELATION_SYMBOLS_LONGEST_FIRST].some((sym) => trimmed.endsWith(sym))) return true;
+  return RELATION_COMMANDS_LONGEST_FIRST.some((cmd) => trimmed.endsWith(cmd));
+}
+
+function startsWithBinaryOperator(rightSegment: string): boolean {
+  const trimmed = rightSegment.replace(/^(?:\\qquad|\\quad|\\;|\\:|\\,|\s)+/g, "");
+  if (!trimmed) return true;
+  return Boolean(
+    matchFromListAt(trimmed, 0, ARITHMETIC_COMMANDS_LONGEST_FIRST, ARITHMETIC_SYMBOLS_LONGEST_FIRST) ||
+      matchFromListAt(trimmed, 0, RELATION_COMMANDS_LONGEST_FIRST, RELATION_SYMBOLS_LONGEST_FIRST)
+  );
+}
+
+function splitTopLevelRelationsAndBlanks(src: string): {
+  readonly segments: readonly string[];
+  readonly separators: readonly string[];
+} | null {
+  const segments: string[] = [];
+  const separators: string[] = [];
+  let current = "";
+  const depths: DelimiterDepths = { brace: 0, bracket: 0, paren: 0 };
+
+  let i = 0;
+  while (i < src.length) {
+    if (stepDelimiterDepth(src, i, depths)) {
+      current += src[i++];
+      continue;
+    }
+
+    if (depths.brace === 0 && depths.bracket === 0 && depths.paren === 0) {
+      const rel = matchFromListAt(src, i, RELATION_COMMANDS_LONGEST_FIRST, RELATION_SYMBOLS_LONGEST_FIRST);
+      if (rel) {
+        segments.push(current.trim());
+        separators.push(rel);
+        current = "";
+        i += rel.length;
+        continue;
+      }
+
+      const slice = src.slice(i);
+      const blankMatch = slice.match(/^((?:\\qquad|\\quad|\\;|\\:|\\,|\s)*)(\\(?:ldots|cdots|bigcirc|dots)|\.{3}|…)(?![a-zA-Z])((?:\\qquad|\\quad|\\;|\\:|\\,|\s)*)/);
+      if (blankMatch && BLANK_SEPARATOR_TOKENS.includes(blankMatch[2])) {
+        const restAfter = src.slice(i + blankMatch[0].length);
+        if (!endsWithBinaryOperator(current) && !startsWithBinaryOperator(restAfter)) {
+          segments.push(current.replace(/(?:\\qquad|\\quad|\\;|\\:|\\,|\s)+$/g, "").trim());
+          const padLeft = blankMatch[1].includes("\\quad") || blankMatch[1].includes("\\qquad") ? "\\quad " : "";
+          const padRight = blankMatch[3].includes("\\quad") || blankMatch[3].includes("\\qquad") ? " \\quad" : "";
+          separators.push(`${padLeft}${blankMatch[2]}${padRight}`);
+          current = "";
+          i += blankMatch[0].length;
+          continue;
+        }
+      }
+    }
+
+    current += src[i++];
+  }
+
+  if (separators.length === 0) return null;
+  segments.push(current.trim());
+  return { segments, separators };
 }
 
 function reverseInnerGroups(src: string): string {
@@ -136,37 +226,35 @@ function reverseInnerGroups(src: string): string {
 }
 
 function reverseSegment(raw: string): string {
+  const topSplit = splitTopLevelRelationsAndBlanks(raw.trim());
+  if (topSplit) {
+    const outParts: string[] = [];
+    for (let k = topSplit.segments.length - 1; k >= 0; k--) {
+      const seg = topSplit.segments[k];
+      if (seg) outParts.push(reverseSegment(seg));
+      if (k > 0) {
+        const rawSep = topSplit.separators[k - 1];
+        const mirrored = DIRECTIONAL_OPERATOR_MIRROR[rawSep] ?? rawSep;
+        outParts.push(mirrored);
+      }
+    }
+    return outParts.join(" ");
+  }
+
   const src = reverseInnerGroups(raw.trim());
   const operands: string[] = [];
   const operators: string[] = [];
   let current = "";
-  let braceDepth = 0;
-  let bracketDepth = 0;
-  let parenDepth = 0;
+  const depths: DelimiterDepths = { brace: 0, bracket: 0, paren: 0 };
 
   let i = 0;
   while (i < src.length) {
-    const ch = src[i];
-    if ((ch === "{" || ch === "}") && !isEscapedAt(src, i)) {
-      braceDepth = Math.max(0, braceDepth + (ch === "{" ? 1 : -1));
-      current += ch;
-      i++;
-      continue;
-    }
-    if ((ch === "[" || ch === "]") && !isEscapedAt(src, i)) {
-      bracketDepth = Math.max(0, bracketDepth + (ch === "[" ? 1 : -1));
-      current += ch;
-      i++;
-      continue;
-    }
-    if ((ch === "(" || ch === ")") && !isEscapedAt(src, i)) {
-      parenDepth = Math.max(0, parenDepth + (ch === "(" ? 1 : -1));
-      current += ch;
-      i++;
+    if (stepDelimiterDepth(src, i, depths)) {
+      current += src[i++];
       continue;
     }
 
-    if (braceDepth === 0 && bracketDepth === 0 && parenDepth === 0) {
+    if (depths.brace === 0 && depths.bracket === 0 && depths.paren === 0) {
       const op = matchOperatorAt(src, i);
       if (op) {
         const isUnary = UNARY_CAPABLE_OPERATORS.has(op) && current.trim() === "";
@@ -180,8 +268,7 @@ function reverseSegment(raw: string): string {
       }
     }
 
-    current += ch;
-    i++;
+    current += src[i++];
   }
   operands.push(current.trim());
 

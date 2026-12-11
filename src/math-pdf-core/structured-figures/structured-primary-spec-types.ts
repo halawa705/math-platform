@@ -25,6 +25,7 @@ export const APPROVED_PRIMARY_STRUCTURED_TEMPLATE_IDS = [
   "partial_quotients",
   "protractor_angle",
   "ruler_measurement",
+  "meter_tape_measure",
   "solid_net",
 ] as const;
 
@@ -186,6 +187,18 @@ export interface RulerMeasurementFigureSpec {
   readonly title?: string;
 }
 
+export interface MeterTapeMeasureFigureSpec {
+  readonly template: "meter_tape_measure";
+  readonly meters?: number | string;
+  readonly cm?: number | string;
+  readonly totalCm?: number | string;
+  readonly anchorMeter?: number | string;
+  readonly spanCm?: number;
+  readonly arrowColor?: string;
+  readonly showAnswerLabel?: boolean;
+  readonly title?: string;
+}
+
 export interface SolidNetFigureSpec {
   readonly template: "solid_net";
   readonly solid: "cube" | "cuboid" | "square_pyramid" | "triangular_prism";
@@ -217,4 +230,5 @@ export type PrimaryStructuredFigureSpec =
   | PartialQuotientsFigureSpec
   | ProtractorAngleFigureSpec
   | RulerMeasurementFigureSpec
+  | MeterTapeMeasureFigureSpec
   | SolidNetFigureSpec;

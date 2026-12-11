@@ -136,6 +136,16 @@ export function validatePrimaryStructuredFigureSpec(
       }
       return errors;
 
+    case "meter_tape_measure":
+      if (
+        spec.totalCm === undefined &&
+        spec.meters === undefined &&
+        spec.cm === undefined
+      ) {
+        errors.push("مقياس المتر يتطلب تحديد قيمة المتر (meters) والسنتيمتر (cm) أو الطول الكلي (totalCm).");
+      }
+      return errors;
+
     case "solid_net":
       if (!new Set(["cube", "cuboid", "square_pyramid", "triangular_prism"]).has(spec.solid)) {
         errors.push(`نوع شبكة المجسم «${String(spec.solid)}» غير معتمد.`);

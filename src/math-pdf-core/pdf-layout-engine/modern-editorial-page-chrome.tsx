@@ -9,7 +9,7 @@
 
 import React from "react";
 import type { OwnerTeacherIdentity } from "../ssot/pdf-teacher-branding-contract";
-import { formatNumeralsByModeSSOT, type NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
+import { formatNumeralsByModeSSOT, toWesternNumeralsSSOT, type NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
 import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
 export {
   ModernEditorialSectionRibbonBar,
@@ -23,7 +23,8 @@ export function parseGradeRibbonInfo(
   subtitleAr: string,
   documentTitle: string
 ): { readonly gradeNumber: string; readonly stageLabelAr: string } {
-  const tryDetect = (src: string): { grade?: string; stage?: string } => {
+  const tryDetect = (rawSrc: string): { grade?: string; stage?: string } => {
+    const src = toWesternNumeralsSSOT(rawSrc);
     let grade: string | undefined;
     if (/سادس|(?:^|[\s\-•])6\s*ب(?=$|[\s\-•])/i.test(src)) grade = "6";
     else if (/خامس|(?:^|[\s\-•])5\s*ب(?=$|[\s\-•])/i.test(src)) grade = "5";
@@ -130,10 +131,10 @@ export function ModernEditorialPageHeader({
               style={{ color: isPhotocopy ? "#0F172A" : palette.questionKeywordHex }}
               className="text-[8.8pt] font-black leading-tight flex items-center gap-1 min-w-0 flex-wrap"
             >
-              <span className="truncate min-w-0">{documentTitle}</span>
+              <span className="truncate min-w-0">{formatNumeralsByModeSSOT(documentTitle, numeralMode)}</span>
               {trimmedSub && (
                 <span style={{ color: palette.secondaryHex }} className="shrink-0 whitespace-nowrap font-extrabold">
-                  — {trimmedSub}
+                  — {formatNumeralsByModeSSOT(trimmedSub, numeralMode)}
                 </span>
               )}
               <span className="shrink-0 whitespace-nowrap">| {editionLabel}</span>
