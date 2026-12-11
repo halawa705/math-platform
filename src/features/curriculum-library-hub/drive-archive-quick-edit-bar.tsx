@@ -9,6 +9,10 @@
 
 import { useState } from "react";
 import type { PrintColorThemeId } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import {
+  MATH_DIFFICULTY_LEVELS_LIST,
+  type MathDifficultyLevel,
+} from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import PDFColorThemeSelector from "@/features/pdf-preview-controls/pdf-color-theme-selector";
 import type { VaultDocumentKind } from "./overmath-google-drive-vault";
 
@@ -28,6 +32,7 @@ export interface DriveArchiveQuickEditBarProps {
   readonly unitAr: string;
   readonly termNumber: 1 | 2;
   readonly docKind: VaultDocumentKind;
+  readonly difficultyLevel?: MathDifficultyLevel;
   readonly colorThemeId: PrintColorThemeId;
   readonly saving: boolean;
   readonly feedback: string | null;
@@ -35,6 +40,7 @@ export interface DriveArchiveQuickEditBarProps {
   readonly onChangeUnit: (v: string) => void;
   readonly onChangeTerm: (v: 1 | 2) => void;
   readonly onChangeDocKind: (v: VaultDocumentKind) => void;
+  readonly onChangeDifficultyLevel: (v: MathDifficultyLevel | undefined) => void;
   readonly onChangeColorTheme: (v: PrintColorThemeId) => void;
   readonly onSaveDualSync: () => void;
 }
@@ -44,6 +50,7 @@ export default function DriveArchiveQuickEditBar({
   unitAr,
   termNumber,
   docKind,
+  difficultyLevel,
   colorThemeId,
   saving,
   feedback,
@@ -51,6 +58,7 @@ export default function DriveArchiveQuickEditBar({
   onChangeUnit,
   onChangeTerm,
   onChangeDocKind,
+  onChangeDifficultyLevel,
   onChangeColorTheme,
   onSaveDualSync,
 }: DriveArchiveQuickEditBarProps) {
@@ -127,6 +135,24 @@ export default function DriveArchiveQuickEditBar({
               </select>
             </label>
           </div>
+
+          <label className="space-y-1 block">
+            <span className="text-[11px] font-black text-slate-600 dark:text-slate-300">درجة الصعوبة (تظهر في الخزينة واسم الملف)</span>
+            <select
+              value={difficultyLevel ?? ""}
+              onChange={(e) =>
+                onChangeDifficultyLevel(e.target.value ? (e.target.value as MathDifficultyLevel) : undefined)
+              }
+              className="w-full min-h-[36px] px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-black text-slate-900 dark:text-white"
+            >
+              <option value="">غير محدد (شامل كل المستويات)</option>
+              {MATH_DIFFICULTY_LEVELS_LIST.map((lvl) => (
+                <option key={lvl.id} value={lvl.id}>
+                  {lvl.labelAr} — {lvl.shortHintAr}
+                </option>
+              ))}
+            </select>
+          </label>
 
           <div className="space-y-1">
             <span className="text-[11px] font-black text-slate-600 dark:text-slate-300 block">السمة اللونية للورقة (تظهر فوراً على الورقة)</span>

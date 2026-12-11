@@ -178,7 +178,7 @@ export function updateVaultRecordFullMetadata(recordId: string, patch: VaultReco
       docKind: nextKind,
       termNumber: nextTerm,
       unitAr: nextUnit,
-      ...(patch.difficultyLevel !== undefined ? { difficultyLevel: patch.difficultyLevel } : {}),
+      ...("difficultyLevel" in patch ? { difficultyLevel: patch.difficultyLevel } : {}),
       settings: slimSettings,
       driveFolderPathAr: buildOvermathDriveFolderSegments(nextTerm, nextKind, r.gradeAr, nextUnit).join(" / "),
       ...(patch.questionPatchesById !== undefined ? { questionPatchesById: patch.questionPatchesById } : {}),

@@ -24,7 +24,9 @@ import {
   mapSceneSegmentsToIR,
 } from "./structured-triangle-extensions-helper";
 import { applyGeometrySceneRichAnnotations } from "./structured-geometry-scene-annotations-helper";
+import { healGeometrySceneTopology } from "./structured-geometry-scene-topology-healer";
 import { refineGeometrySceneCoordinates } from "./structured-geometry-scene-coordinate-refiner";
+import { enrichGeometryFigureMarkingsFromPrompt } from "./geometry-prompt-markings-auto-enricher";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_BUILDER =
   "structured_geometry_scene_builder" as const;
@@ -32,7 +34,8 @@ export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_BUILDER =
 export function buildStructuredGeometrySceneIR(
   spec: GeometrySceneFigureSpec | GeometryPointsFigureSpec,
   figureId: string,
-  notationLanguage: MathNotationLanguage
+  notationLanguage: MathNotationLanguage,
+  contextPromptArabic?: string
 ): { readonly figure?: CanonicalGeometryFigureIR; readonly errorsAr?: readonly string[] } {
   const constructions = "constructions" in spec ? spec.constructions : undefined;
   const { pointsMap, errorsAr } = solveGeometryConstructions(spec.points ?? {}, constructions);
@@ -127,6 +130,32 @@ export function buildStructuredGeometrySceneIR(
       interiorBadges,
     });
     if (!("grid" in spec && spec.grid)) {
+      healGeometrySceneTopology({
+        vertices,
+        segments,
+        angles,
+        polygons: spec.polygons,
+        contextPromptArabic,
+      });
+      if (contextPromptArabic) {
+        const preMarked = enrichGeometryFigureMarkingsFromPrompt(
+          {
+            figureId,
+            familyId: "triangle_family",
+            branchId: "triangle_base_general",
+            titleArabic: "",
+            notationLanguage,
+            vertices,
+            segments,
+            angles,
+            polygons: spec.polygons,
+          },
+          contextPromptArabic,
+          { skipCollinearSplit: true }
+        );
+        segments.splice(0, segments.length, ...preMarked.segments);
+        angles.splice(0, angles.length, ...preMarked.angles);
+      }
       refineGeometrySceneCoordinates({
         vertices,
         segments,

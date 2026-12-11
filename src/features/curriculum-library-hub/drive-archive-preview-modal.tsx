@@ -24,7 +24,7 @@ import DriveArchiveMismatchBanner from "./drive-archive-mismatch-banner";
 import DriveArchiveQuickEditBar from "./drive-archive-quick-edit-bar";
 import { uploadSheetToGoogleDriveBridge } from "./google-drive-bridge-uploader";
 import { appendDifficultyToDocumentTitle, updateVaultRecordFullMetadata, updateVaultRecordPatchOrDriveUrl, type OvermathDriveArchivedRecord, type VaultDocumentKind } from "./overmath-google-drive-vault";
-import { getMathDifficultyLabelArSSOT } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
+import { getMathDifficultyLabelArSSOT, type MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import { rehydrateVaultRecordToPrintableContent, type VaultQuestionOverridePatch } from "./vault-raw-reply-rehydrator";
 
 export const MODULE_ID_DRIVE_ARCHIVE_PREVIEW_MODAL =
@@ -62,6 +62,7 @@ export default function DriveArchivePreviewModal({
   const [editUnit, setEditUnit] = useState(record?.unitAr ?? "");
   const [editTerm, setEditTerm] = useState<1 | 2>(record?.termNumber === 2 ? 2 : 1);
   const [editKind, setEditKind] = useState<VaultDocumentKind>(record?.docKind ?? "booklet");
+  const [editDifficulty, setEditDifficulty] = useState<MathDifficultyLevel | undefined>(record?.difficultyLevel);
   const [editColorThemeId, setEditColorThemeId] = useState<PrintColorThemeId>(record?.settings?.colorThemeId ?? "sky_editorial");
   const [savingQuickEdit, setSavingQuickEdit] = useState(false);
   const [quickEditFeedback, setQuickEditFeedback] = useState<string | null>(null);
@@ -73,10 +74,11 @@ export default function DriveArchivePreviewModal({
     setEditUnit(record?.unitAr ?? "");
     setEditTerm(record?.termNumber === 2 ? 2 : 1);
     setEditKind(record?.docKind ?? "booklet");
+    setEditDifficulty(record?.difficultyLevel);
     setEditColorThemeId(record?.settings?.colorThemeId ?? loadPersistedPDFPrintSettingsSSOT().colorThemeId);
     setSavedFixFeedback(null);
     setQuickEditFeedback(null);
-  }, [record?.id, record?.titleAr, record?.unitAr, record?.termNumber, record?.docKind, record?.settings?.colorThemeId, rehydratedInitial.questions, defaultAnswerMode, record?.settings?.answerVisibilityMode]);
+  }, [record?.id, record?.titleAr, record?.unitAr, record?.termNumber, record?.docKind, record?.difficultyLevel, record?.settings?.colorThemeId, rehydratedInitial.questions, defaultAnswerMode, record?.settings?.answerVisibilityMode]);
 
   const archiveAnswerMismatches = useMemo(() => {
     if (isStudentView || localQuestions.length === 0) return [];
@@ -135,6 +137,7 @@ export default function DriveArchivePreviewModal({
       unitAr: editUnit,
       termNumber: editTerm,
       docKind: editKind,
+      difficultyLevel: editDifficulty,
       settings: effectiveSettings,
     });
     const identity = loadTeacherIdentitySSOT();
@@ -149,7 +152,7 @@ export default function DriveArchivePreviewModal({
           docKind: editKind,
           gradeDisplay: record.gradeAr,
           unitAr: editUnit.trim() || undefined,
-          difficultyLevel: record.difficultyLevel,
+          difficultyLevel: editDifficulty,
           existingFileId: record.externalDriveFileId,
         })
       : { uploaded: false };
@@ -167,7 +170,7 @@ export default function DriveArchivePreviewModal({
     if (!htmlToPrint) return;
     const fileTitle = appendDifficultyToDocumentTitle(
       effectiveSettings.customDocumentTitle,
-      record.difficultyLevel
+      isStudentView ? record.difficultyLevel : editDifficulty
     );
     triggerIsolatedA4Print(htmlToPrint, { ...effectiveSettings, customDocumentTitle: fileTitle });
   };
@@ -218,9 +221,9 @@ export default function DriveArchivePreviewModal({
 
         {!isStudentView && (
           <DriveArchiveQuickEditBar
-            titleAr={editTitle} unitAr={editUnit} termNumber={editTerm} docKind={editKind} colorThemeId={editColorThemeId}
+            titleAr={editTitle} unitAr={editUnit} termNumber={editTerm} docKind={editKind} difficultyLevel={editDifficulty} colorThemeId={editColorThemeId}
             saving={savingQuickEdit} feedback={quickEditFeedback} onChangeTitle={setEditTitle} onChangeUnit={setEditUnit}
-            onChangeTerm={setEditTerm} onChangeDocKind={setEditKind} onChangeColorTheme={setEditColorThemeId} onSaveDualSync={() => void handleSaveDualQuickEdit()}
+            onChangeTerm={setEditTerm} onChangeDocKind={setEditKind} onChangeDifficultyLevel={setEditDifficulty} onChangeColorTheme={setEditColorThemeId} onSaveDualSync={() => void handleSaveDualQuickEdit()}
           />
         )}
 

@@ -14,6 +14,7 @@ import {
 } from "./structured-figure-json-extractor";
 import { validateStructuredFigureMath } from "./structured-figure-math-validator";
 import { buildStructuredGeometryFigure } from "./structured-geometry-figure-builder";
+import { enrichMissingConstructionsFromPrompt } from "./geometry-prompt-constructions-auto-enricher";
 import { enrichGeometryFigureMarkingsFromPrompt } from "./geometry-prompt-markings-auto-enricher";
 import {
   buildStructuredCartesianGraph,
@@ -129,9 +130,12 @@ export function resolveStructuredFigureFromInput(params: {
     };
   }
 
-  const geom = buildStructuredGeometryFigure(spec, figureId, notationLanguage);
-  const enrichedFigure = geom.figure
-    ? enrichGeometryFigureMarkingsFromPrompt(geom.figure, contextPromptArabic)
+  const geom = buildStructuredGeometryFigure(spec, figureId, notationLanguage, contextPromptArabic);
+  const withConstructions = geom.figure
+    ? enrichMissingConstructionsFromPrompt(geom.figure, contextPromptArabic)
+    : undefined;
+  const enrichedFigure = withConstructions
+    ? enrichGeometryFigureMarkingsFromPrompt(withConstructions, contextPromptArabic)
     : undefined;
   const combinedDiag = [...validation.warningsAr, ...(geom.diagnosticsAr ?? [])];
   return {

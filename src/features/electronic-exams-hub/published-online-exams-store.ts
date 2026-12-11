@@ -14,6 +14,7 @@ import {
 import { pullPublishedExamsFromSupabaseCloud } from "@/core/supabase/supabase-cloud-sync-ssot";
 import { notifyRealtimeTableUpdated } from "@/core/supabase/supabase-realtime-submissions-channel";
 import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
+import type { MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 
 export type PublishedExamQuestionItem = OnlinePublicQuestion &
   Partial<Omit<QuestionAssessmentIR, "mcqChoicesArabic">>;
@@ -24,6 +25,7 @@ export interface PublishedOnlineExam {
   readonly gradeNameArabic: string;
   readonly titleAr: string;
   readonly termNumber?: 1 | 2;
+  readonly difficultyLevel?: MathDifficultyLevel;
   readonly durationMinutes: number;
   readonly availabilityDays: number;
   readonly publishedAtIso: string;
@@ -154,6 +156,7 @@ export function publishOnlineExamSSOT(input: {
   readonly gradeNameArabic: string;
   readonly titleAr: string;
   readonly termNumber?: 1 | 2;
+  readonly difficultyLevel?: MathDifficultyLevel;
   readonly durationMinutes: number;
   readonly availabilityDays?: number;
   readonly questions: readonly QuestionAssessmentIR[];
@@ -178,6 +181,7 @@ export function publishOnlineExamSSOT(input: {
     gradeNameArabic: input.gradeNameArabic,
     titleAr: input.titleAr,
     termNumber: activeTerm,
+    ...(input.difficultyLevel ? { difficultyLevel: input.difficultyLevel } : {}),
     durationMinutes: input.durationMinutes,
     availabilityDays: safeDays,
     publishedAtIso,

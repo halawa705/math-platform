@@ -12,6 +12,10 @@ import Link from "next/link";
 import CalmEmptyStateCard from "@/components/global-ui/calm-empty-state-card";
 import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
+  getMathDifficultyLabelArSSOT,
+  type MathDifficultyLevel,
+} from "@math-pdf-core/ssot/math-difficulty-level-ssot";
+import {
   PUBLISHED_EXAMS_UPDATED_EVENT,
   archiveOnlineExamSSOT,
   buildStudentExamShareUrlSSOT,
@@ -37,6 +41,14 @@ import PublishedExamSettingsEditorModal from "./published-exam-settings-editor-m
 export const MODULE_ID_PUBLISHED_EXAMS_LIST_TAB = "published_exams_list_tab" as const;
 
 type ExamFilterStatus = "active" | "archived" | "all";
+
+const EXAM_DIFFICULTY_BADGE_CLASSES: Readonly<Record<MathDifficultyLevel, string>> = {
+  easy: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300/60",
+  medium: "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-300/60",
+  above_medium: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-300/60",
+  hard: "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-300/60",
+  gifted: "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300/60",
+};
 
 export default function PublishedExamsListTab() {
   const [exams, setExams] = useState<readonly PublishedOnlineExam[]>([]);
@@ -174,7 +186,16 @@ export default function PublishedExamsListTab() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="text-sm font-black truncate">{exam.titleAr}</h3>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <h3 className="text-sm font-black truncate">{exam.titleAr}</h3>
+                    {exam.difficultyLevel && (
+                      <span
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-black border shrink-0 ${EXAM_DIFFICULTY_BADGE_CLASSES[exam.difficultyLevel]}`}
+                      >
+                        مستوى: {getMathDifficultyLabelArSSOT(exam.difficultyLevel)}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-[11px] font-bold text-slate-500">
                     {exam.gradeNameArabic} • {resolveExamTermNumber(exam) === 2 ? "ترم ٢" : "ترم ١"} • {exam.questions.length} أسئلة
                   </p>

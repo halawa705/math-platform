@@ -48,12 +48,13 @@ const SCALE_TOLERANT_TEMPLATES = new Set<string>([
 export function buildStructuredGeometryFigure(
   spec: StructuredFigureSpec,
   figureId: string,
-  notationLanguage: MathNotationLanguage
+  notationLanguage: MathNotationLanguage,
+  contextPromptArabic?: string
 ): { readonly figure?: CanonicalGeometryFigureIR; readonly diagnosticsAr?: readonly string[] } {
   let figure: CanonicalGeometryFigureIR | undefined;
 
   if (spec.template === "geometry_points" || spec.template === "geometry_scene") {
-    const scene = buildStructuredGeometrySceneIR(spec, figureId, notationLanguage);
+    const scene = buildStructuredGeometrySceneIR(spec, figureId, notationLanguage, contextPromptArabic);
     if (scene.errorsAr && scene.errorsAr.length > 0) {
       return { diagnosticsAr: scene.errorsAr };
     }

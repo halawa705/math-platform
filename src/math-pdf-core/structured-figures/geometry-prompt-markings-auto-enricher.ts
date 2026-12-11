@@ -62,7 +62,8 @@ function areSegmentsParallel(
 
 export function enrichGeometryFigureMarkingsFromPrompt(
   figure: CanonicalGeometryFigureIR,
-  contextPromptArabic?: string
+  contextPromptArabic?: string,
+  options?: { readonly skipCollinearSplit?: boolean }
 ): CanonicalGeometryFigureIR {
   if (!contextPromptArabic || figure.rawSvgMarkup || figure.vertices.length < 3) {
     return figure;
@@ -112,7 +113,7 @@ export function enrichGeometryFigureMarkingsFromPrompt(
     }
   }
 
-  if (wantedMidEdges.size > 0) {
+  if (wantedMidEdges.size > 0 && !options?.skipCollinearSplit) {
     splitCollinearSegmentsByWantedEdges({
       figureId: figure.figureId,
       prefix: "emid",
@@ -134,9 +135,13 @@ export function enrichGeometryFigureMarkingsFromPrompt(
     return idxs;
   };
 
-  // 2. استخراج المساواة الصريحة بين القطع (AB = AC أو AB = AD = 3.6 أو BE ≅ FC)
+  // 2. استخراج المساواة الصريحة بين القطع والمثلثات المتساوية الأضلاع
+  for (const m of clean.matchAll(/△\s*([A-Z]{3})\s*متساوي\s*الأضلاع/g)) {
+    const [a, b, c] = m[1].split("");
+    if (a && b && c) equalGroups.push([`${a}${b}`, `${b}${c}`, `${a}${c}`]);
+  }
   const eqChainRe = /\b([A-Z]{2}(?:\s*[=≅]\s*[A-Z]{2})+)\b/g;
-  for (const m of clean.matchAll(eqChainRe)) {
+  for (const m of clean.replace(/[()،,;]/g, " ").matchAll(eqChainRe)) {
     const parts = m[1].split(/\s*[=≅]\s*/).map((p) => p.trim()).filter((p) => /^[A-Z]{2}$/.test(p));
     if (parts.length >= 2) equalGroups.push(parts);
   }

@@ -228,7 +228,7 @@ export default function StudioExamGeneratorTab({
     } catch { /* المتابعة بالحفظ المحلي */ }
     const created = publishOnlineExamSSOT({
       examId: examCode, gradeId, gradeNameArabic: gradeNameAr, titleAr: finalTitle, termNumber: activeTerm,
-      durationMinutes: p.durationMinutes, availabilityDays: p.availabilityDays, questions: qs,
+      difficultyLevel: difficulty, durationMinutes: p.durationMinutes, availabilityDays: p.availabilityDays, questions: qs,
     });
     void refreshPublishedExamsFromSupabaseSSOT();
     const shareUrl = buildStudentExamShareUrlSSOT({ examId: created.examId, gradeId });
