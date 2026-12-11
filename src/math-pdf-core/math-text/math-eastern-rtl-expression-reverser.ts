@@ -68,17 +68,21 @@ function stepDelimiterDepth(src: string, i: number, depths: DelimiterDepths): bo
   return false;
 }
 
-/** يتحقق من أن التعبير حسابي عددي خالص (بلا متغيرات جبرية أو رموز هندسية) ليعكس اتجاهه في وضع الأرقام المشرقية. */
+/** يتحقق من أن التعبير حسابي عددي أو بمعامل مجهول بسيط (بلا رموز هندسية أو كلمات أو دوال جبرية) ليعكس اتجاهه في وضع الأرقام المشرقية. */
 export function shouldReverseForEasternRtl(latex: string): boolean {
   if (!latex) return false;
-  if (/\\(?:angle|triangle|overline|overrightarrow|overleftrightarrow|widehat|vec)\b|[∠△]/.test(latex)) {
+  if (
+    /\\(?:angle|overline|overrightarrow|overleftrightarrow|widehat|vec)\b|∠|[\^_]/.test(latex) ||
+    /(?:\\triangle|△)\s*(?:[A-Z]{2,3}\b|[\u0621-\u064A]\s*[\u0621-\u064A]|\\text\{\s*[أ-ي]+\s+[أ-ي]+)/.test(latex) ||
+    /\d\s*[A-Za-z]/.test(latex)
+  ) {
     return false;
   }
-  if (/[\u0621-\u064A]/.test(latex)) {
-    return false;
-  }
-  const stripped = latex.replace(/\\[a-zA-Z]+/g, " ");
-  return !/[a-zA-Z]/.test(stripped);
+  const stripped = latex
+    .replace(/\\text\{\s*(?:س|ص|ع|ك|أ|ب|جـ|د)\s*\}/g, " ")
+    .replace(/\\[a-zA-Z]+/g, " ")
+    .replace(/(?<![a-zA-Z])[xyzABCDabcd](?![a-zA-Z])/g, " ");
+  return !/[\u0621-\u064A]/.test(stripped) && !/[a-zA-Z]/.test(stripped);
 }
 
 function matchFromListAt(src: string, index: number, cmds: readonly string[], syms: readonly string[]): string | null {

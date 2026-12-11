@@ -163,10 +163,16 @@ export function extractExamQuestionDiagrams(params: {
   const graphSpec =
     synthesizeQuadraticCurveFromPrompt(basePrompt, explicitTagText) ??
     synthesizeLinearIntersectionFromPrompt(basePrompt, explicitTagText);
+  const cleanForPrimaryScene = basePrompt.replace(/\\\(|\\\)|\$|\u00A0/g, " ").replace(/\s+/g, " ");
   const hasExplicitPrimaryMeasurementScene =
     (/(?:شريط\s*(?:ال)?قياس|مقياس\s*(?:ال)?متر).*السهم|السهم.*(?:شريط\s*(?:ال)?قياس|مقياس\s*(?:ال)?متر)/i.test(
-      basePrompt
-    ) || /أقصر\s*مسافة|الطريق\s*المتعرج|المسار\s*الفعلي/i.test(basePrompt));
+      cleanForPrimaryScene
+    ) ||
+      /أقصر\s*مسافة|الطريق\s*المتعرج|المسار\s*الفعلي/i.test(cleanForPrimaryScene) ||
+      (/خط\s*(?:ال)?أعداد/i.test(cleanForPrimaryScene) &&
+        /بين\s+[0-9٠-٩,]+\s+و\s*[0-9٠-٩,]+/i.test(cleanForPrimaryScene) &&
+        /(?:أقسام|اقسام|أجزاء|اجزاء)\s*متساوي/i.test(cleanForPrimaryScene) &&
+        !/ارسم\s+خط\s*الأعداد/i.test(cleanForPrimaryScene)));
   const diagramAllowed = isDiagramJustifiedForQuestion({
     promptArabic: basePrompt,
     rawDiagramTagText: explicitTagText || (graphSpec || hasExplicitPrimaryMeasurementScene ? basePrompt : ""),

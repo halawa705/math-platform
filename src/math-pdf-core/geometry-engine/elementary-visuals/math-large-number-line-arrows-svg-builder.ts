@@ -94,3 +94,66 @@ export function renderMathLargeNumberLineArrowsSvg(
 
   return `<svg xmlns="http://www.w3.org/2000/svg" direction="ltr" viewBox="0 0 ${svgW} ${svgH}" width="100%" height="100%" style="direction: ltr; unicode-bidi: isolate; max-height: 92px; display: block; margin: auto; background: transparent;">${parts.join("")}</svg>`;
 }
+
+const ORDINAL_AR_MAP: Readonly<Record<string, number>> = {
+  "الاول": 1, "الأول": 1, "الاولى": 1, "الأولى": 1,
+  "الثاني": 2, "الثانى": 2, "الثانية": 2, "الثانيه": 2,
+  "الثالث": 3, "الثالثة": 3, "الثالثه": 3,
+  "الرابع": 4, "الرابعة": 4, "الرابعه": 4,
+  "الخامس": 5, "الخامسة": 5, "الخامسه": 5,
+  "السادس": 6, "السادسة": 6, "السادسه": 6,
+  "السابع": 7, "السابعة": 7, "السابعه": 7,
+  "الثامن": 8, "الثامنة": 8, "الثامنه": 8,
+  "التاسع": 9, "التاسعة": 9, "التاسعه": 9,
+  "العاشر": 10, "العاشرة": 10, "العاشره": 10,
+};
+
+export function tryBuildLargeNumberLineFromProse(
+  promptAr: string,
+  numeralMode: NumeralDisplayMode = "eastern",
+  labelNotationArabic = numeralMode === "eastern"
+): string | null {
+  if (!promptAr) return null;
+  const plain = toWesternNumeralsSSOT(promptAr)
+    .replace(/\\\(|\\\)|\\text\{|\}|\$|,|\u00A0/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!/خط\s*(?:ال)?أعداد/.test(plain) || /ارسم\s+خط\s*الأعداد/.test(plain)) return null;
+
+  const rangeMatch = plain.match(/بين\s+(\d+)\s+و\s*(\d+)/);
+  const partsMatch = plain.match(/(\d+)\s*(?:أقسام|اقسام|أجزاء|اجزاء)\s*متساوي/);
+  if (!rangeMatch || !partsMatch) return null;
+
+  const a = Number(rangeMatch[1]);
+  const b = Number(rangeMatch[2]);
+  const ticksCount = Number(partsMatch[1]);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.max(a, b) < 100 || b <= a) return null;
+  if (ticksCount < 2 || ticksCount > 40) return null;
+
+  const markMatch = plain.match(
+    /(?:عند\s+)?(?:القسم|العلامة)\s+([أ-ي]+|\d+)\s+(بعد|قبل)\s+(\d+)/
+  );
+  if (!markMatch) return null;
+
+  const rawIdx = markMatch[1];
+  const idx = /^\d+$/.test(rawIdx) ? Number(rawIdx) : (ORDINAL_AR_MAP[rawIdx] ?? null);
+  if (idx === null || idx < 0 || idx > ticksCount) return null;
+
+  const dir = markMatch[2];
+  const anchor = Number(markMatch[3]);
+  const isBeforeEnd = dir === "قبل" || anchor === b;
+  const tickIndex = isBeforeEnd ? ticksCount - idx : idx;
+
+  const labelMatch = plain.match(/(?:العلامة|النقطة)\s+([A-Z])\b/);
+  const label = labelMatch
+    ? labelNotationArabic && labelMatch[1] === "A"
+      ? "أ"
+      : labelMatch[1]
+    : "؟";
+
+  return renderMathLargeNumberLineArrowsSvg(
+    { start: a, end: b, ticksCount, pointers: [{ label, tickIndex }] },
+    numeralMode
+  );
+}

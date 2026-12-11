@@ -43,7 +43,7 @@ export function buildGrade6BarChartSvgMarkup(
 
   const padLeft = 50;
   const padRight = 20;
-  const padTop = 32;
+  const padTop = 44;
   const padBottom = 38;
 
   const plotWidth = width - padLeft - padRight;
@@ -107,10 +107,11 @@ export function buildGrade6BarChartSvgMarkup(
       }
     }
 
-    // تسمية الفئة أسفل العمود (مع التفاف بسيط إن كانت كلمتين)
+    // تسمية الفئة أسفل العمود (مع التفاف بسيط إن كانت كلمتين وتوطين الأرقام)
     const midX = x + barWidth / 2;
-    const words = bar.categoryLabel.trim().split(/\s+/);
-    if (words.length >= 2 && bar.categoryLabel.length > 7) {
+    const catLabelFmt = formatNumeralsByModeSSOT(bar.categoryLabel, numMode);
+    const words = catLabelFmt.trim().split(/\s+/);
+    if (words.length >= 2 && catLabelFmt.length > 7) {
       const line1 = words.slice(0, Math.ceil(words.length / 2)).join(" ");
       const line2 = words.slice(Math.ceil(words.length / 2)).join(" ");
       xLabelsSvg.push(
@@ -119,21 +120,21 @@ export function buildGrade6BarChartSvgMarkup(
       );
     } else {
       xLabelsSvg.push(
-        `<text x="${midX.toFixed(1)}" y="${(baselineY + 15).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${bar.categoryLabel}</text>`
+        `<text x="${midX.toFixed(1)}" y="${(baselineY + 15).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${catLabelFmt}</text>`
       );
     }
   });
 
   const titleSvg = spec.titleArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="17" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="12" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="15" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="11.5" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${formatNumeralsByModeSSOT(spec.titleArabic, numMode)}</text>`
     : "";
 
   const xLabelSvg = spec.xLabelArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="${height - 4}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="10" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.xLabelArabic}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="${height - 4}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="10" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${formatNumeralsByModeSSOT(spec.xLabelArabic, numMode)}</text>`
     : "";
 
   const yLabelSvg = spec.yLabelArabic
-    ? `<text x="${padLeft + 34}" y="${padTop - 8}" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="9.5" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${spec.yLabelArabic}</text>`
+    ? `<text x="12" y="32" direction="rtl" unicode-bidi="embed" text-anchor="start" font-size="9.5" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${formatNumeralsByModeSSOT(spec.yLabelArabic, numMode)}</text>`
     : "";
 
   return `

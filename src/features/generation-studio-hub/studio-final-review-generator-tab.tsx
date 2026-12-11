@@ -14,6 +14,8 @@ import {
   type MathDifficultyLevel,
 } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import { buildStandardDocumentTitleSSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
+import { getDefaultNumeralAndNotationForGradeSSOT } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { loadPersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import {
   buildFinalReviewNotebookLMPrompt,
   extractEssayQuestionsFromReviewStage2Reply,
@@ -135,9 +137,13 @@ export default function StudioFinalReviewGeneratorTab({
   const buildPdf = (withStage3: boolean) => {
     const defaultScope = scope === "final_exam_night_capsule" ? "مراجعة ليلة الامتحان" : "مراجعة اختبار الشهر";
     const activeScope = targetedScopeText || defaultScope;
+    const persistedPrint = loadPersistedPDFPrintSettingsSSOT();
+    const gradeDefaults = getDefaultNumeralAndNotationForGradeSSOT(gradeId);
     const items = mergeFinalReviewThreeStagesToPrintableItems({
       stage1Raw: replies[1], stage2Raw: replies[2], stage3Raw: withStage3 ? replies[3] : "", branchId, branchNameAr,
       titleArabic: defaultScope, gradeId,
+      numeralMode: persistedPrint.numeralMode ?? gradeDefaults.numeralMode,
+      notationLanguage: persistedPrint.notationLanguage ?? gradeDefaults.notationLanguage,
     });
     if (items.length === 0) { setNotice("⚠️ الصق رد المرحلة ١ أو ٢ أولاً ثم اضغط إنشاء."); return; }
     setNotice(null);

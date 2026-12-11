@@ -21,6 +21,11 @@ import {
   isNonQuestionMetaBlock,
 } from "./notebooklm-stage-envelope-cleaner";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
+import {
+  getDefaultNumeralAndNotationForGradeSSOT,
+  type MathNotationLanguage,
+  type NumeralDisplayMode,
+} from "../ssot/numeral-and-unit-ssot";
 import { buildStemAndLeafPlotSvgMarkup, parseStemAndLeafSpecFromText } from "../statistics-engine/stem-and-leaf-plot-svg-builder";
 
 const STAGE3_HEADER_LINE_PREFIX_REGEX =
@@ -208,51 +213,35 @@ export function mergeFinalReviewThreeStagesToPrintableItems(params: {
   readonly titleArabic: string;
   readonly gradeId?: string;
   readonly stage?: CurriculumStageKind;
+  readonly numeralMode?: NumeralDisplayMode;
+  readonly notationLanguage?: MathNotationLanguage;
 }): readonly PrintableMathQuestionItem[] {
+  const gradeDefaults = getDefaultNumeralAndNotationForGradeSSOT(params.gradeId || "");
+  const numeralMode = params.numeralMode ?? gradeDefaults.numeralMode;
+  const notationLanguage = params.notationLanguage ?? gradeDefaults.notationLanguage;
   const cleanS1 = sanitizeNotebookLMCitationsAndLatex(params.stage1Raw || "").cleanedText;
   const cleanS2 = sanitizeNotebookLMCitationsAndLatex(params.stage2Raw || "").cleanedText;
   const cleanS3 = sanitizeNotebookLMCitationsAndLatex(params.stage3Raw || "").cleanedText;
-
   const resultItems: PrintableMathQuestionItem[] = [];
-
-  // ١. المرحلة الأولى: أسئلة الاختيار من متعدد وإجابتها
   if (cleanS1) {
     const s1Questions = parseNotebookLMExamQuestionsToIR({
-      rawText: cleanS1,
-      branchId: params.branchId,
-      unitId: "review-mcq-unit",
-      lessonId: "review-mcq",
-      lessonTitleArabic: params.titleArabic,
-      gradeId: params.gradeId,
-      stage: params.stage,
+      rawText: cleanS1, branchId: params.branchId, unitId: "review-mcq-unit", lessonId: "review-mcq",
+      lessonTitleArabic: params.titleArabic, gradeId: params.gradeId, stage: params.stage, notationLanguage, numeralMode,
     });
-
     s1Questions.forEach((q, idx) => {
       const base = convertQuestionAssessmentIRToPrintableItem(q, params.branchNameAr);
-      resultItems.push(
-        healPrintableMathQuestionItem(
-          {
-            ...base,
-            id: `rev-mcq-${idx + 1}`,
-            questionNumber: resultItems.length + 1,
-            ideaBannerTitleAr:
-              idx === 0
-                ? `أولاً: أسئلة الاختيار من متعدد (${s1Questions.length} سؤالاً)`
-                : undefined,
-          },
-          q.rawDrawingTagArabic
-        )
-      );
+      resultItems.push(healPrintableMathQuestionItem({
+        ...base, id: `rev-mcq-${idx + 1}`, questionNumber: resultItems.length + 1,
+        ideaBannerTitleAr: idx === 0 ? `أولاً: أسئلة الاختيار من متعدد (${s1Questions.length} سؤالاً)` : undefined,
+      }, q.rawDrawingTagArabic));
     });
   }
-
-  // ٢. المرحلة الثانية: الأسئلة المقالية والبرهان + ربطها بإجابات المرحلة الثالثة الاختيارية
   const s1Count = resultItems.length;
   const essaySolutionsMap = extractStage3EssaySolutionsByNumber(cleanS3, s1Count);
   if (cleanS2) {
     const s2Essays = parseNotebookLMExamQuestionsToIR({
       rawText: cleanS2, branchId: params.branchId, unitId: "review-essay-unit", lessonId: "review-essay",
-      lessonTitleArabic: params.titleArabic, gradeId: params.gradeId, stage: params.stage, disableMcqAutoDetection: true,
+      lessonTitleArabic: params.titleArabic, gradeId: params.gradeId, stage: params.stage, notationLanguage, numeralMode, disableMcqAutoDetection: true,
     });
 
     s2Essays.forEach((q, idx) => {
@@ -288,7 +277,7 @@ export function mergeFinalReviewThreeStagesToPrintableItems(params: {
       const itemFinal: PrintableMathQuestionItem = recoveredStem
         ? {
             ...itemWithSolutions,
-            rawSvgMarkup: buildStemAndLeafPlotSvgMarkup({ ...recoveredStem, keyArabic: recoveredStem.keyArabic ?? itemWithSolutions.partialStatsFigureSpec?.keyArabic }),
+            rawSvgMarkup: buildStemAndLeafPlotSvgMarkup({ ...recoveredStem, keyArabic: recoveredStem.keyArabic ?? itemWithSolutions.partialStatsFigureSpec?.keyArabic }, { numeralMode }),
             partialStatsFigureSpec: undefined,
             figureDiagnosticsAr: undefined,
           }
@@ -298,11 +287,8 @@ export function mergeFinalReviewThreeStagesToPrintableItems(params: {
     });
   } else if (cleanS3 && resultItems.length === 0) {
     const s3Fallback = parseNotebookLMExamQuestionsToIR({
-      rawText: cleanS3,
-      branchId: params.branchId,
-      unitId: "review-s3-unit",
-      lessonId: "review-s3",
-      lessonTitleArabic: params.titleArabic,
+      rawText: cleanS3, branchId: params.branchId, unitId: "review-s3-unit", lessonId: "review-s3",
+      lessonTitleArabic: params.titleArabic, gradeId: params.gradeId, notationLanguage, numeralMode,
     });
     s3Fallback.forEach((q) =>
       resultItems.push(convertQuestionAssessmentIRToPrintableItem(q, params.branchNameAr))

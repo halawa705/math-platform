@@ -34,6 +34,7 @@ import { detectAndBuildPartialQuotientsDivisionSvg } from "../arithmetic-area-mo
 import { renderMathMeterTapeMeasureSvg } from "./math-meter-tape-measure-svg-builder";
 import { detectMeterTapeReadingFromQuestionText } from "./meter-tape-prose-quick-upgrader";
 import { tryBuildDistanceRouteMapSvgFromProse } from "./math-distance-route-map-svg-builder";
+import { tryBuildLargeNumberLineFromProse } from "./math-large-number-line-arrows-svg-builder";
 
 export const MODULE_ID_MATH_ELEMENTARY_VISUALS_DISPATCHER =
   "math_elementary_visuals_dispatcher" as const;
@@ -98,6 +99,7 @@ export function detectAndBuildMathElementaryVisualFigure(
   const directBuilders: ReadonlyArray<[string, string | null]> = [
     ["شريط قياس المتر بالسهم", meterTapeSvg],
     ["خريطة المسافة وأقصر مسافة", tryBuildDistanceRouteMapSvgFromProse(description, numeralMode)],
+    ["خط الأعداد الكبيرة", tryBuildLargeNumberLineFromProse(description, numeralMode, notationLanguage === "arabic")],
     ["ميزان ذو كفتين متزن", tryBuildMathBalanceScaleSvg(description, numeralMode)],
     ["خط أعداد الوقت المنقضي", tryBuildElapsedTimeNumberLineSvg(description, numeralMode)],
     ["تمثيل متباينة على خط الأعداد", tryBuildInequalityNumberLineSvg(description, numeralMode)],

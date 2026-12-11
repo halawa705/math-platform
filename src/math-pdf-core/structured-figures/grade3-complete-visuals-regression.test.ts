@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { extractExamQuestionDiagrams } from "../ingestion/exam-question-diagram-extractor";
+import { mergeFinalReviewThreeStagesToPrintableItems } from "../ingestion/notebooklm-final-review-parser";
+import { reverseLatexForEasternRtl } from "../math-text/math-eastern-rtl-expression-reverser";
+import { localizeCanonicalLatex } from "../math-text/math-latex-notation-and-numeral-localizer";
+import { buildGrade6BarChartSvgMarkup } from "../statistics-engine/primary-grade6-bar-chart-svg-builder";
 import { resolveStructuredFigureFromInput } from "./structured-figure-registry-orchestrator";
 
 describe("Grade 3 Complete Visuals & Auto-Synthesis Regression", () => {
@@ -115,5 +119,88 @@ describe("Grade 3 Complete Visuals & Auto-Synthesis Regression", () => {
     expect(numLine.rawSvgMarkup).toContain("٤٠٠٠٠");
     expect(numLine.rawSvgMarkup).toContain("(أ)");
     expect(numLine.rawSvgMarkup).not.toContain("٢٢٠٠٠");
+  });
+
+  it("4. fixes Bar Chart Eastern numerals & title-vs-axis separation and Final Review prim-3 Eastern propagation", () => {
+    const svg = buildGrade6BarChartSvgMarkup(
+      {
+        titleArabic: "عدد العلب الفارغة المجمعة (علبة)",
+        xLabelArabic: "الفئات",
+        yLabelArabic: "التكرار",
+        bars: [
+          { categoryLabel: "الفصل 1", frequency: 90 },
+          { categoryLabel: "الفصل 2", frequency: 70 },
+          { categoryLabel: "الفصل 3", frequency: 40 },
+          { categoryLabel: "الفصل 4", frequency: 60 },
+        ],
+      },
+      { numeralMode: "eastern" }
+    );
+    expect(svg).toContain("الفصل ١");
+    expect(svg).toContain("الفصل ٤");
+    expect(svg).not.toContain(">90<");
+    expect(svg).toContain(">٩٠<");
+    expect(svg).toContain('y="32"');
+
+    const reviewItems = mergeFinalReviewThreeStagesToPrintableItems({
+      stage1Raw: `#1 يوضح الرسم التالي:\n[شكل: {"template":"bar_chart","labels":"الفصل 1،الفصل 2","values":"90,70","title":"عدد العلب"}]\n(أ) 10\n(ب) 20\n(جـ) 30\n(د) 40\nالإجابة الصحيحة: (أ) 10`,
+      branchId: "numbers",
+      branchNameAr: "الأعداد",
+      titleArabic: "مراجعة ٣ب",
+      gradeId: "prim-3",
+    });
+    expect(reviewItems).toHaveLength(1);
+    expect(reviewItems[0].rawSvgMarkup).toContain("الفصل ١");
+    expect(reviewItems[0].rawSvgMarkup).toContain(">٩٠<");
+  });
+
+  it("5. reverses standalone triangle placeholders and single-variable equations while preserving geometry triangles", () => {
+    expect(reverseLatexForEasternRtl("8\\triangle 400 > 84000")).toBe("84000 < 8\\triangle 400");
+    expect(reverseLatexForEasternRtl("\\triangle \\div 10 = 90000")).toBe("90000 = 10 \\div \\triangle");
+    expect(localizeCanonicalLatex("x + 30 = 78", "eastern", "arabic")).toBe("٧٨ = ٣٠ + \\text{س}");
+    expect(localizeCanonicalLatex("2 \\times 45 \\times 5 = x \\times 10", "eastern", "arabic")).toBe(
+      "١٠ \\times \\text{س} = ٥ \\times ٤٥ \\times ٢"
+    );
+    // مثلث هندسي برؤوس ثلاثية لا يُعكس
+    expect(reverseLatexForEasternRtl("\\triangle ABC")).toBe("\\triangle ABC");
+  });
+
+  it("6. auto-synthesizes large_number_line_arrows from Grade 3 Units 6-10 prose Q27, Q28, Q29 without leaking answers", () => {
+    const q28 = extractExamQuestionDiagrams({
+      block: "",
+      basePrompt: "على خط أعداد، إذا كانت المسافة بين $20000$ و $30000$ مقسمة إلى $10$ أقسام متساوية، فما العدد الذي يقع عند العلامة الثامنة قبل $30000$؟",
+      rawDrawing: "",
+      branchId: "numbers",
+      lessonId: "prim3_u8",
+      lessonTitleArabic: "خط الأعداد الكبيرة",
+      orderNumber: 28,
+      gradeId: "prim-3",
+      stage: "primary",
+      notationLanguage: "arabic",
+      numeralMode: "eastern",
+    });
+    expect(q28.rawSvgMarkup).toContain("<svg");
+    expect(q28.rawSvgMarkup).toContain("٢٠٠٠٠");
+    expect(q28.rawSvgMarkup).toContain("٣٠٠٠٠");
+    expect(q28.rawSvgMarkup).not.toContain("٢٢٠٠٠");
+
+    const q29 = extractExamQuestionDiagrams({
+      block: "",
+      basePrompt: "على خط الأعداد المقسم إلى $10$ أجزاء متساوية بين $10000$ و $20000$، أشارت العلامة $A$ إلى القسم الرابع بعد $10000$.",
+      rawDrawing: "",
+      branchId: "numbers",
+      lessonId: "prim3_u8",
+      lessonTitleArabic: "خط الأعداد الكبيرة",
+      orderNumber: 29,
+      gradeId: "prim-3",
+      stage: "primary",
+      notationLanguage: "arabic",
+      numeralMode: "eastern",
+    });
+    expect(q29.rawSvgMarkup).toContain("<svg");
+    expect(q29.rawSvgMarkup).toContain("١٠٠٠٠");
+    expect(q29.rawSvgMarkup).toContain("٢٠٠٠٠");
+    expect(q29.rawSvgMarkup).toContain(">أ<");
+    expect(q29.rawSvgMarkup).not.toContain("١٤٠٠٠");
   });
 });
