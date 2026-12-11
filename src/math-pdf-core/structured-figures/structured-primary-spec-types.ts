@@ -26,6 +26,11 @@ export const APPROVED_PRIMARY_STRUCTURED_TEMPLATE_IDS = [
   "protractor_angle",
   "ruler_measurement",
   "meter_tape_measure",
+  "stopwatch_timer",
+  "distance_route_map",
+  "tally_chart",
+  "blank_bar_chart_grid",
+  "large_number_line_arrows",
   "solid_net",
 ] as const;
 
@@ -199,6 +204,54 @@ export interface MeterTapeMeasureFigureSpec {
   readonly title?: string;
 }
 
+export interface StopwatchTimerFigureSpec {
+  readonly template: "stopwatch_timer";
+  readonly mode?: "analog" | "digital";
+  readonly seconds: number | string;
+  readonly minutes?: number | string;
+  readonly showAnswerLabel?: boolean;
+  readonly title?: string;
+}
+
+export interface DistanceRouteMapFigureSpec {
+  readonly template: "distance_route_map";
+  readonly startLabel?: string;
+  readonly endLabel?: string;
+  readonly leg1Label: string;
+  readonly leg2Label: string;
+  readonly directLabel: string;
+  readonly title?: string;
+}
+
+export interface TallyChartFigureSpec {
+  readonly template: "tally_chart";
+  readonly rows: ReadonlyArray<{ readonly label: string; readonly count: number }>;
+  readonly categoryHeaderAr?: string;
+  readonly tallyHeaderAr?: string;
+  readonly includeEmptyCountTable?: boolean;
+  readonly title?: string;
+}
+
+export interface BlankBarChartGridFigureSpec {
+  readonly template: "blank_bar_chart_grid";
+  readonly categories: readonly string[];
+  readonly maxScale?: number;
+  readonly rowsCount?: number;
+  readonly showTitleBracket?: boolean;
+  readonly showUnitParens?: boolean;
+  readonly showBlankScaleBoxes?: boolean;
+  readonly title?: string;
+}
+
+export interface LargeNumberLineArrowsFigureSpec {
+  readonly template: "large_number_line_arrows";
+  readonly start: number | string;
+  readonly end: number | string;
+  readonly ticksCount?: number;
+  readonly pointers: ReadonlyArray<{ readonly label: string; readonly value?: number | string; readonly tickIndex?: number }>;
+  readonly title?: string;
+}
+
 export interface SolidNetFigureSpec {
   readonly template: "solid_net";
   readonly solid: "cube" | "cuboid" | "square_pyramid" | "triangular_prism";
@@ -231,4 +284,9 @@ export type PrimaryStructuredFigureSpec =
   | ProtractorAngleFigureSpec
   | RulerMeasurementFigureSpec
   | MeterTapeMeasureFigureSpec
+  | StopwatchTimerFigureSpec
+  | DistanceRouteMapFigureSpec
+  | TallyChartFigureSpec
+  | BlankBarChartGridFigureSpec
+  | LargeNumberLineArrowsFigureSpec
   | SolidNetFigureSpec;

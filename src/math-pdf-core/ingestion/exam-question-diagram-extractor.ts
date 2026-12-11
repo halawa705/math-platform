@@ -163,10 +163,14 @@ export function extractExamQuestionDiagrams(params: {
   const graphSpec =
     synthesizeQuadraticCurveFromPrompt(basePrompt, explicitTagText) ??
     synthesizeLinearIntersectionFromPrompt(basePrompt, explicitTagText);
+  const hasExplicitPrimaryMeasurementScene =
+    (/(?:شريط\s*(?:ال)?قياس|مقياس\s*(?:ال)?متر).*السهم|السهم.*(?:شريط\s*(?:ال)?قياس|مقياس\s*(?:ال)?متر)/i.test(
+      basePrompt
+    ) || /أقصر\s*مسافة|الطريق\s*المتعرج|المسار\s*الفعلي/i.test(basePrompt));
   const diagramAllowed = isDiagramJustifiedForQuestion({
     promptArabic: basePrompt,
-    rawDiagramTagText: explicitTagText || (graphSpec ? basePrompt : ""),
-    hasExplicitTag: hasExplicitTag || Boolean(graphSpec),
+    rawDiagramTagText: explicitTagText || (graphSpec || hasExplicitPrimaryMeasurementScene ? basePrompt : ""),
+    hasExplicitTag: hasExplicitTag || Boolean(graphSpec) || hasExplicitPrimaryMeasurementScene,
     branchId, gradeId, stage, lessonTitleArabic,
   });
 

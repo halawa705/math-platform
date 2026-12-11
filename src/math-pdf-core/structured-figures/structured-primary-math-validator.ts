@@ -146,6 +146,36 @@ export function validatePrimaryStructuredFigureSpec(
       }
       return errors;
 
+    case "stopwatch_timer":
+      if (spec.seconds === undefined && spec.minutes === undefined) {
+        errors.push("ساعة الإيقاف تتطلب تحديد الثواني (seconds).");
+      }
+      return errors;
+
+    case "distance_route_map":
+      if (!spec.leg1Label?.trim() || !spec.leg2Label?.trim() || !spec.directLabel?.trim()) {
+        errors.push("خريطة المسافة تتطلب أطوال المسارين الفعليين وأقصر مسافة.");
+      }
+      return errors;
+
+    case "tally_chart":
+      if (!spec.rows?.length) {
+        errors.push("جدول علامات العدّ يتطلب صفاً واحداً على الأقل.");
+      }
+      return errors;
+
+    case "blank_bar_chart_grid":
+      if (!spec.categories?.length) {
+        errors.push("شبكة الأعمدة البيانية الفارغة تتطلب تصنيفين على الأقل.");
+      }
+      return errors;
+
+    case "large_number_line_arrows":
+      if (spec.start === undefined || spec.end === undefined || !spec.pointers?.length) {
+        errors.push("خط الأعداد الكبيرة يتطلب البداية والنهاية وسهماً واحداً على الأقل.");
+      }
+      return errors;
+
     case "solid_net":
       if (!new Set(["cube", "cuboid", "square_pyramid", "triangular_prism"]).has(spec.solid)) {
         errors.push(`نوع شبكة المجسم «${String(spec.solid)}» غير معتمد.`);

@@ -31,6 +31,9 @@ import { tryBuildMathValueTableSvg } from "./math-value-table-svg-builder";
 import { tryBuildElapsedTimeNumberLineSvg } from "./math-elapsed-time-number-line-svg-builder";
 import { detectAndBuildAreaModelSvg } from "../arithmetic-area-model/area-model-arithmetic-svg-builder";
 import { detectAndBuildPartialQuotientsDivisionSvg } from "../arithmetic-area-model/partial-quotients-division-svg-builder";
+import { renderMathMeterTapeMeasureSvg } from "./math-meter-tape-measure-svg-builder";
+import { detectMeterTapeReadingFromQuestionText } from "./meter-tape-prose-quick-upgrader";
+import { tryBuildDistanceRouteMapSvgFromProse } from "./math-distance-route-map-svg-builder";
 
 export const MODULE_ID_MATH_ELEMENTARY_VISUALS_DISPATCHER =
   "math_elementary_visuals_dispatcher" as const;
@@ -64,42 +67,37 @@ export function detectAndBuildMathElementaryVisualFigure(
   const norm = toWesternNumeralsSSOT((description || "").trim());
   if (!norm) return undefined;
 
-  // استبعاد صريح لأي خريطة جغرافية/اجتماعية مع عدم حجب كلمة «محيط» الهندسية
-  if (/خريطة|قارة|دولة|نهر|المحيط\s*(?:الأطلسي|الهادئ|الهندي|المتجمد)|تضاريس/i.test(norm)) {
+  // استبعاد صريح لأي خريطة جغرافية/اجتماعية مع السماح بخريطة المسافات الرياضية وعدم حجب كلمة «محيط»
+  const isMathDistanceMap = /أقصر\s*مسافة|المسار(?:\s*الفعلي)?|\d+\s*م(?=$|[\s،,.؛؟])/.test(norm);
+  if ((/خريطة/.test(norm) && !isMathDistanceMap) || /قارة|دولة|نهر|المحيط\s*(?:الأطلسي|الهادئ|الهندي|المتجمد)|تضاريس/i.test(norm)) {
     return undefined;
   }
 
   // 0-أ. نموذج مساحة المستطيل ونموذج القسمة بالتجزئة
-  const partialQuotientsSvg = detectAndBuildPartialQuotientsDivisionSvg(description, {
-    numeralMode,
-    notationLanguage,
-  });
+  const partialQuotientsSvg = detectAndBuildPartialQuotientsDivisionSvg(description, { numeralMode, notationLanguage });
   if (partialQuotientsSvg) {
-    return buildFigureWrapper(
-      figureId,
-      "primary_bar_model",
-      "نموذج التجزئة للقسمة",
-      notationLanguage,
-      partialQuotientsSvg
-    );
+    return buildFigureWrapper(figureId, "primary_bar_model", "نموذج التجزئة للقسمة", notationLanguage, partialQuotientsSvg);
   }
 
-  const areaModelSvg = detectAndBuildAreaModelSvg(description, {
-    numeralMode,
-    notationLanguage,
-  });
+  const areaModelSvg = detectAndBuildAreaModelSvg(description, { numeralMode, notationLanguage });
   if (areaModelSvg) {
-    return buildFigureWrapper(
-      figureId,
-      "primary_bar_model",
-      "نموذج مساحة المستطيل",
-      notationLanguage,
-      areaModelSvg
-    );
+    return buildFigureWrapper(figureId, "primary_bar_model", "نموذج مساحة المستطيل", notationLanguage, areaModelSvg);
   }
 
-  // 0. ميزان الكفتين، خط أعداد الوقت المنقضي، خط أعداد المتباينات، وجدول القيم
+  const meterTapeDet = /السهم/.test(norm)
+    ? detectMeterTapeReadingFromQuestionText(description)
+    : null;
+  const meterTapeSvg = meterTapeDet
+    ? renderMathMeterTapeMeasureSvg(
+        { meters: meterTapeDet.meters, cm: meterTapeDet.cm, showAnswerLabel: false },
+        numeralMode
+      )
+    : null;
+
+  // 0. مقياس المتر، خريطة المسافة وأقصر مسافة، ميزان الكفتين، خط أعداد الوقت المنقضي، المتباينات، وجدول القيم
   const directBuilders: ReadonlyArray<[string, string | null]> = [
+    ["شريط قياس المتر بالسهم", meterTapeSvg],
+    ["خريطة المسافة وأقصر مسافة", tryBuildDistanceRouteMapSvgFromProse(description, numeralMode)],
     ["ميزان ذو كفتين متزن", tryBuildMathBalanceScaleSvg(description, numeralMode)],
     ["خط أعداد الوقت المنقضي", tryBuildElapsedTimeNumberLineSvg(description, numeralMode)],
     ["تمثيل متباينة على خط الأعداد", tryBuildInequalityNumberLineSvg(description, numeralMode)],

@@ -100,6 +100,26 @@ export const STRUCTURED_LAB_TEMPLATES_CATALOG: readonly LabCardSample[] = [
     cardText: `[شكل: {"template":"meter_tape_measure","meters":7,"cm":98,"showAnswerLabel":false}]`,
   },
   {
+    id: "stopwatch_timer", category: "primary", labelAr: "ساعة الإيقاف",
+    cardText: `[شكل: {"template":"stopwatch_timer","mode":"analog","seconds":35}]`,
+  },
+  {
+    id: "distance_route_map", category: "primary", labelAr: "خريطة المسافة",
+    cardText: `[شكل: {"template":"distance_route_map","startLabel":"البيت","endLabel":"المدرسة","leg1Label":"470 م","leg2Label":"640 م","directLabel":"810 م"}]`,
+  },
+  {
+    id: "tally_chart", category: "primary", labelAr: "جدول علامات العد",
+    cardText: `[شكل: {"template":"tally_chart","rows":[{"label":"الرياضيات","count":7},{"label":"اللغة العربية","count":4},{"label":"اكتشف","count":3}],"includeEmptyCountTable":true}]`,
+  },
+  {
+    id: "blank_bar_chart_grid", category: "primary", labelAr: "شبكة أعمدة فارغة",
+    cardText: `[شكل: {"template":"blank_bar_chart_grid","categories":["دجاج","بيتزا","أسماك","أخرى"],"maxScale":10}]`,
+  },
+  {
+    id: "large_number_line_arrows", category: "primary", labelAr: "خط الأعداد الكبيرة",
+    cardText: `[شكل: {"template":"large_number_line_arrows","start":20000,"end":40000,"ticksCount":20,"pointers":[{"label":"(أ)","tickIndex":2},{"label":"(ب)","tickIndex":9}]}]`,
+  },
+  {
     id: "solid_net", category: "primary", labelAr: "شبكة مجسم",
     cardText: `[شكل: {"template":"solid_net","solid":"cuboid","length":6,"width":4,"height":3,"unit":"سم"}]`,
   },

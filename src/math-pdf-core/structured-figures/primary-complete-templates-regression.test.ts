@@ -8,8 +8,8 @@ import { STRUCTURED_LAB_TEMPLATES_CATALOG } from "../../features/generation-stud
 
 describe("Complete Primary Stage Templates, Geometry Lab Catalog & Library SSOT", () => {
   it("1. validates and renders every single sample in the 41-template Geometry Lab Catalog cleanly", () => {
-    expect(APPROVED_PRIMARY_STRUCTURED_TEMPLATE_IDS).toHaveLength(19);
-    expect(STRUCTURED_LAB_TEMPLATES_CATALOG).toHaveLength(42);
+    expect(APPROVED_PRIMARY_STRUCTURED_TEMPLATE_IDS).toHaveLength(24);
+    expect(STRUCTURED_LAB_TEMPLATES_CATALOG).toHaveLength(47);
 
     for (const sample of STRUCTURED_LAB_TEMPLATES_CATALOG) {
       const res = resolveStructuredFigureFromInput({

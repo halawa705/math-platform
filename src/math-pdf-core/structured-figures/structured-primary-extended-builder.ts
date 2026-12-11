@@ -18,6 +18,11 @@ import { renderElapsedTimeNumberLineSvg } from "../geometry-engine/elementary-vi
 import { renderMathProtractorAngleSvg } from "../geometry-engine/elementary-visuals/math-protractor-angle-svg-builder";
 import { renderMathRulerMeasurementSvg } from "../geometry-engine/elementary-visuals/math-ruler-measurement-svg-builder";
 import { renderMathMeterTapeMeasureSvg } from "../geometry-engine/elementary-visuals/math-meter-tape-measure-svg-builder";
+import { renderMathStopwatchTimerSvg } from "../geometry-engine/elementary-visuals/math-stopwatch-timer-svg-builder";
+import { renderMathDistanceRouteMapSvg } from "../geometry-engine/elementary-visuals/math-distance-route-map-svg-builder";
+import { renderMathTallyChartSvg } from "../geometry-engine/elementary-visuals/math-tally-chart-svg-builder";
+import { renderMathBlankBarChartGridSvg } from "../geometry-engine/elementary-visuals/math-blank-bar-chart-grid-svg-builder";
+import { renderMathLargeNumberLineArrowsSvg } from "../geometry-engine/elementary-visuals/math-large-number-line-arrows-svg-builder";
 import { renderMathSolidNetSvg } from "../geometry-engine/elementary-visuals/math-solid-net-svg-builder";
 import { renderAreaModelToSvg } from "../geometry-engine/arithmetic-area-model/area-model-arithmetic-svg-builder";
 import { renderPartialQuotientsDivisionToSvg } from "../geometry-engine/arithmetic-area-model/partial-quotients-division-svg-builder";
@@ -197,6 +202,41 @@ export function buildExtendedStructuredPrimaryFigure(
       return wrapExtendedPrimaryIR(
         figureId, spec.title || "شريط قياس المتر بالسهم",
         renderMathMeterTapeMeasureSvg(spec, numeralMode),
+        notationLanguage
+      );
+
+    case "stopwatch_timer":
+      return wrapExtendedPrimaryIR(
+        figureId, spec.title || "ساعة الإيقاف",
+        renderMathStopwatchTimerSvg(spec, numeralMode),
+        notationLanguage
+      );
+
+    case "distance_route_map":
+      return wrapExtendedPrimaryIR(
+        figureId, spec.title || "خريطة المسافة وأقصر مسافة",
+        renderMathDistanceRouteMapSvg(spec, numeralMode),
+        notationLanguage
+      );
+
+    case "tally_chart":
+      return wrapExtendedPrimaryIR(
+        figureId, spec.title || "جدول علامات العدّ",
+        renderMathTallyChartSvg(spec, numeralMode),
+        notationLanguage
+      );
+
+    case "blank_bar_chart_grid":
+      return wrapExtendedPrimaryIR(
+        figureId, spec.title || "شبكة الأعمدة البيانية للرسم",
+        renderMathBlankBarChartGridSvg(spec, numeralMode),
+        notationLanguage
+      );
+
+    case "large_number_line_arrows":
+      return wrapExtendedPrimaryIR(
+        figureId, spec.title || "خط الأعداد الكبيرة",
+        renderMathLargeNumberLineArrowsSvg(spec, numeralMode),
         notationLanguage
       );
 

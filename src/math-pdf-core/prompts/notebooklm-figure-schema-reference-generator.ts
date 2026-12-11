@@ -91,9 +91,13 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
   - الصندوق والطرفين (\`box_plot\`): \`[شكل: {"template":"box_plot","min":10,"q1":15,"median":25,"q3":32,"max":40}]\`
   - الجدول التكراري (\`frequency_table\`): \`[شكل: {"template":"frequency_table","headers":["الفئة","التكرار"],"rows":[["10-",5],["20-",8]]}]\`
 
-## 6. قوالب المرحلة الابتدائية (19 قالباً معتمداً)
-- \`bar_model\` | \`balance_scale\` | \`value_table\` | \`fraction_model\` | \`decimal_grid\` | \`area_model\` | \`partial_quotients\` | \`factor_tree\` | \`number_sets_venn\` | \`place_value_table\` | \`dot_array\` | \`midpoint_rounding\` | \`analog_clock\` | \`elapsed_time_line\` | \`area_grid\` | \`protractor_angle\` | \`ruler_measurement\` | \`meter_tape_measure\` | \`solid_net\`.
-- **شريط قياس المتر بالسهم (للصف الثالث الابتدائي — قراءة الطول قبل أو عند أو بعد المتر الأحمر \`meter_tape_measure\`):**
-  \`[شكل: {"template":"meter_tape_measure","meters":4,"cm":95}]\` (للسهم قبل علامة \`5 م\` بـ 5 سم) أو \`[شكل: {"template":"meter_tape_measure","meters":4,"cm":25}]\` (للسهم بعد \`4 م\` بـ 25 سم).
+## 6. قوالب المرحلة الابتدائية (24 قالباً معتمداً)
+- \`bar_model\` | \`balance_scale\` | \`value_table\` | \`fraction_model\` | \`decimal_grid\` | \`area_model\` | \`partial_quotients\` | \`factor_tree\` | \`number_sets_venn\` | \`place_value_table\` | \`dot_array\` | \`midpoint_rounding\` | \`analog_clock\` | \`stopwatch_timer\` | \`elapsed_time_line\` | \`area_grid\` | \`protractor_angle\` | \`ruler_measurement\` | \`meter_tape_measure\` | \`distance_route_map\` | \`tally_chart\` | \`blank_bar_chart_grid\` | \`large_number_line_arrows\` | \`solid_net\`.
+- **شريط قياس المتر بالسهم (\`meter_tape_measure\`):** \`[شكل: {"template":"meter_tape_measure","meters":4,"cm":95}]\` (قبل \`5 م\`) أو \`{"meters":4,"cm":25}\` (بعد \`4 م\`).
+- **ساعة الإيقاف (\`stopwatch_timer\`):** \`[شكل: {"template":"stopwatch_timer","mode":"analog","seconds":35}]\` أو \`{"mode":"digital","minutes":0,"seconds":55}\`.
+- **خريطة المسافة وأقصر مسافة (\`distance_route_map\`):** \`[شكل: {"template":"distance_route_map","startLabel":"البيت","endLabel":"المدرسة","leg1Label":"470 م","leg2Label":"640 م","directLabel":"810 م"}]\`.
+- **جدول علامات العدّ (\`tally_chart\`):** \`[شكل: {"template":"tally_chart","rows":[{"label":"الرياضيات","count":7},{"label":"العلوم","count":5}],"includeEmptyCountTable":true}]\`.
+- **شبكة الأعمدة البيانية الفارغة (\`blank_bar_chart_grid\`):** \`[شكل: {"template":"blank_bar_chart_grid","categories":["دجاج","بيتزا","أسماك","أخرى"],"maxScale":10}]\`.
+- **خط الأعداد الكبيرة بأسهم (\`large_number_line_arrows\`):** \`[شكل: {"template":"large_number_line_arrows","start":20000,"end":40000,"ticksCount":20,"pointers":[{"label":"(أ)","tickIndex":2},{"label":"(ب)","tickIndex":9}]}]\`.
 `;
 }
