@@ -21,6 +21,7 @@ import {
   repairStrippedGeometryPointFields,
 } from "./structured-geometry-spec-normalizer";
 import { tryRecoverStrippedGeometryScene } from "./structured-geometry-scene-recovery";
+import { recoverDanglingScenePoints } from "./structured-geometry-dangling-points-recovery";
 import { normalizeAndRecoverPrimaryBarOrAreaRecord } from "./structured-primary-bar-and-area-normalizer";
 
 export const MODULE_ID_STRUCTURED_FIGURE_JSON_EXTRACTOR =
@@ -222,27 +223,30 @@ export function extractStructuredFigurePayload(
     const isGeoScene = record.template === "geometry_scene" || record.template === "geometry_points";
     const hasMissingPts = geomNormalized.missingGeometryPoints.length > 0 || pointRepair.strippedPointsDetected;
     const hasConstraintHint = Boolean(contextPromptArabic && /\/\/|∥|\\parallel|⊥|على\s+استقامة/.test(contextPromptArabic));
-    if (isGeoScene && (hasMissingPts || hasConstraintHint)) {
-      const missingList = geomNormalized.missingGeometryPoints.length > 0
-        ? geomNormalized.missingGeometryPoints
-        : pointRepair.strippedPointsDetected
-          ? ["_stripped"]
-          : [];
-      const recovered = tryRecoverStrippedGeometryScene(
-        record,
-        missingList,
-        contextPromptArabic
-      );
-      if (recovered.recovered) {
-        record = recovered.record;
-      } else if (hasMissingPts) {
-        return {
-          found: true,
-          isExplicitNull: false,
-          parseErrorAr: "إحداثيات بعض نقاط الشكل الهندسي محذوفة من رد NotebookLM.",
-          rawTag: span.rawTag,
-        };
+    if (isGeoScene) {
+      if (hasMissingPts || hasConstraintHint) {
+        const missingList = geomNormalized.missingGeometryPoints.length > 0
+          ? geomNormalized.missingGeometryPoints
+          : pointRepair.strippedPointsDetected
+            ? ["_stripped"]
+            : [];
+        const recovered = tryRecoverStrippedGeometryScene(
+          record,
+          missingList,
+          contextPromptArabic
+        );
+        if (recovered.recovered) {
+          record = recovered.record;
+        } else if (hasMissingPts) {
+          return {
+            found: true,
+            isExplicitNull: false,
+            parseErrorAr: "إحداثيات بعض نقاط الشكل الهندسي محذوفة من رد NotebookLM.",
+            rawTag: span.rawTag,
+          };
+        }
       }
+      record = recoverDanglingScenePoints(record);
     }
     const partialStatsSpec = extractPartialStatsSpec(record);
     const stemRows = Array.isArray(record.rows) ? record.rows : Array.isArray(record.stems) ? record.stems : null;

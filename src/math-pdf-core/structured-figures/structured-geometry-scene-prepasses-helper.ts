@@ -10,7 +10,7 @@ import type {
   CanonicalVertexNode,
   Point2DCoordinate,
 } from "../ssot/geometry-archetype-ssot";
-import { measureDistance } from "../geometry-engine/verification/figure-vector-measure-helpers";
+import { measureAngleDegrees, measureDistance } from "../geometry-engine/verification/figure-vector-measure-helpers";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_PREPASSES_HELPER =
   "structured_geometry_scene_prepasses_helper" as const;
@@ -198,4 +198,49 @@ export function solveAnalyticalTwoParallelVertex(
       }
     }
   }
+}
+
+export function isOrthogonalQuad(
+  poly: readonly string[],
+  pos: ReadonlyMap<string, Point2DCoordinate>,
+  tolDeg = 2.5,
+  tolSideRatio = 0.03
+): boolean {
+  if (poly.length !== 4) return false;
+  const pts = poly.map((id) => pos.get(id));
+  if (pts.some((p) => !p)) return false;
+  for (let i = 0; i < 4; i++) {
+    const deg = measureAngleDegrees(pts[i]!, pts[(i + 3) % 4]!, pts[(i + 1) % 4]!);
+    if (Math.abs(deg - 90) > tolDeg) return false;
+  }
+  const s0 = measureDistance(pts[0]!, pts[1]!);
+  const s1 = measureDistance(pts[1]!, pts[2]!);
+  const s2 = measureDistance(pts[2]!, pts[3]!);
+  const s3 = measureDistance(pts[3]!, pts[0]!);
+  if (s0 <= 0 || s1 <= 0 || s2 <= 0 || s3 <= 0) return false;
+  return Math.abs(s0 / s2 - 1) <= tolSideRatio && Math.abs(s1 / s3 - 1) <= tolSideRatio;
+}
+
+export function preservesOrthogonalQuadsAndProportions(params: {
+  readonly polygons: readonly (readonly string[])[] | undefined;
+  readonly origPos: ReadonlyMap<string, Point2DCoordinate>;
+  readonly candPos: ReadonlyMap<string, Point2DCoordinate>;
+  readonly origDiag: number;
+  readonly candDiag: number;
+}): boolean {
+  const { polygons, origPos, candPos } = params;
+  for (const poly of polygons ?? []) {
+    if (isOrthogonalQuad(poly, origPos, 2.5, 0.03) && !isOrthogonalQuad(poly, candPos, 4, 0.05)) {
+      return false;
+    }
+    for (let i = 0; i < poly.length; i++) {
+      const a0 = origPos.get(poly[i]), b0 = origPos.get(poly[(i + 1) % poly.length]);
+      const a1 = candPos.get(poly[i]), b1 = candPos.get(poly[(i + 1) % poly.length]);
+      if (!a0 || !b0 || !a1 || !b1) continue;
+      const d0 = measureDistance(a0, b0);
+      const d1 = measureDistance(a1, b1);
+      if (d0 > 0.1 && d1 < d0 * 0.45) return false;
+    }
+  }
+  return true;
 }

@@ -21,9 +21,21 @@ export function verifyStructuralAndVisualQualityRule(fig: CanonicalGeometryFigur
   if (hasFigurePolygonSelfIntersection(fig)) {
     issues.push({ rule: "polygon-self-intersection", severity: "error", message: "أضلاع المضلع متقاطعة ذاتياً بشكل غير سليم هندسياً." });
   }
-  const seen = new Map<string, number>();
-  for (const v of fig.vertices) seen.set(v.label, (seen.get(v.label) ?? 0) + 1);
-  for (const [label, n] of seen) if (n > 1 && label.trim()) issues.push({ rule: "duplicate-label", severity: "error", message: `الاسم «${label}» مكرر على ${n} رؤوس.` });
+  const seen = new Map<string, Set<string>>();
+  for (const v of fig.vertices) {
+    const lbl = v.label.trim();
+    if (!lbl) continue;
+    const scope = v.id.startsWith("L_") ? "L" : v.id.startsWith("R_") ? "R" : "G";
+    const key = `${scope}:${lbl}`;
+    const set = seen.get(key) ?? new Set<string>();
+    set.add(v.id);
+    seen.set(key, set);
+  }
+  for (const [key, ids] of seen) {
+    if (ids.size > 1) {
+      issues.push({ rule: "duplicate-label", severity: "error", message: `الاسم «${key.slice(2)}» مكرر على ${ids.size} رؤوس.` });
+    }
+  }
 
   const xs = fig.vertices.map((v) => v.position.x); const ys = fig.vertices.map((v) => v.position.y);
   const diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));

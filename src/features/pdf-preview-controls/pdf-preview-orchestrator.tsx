@@ -22,12 +22,16 @@ import PDFOrientationRecommendationBanner from "./pdf-orientation-recommendation
 import PDFTemplateIsolatedRouter from "./pdf-template-isolated-router";
 import { triggerIsolatedA4Print } from "./pdf-isolated-print-trigger";
 import {
-  saveDocumentToOvermathDriveVaultAsync, updateVaultRecordPatchOrDriveUrl, type VaultDocumentKind,
+  appendDifficultyToDocumentTitle,
+  saveDocumentToOvermathDriveVaultAsync,
+  updateVaultRecordPatchOrDriveUrl,
+  type VaultDocumentKind,
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 import { uploadSheetToGoogleDriveBridge } from "@/features/curriculum-library-hub/google-drive-bridge-uploader";
 import { collectActiveStudioRawSourcePayload, computeMinimalQuestionOverridePatches, rehydrateFromRawSourcePayload } from "@/features/curriculum-library-hub/vault-raw-reply-rehydrator";
 import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import type { FinalReviewScopeKind } from "@math-pdf-core/prompts/final-review-prompt-builder";
+import type { MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import type { GeometryFigureOrientationAction } from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
 import { GeometryFigureInteractiveTransformProvider } from "@math-pdf-core/pdf-layout-engine/geometry-figure-interactive-transform-context";
 import { clampFigureScaleOverride, findEditableFigureTargetInPreview, type PreviewFigureScaleMode } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
@@ -40,7 +44,7 @@ import PdfLowerPrimaryEasternNumeralReminderBanner from "./pdf-lower-primary-eas
 export interface PDFPreviewOrchestratorProps {
   readonly customTitle?: string; readonly customQuestions?: readonly PrintableMathQuestionItem[]; readonly customForms?: readonly PrintableExamFormGroup[];
   readonly gradeNameAr?: string; readonly branchNameAr?: string; readonly unitNameAr?: string; readonly branchId?: MathBranchId; readonly gradeId?: string;
-  readonly sourceTabId?: string; readonly reviewScope?: FinalReviewScopeKind; readonly essayAnswerLinesCount?: number; readonly hasManualEssayLinesLock?: boolean;
+  readonly sourceTabId?: string; readonly reviewScope?: FinalReviewScopeKind; readonly difficultyLevel?: MathDifficultyLevel; readonly essayAnswerLinesCount?: number; readonly hasManualEssayLinesLock?: boolean;
   readonly onAutoFitResolvedLines?: (lines: number) => void; readonly onClosePreview?: () => void; readonly questionsCount?: number;
   readonly onOpenQuestionsEditor?: () => void; readonly onJumpToQuestionInEditor?: (questionId: string, formIdx?: number) => void;
   readonly onTransformGeometryFigure?: (figureId: string, action: GeometryFigureOrientationAction) => void;
@@ -52,7 +56,7 @@ export interface PDFPreviewOrchestratorProps {
 
 export default function PDFPreviewOrchestrator({
   customTitle, customQuestions, customForms, gradeNameAr = "", branchNameAr = "", unitNameAr = "",
-  branchId = "plane_geometry", gradeId, sourceTabId, reviewScope,
+  branchId = "plane_geometry", gradeId, sourceTabId, reviewScope, difficultyLevel,
   essayAnswerLinesCount, hasManualEssayLinesLock = false, onAutoFitResolvedLines,
   onClosePreview, questionsCount, onOpenQuestionsEditor, onJumpToQuestionInEditor,
   onTransformGeometryFigure, onScaleQuestionFigure, onPatchQuestionFigure, onApplyTargetedRepair,
@@ -172,7 +176,9 @@ export default function PDFPreviewOrchestrator({
   const executePrintNow = () => {
     setShowPrintRedWarning(false);
     const editionSuffix = settings.answerVisibilityMode === "questions_only" ? " (نسخة الطالب)" : settings.answerVisibilityMode === "questions_with_answers" ? " (نسخة ولي الأمر - بالإجابات)" : " (نموذج الإجابة)";
-    const effectiveTitle = `${settings.customDocumentTitle || customTitle || "مستند رياضيات"}${editionSuffix}`;
+    const baseTitle = settings.customDocumentTitle || customTitle || "مستند رياضيات";
+    const withDifficulty = appendDifficultyToDocumentTitle(baseTitle, difficultyLevel);
+    const effectiveTitle = `${withDifficulty}${editionSuffix}`;
     triggerIsolatedA4Print(sheetContainerRef.current?.innerHTML || "", { ...settings, customDocumentTitle: effectiveTitle });
   };
 
@@ -218,7 +224,7 @@ export default function PDFPreviewOrchestrator({
 
     const { record, cloudSynced } = await saveDocumentToOvermathDriveVaultAsync({
       titleAr: title, docKind, branchAr: branchDisplay, gradeAr: gradeDisplay, gradeId, unitAr: unitDisplay,
-      termNumber: activeTerm, pagesCount: Math.max(1, pagesCount),
+      termNumber: activeTerm, difficultyLevel, pagesCount: Math.max(1, pagesCount),
       fontUsed: `${activeFont.nameArabic.split("—")[0].trim()} ${settings.exactFontSizePt}pt`,
       rawSourcePayload, questionPatchesById, questions: structuredQuestions, settings,
     });
@@ -226,7 +232,7 @@ export default function PDFPreviewOrchestrator({
     const webhookUrl = (identity.googleDriveWebhookUrl || process.env.NEXT_PUBLIC_OVERMATH_DRIVE_WEBHOOK_URL || "").trim();
     const driveRes = await uploadSheetToGoogleDriveBridge({
       webhookUrl, innerHtml: sheetContainerRef.current?.innerHTML || "", titleAr: title, settings,
-      termNumber: activeTerm, docKind, gradeDisplay, unitAr: unitDisplay, existingFileId: record.externalDriveFileId,
+      termNumber: activeTerm, docKind, gradeDisplay, unitAr: unitDisplay, difficultyLevel, existingFileId: record.externalDriveFileId,
     });
     if (driveRes.uploaded && (driveRes.fileUrl || driveRes.fileId)) {
       updateVaultRecordPatchOrDriveUrl(record.id, { externalDriveUrl: driveRes.fileUrl, externalDriveFileId: driveRes.fileId });

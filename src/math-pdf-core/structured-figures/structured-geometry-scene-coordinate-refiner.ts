@@ -25,7 +25,9 @@ import {
   buildSceneStiffnessMap,
   computeSceneBoxDiag,
   detectCollinearConstraints,
+  isOrthogonalQuad,
   isSyntheticSceneId,
+  preservesOrthogonalQuadsAndProportions,
   separateCrowdedMidpointBridges,
   solveAnalyticalTwoParallelVertex,
   type SceneAngleTarget,
@@ -244,6 +246,11 @@ export function refineGeometrySceneCoordinates(params: {
   }
 
   const stiff = buildSceneStiffnessMap(vertices, segments, polygons, collinear);
+  for (const poly of polygons ?? []) {
+    if (isOrthogonalQuad(poly, origPos)) {
+      for (const id of poly) stiff.set(id, (stiff.get(id) ?? 1) + 20);
+    }
+  }
   for (const a of angleTargets) {
     if (Math.abs(a.expected - 90) < 0.5) stiff.set(a.vertex, (stiff.get(a.vertex) ?? 1) + 1.5);
   }
@@ -281,7 +288,9 @@ export function refineGeometrySceneCoordinates(params: {
 
   const candIR = makeIR(workPos);
   if (hasFigurePolygonSelfIntersection(candIR)) return;
+  const origDiag = computeSceneBoxDiag(origPos, vertices);
   const candDiag = computeSceneBoxDiag(workPos, vertices);
+  if (!preservesOrthogonalQuadsAndProportions({ polygons, origPos, candPos: workPos, origDiag, candDiag })) return;
   const realVerts = vertices.filter((v) => !v.hideVertexDot);
   for (let i = 0; i < realVerts.length; i++) {
     for (let j = i + 1; j < realVerts.length; j++) {

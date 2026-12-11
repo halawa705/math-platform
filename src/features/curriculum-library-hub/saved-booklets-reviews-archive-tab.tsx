@@ -28,9 +28,11 @@ import {
 import { deleteFilesFromGoogleDriveBridge } from "./google-drive-bridge-uploader";
 import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import DriveArchiveGradeGroupCard from "./drive-archive-grade-group-card";
+import DriveArchiveDifficultyFilterPills from "./drive-archive-difficulty-filter-pills";
 import DriveArchivePreviewModal from "./drive-archive-preview-modal";
 import VaultDoubleConfirmDeleteModal from "./vault-double-confirm-delete-modal";
 import CloudStorageHealthWarningCard from "@/features/teacher-home-dashboard/cloud-storage-health-warning-card";
+import type { MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 
 export const MODULE_ID_SAVED_BOOKLETS_REVIEWS_ARCHIVE_TAB =
   "saved_booklets_reviews_archive_tab" as const;
@@ -48,6 +50,7 @@ export default function SavedBookletsReviewsArchiveTab() {
   const [records, setRecords] = useState<readonly OvermathDriveArchivedRecord[]>([]);
   const [activeKind, setActiveKind] = useState<VaultArchiveKindGroup>("booklet");
   const [termFilter, setTermFilter] = useState<"all" | 1 | 2>("all");
+  const [difficultyFilter, setDifficultyFilter] = useState<"all" | MathDifficultyLevel>("all");
   const [selectedGradeAr, setSelectedGradeAr] = useState<string>("all");
   const [previewRecord, setPreviewRecord] = useState<OvermathDriveArchivedRecord | null>(null);
   const [deleteAllModalOpen, setDeleteAllModalOpen] = useState<boolean>(false);
@@ -84,9 +87,10 @@ export default function SavedBookletsReviewsArchiveTab() {
       records.filter((r) => {
         if (!matchesVaultKindGroup(r.docKind, activeKind)) return false;
         if (termFilter !== "all" && (r.termNumber ?? 1) !== termFilter) return false;
+        if (difficultyFilter !== "all" && r.difficultyLevel !== difficultyFilter) return false;
         return true;
       }),
-    [records, activeKind, termFilter]
+    [records, activeKind, termFilter, difficultyFilter]
   );
 
   const availableGrades = useMemo(() => {
@@ -251,6 +255,8 @@ export default function SavedBookletsReviewsArchiveTab() {
           );
         })}
       </div>
+
+      <DriveArchiveDifficultyFilterPills value={difficultyFilter} onChange={setDifficultyFilter} />
 
       {kindAndTermFiltered.length === 0 ? (
         <CalmEmptyStateCard

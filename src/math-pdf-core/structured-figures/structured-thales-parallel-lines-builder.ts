@@ -114,9 +114,24 @@ export function buildStructuredThalesParallelLinesIR(
   });
 
   // 3. إسناد شرطات التساوي والتسميات (مثل AB=BC=CD و EF=6 سم و FG=(2x-2) سم)
+  const resolvedSides: Record<string, number | string> = { ...(spec.segmentLabels ?? {}) };
+  if (activeTrans.length === 2 && spec.segmentLabels) {
+    const t1Pts = activeTrans[0][1];
+    const t2Pts = activeTrans[1][1];
+    for (const [k, v] of Object.entries(spec.segmentLabels)) {
+      const cleanK = k.trim();
+      if (cleanK.length !== 2) continue;
+      const [c1, c2] = [cleanK[0], cleanK[1]];
+      if (t1Pts[0] === c1 && t2Pts[1] === c2 && t2Pts[0] && !resolvedSides[`${t2Pts[0]}${c2}`]) {
+        resolvedSides[`${t2Pts[0]}${c2}`] = v;
+      } else if (t2Pts[0] === c1 && t1Pts[1] === c2 && t1Pts[0] && !resolvedSides[`${t1Pts[0]}${c2}`]) {
+        resolvedSides[`${t1Pts[0]}${c2}`] = v;
+      }
+    }
+  }
   annotateSegmentsTicksParallelAndLabels({
     segments,
-    sides: spec.segmentLabels,
+    sides: resolvedSides,
     equalSegmentGroups: spec.equalSegmentGroups,
     asked: spec.asked,
   });

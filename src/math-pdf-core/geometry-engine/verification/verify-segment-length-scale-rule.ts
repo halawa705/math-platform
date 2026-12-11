@@ -18,13 +18,14 @@ export function verifySegmentLengthScaleRule(fig: CanonicalGeometryFigureIR): Ve
     return [];
   }
   const pos = buildVertexPositionMap(fig);
+  const labelById = new Map(fig.vertices.map((v) => [v.id, (v.label || v.id).trim()]));
   const rows: { id: string; label: string; ratio: number; value: number }[] = [];
   for (const s of fig.segments) {
     const value = parseNumericLabel(s.lengthLabel?.value);
     const a = pos.get(s.fromVertexId); const b = pos.get(s.toVertexId);
     if (value === null || value <= 0 || !a || !b) continue;
     const drawn = measureDistance(a, b);
-    const label = `${s.fromVertexId}${s.toVertexId}`;
+    const label = `${labelById.get(s.fromVertexId) ?? s.fromVertexId}${labelById.get(s.toVertexId) ?? s.toVertexId}`;
     if (drawn > 0) rows.push({ id: s.id, label, ratio: drawn / value, value });
   }
   if (rows.length < 2) return [];

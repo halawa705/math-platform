@@ -27,6 +27,8 @@ import {
   type NumeralDisplayMode,
 } from "../ssot/numeral-and-unit-ssot";
 import { buildStemAndLeafPlotSvgMarkup, parseStemAndLeafSpecFromText } from "../statistics-engine/stem-and-leaf-plot-svg-builder";
+import { findStructuredFigureTagSpan, stripStructuredFigureTagsFromText } from "../structured-figures/structured-figure-json-extractor";
+import { cleanMarkdownBackticksFromMathStep, extractAndCleanSolutionStepFigures } from "./solution-step-figure-and-backtick-cleaner";
 
 const STAGE3_HEADER_LINE_PREFIX_REGEX =
   /^(?:(?:حل|إجابة)\s*(?:السؤال|المسألة|التمرين)?\s*[:.-]?\s*(?:\[\d+\]|\(\d+\)|#?\d+)?|(?:السؤال|المسألة|سؤال|س)\s*(?:\[\d+\]|\(\d+\)|#?\d+)?|===\s*\[[^\n\]]+\]|\[\d+\]|\(\d+\)|#\d+(?=\s|\[|:|$))\s*[:.-]?\s*/i;
@@ -161,19 +163,22 @@ function extractStage3EssaySolutionsByNumber(
 
       if (!line || /^[-*_]{3,}$/.test(line) || /^(?:💡|📄|📋|📝)?\s*هل\s+(?:ننتقل|ترغب|تود)\b/i.test(line) || isNonQuestionMetaBlock(line)) continue;
 
-      if (/^خطوات[_\s]الحل\s*:\s*/i.test(line)) {
-        const afterColon = line.replace(/^خطوات[_\s]الحل\s*:\s*/i, "").trim();
+      const lineTag = findStructuredFigureTagSpan(line)?.rawTag;
+      const lineWithoutTags = stripStructuredFigureTagsFromText(line);
+      if (/^خطوات[_\s]الحل\s*:\s*/i.test(lineWithoutTags)) {
+        const afterColon = lineWithoutTags.replace(/^خطوات[_\s]الحل\s*:\s*/i, "").trim();
         if (afterColon) {
           steps.push(
             ...splitRawSolutionStepsMathSafe(afterColon).map(stripStepBullet).filter(Boolean)
           );
         }
-      } else if (/^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)/i.test(line)) {
-        steps.push(line);
-      } else {
-        const parts = splitRawSolutionStepsMathSafe(line).map(stripStepBullet).filter(Boolean);
+      } else if (/^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)/i.test(lineWithoutTags)) {
+        steps.push(lineWithoutTags);
+      } else if (lineWithoutTags) {
+        const parts = splitRawSolutionStepsMathSafe(lineWithoutTags).map(stripStepBullet).filter(Boolean);
         steps.push(...parts);
       }
+      if (lineTag) steps.push(lineTag);
     }
 
     if (steps.length > 0) {
@@ -253,20 +258,26 @@ export function mergeFinalReviewThreeStagesToPrintableItems(params: {
         essaySolutionsMap.get(s1Count + essayOrder) ??
         essaySolutionsMap.get(globalQuestionNum);
 
-      const finalSteps =
+      const rawSteps =
         matchedSteps && matchedSteps.length > 0
           ? matchedSteps
           : base.solutionStepsAr && base.solutionStepsAr.some((s) => s.trim().length > 0)
             ? base.solutionStepsAr.filter((s) => s.trim().length > 0)
             : undefined;
+      const cleanedSol = rawSteps
+        ? extractAndCleanSolutionStepFigures({ steps: rawSteps, figureIdPrefix: `rev_essay_${essayOrder}`, notationLanguage, numeralMode })
+        : undefined;
+      const finalSteps = cleanedSol && cleanedSol.cleanSteps.length > 0 ? cleanedSol.cleanSteps : undefined;
 
       const itemWithSolutions: PrintableMathQuestionItem = {
         ...base,
         id: `rev-essay-${essayOrder}`,
         questionNumber: resultItems.length + 1,
         marks: q.allocatedMarks > 1 ? q.allocatedMarks : 3,
-        modelAnswerAr: finalSteps && finalSteps.length > 0 ? finalSteps.join(" ⇐ ") : base.modelAnswerAr,
+        modelAnswerAr: finalSteps && finalSteps.length > 0 ? finalSteps.join(" ⇐ ") : cleanMarkdownBackticksFromMathStep(base.modelAnswerAr),
         solutionStepsAr: finalSteps,
+        solutionRawSvgMarkup: base.solutionRawSvgMarkup ?? cleanedSol?.solutionRawSvgMarkup,
+        solutionGraphSpec: base.solutionGraphSpec ?? cleanedSol?.solutionGraphSpec,
         ideaBannerTitleAr: idx === 0 ? `ثانياً: الأسئلة المقالية والبرهان (${s2Essays.length} مسألة)` : undefined,
       };
       const needsStemRecovery =

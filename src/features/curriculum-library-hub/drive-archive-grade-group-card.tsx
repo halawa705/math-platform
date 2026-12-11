@@ -14,7 +14,19 @@ import {
   sanitizeUnitFolderName,
   type OvermathDriveArchivedRecord,
 } from "./overmath-google-drive-vault";
+import {
+  getMathDifficultyLabelArSSOT,
+  type MathDifficultyLevel,
+} from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import PlatformVectorIcon, { type PlatformVectorIconName } from "@/core/design-system/platform-vector-icon-registry";
+
+const DIFFICULTY_BADGE_CLASSES: Readonly<Record<MathDifficultyLevel, string>> = {
+  easy: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300/60",
+  medium: "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-300/60",
+  above_medium: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-300/60",
+  hard: "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-300/60",
+  gifted: "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300/60",
+};
 
 export const MODULE_ID_DRIVE_ARCHIVE_GRADE_GROUP_CARD =
   "drive_archive_grade_group_card" as const;
@@ -158,6 +170,13 @@ export default function DriveArchiveGradeGroupCard({
                     {doc.termNumber && (
                       <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-[10px] font-black text-[var(--brand-primary)]">
                         {doc.termNumber === 2 ? "ترم ٢" : "ترم ١"}
+                      </span>
+                    )}
+                    {doc.difficultyLevel && (
+                      <span
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-black border ${DIFFICULTY_BADGE_CLASSES[doc.difficultyLevel]}`}
+                      >
+                        مستوى: {getMathDifficultyLabelArSSOT(doc.difficultyLevel)}
                       </span>
                     )}
                     <span className="text-[10px] font-bold text-slate-400">

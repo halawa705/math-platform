@@ -23,7 +23,8 @@ import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import DriveArchiveMismatchBanner from "./drive-archive-mismatch-banner";
 import DriveArchiveQuickEditBar from "./drive-archive-quick-edit-bar";
 import { uploadSheetToGoogleDriveBridge } from "./google-drive-bridge-uploader";
-import { updateVaultRecordFullMetadata, updateVaultRecordPatchOrDriveUrl, type OvermathDriveArchivedRecord, type VaultDocumentKind } from "./overmath-google-drive-vault";
+import { appendDifficultyToDocumentTitle, updateVaultRecordFullMetadata, updateVaultRecordPatchOrDriveUrl, type OvermathDriveArchivedRecord, type VaultDocumentKind } from "./overmath-google-drive-vault";
+import { getMathDifficultyLabelArSSOT } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import { rehydrateVaultRecordToPrintableContent, type VaultQuestionOverridePatch } from "./vault-raw-reply-rehydrator";
 
 export const MODULE_ID_DRIVE_ARCHIVE_PREVIEW_MODAL =
@@ -148,6 +149,7 @@ export default function DriveArchivePreviewModal({
           docKind: editKind,
           gradeDisplay: record.gradeAr,
           unitAr: editUnit.trim() || undefined,
+          difficultyLevel: record.difficultyLevel,
           existingFileId: record.externalDriveFileId,
         })
       : { uploaded: false };
@@ -163,7 +165,11 @@ export default function DriveArchivePreviewModal({
   const handlePrintSavedDoc = () => {
     const htmlToPrint = sheetRef.current?.innerHTML || record.htmlContent || "";
     if (!htmlToPrint) return;
-    triggerIsolatedA4Print(htmlToPrint, effectiveSettings);
+    const fileTitle = appendDifficultyToDocumentTitle(
+      effectiveSettings.customDocumentTitle,
+      record.difficultyLevel
+    );
+    triggerIsolatedA4Print(htmlToPrint, { ...effectiveSettings, customDocumentTitle: fileTitle });
   };
 
   const handleCopyInSiteLink = () => {
@@ -180,7 +186,10 @@ export default function DriveArchivePreviewModal({
         <div className="p-3 sm:p-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">{record.titleAr}</h3>
-            <p className="text-[11px] font-bold text-slate-500 truncate">{record.gradeAr} • {record.branchAr} • {record.pagesCount} صفحة • {record.fontUsed}</p>
+            <p className="text-[11px] font-bold text-slate-500 truncate">
+              {record.gradeAr} • {record.branchAr}
+              {record.difficultyLevel ? ` • مستوى: ${getMathDifficultyLabelArSSOT(record.difficultyLevel)}` : ""} • {record.pagesCount} صفحة • {record.fontUsed}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {hasLiveQuestions && (

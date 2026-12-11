@@ -7,6 +7,10 @@
 
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import {
+  getMathDifficultyLabelArSSOT,
+  type MathDifficultyLevel,
+} from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import type {
   VaultQuestionOverridePatch,
   VaultRawNotebookSourcePayload,
@@ -39,6 +43,7 @@ export interface OvermathDriveArchivedRecord {
   readonly gradeId?: string;
   readonly unitAr?: string;
   readonly termNumber?: 1 | 2;
+  readonly difficultyLevel?: MathDifficultyLevel;
   readonly pagesCount: number;
   readonly fontUsed: string;
   readonly driveOwnerEmail: typeof OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL;
@@ -87,14 +92,39 @@ export function buildOvermathDriveFolderSegments(
   return ["منصة الفارس", termFolder, categoryFolder, gradeFolder, unitFolder];
 }
 
-export function buildCanonicalVaultFileTitle(titleAr: string, unitAr?: string): string {
+export function appendDifficultyToDocumentTitle(
+  titleAr: string,
+  difficultyLevel?: MathDifficultyLevel
+): string {
+  const baseTitle = (titleAr || "مستند رياضيات").replace(/\s+/g, " ").trim();
+  if (!difficultyLevel) return baseTitle;
+  const label = getMathDifficultyLabelArSSOT(difficultyLevel);
+  if (
+    baseTitle.includes("مستوى:") ||
+    baseTitle.includes(`[${label}]`) ||
+    baseTitle.includes(`(${label})`)
+  ) {
+    return baseTitle;
+  }
+  return `${baseTitle} — [مستوى: ${label}]`;
+}
+
+export function buildCanonicalVaultFileTitle(
+  titleAr: string,
+  unitAr?: string,
+  difficultyLevel?: MathDifficultyLevel
+): string {
   const baseTitle = (titleAr || "مستند رياضيات").replace(/\s+/g, " ").trim();
   const unitClean = (unitAr || "").replace(/\s+/g, " ").trim();
-  if (!unitClean || unitClean === DEFAULT_VAULT_UNIT_FOLDER_AR) return baseTitle;
-  const compactBase = baseTitle.replace(/[\[\]()—–\-\s]/g, "");
-  const compactUnit = unitClean.replace(/[\[\]()—–\-\s]/g, "");
-  if (compactUnit && compactBase.includes(compactUnit)) return baseTitle;
-  return `${baseTitle} — [${unitClean}]`;
+  let withUnit = baseTitle;
+  if (unitClean && unitClean !== DEFAULT_VAULT_UNIT_FOLDER_AR) {
+    const compactBase = baseTitle.replace(/[\[\]()—–\-\s]/g, "");
+    const compactUnit = unitClean.replace(/[\[\]()—–\-\s]/g, "");
+    if (!compactUnit || !compactBase.includes(compactUnit)) {
+      withUnit = `${baseTitle} — [${unitClean}]`;
+    }
+  }
+  return appendDifficultyToDocumentTitle(withUnit, difficultyLevel);
 }
 
 export function matchesVaultKindGroup(

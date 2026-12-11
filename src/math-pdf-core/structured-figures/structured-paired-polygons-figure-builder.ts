@@ -86,9 +86,11 @@ export function buildStructuredPairedPolygonsIR(
   const leftCoords = buildPolygonCoords(shape, spec.quadSubtype, rightAtLeftIdx, 0, 1);
   const rightCoords = buildPolygonCoords(shape, spec.quadSubtype, rightAtRightIdx, 6.6, scale);
 
+  const leftIds = leftVerts.map((v) => `L_${v}`);
+  const rightIds = rightVerts.map((v) => `R_${v}`);
   const vertices: CanonicalVertexNode[] = [
-    ...leftVerts.map((v, i) => ({ id: v, label: v, position: leftCoords[i % leftCoords.length] })),
-    ...rightVerts.map((v, i) => ({ id: v, label: v, position: rightCoords[i % rightCoords.length] })),
+    ...leftVerts.map((v, i) => ({ id: leftIds[i], label: v, position: leftCoords[i % leftCoords.length] })),
+    ...rightVerts.map((v, i) => ({ id: rightIds[i], label: v, position: rightCoords[i % rightCoords.length] })),
   ];
 
   const tickMap = new Map<string, 1 | 2 | 3>();
@@ -106,40 +108,54 @@ export function buildStructuredPairedPolygonsIR(
   });
 
   const segments: CanonicalSegmentNode[] = [];
-  const pushEdges = (verts: readonly string[], sideMap?: Readonly<Record<string, string | number>>) => {
+  const pushEdges = (
+    verts: readonly string[],
+    ids: readonly string[],
+    prefix: "L" | "R",
+    sideMap?: Readonly<Record<string, string | number>>
+  ) => {
     for (let i = 0; i < verts.length; i++) {
       const u = verts[i];
       const v = verts[(i + 1) % verts.length];
+      const uid = ids[i];
+      const vid = ids[(i + 1) % ids.length];
       const rawLen = sideMap?.[`${u}${v}`] ?? sideMap?.[`${v}${u}`];
       const tick = tickMap.get(`${u}${v}`.toUpperCase()) ?? tickMap.get(`${v}${u}`.toUpperCase());
       segments.push({
-        id: `${figureId}_seg_${u}${v}`,
-        fromVertexId: u,
-        toVertexId: v,
+        id: `${figureId}_seg_${prefix}_${u}${v}`,
+        fromVertexId: uid,
+        toVertexId: vid,
         tickMarks: tick,
         lengthLabel: rawLen !== undefined ? parseEdgeLengthLabel(rawLen) : undefined,
       });
     }
   };
-  pushEdges(leftVerts, spec.leftSides);
-  pushEdges(rightVerts, spec.rightSides);
+  pushEdges(leftVerts, leftIds, "L", spec.leftSides);
+  pushEdges(rightVerts, rightIds, "R", spec.rightSides);
 
   const angles: CanonicalAngleNode[] = [];
-  const pushAngles = (verts: readonly string[], angMap?: Readonly<Record<string, string | number>>, rightVert?: string) => {
+  const pushAngles = (
+    verts: readonly string[],
+    ids: readonly string[],
+    prefix: "L" | "R",
+    angMap?: Readonly<Record<string, string | number>>,
+    rightVert?: string
+  ) => {
     for (let i = 0; i < verts.length; i++) {
       const curr = verts[i];
-      const prev = verts[(i - 1 + verts.length) % verts.length];
-      const next = verts[(i + 1) % verts.length];
+      const currId = ids[i];
+      const prevId = ids[(i - 1 + ids.length) % ids.length];
+      const nextId = ids[(i + 1) % ids.length];
       const rawVal = angMap?.[curr];
       const isRight = rightVert === curr || String(rawVal ?? "").replace(/[°\s]/g, "") === "90";
       const arcCount = arcMap.get(curr.toUpperCase());
       if (isRight || rawVal !== undefined || arcCount) {
         const lbl = rawVal !== undefined ? String(rawVal).trim() : undefined;
         angles.push({
-          id: `${figureId}_ang_${curr}`,
-          vertexId: curr,
-          arm1VertexId: prev,
-          arm2VertexId: next,
+          id: `${figureId}_ang_${prefix}_${curr}`,
+          vertexId: currId,
+          arm1VertexId: prevId,
+          arm2VertexId: nextId,
           isRightAngle: isRight,
           degrees: isRight ? 90 : undefined,
           degreesLabel: isRight ? undefined : lbl,
@@ -149,8 +165,8 @@ export function buildStructuredPairedPolygonsIR(
       }
     }
   };
-  pushAngles(leftVerts, spec.leftAngles, spec.rightAtLeft);
-  pushAngles(rightVerts, spec.rightAngles, spec.rightAtRight);
+  pushAngles(leftVerts, leftIds, "L", spec.leftAngles, spec.rightAtLeft);
+  pushAngles(rightVerts, rightIds, "R", spec.rightAngles, spec.rightAtRight);
 
   return {
     figureId,
@@ -161,6 +177,6 @@ export function buildStructuredPairedPolygonsIR(
     vertices,
     segments,
     angles,
-    polygons: [leftVerts, rightVerts],
+    polygons: [leftIds, rightIds],
   };
 }

@@ -88,14 +88,14 @@ export function solveCanonicalTriangleCoordinates(spec: TriangleFigureSpec): rea
     }
   }
 
-  // 0.5. حالة خاصة: متوسطان معلومان بأطوال عددية (مثل GE=3, GD=4 أو GB=6, GC=10)
-  if (spec.centroid && (spec.medians?.length ?? 0) >= 2 && !spec.rightAt) {
+  // 0.5. حالة خاصة: متوسطان معلومان بأطوال عددية (مثل GE=3, GD=4 أو BE=15, CD=9)
+  if ((spec.medians?.length ?? 0) >= 2 && !spec.rightAt) {
     const gId = spec.centroid;
     const medLengths = spec.medians!.map(([v, m]) => {
-      const vg = parseTriNumLen(getTriEdgeVal(spec.sides, v, gId));
-      const gm = parseTriNumLen(getTriEdgeVal(spec.sides, gId, m));
+      const vg = gId ? parseTriNumLen(getTriEdgeVal(spec.sides, v, gId)) : undefined;
+      const gm = gId ? parseTriNumLen(getTriEdgeVal(spec.sides, gId, m)) : undefined;
       const vm = parseTriNumLen(getTriEdgeVal(spec.sides, v, m));
-      const fullLen = vg ? vg * 1.5 : gm ? gm * 3 : vm;
+      const fullLen = vm ?? (vg ? vg * 1.5 : gm ? gm * 3 : undefined);
       return { v, m, fullLen };
     }).filter((x): x is { v: string; m: string; fullLen: number } => Boolean(x.fullLen && x.fullLen > 0));
     if (medLengths.length >= 2) {

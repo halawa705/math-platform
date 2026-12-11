@@ -6,6 +6,7 @@
  */
 
 import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import type { MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import { buildIsolatedA4PrintHtml } from "@/features/pdf-preview-controls/pdf-isolated-print-trigger";
 import {
   buildCanonicalVaultFileTitle,
@@ -22,6 +23,7 @@ export async function uploadSheetToGoogleDriveBridge(params: {
   readonly docKind: VaultDocumentKind;
   readonly gradeDisplay: string;
   readonly unitAr?: string;
+  readonly difficultyLevel?: MathDifficultyLevel;
   readonly existingFileId?: string;
 }): Promise<{ readonly uploaded: boolean; readonly fileId?: string; readonly fileUrl?: string }> {
   if (!params.webhookUrl || !params.innerHtml) return { uploaded: false };
@@ -32,7 +34,11 @@ export async function uploadSheetToGoogleDriveBridge(params: {
       params.gradeDisplay,
       params.unitAr
     );
-    const canonicalTitle = buildCanonicalVaultFileTitle(params.titleAr, params.unitAr);
+    const canonicalTitle = buildCanonicalVaultFileTitle(
+      params.titleAr,
+      params.unitAr,
+      params.difficultyLevel
+    );
     const htmlContent = buildIsolatedA4PrintHtml(
       params.innerHtml,
       { ...params.settings, customDocumentTitle: canonicalTitle },

@@ -18,7 +18,15 @@ import type { PrintableExamFormGroup } from "@math-pdf-core/pdf-layout-engine/pr
 import { applyOrientationTransformToForms, applyOrientationTransformToQuestions, type GeometryFigureOrientationAction } from "@math-pdf-core/geometry-engine/geometry-figure-orientation-transformer";
 import { applyFigureScaleDeltaToForms, applyFigureScaleDeltaToQuestions, applyPreviewFigureMutationToSheet, applyQuestionFigurePatchToForms, applyQuestionFigurePatchToQuestions } from "@math-pdf-core/pdf-layout-engine/preview-figure-live-mutation-helpers";
 import PDFPreviewOrchestrator from "@/features/pdf-preview-controls/pdf-preview-orchestrator";
-import { loadStudioGlobalContextSSOT, loadStudioReviewSettingsSSOT, saveStudioGlobalContextSSOT } from "@/core/ssot/studio-state-persistence-ssot";
+import {
+  loadStudioExamFormsSettingsSSOT,
+  loadStudioExamSettingsSSOT,
+  loadStudioGlobalContextSSOT,
+  loadStudioReviewSettingsSSOT,
+  loadStudioWorksheetSettingsSSOT,
+  saveStudioGlobalContextSSOT,
+} from "@/core/ssot/studio-state-persistence-ssot";
+import type { MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import type { FinalReviewScopeKind } from "@math-pdf-core/prompts/final-review-prompt-builder";
 import { loadStudioEditedSheetDraft, saveStudioEditedSheetDraft } from "@/core/ssot/studio-edited-sheet-draft-storage";
 import { loadPersistedPDFPrintSettingsSSOT, savePersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
@@ -77,6 +85,14 @@ export default function TeacherGenerationStudioView() {
   } = useStudioSheetDraftController({
     activeTabId, isClientHydrated, branchId, gradeId, notationLanguage, sheetTitleRef, setSheetTitle, setPane,
   });
+
+  const activeTabDifficultyLevel = useMemo<MathDifficultyLevel | undefined>(() => {
+    if (activeTabId === "exam") return loadStudioExamSettingsSSOT().difficulty;
+    if (activeTabId === "forms") return loadStudioExamFormsSettingsSSOT().difficulty;
+    if (activeTabId === "review") return loadStudioReviewSettingsSSOT().difficulty;
+    if (activeTabId === "worksheet") return loadStudioWorksheetSettingsSSOT().difficulty;
+    return undefined;
+  }, [activeTabId, pane]);
 
   const resetEssayLinesToAuto = useCallback(() => {
     setHasManualLinesLock(false);
@@ -283,7 +299,7 @@ export default function TeacherGenerationStudioView() {
           <PDFPreviewOrchestrator
             key={sheetTitle} customTitle={sheetTitle} customQuestions={sheetQuestions} customForms={sheetForms}
             gradeNameAr={grade.nameArabic} branchNameAr={branch.nameArabic} unitNameAr={activeUnitDisplayAr} branchId={branchId} gradeId={gradeId}
-            sourceTabId={activeTabId} reviewScope={reviewScope} essayAnswerLinesCount={essayAnswerLinesCount} hasManualEssayLinesLock={hasManualLinesLock}
+            sourceTabId={activeTabId} reviewScope={reviewScope} difficultyLevel={activeTabDifficultyLevel} essayAnswerLinesCount={essayAnswerLinesCount} hasManualEssayLinesLock={hasManualLinesLock}
             onAutoFitResolvedLines={handleAutoFitResolvedLines} questionsCount={totalEditableQuestions}
             onOpenQuestionsEditor={() => updatePane("inspect")} onClosePreview={() => updatePane("builder")}
             onJumpToQuestionInEditor={(questionId, formIdx) => { setEditorFocusTarget({ questionId, formIdx, nonce: Date.now() }); updatePane("inspect"); }}

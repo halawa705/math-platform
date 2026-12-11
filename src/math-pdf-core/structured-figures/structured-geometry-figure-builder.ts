@@ -38,6 +38,13 @@ const SCHEMATIC_TOLERANT_TEMPLATES = new Set<string>([
   "two_circles",
 ]);
 
+const SCALE_TOLERANT_TEMPLATES = new Set<string>([
+  "triangle",
+  "quadrilateral",
+  "polygon_regular",
+  "parallel_transversal",
+]);
+
 export function buildStructuredGeometryFigure(
   spec: StructuredFigureSpec,
   figureId: string,
@@ -71,17 +78,28 @@ export function buildStructuredGeometryFigure(
   }
   const report = verifyGeometryFigure(figure);
   const nonFatalSchematicRules = new Set(["length-scale", "length-order", "angle-degrees", "tick-equality", "parallel-marks"]);
+  const scaleOnlyRules = new Set(["length-scale", "length-order"]);
   const isSchematicScene =
     SCHEMATIC_TOLERANT_TEMPLATES.has(spec.template ?? "") &&
     (spec.template !== "geometry_scene" || Boolean(spec.isSchematicInput));
+  const isScaleTolerant = SCALE_TOLERANT_TEMPLATES.has(spec.template ?? "");
+  const isDowngradedRule = (rule: string): boolean =>
+    (isSchematicScene && nonFatalSchematicRules.has(rule)) || (isScaleTolerant && scaleOnlyRules.has(rule));
+
   const fatalErrors = report.issues
-    .filter((i) => i.severity === "error" && (!isSchematicScene || !nonFatalSchematicRules.has(i.rule)))
+    .filter((i) => i.severity === "error" && !isDowngradedRule(i.rule))
     .map((i) => i.message);
   if (fatalErrors.length > 0) {
     return { diagnosticsAr: fatalErrors };
   }
+  const hasDowngradedScaleIssue = report.issues.some(
+    (i) => i.severity === "error" && isDowngradedRule(i.rule) && scaleOnlyRules.has(i.rule)
+  );
+  if (hasDowngradedScaleIssue && !figure.titleArabic.includes("غير مرسوم بمقياس رسم")) {
+    figure = { ...figure, titleArabic: `${figure.titleArabic} (غير مرسوم بمقياس رسم)` };
+  }
   const warnings = report.issues
-    .filter((i) => i.severity === "warning" || (isSchematicScene && i.severity === "error" && nonFatalSchematicRules.has(i.rule)))
+    .filter((i) => i.severity === "warning" || (i.severity === "error" && isDowngradedRule(i.rule)))
     .map((i) => (i.severity === "error" ? `تحذير تخطيطي: ${i.message}` : i.message));
   return { figure, diagnosticsAr: warnings.length > 0 ? warnings : undefined };
 }

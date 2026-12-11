@@ -22,6 +22,8 @@ import type { PrintColorThemeId, SolutionStepsDisplayStyle } from "../ssot/pdf-p
 import { resolveAnswerThemeTokens } from "./question-card-palette-resolver";
 import { PdfPenIcon } from "./pdf-inline-vector-badge-icons";
 import { SolutionCartesianGraphBox } from "./solution-cartesian-graph-box";
+import { stripStructuredFigureTagsFromText } from "@math-pdf-core/structured-figures/structured-figure-json-extractor";
+import { cleanMarkdownBackticksFromMathStep } from "@math-pdf-core/ingestion/solution-step-figure-and-backtick-cleaner";
 
 export const MODULE_ID_STRUCTURED_STEP_BY_STEP_SOLUTION_BOX =
   "structured_step_by_step_solution_box" as const;
@@ -170,12 +172,14 @@ export function StructuredStepByStepSolutionBox({
           const isLast =
             !isContinuedOnNextPage &&
             ((absIdx === allSteps.length - 1 && allSteps.length > 1) || isExplicitFinal);
-          const cleanStepText = rawStepText
-            .replace(/^الناتج\s*النهائي\s*:\s*/i, "")
-            .replace(/^(?:خطوات\s*الحل(?:\s*والشرح(?:\s*بالتفصيل)?)?|الحل|البرهان)\s*[:：]\s*/i, "")
-            .replace(/^\d+[\.\-–]\s*/, "")
-            .replace(/^(?:[-•*–—]\s+)+/, "")
-            .trim();
+          const cleanStepText = cleanMarkdownBackticksFromMathStep(
+            stripStructuredFigureTagsFromText(rawStepText)
+              .replace(/^الناتج\s*النهائي\s*:\s*/i, "")
+              .replace(/^(?:خطوات\s*الحل(?:\s*والشرح(?:\s*بالتفصيل)?)?|الحل|البرهان)\s*[:：]\s*/i, "")
+              .replace(/^\d+[\.\-–]\s*/, "")
+              .replace(/^(?:[-•*–—]\s+)+/, "")
+              .trim()
+          );
 
           const canBeHalf = useTwoColLayout && !hasSolutionVisual && isCompactStep(cleanStepText, isLast);
 

@@ -26,6 +26,7 @@ import {
   synthesizeCoordinateTaskSolutionSvg,
 } from "../geometry-engine/analytic-function-family/blank-coordinate-grid-and-solution-synthesizer";
 import { mergeLogicalSolutionSteps } from "./math-logical-solution-steps-merger";
+import { cleanMarkdownBackticksFromMathStep, extractAndCleanSolutionStepFigures } from "./solution-step-figure-and-backtick-cleaner";
 import {
   isBareLessonHeaderLine,
   isNonQuestionMetaBlock,
@@ -242,8 +243,10 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       modelAnswerText: baseAnsAfterGraph,
       notationLanguage: params.notationLanguage,
     });
-    const finalSolutionSteps = stdDevEnriched ? stdDevEnriched.enrichedSteps : baseStepsAfterGraph;
-    const finalAnswerArabic = stdDevEnriched ? stdDevEnriched.enrichedModelAnswer : baseAnsAfterGraph;
+    const rawFinalSteps = stdDevEnriched ? stdDevEnriched.enrichedSteps : baseStepsAfterGraph;
+    const cleanedSolFigs = extractAndCleanSolutionStepFigures({ steps: rawFinalSteps, figureIdPrefix: `q_${params.lessonId}_${orderNumber}`, notationLanguage: params.notationLanguage, numeralMode: params.numeralMode });
+    const finalSolutionSteps = cleanedSolFigs.cleanSteps;
+    const finalAnswerArabic = cleanMarkdownBackticksFromMathStep(stdDevEnriched ? stdDevEnriched.enrichedModelAnswer : baseAnsAfterGraph);
     const isStatsConstruction = isStudentAskedToConstructStatsChart(finalPromptArabic);
     const isCoordPlot = isStudentAskedToPlotCoordinateTask(finalPromptArabic);
     const solutionRawSvgMarkup = isStatsConstruction
@@ -261,7 +264,7 @@ export function parseNotebookLMExamQuestionsToIR(params: {
             numeralMode: params.numeralMode,
             notationLanguage: params.notationLanguage,
           }) ?? undefined
-        : undefined;
+        : cleanedSolFigs.solutionRawSvgMarkup;
     const blankStudentAxisSvgMarkup = isStatsConstruction
       ? synthesizeBlankStudentNumberLineSvg({
           promptText: finalPromptArabic,
@@ -301,7 +304,7 @@ export function parseNotebookLMExamQuestionsToIR(params: {
       partialStatsFigureSpec: extractedDiagrams.partialStatsSpec,
       attachedGeometryFigure: graphingEnriched || isStatsConstruction ? undefined : extractedDiagrams.attachedGeometryFigure,
       graphSpec: graphingEnriched ? undefined : extractedDiagrams.graphSpec,
-      solutionGraphSpec: graphingEnriched?.solutionGraphSpec,
+      solutionGraphSpec: graphingEnriched?.solutionGraphSpec ?? cleanedSolFigs.solutionGraphSpec,
       solutionRawSvgMarkup,
       blankStudentAxisSvgMarkup,
       rawSvgMarkup: graphingEnriched || isStatsConstruction ? undefined : extractedDiagrams.rawSvgMarkup,

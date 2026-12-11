@@ -14,6 +14,7 @@ import {
 } from "./structured-figure-json-extractor";
 import { validateStructuredFigureMath } from "./structured-figure-math-validator";
 import { buildStructuredGeometryFigure } from "./structured-geometry-figure-builder";
+import { enrichGeometryFigureMarkingsFromPrompt } from "./geometry-prompt-markings-auto-enricher";
 import {
   buildStructuredCartesianGraph,
   buildStructuredNumberLineFigure,
@@ -129,11 +130,14 @@ export function resolveStructuredFigureFromInput(params: {
   }
 
   const geom = buildStructuredGeometryFigure(spec, figureId, notationLanguage);
+  const enrichedFigure = geom.figure
+    ? enrichGeometryFigureMarkingsFromPrompt(geom.figure, contextPromptArabic)
+    : undefined;
   const combinedDiag = [...validation.warningsAr, ...(geom.diagnosticsAr ?? [])];
   return {
     handled: true,
-    figure: geom.figure,
-    rawSvgMarkup: geom.figure?.rawSvgMarkup,
+    figure: enrichedFigure,
+    rawSvgMarkup: enrichedFigure?.rawSvgMarkup,
     diagnosticsAr: combinedDiag.length > 0 ? combinedDiag : undefined,
     rawTag: extracted.rawTag,
   };

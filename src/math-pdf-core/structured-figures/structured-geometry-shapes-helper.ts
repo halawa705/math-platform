@@ -66,8 +66,20 @@ function getEdgeValue(
 
 function isAskedTarget(asked: string | undefined, keys: readonly string[]): boolean {
   if (!asked) return false;
-  const norm = asked.replace(/\s+/g, "").toUpperCase();
-  return keys.some((k) => norm.includes(k.replace(/\s+/g, "").toUpperCase()));
+  const trimmed = asked.trim();
+  const isAngleQuery = keys.some((k) => k.includes("∠") || k.includes("زاوية"));
+  if (!isAngleQuery && /(?:محيط|مساحة|متساوي|ينصف|نوع|متوازي|منتصف|الفترة|⊥|\/\/)/i.test(trimmed)) {
+    return false;
+  }
+  const cleanTokens = trimmed
+    .replace(/\\overline|\\angle|△|Δ|∠/g, " ")
+    .toUpperCase()
+    .split(/[\s،,=+()؟?]+/)
+    .filter(Boolean);
+  return keys.some((k) => {
+    const cleanKey = k.replace(/[∠()]/g, "").replace(/^زاوية/, "").toUpperCase();
+    return cleanTokens.includes(cleanKey);
+  });
 }
 
 export function buildStructuredTriangleIR(

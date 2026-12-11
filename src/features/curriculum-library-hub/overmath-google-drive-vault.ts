@@ -8,6 +8,7 @@
 
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import type { MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 import type { VaultQuestionOverridePatch, VaultRawNotebookSourcePayload } from "./vault-raw-reply-rehydrator";
 import {
@@ -22,6 +23,7 @@ import {
 export {
   DEFAULT_VAULT_UNIT_FOLDER_AR,
   OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL,
+  appendDifficultyToDocumentTitle,
   buildCanonicalVaultFileTitle,
   buildOvermathDriveFolderSegments,
   filterVaultDocumentsForStudentGrade,
@@ -152,6 +154,7 @@ export interface VaultRecordUpdatePatch {
   readonly docKind?: VaultDocumentKind;
   readonly termNumber?: 1 | 2;
   readonly unitAr?: string;
+  readonly difficultyLevel?: MathDifficultyLevel;
   readonly settings?: PDFPrintSettingsStateSSOT;
   readonly questionPatchesById?: Readonly<Record<string, VaultQuestionOverridePatch>>;
   readonly questions?: readonly PrintableMathQuestionItem[];
@@ -175,6 +178,7 @@ export function updateVaultRecordFullMetadata(recordId: string, patch: VaultReco
       docKind: nextKind,
       termNumber: nextTerm,
       unitAr: nextUnit,
+      ...(patch.difficultyLevel !== undefined ? { difficultyLevel: patch.difficultyLevel } : {}),
       settings: slimSettings,
       driveFolderPathAr: buildOvermathDriveFolderSegments(nextTerm, nextKind, r.gradeAr, nextUnit).join(" / "),
       ...(patch.questionPatchesById !== undefined ? { questionPatchesById: patch.questionPatchesById } : {}),
@@ -198,6 +202,7 @@ export function saveDocumentToOvermathDriveVault(input: {
   readonly existingRecordId?: string;
   readonly titleAr: string; readonly docKind: VaultDocumentKind; readonly branchAr: string;
   readonly gradeAr: string; readonly gradeId?: string; readonly unitAr?: string; readonly termNumber?: 1 | 2;
+  readonly difficultyLevel?: MathDifficultyLevel;
   readonly pagesCount: number; readonly fontUsed: string;
   readonly rawSourcePayload?: VaultRawNotebookSourcePayload;
   readonly questionPatchesById?: Readonly<Record<string, VaultQuestionOverridePatch>>;
@@ -209,7 +214,14 @@ export function saveDocumentToOvermathDriveVault(input: {
   const normGrade = normalizeMatchKey(input.gradeAr);
   const matched =
     (input.existingRecordId ? current.find((r) => r.id === input.existingRecordId) : undefined) ??
-    current.find((r) => r.docKind === input.docKind && (r.termNumber ?? 1) === (input.termNumber ?? 1) && normalizeMatchKey(r.gradeAr) === normGrade && normalizeMatchKey(r.titleAr) === normTitle);
+    current.find(
+      (r) =>
+        r.docKind === input.docKind &&
+        (r.termNumber ?? 1) === (input.termNumber ?? 1) &&
+        (r.difficultyLevel ?? undefined) === (input.difficultyLevel ?? undefined) &&
+        normalizeMatchKey(r.gradeAr) === normGrade &&
+        normalizeMatchKey(r.titleAr) === normTitle
+    );
 
   const docId = matched?.id ?? `doc_${Date.now()}`;
   const folderSegments = buildOvermathDriveFolderSegments(input.termNumber, input.docKind, input.gradeAr, input.unitAr);
@@ -221,6 +233,7 @@ export function saveDocumentToOvermathDriveVault(input: {
   const newRecord: OvermathDriveArchivedRecord = {
     id: docId, titleAr: input.titleAr, docKind: input.docKind, branchAr: input.branchAr,
     gradeAr: input.gradeAr, gradeId: input.gradeId, unitAr: input.unitAr?.trim() || undefined, termNumber: input.termNumber,
+    ...(input.difficultyLevel ? { difficultyLevel: input.difficultyLevel } : {}),
     pagesCount: input.pagesCount, fontUsed: input.fontUsed,
     driveOwnerEmail: OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL,
     driveFolderPathAr: folderSegments.join(" / "),
