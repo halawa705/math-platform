@@ -74,10 +74,14 @@ export function scorePackedPagesOccupancy(
   const subNinetyCount = nonLastRatios.filter((r) => Math.round(r * 100) < 90).length;
   const subNinetyDeficitSum = nonLastRatios.reduce((s, r) => s + Math.max(0, 0.9 - r), 0);
   const subEightyFivePenalty = minNonLastFillRatio < 0.85 ? (0.85 - minNonLastFillRatio) * 340 : 0;
-  const weakLastPenalty =
-    pages.length > 1 && lastPageFillRatio < 0.28 ? (0.28 - lastPageFillRatio) * 110 : 0;
+  const orphanLastPenalty =
+    pages.length > 1 && lastPageFillRatio < 0.25
+      ? 140 + (0.25 - lastPageFillRatio) * 420
+      : pages.length > 1 && lastPageFillRatio < 0.35
+        ? (0.35 - lastPageFillRatio) * 120
+        : 0;
   const fontComfortBonus = (rung.fontPt - 12) * 14;
-  const pageCountPenalty = pages.length * 3.5;
+  const pageCountPenalty = pages.length * 14;
 
   const compositeScore =
     avgFillRatio * 140 +
@@ -86,7 +90,7 @@ export function scorePackedPagesOccupancy(
     subNinetyCount * 45 -
     subNinetyDeficitSum * 500 -
     subEightyFivePenalty -
-    weakLastPenalty -
+    orphanLastPenalty -
     pageCountPenalty -
     overflowCount * 5000;
 

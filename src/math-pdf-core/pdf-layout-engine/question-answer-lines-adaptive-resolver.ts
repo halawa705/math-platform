@@ -36,6 +36,11 @@ export function resolveAdaptiveAnswerLinesCount(params: {
     return question.answerLinesCount;
   }
 
+  // إذا قفل المعلم عدد أسطر المقالي يدوياً، يُحترم اختياره دائماً دون فرض أسطر قسمة مطولة إضافية
+  if (hasManualEssayLinesLock && typeof defaultSettingsLines === "number") {
+    return defaultSettingsLines;
+  }
+
   const minAlgLines = resolveMinimumAlgorithmAnswerLines(question);
 
   // إذا تم تحديد عدد سطور المقالي صراحة (من قفل المعلم أو محرك AutoFit)

@@ -14,6 +14,8 @@ export const MODULE_ID_LONG_DIVISION_AND_ALGORITHM_SPACE_DETECTOR =
 
 const ORDER_OF_OPS_RE = /(?:التعبير\s+العددي|ترتيب\s+العمليات)/i;
 const SOLVED_DIV_EQ_RE = /\d+(?:\.\d+)?\s*(?:÷|\\div)\s*\d+(?:\.\d+)?\s*=\s*\d+/;
+const STRICT_ALGORITHM_ASK_RE =
+  /(?:القسمة\s*المطولة|خوارزمية\s*القسمة|القسمة\s*بالتجزئة|نموذج\s*مساحة\s*المستطيل\s*للقسمة)/i;
 const EXPLICIT_LONG_DIV_RE =
   /(?:القسمة\s*المطولة|خوارزمية\s*القسمة|القسمة\s*بالتجزئة|نموذج\s*مساحة\s*المستطيل\s*للقسمة|أوجد\s*خارج\s*(?:قسمة|القسمة)|خارج\s*القسمة\s*والباقي|اقسم\s*باستخدام|أوجد\s*ناتج\s*(?:عملية\s*)?القسمة)/i;
 const DIVISION_WORD_PROBLEM_RE =
@@ -24,6 +26,16 @@ const STUDENT_NUMBER_LINE_DRAW_RE =
   /(?:ارسم|مث[ّ]?ل|عي[ّ]?ن)\s+(?:[\u0600-\u06FF\d\s،,\.\-]+\s+)?(?:على\s+)?خط\s+الأعداد/i;
 
 const isPowerOfTenStr = (raw: string): boolean => /^(?:10+|0\.0*1)$/.test(raw.trim());
+
+export function isBasicMentalDivisionFact(dividend: number, divisorNum: number): boolean {
+  return (
+    Number.isInteger(dividend) &&
+    Number.isInteger(divisorNum) &&
+    divisorNum >= 1 &&
+    divisorNum <= 12 &&
+    dividend < 100
+  );
+}
 
 function extractDivisionPairs(normalized: string): ReadonlyArray<{
   readonly dividend: number;
@@ -56,7 +68,11 @@ export function isLongDivisionEssayPrompt(promptAr: string): boolean {
   if (SOLVED_DIV_EQ_RE.test(normalized) && !hasExplicitAlgorithmAsk) return false;
 
   const divPairs = extractDivisionPairs(normalized);
-  if (divPairs.length > 0 && divPairs.every((p) => isPowerOfTenStr(p.divisorStr))) {
+  if (
+    !STRICT_ALGORITHM_ASK_RE.test(normalized) &&
+    divPairs.length > 0 &&
+    divPairs.every((p) => isPowerOfTenStr(p.divisorStr) || isBasicMentalDivisionFact(p.dividend, p.divisorNum))
+  ) {
     return false;
   }
 
@@ -68,7 +84,12 @@ export function isLongDivisionEssayPrompt(promptAr: string): boolean {
   if (
     !hasMixedArithmetic &&
     divPairs.some(
-      (p) => !p.hasEqualsAfter && p.dividend >= 10 && !isPowerOfTenStr(p.divisorStr) && p.divisorNum >= 0.02
+      (p) =>
+        !p.hasEqualsAfter &&
+        !isPowerOfTenStr(p.divisorStr) &&
+        !isBasicMentalDivisionFact(p.dividend, p.divisorNum) &&
+        p.divisorNum >= 0.02 &&
+        (p.dividend >= 100 || !Number.isInteger(p.dividend) || !Number.isInteger(p.divisorNum) || p.divisorNum >= 13)
     )
   ) {
     return true;
