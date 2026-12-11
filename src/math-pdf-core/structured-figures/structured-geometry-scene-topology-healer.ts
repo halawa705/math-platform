@@ -222,6 +222,47 @@ function alignParallelQuadEdges(
   }
 }
 
+function healSymmetricTwinTriangles(
+  pos: Map<string, Point2DCoordinate>,
+  polygons: readonly (readonly string[])[] | undefined,
+  prompt?: string
+): void {
+  if (!prompt || !polygons || polygons.length < 2) return;
+  const clean = prompt.replace(/\\overline\s*\{([A-Za-z]+)\}/g, "$1").replace(/\\angle/g, "∠");
+  const tris = polygons.filter((p) => p.length === 3);
+  for (let i = 0; i < tris.length; i++) {
+    for (let j = i + 1; j < tris.length; j++) {
+      const shared = tris[i].filter((v) => tris[j].includes(v));
+      if (shared.length !== 2) continue;
+      const [u, v] = shared;
+      const pId = tris[i].find((x) => !shared.includes(x));
+      const qId = tris[j].find((x) => !shared.includes(x));
+      if (!pId || !qId) continue;
+      const eqU = new RegExp(`\\b(${u}${pId}|${pId}${u})\\s*=\\s*(${u}${qId}|${qId}${u})\\b|\\b(${u}${qId}|${qId}${u})\\s*=\\s*(${u}${pId}|${pId}${u})\\b`).test(clean);
+      const eqV = new RegExp(`\\b(${v}${pId}|${pId}${v})\\s*=\\s*(${v}${qId}|${qId}${v})\\b|\\b(${v}${qId}|${qId}${v})\\s*=\\s*(${v}${pId}|${pId}${v})\\b`).test(clean);
+      if (!eqU || !eqV) continue;
+      const pu = pos.get(u), pv = pos.get(v), pp = pos.get(pId), pq = pos.get(qId);
+      if (!pu || !pv || !pp || !pq) continue;
+      const dx = pv.x - pu.x, dy = pv.y - pu.y, len2 = dx * dx + dy * dy;
+      if (len2 < 1e-4) continue;
+      let pRef = { ...pp };
+      const angM = clean.match(new RegExp(`m\\s*\\(\\s*∠\\s*(${pId}|${qId})\\s*\\)\\s*=\\s*(\\d+)`));
+      const targetDeg = angM ? Number(angM[2]) : NaN;
+      const tProj = ((pRef.x - pu.x) * dx + (pRef.y - pu.y) * dy) / len2;
+      const proj = { x: pu.x + tProj * dx, y: pu.y + tProj * dy };
+      if (Number.isFinite(targetDeg) && targetDeg > 92 && measureAngleDegrees(pRef, pu, pv) < 92) {
+        pRef = { x: r3(proj.x + (pRef.x - proj.x) * 0.65), y: r3(proj.y + (pRef.y - proj.y) * 0.65) };
+        pos.set(pId, pRef);
+      }
+      const d1 = measureDistance(pu, pRef) / (measureDistance(pu, pq) || 1);
+      const d2 = measureDistance(pv, pRef) / (measureDistance(pv, pq) || 1);
+      if (Math.abs(d1 - 1) > 0.03 || Math.abs(d2 - 1) > 0.03) {
+        pos.set(qId, { x: r3(2 * proj.x - pRef.x), y: r3(2 * proj.y - pRef.y) });
+      }
+    }
+  }
+}
+
 export function healGeometrySceneTopology(params: {
   readonly vertices: CanonicalVertexNode[];
   readonly segments: readonly CanonicalSegmentNode[];
@@ -236,6 +277,7 @@ export function healGeometrySceneTopology(params: {
   const diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
 
   unflattenCollinearTriangles(pos, segments, polygons);
+  healSymmetricTwinTriangles(pos, polygons, contextPromptArabic);
   snapFloatingSegmentEndpointsToPolygons(pos, segments, polygons, diag);
   solveAuxiliaryRightAnglesAroundQuads(pos, segments, angles, polygons);
   adjustRayPointForEqualSegments(pos, segments, polygons, contextPromptArabic);

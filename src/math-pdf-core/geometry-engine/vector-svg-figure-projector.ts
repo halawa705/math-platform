@@ -101,6 +101,17 @@ export function projectGeometryFigureToSVGMarkup(
   const vertexMap = new Map(figure.vertices.map((v) => [v.id, { ...v, screen: toScreen(v.position.x, v.position.y) }]));
   const centerSx = Array.from(vertexMap.values()).reduce((a, v) => a + v.screen.sx, 0) / figure.vertices.length;
   const centerSy = Array.from(vertexMap.values()).reduce((a, v) => a + v.screen.sy, 0) / figure.vertices.length;
+  const polyCenters = (figure.polygons ?? []).map((poly) => {
+    const pts = poly.map((id) => vertexMap.get(id)?.screen).filter((s): s is { sx: number; sy: number } => Boolean(s));
+    return pts.length > 0
+      ? { poly, cx: pts.reduce((a, p) => a + p.sx, 0) / pts.length, cy: pts.reduce((a, p) => a + p.sy, 0) / pts.length }
+      : null;
+  }).filter((p): p is NonNullable<typeof p> => Boolean(p));
+  const localCenterFor = (ids: readonly string[]) => {
+    if (polyCenters.length < 2) return { cx: centerSx, cy: centerSy };
+    const hit = polyCenters.find((pc) => ids.every((id) => pc.poly.includes(id)));
+    return hit ? { cx: hit.cx, cy: hit.cy } : { cx: centerSx, cy: centerSy };
+  };
   const geomXs = Array.from(vertexMap.values()).map((v) => v.screen.sx);
   const geomYs = Array.from(vertexMap.values()).map((v) => v.screen.sy);
   const geomBounds: ScreenBox = { minX: Math.min(...geomXs), minY: Math.min(...geomYs), maxX: Math.max(...geomXs), maxY: Math.max(...geomYs) };
@@ -222,8 +233,9 @@ export function projectGeometryFigureToSVGMarkup(
     if (!cleanLabel) return dotsSvg;
     const localized = localizeGeometricVertexLabelSSOT(cleanLabel, notation);
     const coordFontSz = localized.includes("(") ? 8.2 : 9.4;
+    const lc = localCenterFor([v.id]);
     const placed = solveVertexLabelPlacement({
-      sx: v.screen.sx, sy: v.screen.sy, label: localized, centerSx, centerSy, isRayTip, occupiedBoxes, segments: obstacleSegments, bounds: { width, height },
+      sx: v.screen.sx, sy: v.screen.sy, label: localized, centerSx: lc.cx, centerSy: lc.cy, isRayTip, occupiedBoxes, segments: obstacleSegments, bounds: { width, height },
       fontSize: isCoordGrid ? coordFontSz : undefined, isCoordinatePlane: isCoordGrid,
     });
     if (isCoordGrid) {
@@ -255,8 +267,9 @@ export function projectGeometryFigureToSVGMarkup(
     const unitText = !isUnknown && segUnit && !alreadyHasUnit ? ` ${segUnit}` : "";
     const textStr = `${formattedVal}${unitText}`;
     const displayInnerSvg = `${wrapLtrMath(formattedVal)}${unitText}`;
+    const slc = localCenterFor([seg.fromVertexId, seg.toVertexId]);
     const placement = solveSegmentPillOrBracketPlacement({
-      seg: obs, textStr, centerSx, centerSy, occupiedBoxes, allSegments: obstacleSegments, bounds: { width, height },
+      seg: obs, textStr, centerSx: slc.cx, centerSy: slc.cy, occupiedBoxes, allSegments: obstacleSegments, bounds: { width, height },
     });
     const pillTextCol = isEd ? accentColor : isUnknown ? "#D97706" : accentColor;
     let bracketSvg = "";
