@@ -7,6 +7,10 @@
 import type { MathBranchId } from "../ssot/math-branches-ssot";
 import { MATH_BRANCHES_SSOT } from "../ssot/math-branches-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
+import {
+  buildMathDifficultyPriorityPromptLineSSOT,
+  type MathDifficultyLevel,
+} from "../ssot/math-difficulty-level-ssot";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
 import {
   formatUnitFocusWeightsForPrompt,
@@ -30,6 +34,7 @@ export interface OnlineExamPromptBuilderConfig {
   readonly totalMarks: number;
   readonly durationTextArabic: string;
   readonly difficultyProfile:
+    | MathDifficultyLevel
     | "standard_balanced"
     | "comprehensive_rigorous"
     | "olympiad_challenge";
@@ -44,12 +49,9 @@ export function buildOnlineExamNotebookLMPrompt(
   const termLabel = config.termNumber === 1 ? "ترم ١" : "ترم ٢";
   const totalQ = config.mcqQuestionsCount + config.shortAnswerQuestionsCount;
 
-  const difficultyAr =
-    config.difficultyProfile === "olympiad_challenge"
-      ? "متفوقين ومستويات عليا (٤٠٪ تطبيقي، ٦٠٪ عليا)"
-      : config.difficultyProfile === "comprehensive_rigorous"
-        ? "شامل ودقيق (٥٠٪ تطبيقي، ٣٠٪ ربط، ٢٠٪ عليا)"
-        : "متوازن قياسي (٣٠٪ مباشر، ٥٠٪ تطبيقي، ٢٠٪ تمييز)";
+  const difficultyPriorityLine = buildMathDifficultyPriorityPromptLineSSOT(
+    config.difficultyProfile
+  );
 
   const lessonsText =
     config.targetedScopeArabic?.trim() ||
@@ -68,7 +70,8 @@ export function buildOnlineExamNotebookLMPrompt(
 
   return [
     `اختبار إلكتروني (تصحيح آلي): ${branchSpec.nameArabic} | ${config.gradeNameArabic} (${termLabel}) | الدرجة: ${config.totalMarks}.`,
-    `🎯 النطاق الحصري (ممنوع الخروج عنه): [${lessonsText}] | المستوى: ${difficultyAr}.`,
+    `🎯 النطاق الحصري (ممنوع الخروج عنه): [${lessonsText}].`,
+    difficultyPriorityLine,
     ...(focusBlock ? [focusBlock] : []),
     `📊 الأعداد (${totalQ} أسئلة، ممنوع أسئلة البرهان والمقالي): (${config.mcqQuestionsCount}) اختر [MCQ] + (${config.shortAnswerQuestionsCount}) إجابة قصيرة [SHORT] (عدد/كسر/فترة وحيدة).`,
     ...(customRule ? [customRule] : []),

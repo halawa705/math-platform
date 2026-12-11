@@ -102,7 +102,7 @@ export function buildExamFormsNotebookLMPrompt(
     `مطلوب (${config.formsCount}) نماذج امتحانية رسمية بصيغة الاختبارات: [${formLettersList}] | ${branchSpec.nameArabic} | ${config.gradeNameArabic} (${termLabel}) | ${config.durationTextArabic} | ${config.totalMarksPerForm} درجة.`,
     `🎯 النطاق: ${scopeLabel} | بكل نموذج ${totalQPerForm}س بالضبط: (${config.mcqQuestionsCount}) اختر [MCQ] + (${config.essayAndProofQuestionsCount}) مقالي/برهان [PROOF/ESSAY] (إجمالي ${totalAllQuestions}س) بصياغة موجزة لصفحتين A4.`,
     blueprintBlock,
-    `⚠️ ضوابط الأفكار: غطِّ الدروس بأكبر تنوع للأفكار؛ امنع تكرار الفكرة عبر النماذج إلا للأفكار الهامة المكررة بكثرة في امتحانات السنوات السابقة (بأرقام وصياغة جديدة دون نسخ) | يُمنع المستثنى | التطابق التام مع المصادر.`,
+    `⚠️ ضوابط الأفكار: غطِّ الدروس بأكبر تنوع؛ امنع تكرار الفكرة عبر النماذج إلا للأفكار المهمة بالامتحانات (بأرقام وصياغة جديدة) | يُمنع المستثنى | التطابق التام مع المصادر.`,
     ...(customRule ? [customRule] : []),
     buildSharedMathInvariantsPromptBlock({
       branchId: config.branchId,

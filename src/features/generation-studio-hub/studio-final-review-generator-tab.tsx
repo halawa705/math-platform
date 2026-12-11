@@ -8,6 +8,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import {
+  getMathDifficultyLabelArSSOT,
+  normalizeMathDifficultyLevelSSOT,
+  type MathDifficultyLevel,
+} from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import { buildStandardDocumentTitleSSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   buildFinalReviewNotebookLMPrompt,
@@ -34,6 +39,7 @@ import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
 import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
 import StudioFigureDiagnosticsBanner, { type FigureDiagnosticRow } from "./studio-figure-diagnostics-banner";
 import StudioReviewStagesQualityBanner from "./studio-review-stages-quality-banner";
+import StudioDifficultyLevelScaleSelector from "./studio-difficulty-level-scale-selector";
 
 export const MODULE_ID_STUDIO_FINAL_REVIEW_GENERATOR_TAB = "studio_final_review_generator_tab" as const;
 
@@ -72,6 +78,9 @@ export default function StudioFinalReviewGeneratorTab({
   const [mcqEnabled, setMcqEnabled] = useState(initial.mcqEnabled);
   const [essayCount, setEssayCount] = useState(initial.essayCount);
   const [essayEnabled, setEssayEnabled] = useState(initial.essayEnabled);
+  const [difficulty, setDifficulty] = useState<MathDifficultyLevel>(() =>
+    normalizeMathDifficultyLevelSSOT(initial.difficulty)
+  );
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
   const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
@@ -117,11 +126,11 @@ export default function StudioFinalReviewGeneratorTab({
         coveredUnitsTitlesArabic: unitTitleAr ? [unitTitleAr] : [],
         targetedScopeArabic: targetedScopeText,
         totalReviewQuestionsCount: Math.max(1, effectiveMcq + effectiveEssay),
-        mcqCount: effectiveMcq, essayCount: effectiveEssay, extractedStage2EssayQuestions: essays,
+        mcqCount: effectiveMcq, essayCount: effectiveEssay, difficultyLevel: difficulty, extractedStage2EssayQuestions: essays,
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [scope, activeStage, gradeNameAr, branchId, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, essays, customDirectives]);
+  }, [scope, activeStage, gradeId, gradeNameAr, branchId, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, essays, customDirectives]);
 
   const buildPdf = (withStage3: boolean) => {
     const defaultScope = scope === "final_exam_night_capsule" ? "مراجعة ليلة الامتحان" : "مراجعة اختبار الشهر";
@@ -157,7 +166,7 @@ export default function StudioFinalReviewGeneratorTab({
   };
 
   const stage = STAGE_COPY[activeStage];
-  const summaryAr = `${effectiveMcq} اختر • ${effectiveEssay} مقالي`;
+  const summaryAr = `${effectiveMcq} اختر • ${effectiveEssay} مقالي • ${getMathDifficultyLabelArSSOT(difficulty)}`;
 
   return (
     <div className="space-y-3">
@@ -180,7 +189,7 @@ export default function StudioFinalReviewGeneratorTab({
         onSelectStage={(n) => { const next = n as FinalReviewStageNumber; setActiveStage(next); persist({ activeStage: next }); }}
       />
 
-      <StudioCollapsibleSectionCard icon="hash" titleAr="أعداد الأسئلة" summaryAr={summaryAr}>
+      <StudioCollapsibleSectionCard icon="hash" titleAr="أعداد الأسئلة والصعوبة" summaryAr={summaryAr}>
         <div className="grid grid-cols-2 gap-2.5 pt-2">
           <StudioNumberStepperField
             labelAr="أسئلة اختر" value={mcqCount} min={0} max={100} enabled={mcqEnabled}
@@ -203,6 +212,16 @@ export default function StudioFinalReviewGeneratorTab({
               saveStudioGlobalContextSSOT({ essayAnswerLinesCount: cnt });
             }}
             compact
+          />
+        </div>
+
+        <div className="pt-2 border-t border-[var(--border-hairline)]">
+          <StudioDifficultyLevelScaleSelector
+            value={difficulty}
+            onChange={(d) => {
+              setDifficulty(d);
+              persist({ difficulty: d });
+            }}
           />
         </div>
       </StudioCollapsibleSectionCard>

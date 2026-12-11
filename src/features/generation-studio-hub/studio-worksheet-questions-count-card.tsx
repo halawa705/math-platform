@@ -6,8 +6,13 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 120 سطراً).
  */
 
+import {
+  getMathDifficultyLabelArSSOT,
+  type MathDifficultyLevel,
+} from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
+import StudioDifficultyLevelScaleSelector from "./studio-difficulty-level-scale-selector";
 
 export const MODULE_ID_STUDIO_WORKSHEET_QUESTIONS_COUNT_CARD =
   "studio_worksheet_questions_count_card" as const;
@@ -20,6 +25,8 @@ export interface StudioWorksheetQuestionsCountCardProps {
   readonly durationMinutes: number;
   readonly includeAnswerLines: boolean;
   readonly essayAnswerLinesCount?: number;
+  readonly difficulty: MathDifficultyLevel;
+  readonly onChangeDifficulty: (difficulty: MathDifficultyLevel) => void;
   readonly onToggleMcq: (enabled: boolean) => void;
   readonly onChangeMcqCount: (count: number) => void;
   readonly onToggleEssay: (enabled: boolean) => void;
@@ -37,6 +44,8 @@ export default function StudioWorksheetQuestionsCountCard({
   durationMinutes,
   includeAnswerLines,
   essayAnswerLinesCount = 3,
+  difficulty,
+  onChangeDifficulty,
   onToggleMcq,
   onChangeMcqCount,
   onToggleEssay,
@@ -47,10 +56,10 @@ export default function StudioWorksheetQuestionsCountCard({
 }: StudioWorksheetQuestionsCountCardProps) {
   const effectiveMcq = mcqEnabled ? mcqCount : 0;
   const effectiveEssay = essayEnabled ? essayCount : 0;
-  const summaryAr = `${effectiveMcq} اختر • ${effectiveEssay} مقالي • ${durationMinutes} دقيقة`;
+  const summaryAr = `${effectiveMcq} اختر • ${effectiveEssay} مقالي • ${durationMinutes} دقيقة • ${getMathDifficultyLabelArSSOT(difficulty)}`;
 
   return (
-    <StudioCollapsibleSectionCard icon="hash" titleAr="أعداد الأسئلة ومساحات الحل" summaryAr={summaryAr}>
+    <StudioCollapsibleSectionCard icon="hash" titleAr="أعداد الأسئلة والصعوبة ومساحات الحل" summaryAr={summaryAr}>
       <div className="space-y-3 pt-2">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="p-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-1.5">
@@ -125,6 +134,13 @@ export default function StudioWorksheetQuestionsCountCard({
               compact
             />
           )}
+        </div>
+
+        <div className="pt-2 border-t border-[var(--border-hairline)]">
+          <StudioDifficultyLevelScaleSelector
+            value={difficulty}
+            onChange={onChangeDifficulty}
+          />
         </div>
       </div>
     </StudioCollapsibleSectionCard>

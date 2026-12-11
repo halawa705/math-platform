@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from "react";
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import { normalizeMathDifficultyLevelSSOT, type MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import {
   buildStandardDocumentTitleSSOT,
@@ -82,6 +83,7 @@ export default function StudioWorksheetGeneratorTab({
   const [durationMinutes, setDurationMinutes] = useState(initial.durationMinutes ?? 25);
   const [targetPagesCount, setTargetPagesCount] = useState(initial.targetPagesCount ?? 6);
   const [includeAnswerLines, setIncludeAnswerLines] = useState(initial.includeAnswerLines ?? true);
+  const [difficulty, setDifficulty] = useState<MathDifficultyLevel>(() => normalizeMathDifficultyLevelSSOT(initial.difficulty));
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
   const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
@@ -119,11 +121,12 @@ export default function StudioWorksheetGeneratorTab({
         durationMinutes,
         targetPagesCount,
         includeAnswerLines,
+        difficultyLevel: difficulty,
         notationLanguage,
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [gradeId, gradeNameAr, branchId, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount, includeAnswerLines, notationLanguage, customDirectives]);
+  }, [gradeId, gradeNameAr, branchId, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount, includeAnswerLines, difficulty, notationLanguage, customDirectives]);
 
   const handleRender = () => {
     const parsed = parseNotebookLMWorksheetResponse({
@@ -192,6 +195,8 @@ export default function StudioWorksheetGeneratorTab({
         durationMinutes={durationMinutes}
         includeAnswerLines={includeAnswerLines}
         essayAnswerLinesCount={essayAnswerLines}
+        difficulty={difficulty}
+        onChangeDifficulty={(d) => { setDifficulty(d); persist({ difficulty: d }); }}
         onChangeEssayAnswerLinesCount={handleEssayLinesChange}
         onToggleMcq={(v) => {
           setMcqEnabled(v);

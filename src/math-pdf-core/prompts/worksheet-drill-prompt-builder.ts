@@ -11,6 +11,10 @@
 import type { MathBranchId } from "../ssot/math-branches-ssot";
 import { MATH_BRANCHES_SSOT } from "../ssot/math-branches-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
+import {
+  buildMathDifficultyPriorityPromptLineSSOT,
+  type MathDifficultyLevel,
+} from "../ssot/math-difficulty-level-ssot";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
 import { buildHarmonizedTeacherDirectiveBlock } from "./teacher-directive-structure-harmonizer";
 
@@ -28,6 +32,7 @@ export interface WorksheetDrillPromptConfig {
   readonly durationMinutes: number;
   readonly targetPagesCount?: number;
   readonly includeAnswerLines?: boolean;
+  readonly difficultyLevel?: MathDifficultyLevel;
   readonly notationLanguage?: MathNotationLanguage;
   readonly customDirectivesArabic?: string;
 }
@@ -41,10 +46,14 @@ export function buildWorksheetDrillNotebookLMPrompt(
   const pages = Math.max(2, config.targetPagesCount ?? 6);
   const sheetsCount = pages % 2 === 0 ? String(pages / 2) : (pages / 2).toFixed(1);
   const directiveBlock = buildHarmonizedTeacherDirectiveBlock(config.customDirectivesArabic);
+  const difficultyPriorityLine = buildMathDifficultyPriorityPromptLineSSOT(
+    config.difficultyLevel
+  );
 
   return [
     `ورقة عمل (${config.durationMinutes} د): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,
     `🎯 النطاق: [${scopeText}] | التدريبات: (${config.quickMcqCount}) اختر + (${config.quickEssayCount}) مقالي.`,
+    difficultyPriorityLine,
     ...(directiveBlock ? [directiveBlock] : []),
     buildSharedMathInvariantsPromptBlock({
       branchId: config.branchId,

@@ -8,10 +8,15 @@
  */
 
 import React from "react";
+import {
+  normalizeMathDifficultyLevelSSOT,
+  type MathDifficultyLevel,
+} from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import type {
   ExamFormsDifficultyProfile,
   ExamFormsProgressionMode,
 } from "@/core/ssot/studio-state-persistence-ssot";
+import StudioDifficultyLevelScaleSelector from "./studio-difficulty-level-scale-selector";
 
 export const MODULE_ID_STUDIO_EXAM_FORMS_DIFFICULTY_AND_PROGRESSION_SELECTOR =
   "studio_exam_forms_difficulty_and_progression_selector" as const;
@@ -20,7 +25,7 @@ export interface StudioExamFormsDifficultyAndProgressionSelectorProps {
   readonly formsCount: number;
   readonly difficulty: ExamFormsDifficultyProfile;
   readonly progressionMode: ExamFormsProgressionMode;
-  readonly onChangeDifficulty: (d: ExamFormsDifficultyProfile) => void;
+  readonly onChangeDifficulty: (d: MathDifficultyLevel) => void;
   readonly onChangeProgressionMode: (m: ExamFormsProgressionMode) => void;
 }
 
@@ -33,16 +38,6 @@ const PROGRESSION_OPTIONS: readonly {
   { id: "progressive_escalating", label: "📈 صعوبة متدرجة", sub: "تصاعدي من النموذج (أ) للأصعب" },
 ];
 
-const DIFFICULTY_OPTIONS: readonly {
-  readonly id: ExamFormsDifficultyProfile;
-  readonly label: string;
-}[] = [
-  { id: "foundational_gradual", label: "تأسيسي متدرج" },
-  { id: "standard_balanced", label: "متوازن وزاري" },
-  { id: "comprehensive_rigorous", label: "شامل دقيق" },
-  { id: "olympiad_challenge", label: "مستويات عليا" },
-];
-
 export default function StudioExamFormsDifficultyAndProgressionSelector({
   formsCount,
   difficulty,
@@ -50,6 +45,12 @@ export default function StudioExamFormsDifficultyAndProgressionSelector({
   onChangeDifficulty,
   onChangeProgressionMode,
 }: StudioExamFormsDifficultyAndProgressionSelectorProps) {
+  const normalizedDifficulty = normalizeMathDifficultyLevelSSOT(difficulty);
+  const labelAr =
+    progressionMode === "progressive_escalating" && formsCount > 1
+      ? "🎯 سقف مستوى التدرج المطلوب:"
+      : "🎯 مستوى الصعوبة الموحد للنماذج:";
+
   return (
     <div className="space-y-2">
       {formsCount > 1 && (
@@ -72,29 +73,11 @@ export default function StudioExamFormsDifficultyAndProgressionSelector({
         </div>
       )}
 
-      <div className="space-y-1">
-        <span className="text-[11px] font-black text-slate-600 dark:text-slate-300">
-          {progressionMode === "progressive_escalating" && formsCount > 1
-            ? "🎯 سقف مستوى التدرج المطلوب:"
-            : "🎯 مستوى الصعوبة الموحد للنماذج:"}
-        </span>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-900">
-          {DIFFICULTY_OPTIONS.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => onChangeDifficulty(o.id)}
-              className={`min-h-[44px] px-2 rounded-xl text-[11px] font-black cursor-pointer transition-all ${
-                difficulty === o.id
-                  ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-sm"
-                  : "text-slate-600 dark:text-slate-400"
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <StudioDifficultyLevelScaleSelector
+        value={normalizedDifficulty}
+        onChange={onChangeDifficulty}
+        labelAr={labelAr}
+      />
     </div>
   );
 }

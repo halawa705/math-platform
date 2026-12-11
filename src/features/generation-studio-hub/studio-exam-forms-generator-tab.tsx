@@ -9,6 +9,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import { getMathDifficultyLabelArSSOT, normalizeMathDifficultyLevelSSOT, type MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import { loadPersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
@@ -88,7 +89,7 @@ export default function StudioExamFormsGeneratorTab({
   const [mcqEnabled, setMcqEnabled] = useState(initial.mcqEnabled);
   const [proofCount, setProofCount] = useState(initial.proofCount);
   const [proofEnabled, setProofEnabled] = useState(initial.proofEnabled);
-  const [difficulty, setDifficulty] = useState(initial.difficulty);
+  const [difficulty, setDifficulty] = useState<MathDifficultyLevel>(() => normalizeMathDifficultyLevelSSOT(initial.difficulty));
   const [progressionMode, setProgressionMode] = useState<ExamFormsProgressionMode>(initial.progressionMode ?? "uniform_equivalent");
   const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 2);
@@ -122,10 +123,9 @@ export default function StudioExamFormsGeneratorTab({
     onPersist: persist,
   });
 
-  const activeScopeDesc =
-    scopeKind === "end_of_term"
-      ? (targetedScopeText?.trim() || "كامل وحدات ودروس المنهج المقرر")
-      : (targetedScopeText?.trim() || unitTitleAr || lessonTitle || "الوحدات والدروس المقررة");
+  const activeScopeDesc = scopeKind === "end_of_term"
+    ? (targetedScopeText?.trim() || "كامل وحدات ودروس المنهج المقرر")
+    : (targetedScopeText?.trim() || unitTitleAr || lessonTitle || "الوحدات والدروس المقررة");
 
   useEffect(() => {
     setPrompt(
@@ -251,7 +251,7 @@ export default function StudioExamFormsGeneratorTab({
     onApplyExamFormsToSheet?.(printableForms);
   };
 
-  const summaryAr = `${formsCount} نماذج • ${effectiveMcq} اختر + ${effectiveProof} مقالي • ${progressionMode === "progressive_escalating" ? "متدرج" : "متكافئ"}`;
+  const summaryAr = `${formsCount} نماذج • ${effectiveMcq} اختر + ${effectiveProof} مقالي • ${getMathDifficultyLabelArSSOT(difficulty)} • ${progressionMode === "progressive_escalating" ? "متدرج" : "متكافئ"}`;
 
   return (
     <div className="space-y-3">

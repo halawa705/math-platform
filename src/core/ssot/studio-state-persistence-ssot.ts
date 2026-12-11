@@ -7,6 +7,11 @@
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import type { BookletPromptStageNumber } from "@math-pdf-core/prompts/booklet-three-stages-prompt-builder";
 import type { FinalReviewScopeKind, FinalReviewStageNumber } from "@math-pdf-core/prompts/final-review-prompt-builder";
+import {
+  DEFAULT_MATH_DIFFICULTY_LEVEL,
+  normalizeMathDifficultyLevelSSOT,
+  type MathDifficultyLevel,
+} from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 
 export const MODULE_ID_STUDIO_STATE_PERSISTENCE_SSOT = "studio_state_persistence_ssot" as const;
 
@@ -108,7 +113,7 @@ export interface StudioExamSettingsState {
   readonly proofCount: number;
   readonly proofEnabled: boolean;
   readonly isOnlineMode: boolean;
-  readonly difficulty: "standard_balanced" | "comprehensive_rigorous" | "olympiad_challenge";
+  readonly difficulty: MathDifficultyLevel;
   readonly customDirectives?: string;
   readonly unitFocusWeights?: Record<string, number>;
   readonly includeUnitFocusWeightsInPrompt?: boolean;
@@ -116,13 +121,16 @@ export interface StudioExamSettingsState {
 }
 
 export const DEFAULT_STUDIO_EXAM_SETTINGS: StudioExamSettingsState = {
-  mcqCount: 6, mcqEnabled: true, proofCount: 3, proofEnabled: true, isOnlineMode: false, difficulty: "standard_balanced", customDirectives: "",
+  mcqCount: 6, mcqEnabled: true, proofCount: 3, proofEnabled: true, isOnlineMode: false, difficulty: DEFAULT_MATH_DIFFICULTY_LEVEL, customDirectives: "",
   unitFocusWeights: {},
   includeUnitFocusWeightsInPrompt: true,
   savedReply: "",
 };
 
-export const loadStudioExamSettingsSSOT = (): StudioExamSettingsState => safeGet(KEYS.EXAM, DEFAULT_STUDIO_EXAM_SETTINGS);
+export const loadStudioExamSettingsSSOT = (): StudioExamSettingsState => {
+  const loaded = safeGet(KEYS.EXAM, DEFAULT_STUDIO_EXAM_SETTINGS);
+  return { ...loaded, difficulty: normalizeMathDifficultyLevelSSOT(loaded.difficulty) };
+};
 export const saveStudioExamSettingsSSOT = (updates: Partial<StudioExamSettingsState>): StudioExamSettingsState => {
   const next = { ...loadStudioExamSettingsSSOT(), ...updates };
   safeSet(KEYS.EXAM, next);
@@ -136,16 +144,20 @@ export interface StudioReviewSettingsState {
   readonly mcqEnabled: boolean;
   readonly essayCount: number;
   readonly essayEnabled: boolean;
+  readonly difficulty?: MathDifficultyLevel;
   readonly customDirectives?: string;
   readonly savedReplies?: Readonly<Record<FinalReviewStageNumber, string>>;
 }
 
 export const DEFAULT_STUDIO_REVIEW_SETTINGS: StudioReviewSettingsState = {
-  scope: "final_exam_night_capsule", activeStage: 1, mcqCount: 15, mcqEnabled: true, essayCount: 8, essayEnabled: true, customDirectives: "",
+  scope: "final_exam_night_capsule", activeStage: 1, mcqCount: 15, mcqEnabled: true, essayCount: 8, essayEnabled: true, difficulty: DEFAULT_MATH_DIFFICULTY_LEVEL, customDirectives: "",
   savedReplies: { 1: "", 2: "", 3: "" },
 };
 
-export const loadStudioReviewSettingsSSOT = (): StudioReviewSettingsState => safeGet(KEYS.REVIEW, DEFAULT_STUDIO_REVIEW_SETTINGS);
+export const loadStudioReviewSettingsSSOT = (): StudioReviewSettingsState => {
+  const loaded = safeGet(KEYS.REVIEW, DEFAULT_STUDIO_REVIEW_SETTINGS);
+  return { ...loaded, difficulty: normalizeMathDifficultyLevelSSOT(loaded.difficulty) };
+};
 export const saveStudioReviewSettingsSSOT = (updates: Partial<StudioReviewSettingsState>): StudioReviewSettingsState => {
   const next = { ...loadStudioReviewSettingsSSOT(), ...updates };
   safeSet(KEYS.REVIEW, next);
@@ -159,6 +171,7 @@ export interface StudioWorksheetSettingsState {
   readonly essayEnabled: boolean;
   readonly durationMinutes: number;
   readonly targetPagesCount?: number;
+  readonly difficulty?: MathDifficultyLevel;
   readonly customDirectives?: string;
   readonly includeAnswerLines?: boolean;
   readonly selectedUnitIds?: readonly string[];
@@ -174,6 +187,7 @@ export const DEFAULT_STUDIO_WORKSHEET_SETTINGS: StudioWorksheetSettingsState = {
   essayEnabled: true,
   durationMinutes: 25,
   targetPagesCount: 6,
+  difficulty: DEFAULT_MATH_DIFFICULTY_LEVEL,
   customDirectives: "",
   includeAnswerLines: true,
   selectedUnitIds: [],
@@ -182,7 +196,10 @@ export const DEFAULT_STUDIO_WORKSHEET_SETTINGS: StudioWorksheetSettingsState = {
   savedReply: "",
 };
 
-export const loadStudioWorksheetSettingsSSOT = (): StudioWorksheetSettingsState => safeGet(KEYS.WORKSHEET, DEFAULT_STUDIO_WORKSHEET_SETTINGS);
+export const loadStudioWorksheetSettingsSSOT = (): StudioWorksheetSettingsState => {
+  const loaded = safeGet(KEYS.WORKSHEET, DEFAULT_STUDIO_WORKSHEET_SETTINGS);
+  return { ...loaded, difficulty: normalizeMathDifficultyLevelSSOT(loaded.difficulty) };
+};
 export const saveStudioWorksheetSettingsSSOT = (updates: Partial<StudioWorksheetSettingsState>): StudioWorksheetSettingsState => {
   const next = { ...loadStudioWorksheetSettingsSSOT(), ...updates };
   safeSet(KEYS.WORKSHEET, next);
@@ -211,7 +228,7 @@ export interface StudioExamFormsSettingsState {
   readonly mcqEnabled: boolean;
   readonly proofCount: number;
   readonly proofEnabled: boolean;
-  readonly difficulty: ExamFormsDifficultyProfile;
+  readonly difficulty: MathDifficultyLevel;
   readonly progressionMode?: ExamFormsProgressionMode;
   readonly unitFocusWeights?: Record<string, number>;
   readonly includeUnitFocusWeightsInPrompt?: boolean;
@@ -229,7 +246,7 @@ export const DEFAULT_STUDIO_EXAM_FORMS_SETTINGS: StudioExamFormsSettingsState = 
   mcqEnabled: true,
   proofCount: 8,
   proofEnabled: true,
-  difficulty: "standard_balanced",
+  difficulty: DEFAULT_MATH_DIFFICULTY_LEVEL,
   progressionMode: "uniform_equivalent",
   unitFocusWeights: {},
   includeUnitFocusWeightsInPrompt: false,
@@ -237,8 +254,10 @@ export const DEFAULT_STUDIO_EXAM_FORMS_SETTINGS: StudioExamFormsSettingsState = 
   savedReply: "",
 };
 
-export const loadStudioExamFormsSettingsSSOT = (): StudioExamFormsSettingsState =>
-  safeGet(KEYS.EXAM_FORMS, DEFAULT_STUDIO_EXAM_FORMS_SETTINGS);
+export const loadStudioExamFormsSettingsSSOT = (): StudioExamFormsSettingsState => {
+  const loaded = safeGet(KEYS.EXAM_FORMS, DEFAULT_STUDIO_EXAM_FORMS_SETTINGS);
+  return { ...loaded, difficulty: normalizeMathDifficultyLevelSSOT(loaded.difficulty) };
+};
 
 export const saveStudioExamFormsSettingsSSOT = (
   updates: Partial<StudioExamFormsSettingsState>

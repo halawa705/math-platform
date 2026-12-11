@@ -5,6 +5,10 @@
  */
 
 import type { CurriculumLessonNode, CurriculumUnitNode } from "../ssot/curriculum-hierarchy-ssot";
+import {
+  MATH_DIFFICULTY_LEVELS_MAP,
+  normalizeMathDifficultyLevelSSOT,
+} from "../ssot/math-difficulty-level-ssot";
 import type {
   ExamFormsDifficultyProfile,
   ExamFormsProgressionMode,
@@ -99,29 +103,13 @@ export function resolveTargetedLessonsForBlueprint(params: {
 }
 
 export function resolveDifficultyArabicLabel(profile: ExamFormsDifficultyProfile): string {
-  switch (profile) {
-    case "foundational_gradual":
-      return "تأسيسي متدرج (٦٠٪ مباشر، ٣٠٪ فهم، ١٠٪ تمييز)";
-    case "comprehensive_rigorous":
-      return "شامل ودقيق (٥٠٪ تطبيقي، ٣٠٪ برهان، ٢٠٪ عليا)";
-    case "olympiad_challenge":
-      return "مستويات عليا وتحدي (٤٠٪ تطبيقي عميق، ٦٠٪ برهان وابتكار)";
-    default:
-      return "متوازن وزاري (٣٠٪ مباشر، ٥٠٪ فهم وبرهان، ٢٠٪ تمييز)";
-  }
+  const level = normalizeMathDifficultyLevelSSOT(profile);
+  return MATH_DIFFICULTY_LEVELS_MAP[level].examFormsUniformAr;
 }
 
 function getProgressiveRampDescs(profile: ExamFormsDifficultyProfile): readonly [string, string, string] {
-  switch (profile) {
-    case "foundational_gradual":
-      return ["مباشر مبسط (٨٠٪ مباشر)", "تأسيسي متوسط (٧٠٪ مباشر)", "تأسيسي متدرج (٦٠٪ مباشر، ٣٠٪ فهم، ١٠٪ تمييز)"];
-    case "comprehensive_rigorous":
-      return ["متوازن وزاري (٣٥٪ مباشر)", "تطبيقي وبرهان (٢٥٪ مباشر)", "شامل ودقيق (٥٠٪ برهان، ٣٠٪ عليا)"];
-    case "olympiad_challenge":
-      return ["متوسط وتطبيقي (٣٠٪ مباشر)", "تطبيقي متقدم (٤٥٪ برهان، ٣٥٪ عليا)", "تحدٍ ومستويات عليا (٣٥٪ مركب، ٦٥٪ برهان وابتكار)"];
-    default:
-      return ["تأسيسي مباشر (٦٥٪ مباشر)", "تطبيقي متوسط (٤٥٪ فهم وبرهان)", "متوازن وزاري رسمي (٣٠٪ مباشر، ٥٠٪ برهان، ٢٠٪ تمييز)"];
-  }
+  const level = normalizeMathDifficultyLevelSSOT(profile);
+  return MATH_DIFFICULTY_LEVELS_MAP[level].examFormsProgressiveRampAr;
 }
 
 function buildDifficultyAndProgressionSection(
@@ -131,7 +119,7 @@ function buildDifficultyAndProgressionSection(
 ): string {
   const baseLabel = resolveDifficultyArabicLabel(difficultyProfile);
   if (formsCount <= 1 || progressionMode === "uniform_equivalent") {
-    return `⚖️ سياسة الصعوبة والتكافؤ: كل النماذج (${formsCount}) بنفس المستوى [${baseLabel}].`;
+    return `🔥 أولوية قصوى — سياسة الصعوبة والتكافؤ: كل النماذج (${formsCount}) بنفس المستوى [${baseLabel}].`;
   }
 
   const [lowDesc, midDesc, ceilDesc] = getProgressiveRampDescs(difficultyProfile);
@@ -141,10 +129,10 @@ function buildDifficultyAndProgressionSection(
       const desc = ratio <= 0.3 ? lowDesc : ratio < 0.8 ? midDesc : ceilDesc;
       return `النموذج (${getArabicFormLetter(i)}): ${desc}`;
     }).join(" ← ");
-    return `📈 سياسة الصعوبة المتدرجة تصاعدياً عبر النماذج: ${chain}.`;
+    return `🔥 أولوية قصوى — سياسة الصعوبة المتدرجة تصاعدياً عبر النماذج: ${chain}.`;
   }
 
-  return `📈 سياسة الصعوبة المتدرجة تصاعدياً عبر النماذج: من (${getArabicFormLetter(0)}) [${lowDesc}] حتى (${getArabicFormLetter(formsCount - 1)}) [${ceilDesc}].`;
+  return `🔥 أولوية قصوى — سياسة الصعوبة المتدرجة تصاعدياً عبر النماذج: من (${getArabicFormLetter(0)}) [${lowDesc}] حتى (${getArabicFormLetter(formsCount - 1)}) [${ceilDesc}].`;
 }
 
 export function buildExamFormsDemographicAndDifficultyBlueprint(

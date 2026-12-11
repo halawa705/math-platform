@@ -7,6 +7,10 @@
 import type { MathBranchId } from "../ssot/math-branches-ssot";
 import { MATH_BRANCHES_SSOT } from "../ssot/math-branches-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
+import {
+  buildMathDifficultyPriorityPromptLineSSOT,
+  type MathDifficultyLevel,
+} from "../ssot/math-difficulty-level-ssot";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
 import {
   formatUnitFocusWeightsForPrompt,
@@ -29,7 +33,11 @@ export interface OfficialExamPromptBuilderConfig {
   readonly essayAndProofQuestionsCount: number;
   readonly totalMarks: number;
   readonly durationTextArabic: string;
-  readonly difficultyProfile: "standard_balanced" | "comprehensive_rigorous" | "olympiad_challenge";
+  readonly difficultyProfile:
+    | MathDifficultyLevel
+    | "standard_balanced"
+    | "comprehensive_rigorous"
+    | "olympiad_challenge";
   readonly notationLanguage?: MathNotationLanguage;
   readonly customDirectivesArabic?: string;
 }
@@ -42,12 +50,9 @@ export function buildOfficialExamNotebookLMPrompt(
   const completionCount = config.completionQuestionsCount ?? 0;
   const totalQ = config.mcqQuestionsCount + completionCount + config.essayAndProofQuestionsCount;
 
-  const difficultyAr =
-    config.difficultyProfile === "olympiad_challenge"
-      ? "متفوقين ومستويات عليا (٤٠٪ تطبيقي، ٦٠٪ عليا وبرهان)"
-      : config.difficultyProfile === "comprehensive_rigorous"
-        ? "شامل ودقيق (٥٠٪ تطبيقي، ٣٠٪ برهان، ٢٠٪ عليا)"
-        : "متوازن رسمي (٣٠٪ مباشر، ٥٠٪ تطبيقي وبرهان، ٢٠٪ تمييز)";
+  const difficultyPriorityLine = buildMathDifficultyPriorityPromptLineSSOT(
+    config.difficultyProfile
+  );
 
   const lessonsText =
     config.targetedScopeArabic?.trim() ||
@@ -66,7 +71,8 @@ export function buildOfficialExamNotebookLMPrompt(
 
   return [
     `اختبار رسمي: ${branchSpec.nameArabic} | ${config.gradeNameArabic} (${termLabel}) | الدرجة: ${config.totalMarks}.`,
-    `🎯 النطاق الحصري (ممنوع الخروج عنه): [${lessonsText}] | المستوى: ${difficultyAr}.`,
+    `🎯 النطاق الحصري (ممنوع الخروج عنه): [${lessonsText}].`,
+    difficultyPriorityLine,
     `📌 توزيع الدروس ومنع التكرار: وزّع الأسئلة بالتساوي على الدروس المحددة بلا تكرار لأي فكرة.`,
     ...(focusBlock ? [focusBlock] : []),
     `📊 الأعداد الإلزامية الحرفية (إجمالي ${totalQ} أسئلة بلا زيادة أو نقصان): (${config.mcqQuestionsCount}) اختر [MCQ]${completionCount > 0 ? ` + (${completionCount}) أكمل` : ""} + (${config.essayAndProofQuestionsCount}) مقالي وبرهان [PROOF/ESSAY].`,

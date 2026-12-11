@@ -9,6 +9,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import { getMathDifficultyLabelArSSOT, normalizeMathDifficultyLevelSSOT, type MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import { loadPersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
@@ -34,6 +35,7 @@ import StudioFigureDiagnosticsBanner, { type FigureDiagnosticRow } from "./studi
 import StudioExamFlowChoiceBanner from "./studio-exam-flow-choice-banner";
 import { auditPrintableSheetQualityGate } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
 import StudioQualityGateSummaryCard from "./studio-quality-gate-summary-card";
+import StudioDifficultyLevelScaleSelector from "./studio-difficulty-level-scale-selector";
 
 export const MODULE_ID_STUDIO_EXAM_GENERATOR_TAB = "studio_exam_generator_tab" as const;
 
@@ -70,7 +72,7 @@ export default function StudioExamGeneratorTab({
   const [proofCount, setProofCount] = useState(initial.proofCount);
   const [proofEnabled, setProofEnabled] = useState(initial.proofEnabled);
   const [isOnlineMode, setIsOnlineMode] = useState(initial.isOnlineMode);
-  const [difficulty, setDifficulty] = useState(initial.difficulty);
+  const [difficulty, setDifficulty] = useState<MathDifficultyLevel>(() => normalizeMathDifficultyLevelSSOT(initial.difficulty));
   const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
   const [prompt, setPrompt] = useState("");
   const [reply, setReply] = useState(initial.savedReply || "");
@@ -244,7 +246,7 @@ export default function StudioExamGeneratorTab({
     [parsedQuestions, isOnlineMode, essayAnswerLines, branchNameAr]
   );
 
-  const summaryAr = `${effectiveMcq} اختر • ${effectiveProof} ${isOnlineMode ? "إجابة قصيرة" : "مقالي"} • ${difficulty === "standard_balanced" ? "متوازن" : difficulty === "comprehensive_rigorous" ? "شامل" : "متفوقين"}`;
+  const summaryAr = `${effectiveMcq} اختر • ${effectiveProof} ${isOnlineMode ? "إجابة قصيرة" : "مقالي"} • ${getMathDifficultyLabelArSSOT(difficulty)}`;
 
   return (
     <div className="space-y-3">
@@ -261,14 +263,8 @@ export default function StudioExamGeneratorTab({
           {!isOnlineMode && (
             <StudioEssayAnswerLinesStepper value={essayAnswerLines} isAutoMode={!hasManualLinesLock} onResetAuto={onResetAutoEssayLines} onChange={handleEssayLinesChange} compact />
           )}
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-900">
-            {([
-              { id: "standard_balanced", label: "متوازن" },
-              { id: "comprehensive_rigorous", label: "شامل دقيق" },
-              { id: "olympiad_challenge", label: "متفوقين" },
-            ] as const).map((o) => (
-              <button key={o.id} type="button" onClick={() => { setDifficulty(o.id); persist({ difficulty: o.id }); }} className={`min-h-[44px] rounded-xl text-xs font-black cursor-pointer ${difficulty === o.id ? "bg-[var(--bg-surface)] text-[var(--brand-primary)]  shadow-sm" : "text-slate-600 dark:text-slate-400"}`}>{o.label}</button>
-            ))}
+          <div className="pt-1 border-t border-[var(--border-hairline)]">
+            <StudioDifficultyLevelScaleSelector value={difficulty} onChange={(d) => { setDifficulty(d); persist({ difficulty: d }); }} />
           </div>
         </div>
       </StudioCollapsibleSectionCard>

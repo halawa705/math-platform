@@ -7,6 +7,10 @@
 import type { MathBranchId } from "../ssot/math-branches-ssot";
 import { MATH_BRANCHES_SSOT } from "../ssot/math-branches-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
+import {
+  buildMathDifficultyPriorityPromptLineSSOT,
+  type MathDifficultyLevel,
+} from "../ssot/math-difficulty-level-ssot";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
 
 export const MODULE_ID_FINAL_REVIEW_PROMPT_BUILDER =
@@ -30,6 +34,7 @@ export interface FinalReviewPromptConfig {
   readonly totalReviewQuestionsCount: number;
   readonly mcqCount?: number;
   readonly essayCount?: number;
+  readonly difficultyLevel?: MathDifficultyLevel;
   readonly notationLanguage?: MathNotationLanguage;
   readonly extractedStage2EssayQuestions?: readonly string[];
   readonly customDirectivesArabic?: string;
@@ -77,6 +82,9 @@ export function buildFinalReviewNotebookLMPrompt(
   const customRule = config.customDirectivesArabic?.trim()
     ? `💡 توجيهات المعلم الخاصة: ${config.customDirectivesArabic.trim()}`
     : undefined;
+  const difficultyPriorityLine = buildMathDifficultyPriorityPromptLineSSOT(
+    config.difficultyLevel
+  );
 
   const sharedRules = buildSharedMathInvariantsPromptBlock({
     branchId: config.branchId,
@@ -99,6 +107,7 @@ export function buildFinalReviewNotebookLMPrompt(
     return [
       `${scopeLabel} (المرحلة ١: اختر وإجابتها): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,
       `🎯 النطاق: [${unitsList}] | العدد الإلزامي: (${mcqCount}) سؤال [اختر] بلا تكرار.`,
+      difficultyPriorityLine,
       lessonCoverageRule,
       `🎲 التوزيع: وزّع الإجابة الصحيحة عشوائياً بين (أ، ب، جـ، د) ~25% لكل حرف؛ يُمنع حصر (أ) أو التكرار > سؤالين.`,
       `🔢 الترقيم والترتيب: ابدأ بـ #1 ثم #2 ... حتى #${mcqCount} (يُمنع [1])، مرتبةً بتسلسل الوحدات وتدرج الصعوبة.`,
@@ -118,6 +127,7 @@ export function buildFinalReviewNotebookLMPrompt(
     return [
       `${scopeLabel} (المرحلة ٢: المقالي والبرهان بلا حلول): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,
       `🎯 النطاق: [${unitsList}] | العدد الإلزامي: (${essayCount}) مسائل مقالية وبراهين (الحلول في المرحلة ٣ فقط).`,
+      difficultyPriorityLine,
       lessonCoverageRule,
       `🔢 الترقيم والترتيب: #1 ثم #2 ... حتى #${essayCount} (يُمنع [1] ويُمنع وضع عناوين #### بين الأسئلة)، مرتبةً بتسلسل الوحدات وتدرج الصعوبة.`,
       ...(customRule ? [customRule] : []),

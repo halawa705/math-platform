@@ -93,7 +93,7 @@ describe("Exam Forms 5-Point Verification Suite", () => {
 
     expect(balancedProgressive).toContain("سياسة الصعوبة المتدرجة تصاعدياً عبر النماذج");
     expect(balancedProgressive).toContain("النموذج (أ): تأسيسي مباشر");
-    expect(balancedProgressive).toContain("النموذج (جـ): متوازن وزاري رسمي");
+    expect(balancedProgressive).toContain("النموذج (جـ): متوسط متوازن قياسي");
     expect(balancedProgressive).not.toContain("٦٥٪ برهان وتفكير ابتكاري");
 
     const singleFormReply = `
