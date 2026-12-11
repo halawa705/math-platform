@@ -11,6 +11,7 @@ import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ss
 import type { QualityGateFlaggedItem } from "@math-pdf-core/validation/printable-sheet-quality-gate-auditor";
 import StudioPrintableQuestionPreviewCard from "./studio-printable-question-preview-card";
 import StudioSingleQuestionNoLatexEditor from "./studio-single-question-no-latex-editor";
+import StudioMeterTapeQuickUpgradeButton from "./studio-meter-tape-quick-upgrade-button";
 
 export const MODULE_ID_STUDIO_EDITOR_QUESTION_CARD_ROW =
   "studio_editor_question_card_row" as const;
@@ -97,7 +98,10 @@ export default function StudioEditorQuestionCardRow({
       {isEditing ? (
         <StudioSingleQuestionNoLatexEditor question={q} displayNumber={displayNum} notationLanguage={notationLanguage} numeralMode={numeralMode} onSave={onSave} onCancel={onToggleEdit} />
       ) : (
-        <StudioPrintableQuestionPreviewCard question={q} displayNumber={displayNum} numeralMode={numeralMode} notationLanguage={notationLanguage} onZoomFigure={onZoomFigure} />
+        <>
+          <StudioPrintableQuestionPreviewCard question={q} displayNumber={displayNum} numeralMode={numeralMode} notationLanguage={notationLanguage} onZoomFigure={onZoomFigure} />
+          <StudioMeterTapeQuickUpgradeButton question={q} numeralMode={numeralMode} onUpgrade={onSave} />
+        </>
       )}
     </div>
   );

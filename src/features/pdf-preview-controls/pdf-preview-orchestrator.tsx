@@ -35,6 +35,7 @@ import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import PDFPreviewFigureQuickEditModal from "./pdf-preview-figure-quick-edit-modal";
 import PDFPreviewRedWarningBanner from "./pdf-preview-red-warning-banner";
 import PDFPreviewFormsPillTabs from "./pdf-preview-forms-pill-tabs";
+import PdfLowerPrimaryEasternNumeralReminderBanner from "./pdf-lower-primary-eastern-numeral-reminder-banner";
 
 export interface PDFPreviewOrchestratorProps {
   readonly customTitle?: string; readonly customQuestions?: readonly PrintableMathQuestionItem[]; readonly customForms?: readonly PrintableExamFormGroup[];
@@ -252,10 +253,8 @@ export default function PDFPreviewOrchestrator({
         onOpenQuestionsEditor={onOpenQuestionsEditor} onUpdateSettings={handleUpdateSettings} onPrintNow={handlePrintNow}
         onSaveToDrive={handleSaveToDrive} onToggleTools={() => setIsToolsOpen((v) => !v)}
       />
-
-      {showPrintRedWarning && (
-        <PDFPreviewRedWarningBanner redCount={qualityReport.redCount} onOpenQuestionsEditor={onOpenQuestionsEditor} onContinuePrintAnyway={executePrintNow} />
-      )}
+      <PdfLowerPrimaryEasternNumeralReminderBanner gradeId={gradeId} gradeNameAr={gradeNameAr} numeralMode={settings.numeralMode} onSwitchToEastern={() => handleUpdateSettings({ ...settings, numeralMode: "eastern", notationLanguage: "arabic" })} />
+      {showPrintRedWarning && <PDFPreviewRedWarningBanner redCount={qualityReport.redCount} onOpenQuestionsEditor={onOpenQuestionsEditor} onContinuePrintAnyway={executePrintNow} />}
 
       {qualityReport.totalQuestions > 0 && (
         <StudioQualityGateSummaryCard

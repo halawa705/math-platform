@@ -4,6 +4,10 @@ import { localizeCanonicalLatex } from "../math-text/math-latex-notation-and-num
 import { parseGradeRibbonInfo } from "../pdf-layout-engine/modern-editorial-page-chrome";
 import { getDefaultNumeralAndNotationForGradeSSOT } from "../ssot/numeral-and-unit-ssot";
 import { renderMathMeterTapeMeasureSvg } from "../geometry-engine/elementary-visuals/math-meter-tape-measure-svg-builder";
+import {
+  buildUpgradedMeterTapeQuestionPatch,
+  detectMeterTapeReadingFromQuestionText,
+} from "../geometry-engine/elementary-visuals/meter-tape-prose-quick-upgrader";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 
 describe("Grade 3 Primary Eastern-RTL Hardening & Meter Tape Measure Regression", () => {
@@ -98,5 +102,49 @@ describe("Grade 3 Primary Eastern-RTL Hardening & Meter Tape Measure Regression"
     // التحقق من دالة البناء المباشرة مع إظهار التسمية الاختيارية
     const labeledSvg = renderMathMeterTapeMeasureSvg({ meters: 4, cm: 7, showAnswerLabel: true }, "eastern");
     expect(labeledSvg).toContain("٤ م و ٧ سم");
+  });
+
+  it("5. detects legacy meter-tape prose questions and upgrades them in one click without leaking answers", () => {
+    expect(
+      detectMeterTapeReadingFromQuestionText(
+        "أشار السهم على شريط القياس إلى العلامة رقم $85$ على يسار العدد $9$ م، فقالت شيرين إن قراءة الطول هي $9$ م و $85$ سم."
+      )
+    ).toEqual({ meters: 8, cm: 85, previewLabelAr: "8 م و 85 سم" });
+
+    expect(
+      detectMeterTapeReadingFromQuestionText(
+        "أشار السهم على شريط القياس إلى عدد يقع بين $4$ م و $5$ م؛ والسهم عند العلامة السابعة بعد $4$ م."
+      )
+    ).toEqual({ meters: 4, cm: 7, previewLabelAr: "4 م و 7 سم" });
+
+    expect(
+      detectMeterTapeReadingFromQuestionText(
+        "أي قراءة مما يلي تدل على قياس قبل $6$ م على شريط القياس؟"
+      )
+    ).toEqual({ meters: 5, cm: 95, previewLabelAr: "5 م و 95 سم" });
+
+    expect(
+      detectMeterTapeReadingFromQuestionText(
+        "المسافة بين بيت عادل والمدرسة تساوي $1670$ م، وأقصر مسافة تساوي $950$ م."
+      )
+    ).toBeNull();
+
+    const upgraded = buildUpgradedMeterTapeQuestionPatch(
+      {
+        id: "q33_tape",
+        questionNumber: 33,
+        kind: "essay_algebra",
+        branchBadgeAr: "الأعداد",
+        marks: 2,
+        promptAr: "أشار السهم على شريط القياس إلى العلامة رقم ٨٥ على يسار العدد ٩ م.",
+        modelAnswerAr: "٨ م و ٨٥ سم",
+      },
+      "eastern"
+    );
+
+    expect(upgraded.rawSvgMarkup).toContain("<svg");
+    expect(upgraded.rawSvgMarkup).toContain("٩ م");
+    expect(upgraded.rawSvgMarkup).not.toContain("سم</text>");
+    expect(upgraded.geometryFigure?.rawSvgMarkup).toContain("<svg");
   });
 });
