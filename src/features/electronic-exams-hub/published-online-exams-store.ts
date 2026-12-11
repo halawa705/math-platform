@@ -36,58 +36,38 @@ const PUBLISHED_EXAMS_STORAGE_KEY = "math_platform_published_exams_v2" as const;
 const TEACHER_EXAM_KEYS_STORAGE_KEY = "math_platform_teacher_exam_keys_v1" as const;
 export const PUBLISHED_EXAMS_UPDATED_EVENT = "math-platform-exams-updated" as const;
 
-export function saveLocalExamAnswerKeySSOT(
-  examId: string,
-  answerKey: readonly OnlineAnswerKeyItem[]
-): void {
+export function saveLocalExamAnswerKeySSOT(examId: string, answerKey: readonly OnlineAnswerKeyItem[]): void {
   if (typeof window === "undefined" || !examId) return;
   try {
     const raw = window.localStorage.getItem(TEACHER_EXAM_KEYS_STORAGE_KEY);
     const map = raw ? (JSON.parse(raw) as Record<string, readonly OnlineAnswerKeyItem[]>) : {};
     map[examId] = answerKey;
     window.localStorage.setItem(TEACHER_EXAM_KEYS_STORAGE_KEY, JSON.stringify(map));
-  } catch {
-    // ignore storage quota errors
-  }
+  } catch { /* ignore storage quota errors */ }
 }
 
-export function loadLocalExamAnswerKeySSOT(
-  examId: string
-): readonly OnlineAnswerKeyItem[] | null {
+export function loadLocalExamAnswerKeySSOT(examId: string): readonly OnlineAnswerKeyItem[] | null {
   if (typeof window === "undefined" || !examId) return null;
   try {
     const raw = window.localStorage.getItem(TEACHER_EXAM_KEYS_STORAGE_KEY);
     if (!raw) return null;
     const map = JSON.parse(raw) as Record<string, readonly OnlineAnswerKeyItem[]>;
     return Array.isArray(map[examId]) ? map[examId] : null;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
-export function buildStudentExamShareUrlSSOT(exam: {
-  readonly examId: string;
-  readonly gradeId: string;
-}): string {
-  const origin =
-    typeof window !== "undefined" && window.location?.origin
-      ? window.location.origin
-      : "";
+export function buildStudentExamShareUrlSSOT(exam: { readonly examId: string; readonly gradeId: string }): string {
+  const origin = typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
   return `${origin}/student?tab=live_exam&gradeId=${encodeURIComponent(exam.gradeId)}&examId=${encodeURIComponent(exam.examId)}`;
 }
 
-function normalizeAndAutoExpireExams(rawList: readonly PublishedOnlineExam[]): {
-  readonly exams: readonly PublishedOnlineExam[];
-  readonly NewlyExpired: readonly PublishedOnlineExam[];
-} {
+function normalizeAndAutoExpireExams(rawList: readonly PublishedOnlineExam[]): { readonly exams: readonly PublishedOnlineExam[]; readonly NewlyExpired: readonly PublishedOnlineExam[] } {
   const nowMs = Date.now();
   const newlyExpired: PublishedOnlineExam[] = [];
-
   const normalized = rawList.map((item) => {
     const publishedAtIso = item.publishedAtIso || new Date().toISOString();
     const availabilityDays = typeof item.availabilityDays === "number" && item.availabilityDays > 0 ? item.availabilityDays : 7;
     const expiresAtIso = item.expiresAtIso || new Date(Date.parse(publishedAtIso) + availabilityDays * 86_400_000).toISOString();
-
     if (item.status === "active" && Date.parse(expiresAtIso) <= nowMs) {
       const archivedItem: PublishedOnlineExam = { ...item, availabilityDays, publishedAtIso, expiresAtIso, status: "archived" };
       newlyExpired.push(archivedItem);
@@ -95,7 +75,6 @@ function normalizeAndAutoExpireExams(rawList: readonly PublishedOnlineExam[]): {
     }
     return { ...item, availabilityDays, publishedAtIso, expiresAtIso };
   });
-
   return { exams: normalized, NewlyExpired: newlyExpired };
 }
 
@@ -210,6 +189,20 @@ export function publishOnlineExamSSOT(input: {
   persistExams([created, ...existing.filter((e) => e.examId !== created.examId)]);
   notifyRealtimeTableUpdated("electronic_exams");
   return created;
+}
+
+export function registerClonedPublishedExamSSOT(
+  exam: PublishedOnlineExam,
+  sourceExamId?: string
+): PublishedOnlineExam {
+  if (sourceExamId) {
+    const localKey = loadLocalExamAnswerKeySSOT(sourceExamId);
+    if (localKey && localKey.length > 0) saveLocalExamAnswerKeySSOT(exam.examId, localKey);
+  }
+  const existing = loadAllPublishedExamsSSOT();
+  persistExams([exam, ...existing.filter((e) => e.examId !== exam.examId)]);
+  notifyRealtimeTableUpdated("electronic_exams");
+  return exam;
 }
 
 export function updateOnlineExamSettingsSSOT(params: {

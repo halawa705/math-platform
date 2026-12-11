@@ -29,6 +29,7 @@ import {
   type OnlineExamSubmissionRecord,
 } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
 import PublishedExamSettingsEditorModal from "@/features/electronic-exams-hub/published-exam-settings-editor-modal";
+import ArchivedExamCloneDialog, { type ArchivedExamCloneSuccessInfo } from "./archived-exam-clone-dialog";
 
 export const MODULE_ID_ARCHIVED_ELECTRONIC_EXAMS_LIBRARY_TAB =
   "archived_electronic_exams_library_tab" as const;
@@ -39,6 +40,9 @@ export default function ArchivedElectronicExamsLibraryTab() {
   const [termFilter, setTermFilter] = useState<"all" | 1 | 2>("all");
   const [gradeFilter, setGradeFilter] = useState<string>("all");
   const [editingExam, setEditingExam] = useState<PublishedOnlineExam | null>(null);
+  const [cloningExamId, setCloningExamId] = useState<string | null>(null);
+  const [clonedBanner, setClonedBanner] = useState<ArchivedExamCloneSuccessInfo | null>(null);
+  const [copiedClonedUrl, setCopiedClonedUrl] = useState(false);
   const [customDaysById, setCustomDaysById] = useState<Record<string, number>>({});
   const [reopenedToastId, setReopenedToastId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -112,6 +116,30 @@ export default function ArchivedElectronicExamsLibraryTab() {
           <span>كل الاختبارات النشطة</span>
         </Link>
       </div>
+
+      {clonedBanner && (
+        <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-300 dark:border-emerald-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="font-black text-emerald-900 dark:text-emerald-200">
+            ✅ تم إنشاء ونشر النسخة المستقلة: «{clonedBanner.clonedExam.titleAr}» (تسليمات ودرجات منفصلة عن القديم)
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof navigator !== "undefined") void navigator.clipboard.writeText(clonedBanner.shareUrl);
+                setCopiedClonedUrl(true);
+                setTimeout(() => setCopiedClonedUrl(false), 2500);
+              }}
+              className="min-h-[36px] px-3 rounded-xl bg-emerald-600 text-white font-black cursor-pointer"
+            >
+              {copiedClonedUrl ? "✓ تم نسخ رابط النسخة الجديدة" : "🔗 نسخ رابط الطلاب للنسخة الجديدة"}
+            </button>
+            <Link href="/assessments" className="min-h-[36px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-400 font-black flex items-center">
+              🎯 عرض في الاختبارات النشطة
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* فلاتر الترم والصف الدراسي */}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5">
@@ -220,33 +248,32 @@ export default function ArchivedElectronicExamsLibraryTab() {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditingExam(exam)}
-                    className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer"
-                  >
+                  <button type="button" onClick={() => setCloningExamId((p) => (p === exam.examId ? null : exam.examId))} className="min-h-[38px] px-3 rounded-xl bg-[var(--hero-bg)] text-white text-xs font-black cursor-pointer">
+                    📋 نسخ كاختبار جديد (دفعة مستقلة)
+                  </button>
+                  <button type="button" onClick={() => setEditingExam(exam)} className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer">
                     ⚙️ تعديل الإعدادات والأسئلة
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyShareUrl(exam)}
-                    className="min-h-[38px] px-3 rounded-xl border border-[var(--border-hairline)] text-xs font-black cursor-pointer"
-                  >
+                  <button type="button" onClick={() => handleCopyShareUrl(exam)} className="min-h-[38px] px-3 rounded-xl border border-[var(--border-hairline)] text-xs font-black cursor-pointer">
                     {copiedId === exam.examId ? "✓ تم نسخ رابط الطلاب" : "🔗 نسخ رابط الطلاب"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (window.confirm(`حذف الاختبار «${exam.titleAr}» نهائياً؟`)) {
-                        deleteOnlineExamSSOT(exam.examId);
-                        refresh();
-                      }
-                    }}
-                    className="min-h-[38px] px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-black cursor-pointer"
-                  >
+                  <button type="button" onClick={() => { if (window.confirm(`حذف الاختبار «${exam.titleAr}» نهائياً؟`)) { deleteOnlineExamSSOT(exam.examId); refresh(); } }} className="min-h-[38px] px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-black cursor-pointer">
                     🗑️ حذف نهائي
                   </button>
                 </div>
+
+                {cloningExamId === exam.examId && (
+                  <ArchivedExamCloneDialog
+                    exam={exam}
+                    onClose={() => setCloningExamId(null)}
+                    onClonedSuccess={(info) => {
+                      setCloningExamId(null);
+                      setClonedBanner(info);
+                      setCopiedClonedUrl(false);
+                      refresh();
+                    }}
+                  />
+                )}
               </article>
             );
           })}
