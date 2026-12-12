@@ -26,6 +26,8 @@ import { buildStructuredDilationIR } from "./structured-dilation-homothety-figur
 import { buildStructuredParallelZigzagIR } from "./structured-parallel-zigzag-figure-builder";
 import { buildStructuredPythagorasSquaresIR } from "./structured-pythagoras-squares-figure-builder";
 import { buildStructuredVennDiagramIR } from "./structured-venn-sets-figure-builder";
+import { enrichMissingConstructionsFromPrompt } from "./geometry-prompt-constructions-auto-enricher";
+import { enrichGeometryFigureMarkingsFromPrompt } from "./geometry-prompt-markings-auto-enricher";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_FIGURE_BUILDER =
   "structured_geometry_figure_builder" as const;
@@ -76,6 +78,11 @@ export function buildStructuredGeometryFigure(
   if (!figure) return {};
   if (figure.rawSvgMarkup) {
     return { figure };
+  }
+  const enrichableTemplates = new Set(["triangle", "quadrilateral", "polygon_regular", "geometry_scene"]);
+  if (contextPromptArabic && enrichableTemplates.has(spec.template ?? "")) {
+    figure = enrichMissingConstructionsFromPrompt(figure, contextPromptArabic);
+    figure = enrichGeometryFigureMarkingsFromPrompt(figure, contextPromptArabic);
   }
   const report = verifyGeometryFigure(figure);
   const nonFatalSchematicRules = new Set(["length-scale", "length-order", "angle-degrees", "tick-equality", "parallel-marks"]);

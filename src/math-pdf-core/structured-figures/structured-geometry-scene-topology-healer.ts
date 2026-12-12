@@ -87,11 +87,33 @@ function unflattenCollinearTriangles(
   }
 }
 
+function isPointAnchoredOnAnySegment(
+  vId: string,
+  pos: ReadonlyMap<string, Point2DCoordinate>,
+  segments: readonly CanonicalSegmentNode[],
+  diag: number
+): boolean {
+  const p = pos.get(vId);
+  if (!p) return false;
+  for (const s of segments) {
+    if (s.fromVertexId === vId || s.toVertexId === vId) continue;
+    const a = pos.get(s.fromVertexId), b = pos.get(s.toVertexId);
+    if (!a || !b) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+    if (l2 < 1e-4) continue;
+    const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2;
+    const perp = Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / Math.sqrt(l2);
+    if (t > 0.03 && t < 0.97 && perp <= diag * 0.015) return true;
+  }
+  return false;
+}
+
 function snapFloatingSegmentEndpointsToPolygons(
   pos: Map<string, Point2DCoordinate>,
   segments: readonly CanonicalSegmentNode[],
   polygons: readonly (readonly string[])[] | undefined,
-  diag: number
+  diag: number,
+  protectedVertexIds?: ReadonlySet<string>
 ): void {
   if (!polygons || polygons.length === 0) return;
   const polyVerts = new Set(polygons.flat());
@@ -110,7 +132,8 @@ function snapFloatingSegmentEndpointsToPolygons(
     const pFrom = pos.get(s.fromVertexId), pTo = pos.get(s.toVertexId);
     if (!pFrom || !pTo) continue;
     for (const [vId, otherId] of [[s.fromVertexId, s.toVertexId], [s.toVertexId, s.fromVertexId]] as const) {
-      if (polyVerts.has(vId) || (degree.get(vId) ?? 0) !== 1) continue;
+      if (polyVerts.has(vId) || protectedVertexIds?.has(vId) || (degree.get(vId) ?? 0) !== 1) continue;
+      if (isPointAnchoredOnAnySegment(vId, pos, segments, diag)) continue;
       const pV = pos.get(vId)!, pO = pos.get(otherId)!;
       let bestHit: Point2DCoordinate | null = null;
       let bestDist = Infinity;
@@ -126,6 +149,43 @@ function snapFloatingSegmentEndpointsToPolygons(
       if (bestHit) pos.set(vId, bestHit);
     }
   }
+}
+
+function tryFixSquareCornerCongruence(
+  pos: Map<string, Point2DCoordinate>,
+  segments: readonly CanonicalSegmentNode[],
+  quad: readonly string[],
+  cId: string,
+  arm1Id: string,
+  arm2Id: string
+): boolean {
+  const idxC = quad.indexOf(cId);
+  const qA = quad[(idxC + 2) % 4], qB = quad[(idxC + 1) % 4], qD = quad[(idxC + 3) % 4];
+  const pC = pos.get(cId), pA = pos.get(qA), pB = pos.get(qB), pD = pos.get(qD);
+  const p1 = pos.get(arm1Id), p2 = pos.get(arm2Id);
+  if (!pC || !pA || !pB || !pD || !p1 || !p2) return false;
+  if (Math.abs(measureAngleDegrees(pC, p1, p2) - 90) <= 2.5) return false;
+  for (const [fId, eId] of [[arm1Id, arm2Id], [arm2Id, arm1Id]] as const) {
+    for (const [adj1, adj2] of [[qB, qD], [qD, qB]] as const) {
+      const pF = pos.get(fId)!, pAdj1 = pos.get(adj1)!, pAdj2 = pos.get(adj2)!;
+      const e1x = pAdj1.x - pA.x, e1y = pAdj1.y - pA.y, l1 = Math.hypot(e1x, e1y);
+      const e2x = pAdj2.x - pA.x, e2y = pAdj2.y - pA.y, l2 = Math.hypot(e2x, e2y);
+      if (l1 < 1e-4 || l2 < 1e-4 || Math.abs(l1 / l2 - 1) > 0.08) continue;
+      const tEdge = ((pF.x - pA.x) * e1x + (pF.y - pA.y) * e1y) / (l1 * l1);
+      const perpEdge = Math.abs((pF.x - pA.x) * e1y - (pF.y - pA.y) * e1x) / l1;
+      const connectsE = segments.some((s) => (s.fromVertexId === adj1 && s.toVertexId === eId) || (s.toVertexId === adj1 && s.fromVertexId === eId));
+      if (perpEdge > l1 * 0.04 || tEdge <= 0.04 || tEdge >= 0.96 || !connectsE) continue;
+      const dAF = measureDistance(pA, pF);
+      const pFNew = { x: r3(pA.x + (e2x / l2) * dAF), y: r3(pA.y + (e2y / l2) * dAF) };
+      const pENew = { x: r3(pAdj1.x + (e1x / l1) * (l1 - dAF)), y: r3(pAdj1.y + (e1y / l1) * (l1 - dAF)) };
+      if (Math.abs(measureAngleDegrees(pC, pFNew, pENew) - 90) <= 1.0) {
+        pos.set(fId, pFNew);
+        pos.set(eId, pENew);
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function solveAuxiliaryRightAnglesAroundQuads(
@@ -148,6 +208,7 @@ function solveAuxiliaryRightAnglesAroundQuads(
     const arm1InQuad = hostQuad.includes(ang.arm1VertexId);
     const arm2InQuad = hostQuad.includes(ang.arm2VertexId);
     if (arm1InQuad && arm2InQuad) continue;
+    if (!arm1InQuad && !arm2InQuad && tryFixSquareCornerCongruence(pos, segments, hostQuad, ang.vertexId, ang.arm1VertexId, ang.arm2VertexId)) continue;
     const freeId = !arm1InQuad && (deg.get(ang.arm1VertexId) ?? 0) <= 2 ? ang.arm1VertexId : !arm2InQuad && (deg.get(ang.arm2VertexId) ?? 0) <= 2 ? ang.arm2VertexId : null;
     if (!freeId) continue;
     const fixedId = freeId === ang.arm1VertexId ? ang.arm2VertexId : ang.arm1VertexId;
@@ -269,8 +330,9 @@ export function healGeometrySceneTopology(params: {
   readonly angles: readonly CanonicalAngleNode[];
   readonly polygons?: readonly (readonly string[])[];
   readonly contextPromptArabic?: string;
+  readonly protectedVertexIds?: ReadonlySet<string>;
 }): void {
-  const { vertices, segments, angles, polygons, contextPromptArabic } = params;
+  const { vertices, segments, angles, polygons, contextPromptArabic, protectedVertexIds } = params;
   if (vertices.length < 3) return;
   const pos = new Map<string, Point2DCoordinate>(vertices.map((v) => [v.id, { ...v.position }]));
   const xs = vertices.map((v) => v.position.x), ys = vertices.map((v) => v.position.y);
@@ -278,7 +340,7 @@ export function healGeometrySceneTopology(params: {
 
   unflattenCollinearTriangles(pos, segments, polygons);
   healSymmetricTwinTriangles(pos, polygons, contextPromptArabic);
-  snapFloatingSegmentEndpointsToPolygons(pos, segments, polygons, diag);
+  snapFloatingSegmentEndpointsToPolygons(pos, segments, polygons, diag, protectedVertexIds);
   solveAuxiliaryRightAnglesAroundQuads(pos, segments, angles, polygons);
   adjustRayPointForEqualSegments(pos, segments, polygons, contextPromptArabic);
   alignParallelQuadEdges(pos, angles, polygons, contextPromptArabic);

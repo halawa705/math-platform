@@ -38,6 +38,24 @@ export interface AngleProjectorOptions {
   readonly editorialTextbookStyle?: boolean;
 }
 
+function rayCrossesSegment(
+  vx: number,
+  vy: number,
+  cx: number,
+  cy: number,
+  s: ScreenSegmentObstacle,
+  vertexId: string
+): boolean {
+  if (s.isCompositeSpan || s.fromId === vertexId || s.toId === vertexId) return false;
+  const dx1 = cx - vx, dy1 = cy - vy;
+  const dx2 = s.x2 - s.x1, dy2 = s.y2 - s.y1;
+  const det = dx1 * dy2 - dy1 * dx2;
+  if (Math.abs(det) < 1e-4) return false;
+  const t = ((s.x1 - vx) * dy2 - (s.y1 - vy) * dx2) / det;
+  const u = ((s.x1 - vx) * dy1 - (s.y1 - vy) * dx1) / det;
+  return t > 0.02 && t < 1.04 && u > 0.02 && u < 0.98;
+}
+
 export function projectGeometryAnglesSVGMarkup(
   opts: AngleProjectorOptions
 ): string {
@@ -190,9 +208,11 @@ export function projectGeometryAnglesSVGMarkup(
       if (opts.occupiedBoxes || opts.obstacleSegments) {
         let bestCost = Infinity;
         let bestBox = createCenteredBox(lx, ly - 2.6, estW, estH);
+        const innerDist = Math.max(rArc + 4, labelDist - 5);
+        const maxSafeD = Math.max(minSafeArcDist, Math.min(len1, len2) * 0.62);
         const distChoices = isLongLabel
-          ? [labelDist, labelDist + 7, labelDist + 14, labelDist + 22, labelDist + 30, labelDist + 38]
-          : [labelDist, labelDist + 7, labelDist + 14, labelDist + 22, labelDist + 30];
+          ? [innerDist, labelDist, labelDist + 5, labelDist + 11, labelDist + 18, labelDist + 26, labelDist + 34]
+          : [innerDist, labelDist, labelDist + 5, labelDist + 11, labelDist + 18, labelDist + 26];
         const maxAngDelta = Math.min(0.28, Math.abs(diff) * 0.28);
         const angChoices = maxAngDelta >= 0.08 ? [0, maxAngDelta * 0.7, -maxAngDelta * 0.7] : [0];
         for (const d of distChoices) {
@@ -204,11 +224,15 @@ export function projectGeometryAnglesSVGMarkup(
             if (d < minSafeArcDist) {
               cost += (minSafeArcDist - d) * 85;
             }
+            if (d > maxSafeD) {
+              cost += 900 + (d - maxSafeD) * 45;
+            }
             for (const ob of opts.occupiedBoxes ?? []) {
               const area = boxOverlapArea(box, ob, 1);
               if (area > 0) cost += 600 + area * 10;
             }
             for (const s of opts.obstacleSegments ?? []) {
+              if (rayCrossesSegment(vx, vy, cx, cy, s, ang.vertexId)) cost += 5000;
               if (segmentIntersectsBox(s, box, 1.5)) cost += 300;
             }
             if (cost < bestCost) {

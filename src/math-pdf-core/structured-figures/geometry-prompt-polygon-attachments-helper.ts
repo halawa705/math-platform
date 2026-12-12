@@ -112,8 +112,9 @@ function attachExternalParallelogramOrRhombus(
   const midX = (pA.x + pB.x) / 2, midY = (pA.y + pB.y) / 2;
   if (nx * (midX - center.x) + ny * (midY - center.y) < 0) { nx = -nx; ny = -ny; }
 
-  const depth = isRhombus ? edgeLen : edgeLen * 0.92;
-  const skew = isRhombus ? edgeLen * 0.42 : edgeLen * 0.36;
+  const skewRatio = isRhombus ? 0.4 : 0.36;
+  const depth = isRhombus ? edgeLen * Math.sqrt(1 - skewRatio * skewRatio) : edgeLen * 0.92;
+  const skew = edgeLen * skewRatio;
   const ux = dx / edgeLen, uy = dy / edgeLen;
   const offX = nx * depth + ux * skew;
   const offY = ny * depth + uy * skew;

@@ -86,6 +86,38 @@ function resolveRightAnglePairAtVertex(
   return bestErr <= 35 ? best : null;
 }
 
+export function ensurePolygonEdgesAndSplitCollinear(params: {
+  readonly spec: GeometrySceneFigureSpec;
+  readonly figureId: string;
+  readonly vertices: CanonicalVertexNode[];
+  readonly segments: CanonicalSegmentNode[];
+}): void {
+  const { spec, figureId, vertices, segments } = params;
+  const posMap = new Map<string, Point2DCoordinate>(vertices.map((v) => [v.id, v.position]));
+  const hasSeg = (a: string, b: string) =>
+    segments.some((s) => geomPairKey(s.fromVertexId, s.toVertexId) === geomPairKey(a, b));
+  for (const poly of spec.polygons ?? []) {
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      if (a && b && a !== b && posMap.has(a) && posMap.has(b) && !hasSeg(a, b)) {
+        segments.push({ id: `${figureId}_pe_${a}${b}_${segments.length}`, fromVertexId: a, toVertexId: b, strokeStyle: "solid" });
+      }
+    }
+  }
+  const parsedLabels = parseLabelsMapToSidesAnglesMeta(spec.labels);
+  const wantedEdges = new Set<string>(Object.keys(parsedLabels.sides).map((k) => geomPairKey(k[0], k[1])));
+  for (const grp of spec.equalSegmentGroups ?? []) {
+    for (const e of grp) if (e.length === 2) wantedEdges.add(geomPairKey(e[0], e[1]));
+  }
+  splitCollinearSegmentsByWantedEdges({ figureId, prefix: "sc", segments, posMap, wantedEdges });
+  annotateSegmentsTicksParallelAndLabels({
+    segments,
+    sides: parsedLabels.sides,
+    equalSegmentGroups: spec.equalSegmentGroups,
+    asked: spec.asked,
+  });
+}
+
 export function applyGeometrySceneRichAnnotations(params: {
   readonly spec: GeometrySceneFigureSpec;
   readonly figureId: string;
@@ -94,8 +126,9 @@ export function applyGeometrySceneRichAnnotations(params: {
   readonly angles: CanonicalAngleNode[];
   readonly shadedRegions: CanonicalShadedRegionNode[];
   readonly interiorBadges: CanonicalInteriorBadgeNode[];
+  readonly skipCollinearSplit?: boolean;
 }): void {
-  const { spec, figureId, vertices, segments, angles, shadedRegions, interiorBadges } = params;
+  const { spec, figureId, vertices, segments, angles, shadedRegions, interiorBadges, skipCollinearSplit } = params;
   const posMap = new Map<string, Point2DCoordinate>(vertices.map((v) => [v.id, v.position]));
   const hasSeg = (a: string, b: string) => segments.some((s) => geomPairKey(s.fromVertexId, s.toVertexId) === geomPairKey(a, b));
   const addSeg = (a: string, b: string, opts: Partial<CanonicalSegmentNode> = {}) => {
@@ -116,7 +149,9 @@ export function applyGeometrySceneRichAnnotations(params: {
   for (const grp of spec.equalSegmentGroups ?? []) {
     for (const e of grp) if (e.length === 2) wantedEdges.add(geomPairKey(e[0], e[1]));
   }
-  splitCollinearSegmentsByWantedEdges({ figureId, prefix: "sc", segments, posMap, wantedEdges });
+  if (!skipCollinearSplit) {
+    splitCollinearSegmentsByWantedEdges({ figureId, prefix: "sc", segments, posMap, wantedEdges });
+  }
 
   // تصنيف مجموعات التوازي (إذا كانت 4 عناصر غير متوازية مع بعضها نفصلها إلى زوجين)
   const parGroups = spec.parallelGroups ?? [];

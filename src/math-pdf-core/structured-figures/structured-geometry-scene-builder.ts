@@ -23,7 +23,10 @@ import {
   mapSceneAnglesToIR,
   mapSceneSegmentsToIR,
 } from "./structured-triangle-extensions-helper";
-import { applyGeometrySceneRichAnnotations } from "./structured-geometry-scene-annotations-helper";
+import {
+  applyGeometrySceneRichAnnotations,
+  ensurePolygonEdgesAndSplitCollinear,
+} from "./structured-geometry-scene-annotations-helper";
 import { healGeometrySceneTopology } from "./structured-geometry-scene-topology-healer";
 import { refineGeometrySceneCoordinates } from "./structured-geometry-scene-coordinate-refiner";
 import { enrichGeometryFigureMarkingsFromPrompt } from "./geometry-prompt-markings-auto-enricher";
@@ -120,6 +123,9 @@ export function buildStructuredGeometrySceneIR(
   }
 
   if (spec.template === "geometry_scene") {
+    const protectedVertexIds = new Set(
+      (constructions ?? []).map((c) => ("id" in c && typeof c.id === "string" ? c.id : "")).filter(Boolean)
+    );
     applyGeometrySceneRichAnnotations({
       spec,
       figureId,
@@ -128,6 +134,7 @@ export function buildStructuredGeometrySceneIR(
       angles,
       shadedRegions,
       interiorBadges,
+      skipCollinearSplit: !("grid" in spec && spec.grid),
     });
     if (!("grid" in spec && spec.grid)) {
       healGeometrySceneTopology({
@@ -136,6 +143,13 @@ export function buildStructuredGeometrySceneIR(
         angles,
         polygons: spec.polygons,
         contextPromptArabic,
+        protectedVertexIds,
+      });
+      ensurePolygonEdgesAndSplitCollinear({
+        spec,
+        figureId,
+        vertices,
+        segments,
       });
       if (contextPromptArabic) {
         const preMarked = enrichGeometryFigureMarkingsFromPrompt(
