@@ -11,22 +11,20 @@ import type {
   GraphFunctionSpec,
   HalfPlaneShading,
 } from "@math-pdf-core/ssot/cartesian-graph-spec-ssot";
-import {
-  formatNumeralsByModeSSOT,
-  localizeGeometricVertexLabelSSOT,
-  type MathNotationLanguage,
-  type NumeralDisplayMode,
+import type {
+  MathNotationLanguage,
+  NumeralDisplayMode,
 } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
-import {
-  buildCoordinateAxesAndTicksSvg,
-  buildRoundedLabelPillSvg,
-} from "../analytic-function-family/coordinate-grid-shared-renderer";
-import {
-  boxOverlapArea,
-  createCenteredBox,
-  type ScreenBox,
-} from "../svg-label-collision-layout-solver";
+import { buildCoordinateAxesAndTicksSvg } from "../analytic-function-family/coordinate-grid-shared-renderer";
+import type { ScreenBox } from "../svg-label-collision-layout-solver";
 import { buildGraphInclinationAndProjectionsSvg } from "./graph-inclination-and-projections-svg";
+import {
+  collectMergedGraphPoints,
+  formatPointPillLabel,
+  placeLabelWithCollisionAvoidance,
+  renderExplicitFunctionLineLabelsSvg,
+  resolveCandidateOffsetsForPoint,
+} from "./graph-label-placement-helper";
 
 export const MODULE_ID_GRAPH_SVG_PROJECTOR = "graph_svg_projector" as const;
 
@@ -201,69 +199,49 @@ export function projectCartesianGraphToSVGMarkup(
     })
     .join("");
 
-  // 4. النقاط مع منع تداخل البطاقات مع المحاور والنقاط الأخرى
-  const allPoints = [...spec.points];
-  for (const fn of spec.functions) {
-    if (fn.vertexPoint) allPoints.push(fn.vertexPoint);
-  }
-
+  // 4. النقاط وتسميات المضلعات والمستقيمات مع منع تداخل البطاقات وتكرار الإحداثيات
+  const allPoints = collectMergedGraphPoints(spec);
   const placedLabelBoxes: ScreenBox[] = [...axesRes.axisOccupiedBoxes];
-  const candidateOffsets = [
-    { dx: 0, dy: -8 },
-    { dx: 12, dy: -7 },
-    { dx: -12, dy: -7 },
-    { dx: 0, dy: 14 },
-    { dx: 14, dy: 12 },
-    { dx: -14, dy: 12 },
-  ];
 
   const pointsSvg = allPoints
     .map((pt) => {
       const px = sx(pt.x);
       const py = sy(pt.y);
-      const locPtLabel = pt.label ? localizeGeometricVertexLabelSSOT(pt.label, notation) : "";
-      const coords = `(${formatNumeralsByModeSSOT(pt.x, numeralMode)}, ${formatNumeralsByModeSSOT(pt.y, numeralMode)})`;
-      const lbl = pt.hideCoordinates ? locPtLabel : locPtLabel ? `${locPtLabel}${coords}` : coords;
+      const lbl = formatPointPillLabel(pt, notation, numeralMode);
 
       const fill = pt.style === "hollow" ? "#FFFFFF" : accentColor;
       const strokeW = pt.style === "hollow" ? "1.4" : "0.95";
       const stroke = pt.style === "hollow" ? accentColor : "#FFFFFF";
 
-      let labelSvg = "";
-      if (lbl) {
-        const estW = Math.max(12, lbl.length * 4.4 + 5);
-        let best = { lx: px, ly: py - 7, cost: Infinity, box: createCenteredBox(px, py - 10, estW, 11) };
-        for (const off of candidateOffsets) {
-          const cx = px + off.dx;
-          const cy = py + off.dy;
-          const box = createCenteredBox(cx, cy - 2.5, estW, 11);
-          let cost = 0;
-          for (const ob of placedLabelBoxes) {
-            const ov = boxOverlapArea(box, ob, 1);
-            if (ov > 0) cost += 500 + ov * 10;
-          }
-          if (box.minX < 2 || box.maxX > width - 2 || box.minY < 2 || box.maxY > height - 2) cost += 120;
-          if (cost < best.cost) {
-            best = { lx: cx, ly: cy, cost, box };
-            if (cost === 0) break;
-          }
-        }
-        placedLabelBoxes.push(best.box);
-        labelSvg = buildRoundedLabelPillSvg({
-          x: best.lx,
-          y: best.ly,
-          text: lbl,
-          fontSize: 7.2,
-          fill: strokeColor,
-          fontWeight: 800,
-          bgOpacity: 0.9,
-          isLtr: true,
-        });
-      }
+      const labelSvg = lbl
+        ? placeLabelWithCollisionAvoidance({
+            anchorX: px,
+            anchorY: py,
+            text: lbl,
+            offsets: resolveCandidateOffsetsForPoint(pt, spec),
+            placedBoxes: placedLabelBoxes,
+            width,
+            height,
+            fill: strokeColor,
+          })
+        : "";
 
       return `<circle cx="${px}" cy="${py}" r="2.7" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />${labelSvg}`;
     })
     .join("");
+
+  const fnLabelsSvg = renderExplicitFunctionLineLabelsSvg({
+    spec,
+    sx,
+    sy,
+    pad,
+    width,
+    height,
+    strokeColor,
+    accentColor,
+    numeralMode,
+    placedBoxes: placedLabelBoxes,
+  });
 
   const extrasSvg = buildGraphInclinationAndProjectionsSvg({
     spec,
@@ -273,5 +251,5 @@ export function projectCartesianGraphToSVGMarkup(
     notation,
   });
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="0 0 ${width} ${height}" style="direction:ltr" class="w-full h-auto select-none">${bgRectSvg}${shadingSvg}${axesRes.svgMarkup}${axesSymSvg}${polygonsSvg}${curvesSvg}${extrasSvg}${pointsSvg}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="0 0 ${width} ${height}" style="direction:ltr" class="w-full h-auto select-none">${bgRectSvg}${shadingSvg}${axesRes.svgMarkup}${axesSymSvg}${polygonsSvg}${curvesSvg}${extrasSvg}${fnLabelsSvg}${pointsSvg}</svg>`;
 }

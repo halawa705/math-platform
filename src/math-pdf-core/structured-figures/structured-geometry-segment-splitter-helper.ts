@@ -12,6 +12,26 @@ export const MODULE_ID_STRUCTURED_GEOMETRY_SEGMENT_SPLITTER_HELPER =
 export const geomPairKey = (a: string, b: string): string =>
   [a.toUpperCase(), b.toUpperCase()].sort().join("|");
 
+const EXPLICIT_LENGTH_UNIT_RE = /(?:سم|سنتيمتر|متر|مم|ملم|كم|cm|mm|km|\d\s*م(?:\s|$|،|\.))$/i;
+const PROMPT_HAS_LENGTH_UNIT_RE = /(?:سم|سنتيمتر|متر|مم|ملم|كم|cm|mm|km|\d\s*م(?:\s|$|،|\.))(?=$|\s|،|\.|²|³)/i;
+const SYMBOLIC_OR_UNKNOWN_LEN_RE = /[a-zA-Z\u0621-\u064A√؟?]/;
+
+export function resolveSideDefaultUnit(params: {
+  readonly value: string;
+  readonly explicitUnit?: string;
+  readonly contextPromptArabic?: string;
+}): string | undefined {
+  if (params.explicitUnit) return params.explicitUnit;
+  const trimmed = params.value.trim();
+  if (!trimmed || EXPLICIT_LENGTH_UNIT_RE.test(trimmed) || SYMBOLIC_OR_UNKNOWN_LEN_RE.test(trimmed)) {
+    return undefined;
+  }
+  if (params.contextPromptArabic !== undefined && !PROMPT_HAS_LENGTH_UNIT_RE.test(params.contextPromptArabic)) {
+    return undefined;
+  }
+  return "سم";
+}
+
 export function parseEdgeLengthLabel(
   raw: number | string | undefined
 ): { value: string; unit?: string; labelKind: "given" | "unknown" } | undefined {

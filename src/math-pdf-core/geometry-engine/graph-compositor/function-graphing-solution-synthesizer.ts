@@ -76,7 +76,7 @@ function extractFunctionSpecFromPrompt(promptText: string): ParsedPromptFunction
     .replace(/\s+/g, " ");
 
   const eqMatch = cleaned.match(
-    /(?:([دقر])\s*\(\s*([سصن])\s*\)|([fghp])\s*\(\s*([xt])\s*\)|(?<![0-9a-zA-Z\u0621-\u064A])(?:(ص)|(y)))\s*=\s*([^،؛؟\n]+?)(?=\s*(?:\.(?=\s|$)|،|؛|؟|مستعين|في\s*الفترة|لقيم|حيث|و\s*من|من\s*الرسم|ثم\s+أوجد|ثم\s+استنتج|فأوجد|$))/i
+    /(?:([دقر])\s*\(\s*([سصن])\s*\)|([fghp])\s*\(\s*([xt])\s*\)|(?<![0-9a-zA-Z\u0621-\u064A])(?:(ص)|(y)))\s*=\s*([^،؛؟\n]+?)(?=\s*(?:\.(?=\s|$)|،|؛|؟|مستعين|متخذ|في\s*الفترة|على\s*الفترة|لقيم|حيث|\\in|∈|و\s*من|من\s*الرسم|ثم\s+أوجد|ثم\s+استنتج|فأوجد|$))/i
   );
   if (!eqMatch) {
     const imp = parseImplicitLinearEquation(cleaned);
@@ -236,7 +236,13 @@ export function enrichGraphingQuestionWithTableAndSolutionGraph(params: {
 
   const vx = fnSpec.kind === "quadratic" ? -fnSpec.b / (2 * fnSpec.a) : 0;
   const vy = fnSpec.kind === "quadratic" ? evalFnValue(fnSpec, vx) : 0;
-  const filteredSteps = existingSteps.filter((s) => !/(?:تكوين\s+جدول|الأزواج\s+المرتبة\s+هي)/i.test(s));
+  const orderedPairCount = (step: string): number =>
+    (step.match(/\(\s*[+-]?\d+(?:\.\d+)?\s*[,،]\s*[+-]?\d+(?:\.\d+)?\s*\)/g) ?? []).length;
+  const filteredSteps = existingSteps.filter(
+    (s) =>
+      !/(?:تكوين\s+جدول|الأزواج\s+المرتبة\s+هي|نكوّن\s+جدول|بالتعويض\s+نحصل\s+على\s+(?:النقاط|الأزواج)|جدول\s+القيم)/i.test(s) &&
+      orderedPairCount(s) < 4
+  );
 
   let enrichedSteps: string[];
   if (hasExistingTable) {

@@ -17,7 +17,10 @@ import type {
   PolygonRegularFigureSpec,
 } from "./structured-figure-spec-ssot";
 import { solveGeometryConstructions } from "./structured-geometry-constructions-solver";
-import { parseEdgeLengthLabel } from "./structured-geometry-segment-splitter-helper";
+import {
+  parseEdgeLengthLabel,
+  resolveSideDefaultUnit,
+} from "./structured-geometry-segment-splitter-helper";
 import { buildStructuredThalesParallelLinesIR } from "./structured-thales-parallel-lines-builder";
 
 export const MODULE_ID_STRUCTURED_PARALLEL_POLYGON_BUILDER =
@@ -125,7 +128,8 @@ export function buildStructuredParallelTransversalIR(
 export function buildStructuredPolygonRegularIR(
   spec: PolygonRegularFigureSpec,
   figureId: string,
-  notationLanguage: MathNotationLanguage
+  notationLanguage: MathNotationLanguage,
+  contextPromptArabic?: string
 ): CanonicalGeometryFigureIR {
   const n = Math.max(3, Math.min(12, spec.sidesCount));
   const defaultNames = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
@@ -146,6 +150,9 @@ export function buildStructuredPolygonRegularIR(
 
   const posMap = new Map(vertices.map((v) => [v.id, v.position]));
   const parsedSideLen = spec.sideLength !== undefined ? parseEdgeLengthLabel(spec.sideLength) : undefined;
+  const resolvedUnit = parsedSideLen
+    ? resolveSideDefaultUnit({ value: parsedSideLen.value, explicitUnit: parsedSideLen.unit, contextPromptArabic })
+    : undefined;
   const segments: CanonicalSegmentNode[] = polyIds.map((id, idx) => ({
     id: `${figureId}_e${idx}`,
     fromVertexId: id,
@@ -153,7 +160,7 @@ export function buildStructuredPolygonRegularIR(
     tickMarks: 1,
     lengthLabel:
       idx === 0 && parsedSideLen
-        ? { value: parsedSideLen.value, unit: parsedSideLen.unit ?? "سم", labelKind: parsedSideLen.labelKind }
+        ? { value: parsedSideLen.value, ...(resolvedUnit ? { unit: resolvedUnit } : {}), labelKind: parsedSideLen.labelKind }
         : undefined,
   }));
   const angles: CanonicalAngleNode[] = [];

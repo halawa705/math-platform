@@ -33,6 +33,7 @@ import {
   solveQuadrilateralCoordinates,
 } from "./structured-quadrilateral-details-helper";
 import { solveAdvancedQuadrilateralCoordinates } from "./structured-quadrilateral-constructions-builder";
+import { resolveSideDefaultUnit } from "./structured-geometry-segment-splitter-helper";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SHAPES_HELPER =
   "structured_geometry_shapes_helper" as const;
@@ -85,7 +86,8 @@ function isAskedTarget(asked: string | undefined, keys: readonly string[]): bool
 export function buildStructuredTriangleIR(
   spec: TriangleFigureSpec,
   figureId: string,
-  notationLanguage: MathNotationLanguage
+  notationLanguage: MathNotationLanguage,
+  contextPromptArabic?: string
 ): CanonicalGeometryFigureIR {
   const [vA, vB, vC] = spec.vertices ?? ["A", "B", "C"];
   const sAB = parseSideValue(getEdgeValue(spec.sides, vA, vB));
@@ -114,13 +116,16 @@ export function buildStructuredTriangleIR(
     parsed: { num?: number; text: string; unit?: string }
   ): CanonicalSegmentNode => {
     const askedHere = !parsed.text && isAskedTarget(spec.asked, [`${from}${to}`, `${to}${from}`]);
+    const unit = parsed.text
+      ? resolveSideDefaultUnit({ value: parsed.text, explicitUnit: parsed.unit, contextPromptArabic })
+      : undefined;
     return {
       id: `${figureId}_${from}${to}`,
       fromVertexId: from,
       toVertexId: to,
       tickMarks: hasTick(from, to),
       lengthLabel: parsed.text
-        ? { value: parsed.text, unit: parsed.unit ?? "سم", labelKind: "given" }
+        ? { value: parsed.text, ...(unit ? { unit } : {}), labelKind: "given" }
         : askedHere
           ? { value: "؟", labelKind: "unknown" }
           : undefined,
@@ -224,7 +229,8 @@ export function buildStructuredTriangleIR(
 export function buildStructuredQuadrilateralIR(
   spec: QuadrilateralFigureSpec,
   figureId: string,
-  notationLanguage: MathNotationLanguage
+  notationLanguage: MathNotationLanguage,
+  contextPromptArabic?: string
 ): CanonicalGeometryFigureIR {
   const [vA, vB, vC, vD] = spec.vertices ?? ["A", "B", "C", "D"];
   const sAB = parseSideValue(getEdgeValue(spec.sides, vA, vB));
@@ -270,14 +276,19 @@ export function buildStructuredQuadrilateralIR(
   const isRectOrSquare = spec.subtype === "rectangle" || spec.subtype === "square";
   const isParallel = isRectOrSquare || spec.subtype === "parallelogram" || spec.subtype === "rhombus";
   const isUnitlessDiag = diagNum !== undefined && !sAC.unit && !sBD.unit && !sAB.unit;
-  const edge = (from: string, to: string, parsed: { text: string; unit?: string }, pArrow?: 1 | 2): CanonicalSegmentNode => ({
-    id: `${figureId}_${from}${to}`,
-    fromVertexId: from,
-    toVertexId: to,
-    parallelArrows: pArrow,
-    tickMarks: spec.subtype === "square" || spec.subtype === "rhombus" ? 1 : undefined,
-    lengthLabel: parsed.text ? { value: parsed.text, ...(parsed.unit ? { unit: parsed.unit } : isUnitlessDiag ? {} : { unit: "سم" }), labelKind: "given" } : undefined,
-  });
+  const edge = (from: string, to: string, parsed: { text: string; unit?: string }, pArrow?: 1 | 2): CanonicalSegmentNode => {
+    const unit = parsed.text && !isUnitlessDiag
+      ? resolveSideDefaultUnit({ value: parsed.text, explicitUnit: parsed.unit, contextPromptArabic })
+      : parsed.unit;
+    return {
+      id: `${figureId}_${from}${to}`,
+      fromVertexId: from,
+      toVertexId: to,
+      parallelArrows: pArrow,
+      tickMarks: spec.subtype === "square" || spec.subtype === "rhombus" ? 1 : undefined,
+      lengthLabel: parsed.text ? { value: parsed.text, ...(unit ? { unit } : {}), labelKind: "given" } : undefined,
+    };
+  };
 
   const segments: CanonicalSegmentNode[] = [
     edge(vA, vB, sAB, isParallel || spec.subtype === "trapezoid" ? 1 : undefined),

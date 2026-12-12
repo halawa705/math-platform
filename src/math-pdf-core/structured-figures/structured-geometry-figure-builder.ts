@@ -63,8 +63,8 @@ export function buildStructuredGeometryFigure(
     figure = scene.figure;
   } else if (spec.template === "solid_3d") {
     figure = buildStructuredSolid3DFigureIR(spec, figureId, notationLanguage);
-  } else if (spec.template === "triangle") figure = buildStructuredTriangleIR(spec, figureId, notationLanguage);
-  else if (spec.template === "quadrilateral") figure = buildStructuredQuadrilateralIR(spec, figureId, notationLanguage);
+  } else if (spec.template === "triangle") figure = buildStructuredTriangleIR(spec, figureId, notationLanguage, contextPromptArabic);
+  else if (spec.template === "quadrilateral") figure = buildStructuredQuadrilateralIR(spec, figureId, notationLanguage, contextPromptArabic);
   else if (spec.template === "circle") figure = buildStructuredSingleCircleIR(spec, figureId, notationLanguage);
   else if (spec.template === "two_circles") figure = buildStructuredTwoCirclesIR(spec, figureId, notationLanguage);
   else if (spec.template === "paired_polygons") figure = buildStructuredPairedPolygonsIR(spec, figureId, notationLanguage);
@@ -72,7 +72,7 @@ export function buildStructuredGeometryFigure(
   else if (spec.template === "parallel_transversal") figure = buildStructuredParallelTransversalIR(spec, figureId, notationLanguage);
   else if (spec.template === "parallel_zigzag") figure = buildStructuredParallelZigzagIR(spec, figureId, notationLanguage);
   else if (spec.template === "pythagoras_squares") figure = buildStructuredPythagorasSquaresIR(spec, figureId, notationLanguage);
-  else if (spec.template === "polygon_regular") figure = buildStructuredPolygonRegularIR(spec, figureId, notationLanguage);
+  else if (spec.template === "polygon_regular") figure = buildStructuredPolygonRegularIR(spec, figureId, notationLanguage, contextPromptArabic);
   else if (spec.template === "venn_diagram") figure = buildStructuredVennDiagramIR(spec, figureId, notationLanguage);
 
   if (!figure) return {};

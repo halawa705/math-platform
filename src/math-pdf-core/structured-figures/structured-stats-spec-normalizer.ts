@@ -102,7 +102,68 @@ export function extractPartialStatsSpec(record: Record<string, unknown>): Partia
   return { template: tpl, title, labels, ...(yMin !== undefined ? { yMin } : {}) };
 }
 
+export function normalizeFrequencyTableFields(
+  rawHeaders: unknown,
+  rawRows: unknown
+): { readonly headers: string[]; readonly rows: Array<Array<string | number>> } {
+  const headers = Array.isArray(rawHeaders)
+    ? rawHeaders.map((h) => String(h ?? "").trim())
+    : [];
+  const rows: Array<Array<string | number>> = Array.isArray(rawRows)
+    ? rawRows
+        .filter((r): r is unknown[] => Array.isArray(r))
+        .map((r) => r.map((c) => (typeof c === "number" ? c : String(c ?? "").trim())))
+    : [];
+
+  // الشكل B: جدول أفقي وضع صف العناوين في headers وباقي الصفوف في rows
+  if (headers.length >= 4 && rows.length >= 1 && rows.length <= 2 && rows[0].length >= headers.length - 1) {
+    const firstRowHasHeader = rows[0].length === headers.length;
+    const normHeaders = [
+      headers[0] || "المجموعات",
+      firstRowHasHeader ? String(rows[0][0] || "التكرار") : "التكرار",
+      ...(rows[1] ? [rows[1].length === headers.length ? String(rows[1][0] || "التكرار 2") : "التكرار 2"] : []),
+    ];
+    const startOffset = firstRowHasHeader ? 1 : 0;
+    const normRows = headers.slice(1).map((lbl, idx) => [
+      lbl,
+      rows[0][idx + startOffset] ?? "",
+      ...(rows[1] ? [rows[1][idx + (rows[1].length === headers.length ? 1 : 0)] ?? ""] : []),
+    ]);
+    return { headers: normHeaders, rows: normRows };
+  }
+
+  // الشكل C: جدول أفقي من صفّين أو ثلاثة صفوف متتالية داخل rows
+  if (rows.length >= 2 && rows.length <= 3 && rows[0].length >= 4 && headers.length <= 3) {
+    const firstCell0 = String(rows[0][0] ?? "").trim();
+    const firstCell1 = String(rows[1][0] ?? "").trim();
+    const row0StartsWithHeader =
+      (headers[0] && firstCell0 === headers[0]) ||
+      (/^[A-Za-z\u0600-\u06FF\s()]+$/.test(firstCell0) && !/^\d/.test(firstCell0) && !/^[-–]/.test(firstCell0) && /\d/.test(String(rows[0][1] ?? "")));
+    const startCol = row0StartsWithHeader ? 1 : 0;
+    const normHeaders = row0StartsWithHeader
+      ? [firstCell0 || headers[0] || "المجموعات", firstCell1 || headers[1] || "التكرار", ...(rows[2] ? [String(rows[2][0] ?? headers[2] ?? "التكرار 2")] : [])]
+      : [headers[0] || "المجموعات", headers[1] || "التكرار", ...(rows[2] ? [headers[2] || "التكرار 2"] : [])];
+    const colCount = rows[0].length;
+    const normRows: Array<Array<string | number>> = [];
+    for (let c = startCol; c < colCount; c++) {
+      normRows.push([
+        rows[0][c] ?? "",
+        rows[1][c] ?? "",
+        ...(rows[2] ? [rows[2][c] ?? ""] : []),
+      ]);
+    }
+    return { headers: normHeaders, rows: normRows };
+  }
+
+  return { headers, rows };
+}
+
 export function normalizeRawStructuredStatsSpec(record: Record<string, unknown>): Record<string, unknown> {
+  if (record.template === "frequency_table") {
+    const { headers, rows } = normalizeFrequencyTableFields(record.headers, record.rows);
+    return { ...record, headers, rows };
+  }
+
   if (record.template === "pie_chart" && (!Array.isArray(record.slices) || record.slices.length === 0)) {
     const labels = parseStringArrayFlexible(record.labels ?? record.categories);
     const values = parseNumericArrayFlexible(record.values);

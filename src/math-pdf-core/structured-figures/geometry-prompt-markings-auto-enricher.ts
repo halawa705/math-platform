@@ -144,19 +144,26 @@ export function enrichGeometryFigureMarkingsFromPrompt(
     }
   }
 
-  // 3. التوازي الصريح
+  // 3. التوازي الصريح (مع نشر السهم الموجود لأحد الضلعين تلقائياً للضلع المقابل عند نقصانه)
   let nextArrow = Math.max(1, segments.reduce((mx, s) => Math.max(mx, s.parallelArrows ?? 0), 0) + 1);
   for (const m of clean.matchAll(/\b([A-Z]{2})\s*(?:\/\/|يوازي)\s*([A-Z]{2})\b/g)) {
-    if (nextArrow > 2) break;
     const idx1 = findSegsByEdgeName(m[1])[0], idx2 = findSegsByEdgeName(m[2])[0];
     if (idx1 === undefined || idx2 === undefined || idx1 === idx2) continue;
-    if (segments[idx1].parallelArrows || segments[idx2].parallelArrows) continue;
-    if (areSegmentsParallel(segments[idx1], segments[idx2], posMap)) {
-      const arr = nextArrow as 1 | 2;
-      segments[idx1] = { ...segments[idx1], parallelArrows: arr };
-      segments[idx2] = { ...segments[idx2], parallelArrows: arr };
-      nextArrow++;
+    const arr1 = segments[idx1].parallelArrows;
+    const arr2 = segments[idx2].parallelArrows;
+    if (arr1 && arr2) continue;
+    if (!areSegmentsParallel(segments[idx1], segments[idx2], posMap)) continue;
+    const existingArr = arr1 ?? arr2;
+    if (existingArr) {
+      if (!arr1) segments[idx1] = { ...segments[idx1], parallelArrows: existingArr };
+      if (!arr2) segments[idx2] = { ...segments[idx2], parallelArrows: existingArr };
+      continue;
     }
+    if (nextArrow > 2) break;
+    const arr = nextArrow as 1 | 2;
+    segments[idx1] = { ...segments[idx1], parallelArrows: arr };
+    segments[idx2] = { ...segments[idx2], parallelArrows: arr };
+    nextArrow++;
   }
 
   // 4. منصفات الزوايا

@@ -13,6 +13,7 @@ import type {
   Point2DCoordinate,
 } from "../ssot/geometry-archetype-ssot";
 import { solveGeometryConstructions } from "./structured-geometry-constructions-solver";
+import { resolveSideDefaultUnit } from "./structured-geometry-segment-splitter-helper";
 import type {
   GeometrySceneAngleSpec,
   GeometrySceneConstructionNode,
@@ -145,23 +146,30 @@ export function applyTriangleCompositeExtensions(params: {
 export function mapSceneSegmentsToIR(
   figureId: string,
   prefix: string,
-  rawSegments?: readonly GeometrySceneSegmentSpec[]
+  rawSegments?: readonly GeometrySceneSegmentSpec[],
+  contextPromptArabic?: string
 ): CanonicalSegmentNode[] {
-  return (rawSegments ?? []).map((s, idx) => ({
-    id: `${figureId}_${prefix}${idx}`,
-    fromVertexId: s.from,
-    toVertexId: s.to,
-    tickMarks: s.ticks,
-    parallelArrows: s.parallel,
-    strokeStyle: s.dotted ? "dotted" : s.dashed ? "dashed" : "solid",
-    isRay: s.ray,
-    isLine: s.line,
-    arrowAtEnd: s.ray || s.line,
-    arrowAtStart: s.line,
-    lengthLabel: s.label !== undefined
-      ? { value: String(s.label), unit: s.unit ?? "سم", labelKind: s.label === "؟" ? "unknown" : "given" }
-      : undefined,
-  }));
+  return (rawSegments ?? []).map((s, idx) => {
+    const valStr = s.label !== undefined ? String(s.label).trim() : "";
+    const unit = valStr
+      ? resolveSideDefaultUnit({ value: valStr, explicitUnit: s.unit, contextPromptArabic })
+      : undefined;
+    return {
+      id: `${figureId}_${prefix}${idx}`,
+      fromVertexId: s.from,
+      toVertexId: s.to,
+      tickMarks: s.ticks,
+      parallelArrows: s.parallel,
+      strokeStyle: s.dotted ? "dotted" : s.dashed ? "dashed" : "solid",
+      isRay: s.ray,
+      isLine: s.line,
+      arrowAtEnd: s.ray || s.line,
+      arrowAtStart: s.line,
+      lengthLabel: s.label !== undefined
+        ? { value: valStr, ...(unit ? { unit } : {}), labelKind: valStr === "؟" ? "unknown" : "given" }
+        : undefined,
+    };
+  });
 }
 
 export function mapSceneAnglesToIR(

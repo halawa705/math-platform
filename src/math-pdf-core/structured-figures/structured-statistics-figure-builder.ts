@@ -17,6 +17,7 @@ import { buildStemAndLeafPlotSvgMarkup } from "../statistics-engine/stem-and-lea
 import { buildFrequencyTableSvgMarkup } from "../statistics-engine/frequency-table-svg-builder";
 import type { ParsedStatisticsSpec } from "../statistics-engine/statistics-tag-parser";
 import type { StructuredFigureSpec } from "./structured-figure-spec-ssot";
+import { normalizeFrequencyTableFields } from "./structured-stats-spec-normalizer";
 
 export const MODULE_ID_STRUCTURED_STATISTICS_FIGURE_BUILDER =
   "structured_statistics_figure_builder" as const;
@@ -203,8 +204,9 @@ export function buildStructuredStatisticsFigure(
     }
 
     case "frequency_table": {
-      const hasThirdCol = spec.rows.some((r) => r.length >= 3 && String(r[2] ?? "").trim() !== "");
-      const cats = spec.rows.map((r) => {
+      const normalizedTable = normalizeFrequencyTableFields(spec.headers, spec.rows);
+      const hasThirdCol = normalizedTable.rows.some((r) => r.length >= 3 && String(r[2] ?? "").trim() !== "");
+      const cats = normalizedTable.rows.map((r) => {
         const rawVal = String(r[1] ?? "").trim();
         const parsedNum = Number(rawVal);
         return {
@@ -214,9 +216,9 @@ export function buildStructuredStatisticsFigure(
           ...(hasThirdCol ? { extraDisplayValues: [String(r[2] ?? "").trim()] } : {}),
         };
       });
-      const row0Hdr = String(spec.headers?.[0] || "المجموعات").trim();
-      const row1Hdr = String(spec.headers?.[1] || "التكرار").trim();
-      const row2Hdr = String(spec.headers?.[2] || "التكرار 2").trim();
+      const row0Hdr = String(normalizedTable.headers[0] || "المجموعات").trim();
+      const row1Hdr = String(normalizedTable.headers[1] || "التكرار").trim();
+      const row2Hdr = String(normalizedTable.headers[2] || "التكرار 2").trim();
       const hasTotalRow = cats.some((c) => /^المجموع/i.test(c.label));
       const isCumulative =
         cats.some((c) => /أقل\s*من|فأكثر|أكثر\s*من/i.test(c.label)) ||

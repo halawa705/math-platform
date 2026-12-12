@@ -8,6 +8,7 @@
 import { toWesternNumeralsSSOT, type MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import { parseHistogramSpecFromText } from "./statistics-natural-arabic-fact-parser";
 import { parseStemAndLeafSpecFromText } from "./stem-and-leaf-plot-svg-builder";
+import { extractFrequencyPairsFromStructuredTag } from "./frequency-table-numeric-pairs-extractor";
 
 export const MODULE_ID_STANDARD_DEVIATION_SOLUTION_TABLE_SYNTHESIZER =
   "standard_deviation_solution_table_synthesizer" as const;
@@ -113,18 +114,25 @@ function tryBuildGroupedTableMarkdown(
 
 function tryBuildFrequencyTableMarkdown(
   promptText: string,
+  rawDrawingTagArabic: string | undefined,
   isArabic: boolean
 ): SynthesizedStdDevPayload | null {
   const t = normalizeMathDigits(promptText);
   const m = t.match(
     /(?:القيم|المفردات|الدرجات|العمر|الأعمار|الأجور)\s*(?:\([^)]*\))?\s*[:：=]\s*([^\n]+?)\s*(?:[؛;\n/|]+\s*|\s{2,})(?:التكرار(?:ات)?)\s*(?:\([^)]*\))?\s*[:：=]\s*([^\n]+)/i
   );
-  if (!m) return null;
-  if (/\d+\s*[-–]\s*(?:[,،؛;\s]|$)/.test(m[1])) return null;
-
-  const xs = (m[1].match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
-  const fs = (m[2].match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
-  if (xs.length < 2 || xs.length !== fs.length) return null;
+  let xs: number[] = [];
+  let fs: number[] = [];
+  if (m && !/\d+\s*[-–]\s*(?:[,،؛;\s]|$)/.test(m[1])) {
+    xs = (m[1].match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    fs = (m[2].match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+  }
+  if (xs.length < 2 || xs.length !== fs.length) {
+    const fromTag = extractFrequencyPairsFromStructuredTag([rawDrawingTagArabic ?? "", promptText].filter(Boolean).join("\n"));
+    if (!fromTag) return null;
+    xs = fromTag.xs;
+    fs = fromTag.fs;
+  }
 
   const totalF = fs.reduce((a, b) => a + b, 0);
   if (totalF <= 0) return null;
@@ -266,12 +274,15 @@ export function enrichStandardDeviationSolutionWithTable(
   const combinedSource = [params.rawDrawingTagArabic ?? "", params.promptText].filter(Boolean).join("\n");
   const payload =
     tryBuildGroupedTableMarkdown(combinedSource, isArabic) ??
-    tryBuildFrequencyTableMarkdown(params.promptText, isArabic) ??
+    tryBuildFrequencyTableMarkdown(params.promptText, params.rawDrawingTagArabic, isArabic) ??
     tryBuildUngroupedTableMarkdown(params.promptText, params.rawDrawingTagArabic, isArabic);
 
   if (!payload) return null;
 
-  const hasSqrtCalc = /(?:\\sqrt|√)\s*[\{(]?[\d.]/.test([...steps, modelAns].join(" "));
+  const combinedText = [...steps, modelAns].join(" ");
+  const hasSqrtCalc =
+    /(?:\\sqrt|√)\s*[\{(]?(?:\\frac|\\dfrac|\d|\.)/.test(combinedText) ||
+    /(?:\\sigma|ع)\s*(?:=|\\approx|≈)/.test(combinedText);
   const tailFormula = hasSqrtCalc ? [] : [payload.formulaLine];
 
   if (steps.length > 0) {

@@ -28,6 +28,48 @@ function normalizeQuadraticSyntax(raw: string): string {
     .replace(/\^\{?2\}?|²/g, "²");
 }
 
+function parseLinearPolyTerms(expr: string): { b: number; c: number } | null {
+  const clean = expr.replace(/\s+/g, "");
+  if (!clean || /[()²]/.test(clean)) return null;
+  const termRe = new RegExp(`[+-]?(?:${QUAD_NUM})?(?:س)?`, "gu");
+  const terms = clean.match(termRe)?.filter(Boolean);
+  if (!terms || terms.join("") !== clean) return null;
+  let b = 0;
+  let c = 0;
+  for (const term of terms) {
+    if (term.endsWith("س")) {
+      b += parseSignedCoeff(term.slice(0, -1), 1);
+    } else if (new RegExp(`^[+-]?${QUAD_NUM}$`).test(term)) {
+      c += parseSignedNumber(term, 0);
+    } else {
+      return null;
+    }
+  }
+  return b !== 0 ? { b, c } : null;
+}
+
+function parseGeneralPolyAnyOrder(rhs: string): { a: number; b: number; c: number } | null {
+  if (!rhs || /[()]/.test(rhs)) return null;
+  const termRe = new RegExp(`[+-]?(?:${QUAD_NUM})?(?:س²|س)?`, "gu");
+  const terms = rhs.match(termRe)?.filter(Boolean);
+  if (!terms || terms.join("") !== rhs) return null;
+  let a = 0;
+  let b = 0;
+  let c = 0;
+  for (const term of terms) {
+    if (term.endsWith("س²")) {
+      a += parseSignedCoeff(term.slice(0, -2), 1);
+    } else if (term.endsWith("س")) {
+      b += parseSignedCoeff(term.slice(0, -1), 1);
+    } else if (new RegExp(`^[+-]?${QUAD_NUM}$`).test(term)) {
+      c += parseSignedNumber(term, 0);
+    } else {
+      return null;
+    }
+  }
+  return Math.abs(a) > 1e-9 ? { a, b, c } : null;
+}
+
 export function parseQuadraticFunction(
   rawLine: string,
   contextText = ""
@@ -61,19 +103,38 @@ export function parseQuadraticFunction(
     c = a * h * h + k;
     matched = true;
   }
-  // 3. الصورة العامة القياسية: ص = aس² + bس + c
-  else if ((m = s.match(new RegExp(`^ص=(${QUAD_COEFF})س²(?:([+-](?:${QUAD_NUM})?)س)?([+-]${QUAD_NUM})?$`, "u")))) {
-    a = parseSignedCoeff(m[1], 1);
-    b = m[2] !== undefined ? parseSignedCoeff(m[2], 1) : 0;
-    c = m[3] !== undefined ? parseSignedNumber(m[3], 0) : 0;
-    matched = true;
+  // 3. الصورة المحللة بعامل مشترك: ص = kس(pس ± q)
+  else if ((m = s.match(new RegExp(`^ص=(${QUAD_COEFF})س\\(([^()]+)\\)$`, "u")))) {
+    const k = parseSignedCoeff(m[1], 1);
+    const lin = parseLinearPolyTerms(m[2]);
+    if (lin) {
+      a = k * lin.b;
+      b = k * lin.c;
+      c = 0;
+      matched = true;
+    }
   }
-  // 4. الصورة العامة المعكوسة: ص = c ± aس²
-  else if ((m = s.match(new RegExp(`^ص=(${QUAD_SIGNED_NUM})([+-](?:${QUAD_NUM})?)س²$`, "u")))) {
-    c = parseSignedNumber(m[1], 0);
-    a = parseSignedCoeff(m[2], 1);
-    b = 0;
-    matched = true;
+  // 4. الصورة المحللة لقوسين: ص = k(p1س ± q1)(p2س ± q2)
+  else if ((m = s.match(new RegExp(`^ص=(${QUAD_COEFF})\\(([^()]+)\\)\\(([^()]+)\\)$`, "u")))) {
+    const k = parseSignedCoeff(m[1], 1);
+    const lin1 = parseLinearPolyTerms(m[2]);
+    const lin2 = parseLinearPolyTerms(m[3]);
+    if (lin1 && lin2) {
+      a = k * lin1.b * lin2.b;
+      b = k * (lin1.b * lin2.c + lin2.b * lin1.c);
+      c = k * lin1.c * lin2.c;
+      matched = true;
+    }
+  }
+  // 5. الصورة العامة بأي ترتيب للحدود: ص = 2س - س² أو ص = aس² + bس + c أو ص = c ± aس²
+  else if (s.startsWith("ص=")) {
+    const poly = parseGeneralPolyAnyOrder(s.slice(2));
+    if (poly) {
+      a = poly.a;
+      b = poly.b;
+      c = poly.c;
+      matched = true;
+    }
   }
 
   if (!matched || a === 0) return null;

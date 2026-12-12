@@ -54,7 +54,7 @@ export function buildStructuredGeometrySceneIR(
     hideVertexDot: hiddenSet.has(id) ? true : undefined,
   }));
 
-  const segments: CanonicalSegmentNode[] = mapSceneSegmentsToIR(figureId, "s", spec.segments);
+  const segments: CanonicalSegmentNode[] = mapSceneSegmentsToIR(figureId, "s", spec.segments, contextPromptArabic);
 
   if (segments.length === 0 && spec.polygons && spec.polygons.length > 0) {
     const addedEdges = new Set<string>();
