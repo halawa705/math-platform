@@ -107,9 +107,10 @@ export const ModernEditorialDiscretePageSheet = React.memo(
           <div className="w-full min-w-0 flex flex-col" style={{ gap: `${page.gapPx}px` }}>
             {page.segments.map((segment) => {
               if (segment.kind !== "full") return null;
+              const allowEssayAutoFill = settings.autoFillExamEssaySpace !== false;
               const targetHeightPx = page.targetHeightPxById[segment.item.id];
               const extraStretchPx =
-                targetHeightPx !== undefined
+                allowEssayAutoFill && targetHeightPx !== undefined
                   ? Math.max(0, targetHeightPx - segment.heightPx)
                   : 0;
               const trimmedLinesCount = page.trimmedLinesById?.[segment.item.id] ?? 0;
@@ -117,7 +118,7 @@ export const ModernEditorialDiscretePageSheet = React.memo(
                 <div
                   key={segment.item.id}
                   className="w-full min-w-0 flex flex-col"
-                  style={targetHeightPx ? { minHeight: `${targetHeightPx}px` } : undefined}
+                  style={allowEssayAutoFill && targetHeightPx ? { minHeight: `${targetHeightPx}px` } : undefined}
                 >
                   <div className="flex-1 min-w-0 flex flex-col">
                     {renderFlowItem(segment.item, extraStretchPx, trimmedLinesCount)}

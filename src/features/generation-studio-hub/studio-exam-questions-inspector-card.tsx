@@ -71,7 +71,7 @@ export default function StudioExamQuestionsInspectorCard({
   };
 
   return (
-    <StudioCollapsibleSectionCard icon="eye" titleAr="معاينة وتعديل الأسئلة المستخرجة" summaryAr={summaryAr} defaultOpen>
+    <StudioCollapsibleSectionCard icon="eye" titleAr="معاينة وتعديل الأسئلة المستخرجة" summaryAr={summaryAr}>
       <div className="space-y-2.5 pt-2 max-h-[560px] overflow-y-auto pr-1">
         <StudioExamQuestionsShuffleBar
           mcqCount={mcqCount}

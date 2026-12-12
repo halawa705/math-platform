@@ -91,18 +91,6 @@ export type FlowItem =
     }
   | {
       readonly id: string;
-      readonly kind: "editorial_mcq_group";
-      readonly span: "full";
-      readonly requiresLandscapePage?: boolean;
-      readonly slots: readonly {
-        readonly question: PrintableMathQuestionItem;
-        readonly displayNumber: number;
-        readonly isSolved: boolean;
-        readonly isPracticeDrill?: boolean;
-      }[];
-    }
-  | {
-      readonly id: string;
       readonly kind: "editorial_practice_divider";
       readonly span: "full";
       readonly hasPrecedingWorkedExamples: boolean;
@@ -180,7 +168,6 @@ export function fallbackFlowItemHeightPx(item: FlowItem): number {
     case "editorial_ribbon_banner": return 34;
     case "editorial_sub_banner": return 30;
     case "editorial_practice_divider": return 34;
-    case "editorial_mcq_group": return 64;
     case "editorial_question_group": return 210;
     case "question":
       return isCompactTextbookMcqQuestion(item.question, item.isAnswerCard) ? 56 : 190;

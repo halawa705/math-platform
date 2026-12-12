@@ -51,7 +51,9 @@ describe("Prep-1 Unit-1 Monthly/Final Review & Math Rendering Hardening", () => 
       includeAnswerKey: true,
       answerVisibilityMode: "questions_with_answers",
     });
-    expect(flowItems.some((it) => it.kind === "editorial_mcq_group")).toBe(false);
+    const mcqFlowItems = flowItems.filter((it) => it.kind === "question");
+    expect(mcqFlowItems).toHaveLength(2);
+    expect(mcqFlowItems.every((it) => it.span === "full")).toBe(true);
 
     const palette = resolvePrintThemePalette("sky_editorial");
     const mcqHtml = renderToStaticMarkup(

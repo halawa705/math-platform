@@ -290,8 +290,6 @@ export function buildModernEditorialFlowItems(params: {
       for (const it of items) {
         if (it.kind === "question" && isMcqItem(it.question) && !it.isWorkedExample) {
           mcqDisplayNumberMap[it.question.id] = it.sectionLocalNumber ?? it.question.questionNumber;
-        } else if (it.kind === "editorial_mcq_group") {
-          for (const sl of it.slots) mcqDisplayNumberMap[sl.question.id] = sl.displayNumber;
         }
       }
       if (!showQuestionsFlow) {

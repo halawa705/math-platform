@@ -255,7 +255,7 @@ export default function StudioExamFormsGeneratorTab({
 
   return (
     <div className="space-y-3">
-      <StudioCollapsibleSectionCard icon="settings" titleAr="إعدادات النماذج وأعداد الأسئلة والصعوبة" summaryAr={summaryAr} defaultOpen>
+      <StudioCollapsibleSectionCard icon="settings" titleAr="إعدادات النماذج وأعداد الأسئلة والصعوبة" summaryAr={summaryAr}>
         <div className="space-y-2.5 pt-2">
           <StudioExamFormsScopeCard scopeKind={scopeKind} activeScopeSummaryAr={activeScopeDesc} onSelectScopeKind={(k) => { setScopeKind(k); persist({ scopeKind: k }); if (k === "end_of_term") onSelectAllCurriculum?.(); }} />
           <div className="grid grid-cols-3 gap-2">

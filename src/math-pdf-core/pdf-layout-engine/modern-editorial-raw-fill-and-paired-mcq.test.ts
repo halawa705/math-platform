@@ -1,5 +1,7 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
-import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
+import { resolvePrintThemePalette, type PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
 import type { FlowItem, FlowPage } from "./flow-item-model";
 import { scorePackedPagesOccupancy } from "./autofit-composite-quality-scorer";
 import {
@@ -8,6 +10,9 @@ import {
 } from "./modern-editorial-adaptive-columns-solver";
 import { buildModernEditorialFlowItems } from "./modern-editorial-flow-builder";
 import { getLadderForMode } from "./autofit-ladders";
+import { ModernEditorialPairedSolutionStrip } from "./modern-editorial-paired-solution-strip";
+import { DEFAULT_PDF_PRINT_SETTINGS_SSOT } from "../ssot/pdf-print-settings-ssot";
+import { resolveExamAwarePDFSettings } from "./pdf-doc-autofit-defaults-resolver";
 
 function makeQuestion(id: string, num: number): PrintableMathQuestionItem {
   return {
@@ -107,7 +112,6 @@ describe("Modern Editorial Raw-Fill Scoring & 2/3-Col Expanded Packing", () => {
       includeAnswerKey: true,
       answerVisibilityMode: "questions_with_answers",
     });
-    expect(reviewFlow.some((it) => it.kind === "editorial_mcq_group")).toBe(false);
     const reviewMcqs = reviewFlow.filter((it) => it.kind === "question");
     expect(reviewMcqs).toHaveLength(2);
     expect(reviewMcqs.every((it) => it.span === "full")).toBe(true);
@@ -120,9 +124,45 @@ describe("Modern Editorial Raw-Fill Scoring & 2/3-Col Expanded Packing", () => {
       includeAnswerKey: false,
       answerVisibilityMode: "questions_only",
     });
-    expect(bookletFlow.some((it) => it.kind === "editorial_mcq_group")).toBe(false);
     const bookletMcqs = bookletFlow.filter((it) => it.kind === "question");
     expect(bookletMcqs).toHaveLength(2);
     expect(bookletMcqs.every((it) => it.span === "full")).toBe(true);
+  });
+
+  it("respects manual essay lines lock (2 lines on long division/algorithm), autoFillExamEssaySpace=false, and modern_editorial_handout default for exams", () => {
+    const palette = resolvePrintThemePalette("sky_editorial");
+    const longDivQ: PrintableMathQuestionItem = {
+      id: "alg-div-1",
+      questionNumber: 1,
+      kind: "essay_algebra",
+      branchBadgeAr: "الأعداد",
+      marks: 3,
+      promptAr: "أوجد خارج قسمة $2456 \\div 12$ باستخدام القسمة المطولة.",
+      modelAnswerAr: "204 والباقي 8",
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(ModernEditorialPairedSolutionStrip, {
+        slots: [{ question: longDivQ, displayNumber: 1, isSolved: false }],
+        settings: {
+          ...DEFAULT_PDF_PRINT_SETTINGS_SSOT,
+          hasManualEssayLinesLock: true,
+          essayAnswerLinesCount: 2,
+          autoFillExamEssaySpace: false,
+          answerSpaceStyle: "dotted",
+        },
+        palette,
+        extraStretchPx: 120,
+      })
+    );
+    const lineDivCount = (html.match(/h-\[18px\]/g) ?? []).length;
+    expect(lineDivCount).toBe(2);
+
+    const examDefaults = resolveExamAwarePDFSettings({
+      persisted: { ...DEFAULT_PDF_PRINT_SETTINGS_SSOT, paperTemplateId: "modern_editorial_handout" },
+      customTitle: "اختبار استرشادي",
+      customQuestions: [longDivQ],
+    });
+    expect(examDefaults.paperTemplateId).toBe("modern_editorial_handout");
   });
 });

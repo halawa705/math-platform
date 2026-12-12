@@ -22,7 +22,6 @@ import {
 import { ModernEditorialPracticeDividerBanner } from "./modern-editorial-practice-divider-banner";
 import { ModernEditorialMcqRow } from "./modern-editorial-mcq-row";
 import { ModernEditorialPairedGroupRow } from "./modern-editorial-paired-group-row";
-import { ModernEditorialPairedMcqRow } from "./modern-editorial-paired-mcq-row";
 import { SovereignDocumentAccreditationBox } from "./sovereign-a4-page-chrome-elements";
 import { resolveLiveQuestionById } from "./preview-figure-live-mutation-helpers";
 
@@ -69,18 +68,6 @@ export function ModernEditorialItemRenderer({
       return (
         <ModernEditorialPracticeDividerBanner
           hasPrecedingWorkedExamples={item.hasPrecedingWorkedExamples}
-          palette={palette}
-        />
-      );
-
-    case "editorial_mcq_group":
-      return (
-        <ModernEditorialPairedMcqRow
-          slots={item.slots.map((s) => ({
-            ...s,
-            question: resolveLiveQuestionById(s.question, questions),
-          }))}
-          settings={settings}
           palette={palette}
         />
       );

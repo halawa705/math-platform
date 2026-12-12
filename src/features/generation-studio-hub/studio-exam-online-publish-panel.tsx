@@ -82,7 +82,6 @@ export default function StudioExamOnlinePublishPanel({
       icon="rocket"
       titleAr="نشر كاختبار إلكتروني للطلاب (تصحيح آلي)"
       summaryAr={`${gradeNameAr} • ${durationMinutes} دقيقة • يؤرشف بعد ${days} يوم`}
-      defaultOpen
     >
       <div className="space-y-3 pt-2">
         <label className="block space-y-1">

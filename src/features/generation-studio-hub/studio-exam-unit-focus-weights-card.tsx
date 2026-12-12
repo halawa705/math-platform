@@ -9,6 +9,7 @@
 
 import React, { useMemo } from "react";
 import type { CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
+import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 
 export const MODULE_ID_STUDIO_EXAM_UNIT_FOCUS_WEIGHTS_CARD =
   "studio_exam_unit_focus_weights_card" as const;
@@ -66,10 +67,16 @@ export default function StudioExamUnitFocusWeightsCard({
   };
 
   return (
-    <section
-      aria-label="نسب تركيز الأسئلة على الوحدات"
-      className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] dark:bg-slate-900/60 border border-[var(--brand-gold)]/45 space-y-2.5"
+    <StudioCollapsibleSectionCard
+      icon="target"
+      titleAr="نسب تركيز الأسئلة على الوحدات"
+      summaryAr={!includeInPrompt ? "توزيع متوازن تلقائي" : `مفعّل — المجموع ${totalPercentage}%`}
+      defaultOpen={false}
     >
+      <div
+        aria-label="نسب تركيز الأسئلة على الوحدات"
+        className="pt-2 space-y-2.5"
+      >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <label className="flex items-center gap-2 cursor-pointer select-none">
           <input
@@ -193,6 +200,7 @@ export default function StudioExamUnitFocusWeightsCard({
           💡 يُفضل أن يكون مجموع النسب 100% لضمان توزيع درجات وأسئلة الاختبار بدقة متناهية.
         </p>
       ) : null}
-    </section>
+      </div>
+    </StudioCollapsibleSectionCard>
   );
 }

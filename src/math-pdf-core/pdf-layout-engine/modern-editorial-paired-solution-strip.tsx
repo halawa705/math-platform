@@ -36,11 +36,19 @@ function resolveSlotAnswerLines(
   if (question.hasCustomAnswerLines && typeof question.answerLinesCount === "number") {
     return question.answerLinesCount;
   }
+  if (settings.hasManualEssayLinesLock && typeof settings.essayAnswerLinesCount === "number") {
+    return settings.essayAnswerLinesCount;
+  }
+  if (
+    settings.autoFitMode === "exam_max_pages" &&
+    typeof settings.answerSpaceLines === "number" &&
+    settings.answerSpaceLines <= 2
+  ) {
+    return settings.answerSpaceLines;
+  }
   const minAlgLines = resolveMinimumAlgorithmAnswerLines(question);
   let resolved: number;
-  if (settings.hasManualEssayLinesLock && typeof settings.essayAnswerLinesCount === "number") {
-    resolved = settings.essayAnswerLinesCount;
-  } else if (typeof settings.answerSpaceLines === "number" && settings.answerSpaceLines > 0) {
+  if (typeof settings.answerSpaceLines === "number" && settings.answerSpaceLines > 0) {
     resolved = hasFigure ? Math.max(settings.answerSpaceLines, 3) : settings.answerSpaceLines;
   } else if (typeof question.answerLinesCount === "number" && question.answerLinesCount > 0) {
     resolved = question.answerLinesCount;
@@ -95,7 +103,10 @@ export function ModernEditorialPairedSolutionStrip({
           )
         )
       );
-  const bonusLines = !anySolved && extraStretchPx >= 18 ? Math.min(10, Math.floor(extraStretchPx / 19)) : 0;
+  const bonusLines =
+    !anySolved && settings.autoFillExamEssaySpace !== false && extraStretchPx >= 18
+      ? Math.min(10, Math.floor(extraStretchPx / 19))
+      : 0;
   const trimmed = !anySolved && trimmedLinesCount > 0 ? Math.max(0, trimmedLinesCount) : 0;
   const maxLinesCount = Math.max(1, baseLinesCount + bonusLines - trimmed);
 
@@ -267,7 +278,10 @@ export function ModernEditorialPairedSolutionStrip({
                     ))}
                   </div>
                   <div
-                    className="w-[195px] shrink-0 rounded border border-slate-200 bg-white p-0.5 flex items-center justify-center"
+                    style={{
+                      width: `${Math.round(190 * Math.max(0.68, Math.min(1, settings.figureScale ?? 1)))}px`,
+                    }}
+                    className="shrink-0 rounded border border-slate-200 bg-white p-0.5 flex items-center justify-center"
                     dangerouslySetInnerHTML={{ __html: slot.question.blankStudentAxisSvgMarkup }}
                   />
                 </div>

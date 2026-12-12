@@ -5,7 +5,7 @@ import { DEFAULT_PDF_PRINT_SETTINGS_SSOT, loadPersistedPDFPrintSettingsSSOT } fr
 import { resolvePrintThemePalette, type PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
 import { ModernEditorialPairedSolutionStrip } from "./modern-editorial-paired-solution-strip";
 import { ModernEditorialItemRenderer } from "./modern-editorial-item-renderer";
-import { ModernEditorialPairedMcqRow } from "./modern-editorial-paired-mcq-row";
+import { ModernEditorialMcqRow } from "./modern-editorial-mcq-row";
 import { CompactTextbookMcqRow } from "./compact-textbook-mcq-row";
 import { resolveMobileExamMcqGridClass } from "./mcq-arabic-word-safe-grid-helper";
 import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT } from "../ssot/pdf-teacher-branding-contract";
@@ -239,7 +239,7 @@ describe("Modern Editorial Solution Step Badges (خطوة 1، خطوة 2، ال�
     expect(tailHtml.match(/الناتج النهائي/g)?.length).toBe(1);
   });
 
-  it("7. Keeps Arabic word MCQ choices in grid-cols-2 when paired in 2 columns, while keeping short numbers in grid-cols-4", () => {
+  it("7. Renders word-safe MCQ choices in grid-cols-2 when narrow and short numbers in grid-cols-4 when full width", () => {
     const wordChoicesQ: PrintableMathQuestionItem = {
       id: "hw-07-01",
       questionNumber: 13,
@@ -262,18 +262,25 @@ describe("Modern Editorial Solution Step Badges (خطوة 1، خطوة 2، ال�
       correctMcqIndex: 0,
       modelAnswerAr: "5",
     };
-    const pairedHtml = renderToStaticMarkup(
-      React.createElement(ModernEditorialPairedMcqRow, {
-        slots: [
-          { question: wordChoicesQ, displayNumber: 13, isSolved: false },
-          { question: numericChoicesQ, displayNumber: 15, isSolved: false },
-        ],
+    const wordHtml = renderToStaticMarkup(
+      React.createElement(ModernEditorialMcqRow, {
+        question: wordChoicesQ,
+        displayQuestionNumber: 13,
+        settings: { ...DEFAULT_PDF_PRINT_SETTINGS_SSOT, numeralMode: "western" },
+        palette,
+        isInsideNarrowHalfColumn: true,
+      })
+    );
+    const numHtml = renderToStaticMarkup(
+      React.createElement(ModernEditorialMcqRow, {
+        question: numericChoicesQ,
+        displayQuestionNumber: 15,
         settings: { ...DEFAULT_PDF_PRINT_SETTINGS_SSOT, numeralMode: "western" },
         palette,
       })
     );
-    expect(pairedHtml).toContain("grid-cols-2");
-    expect(pairedHtml).toContain("grid-cols-4");
+    expect(wordHtml).toContain("grid-cols-2");
+    expect(numHtml).toContain("grid-cols-4");
   });
 
   it("8. Unifies word-safe MCQ grid across CompactTextbookMcqRow (reviews/worksheets) and mobile electronic exams", () => {

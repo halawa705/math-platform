@@ -45,7 +45,7 @@ export default function StudioCustomDirectivesCard({
       icon="lightbulb"
       titleAr="توجيهات المعلم الخاصة لـ NotebookLM (اختياري)"
       summaryAr={summary}
-      defaultOpen={defaultOpen ?? customDirectives.trim().length > 0}
+      defaultOpen={defaultOpen ?? false}
     >
       <div className="space-y-2 pt-2">
         <textarea

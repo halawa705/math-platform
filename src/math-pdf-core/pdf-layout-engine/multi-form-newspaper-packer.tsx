@@ -63,7 +63,7 @@ export default function MultiFormNewspaperPacker({
   const isSolvedMode = settings.answerVisibilityMode !== "questions_only";
   const effectiveTargetMaxPages = isSolvedMode ? undefined : (settings.targetMaxPages ?? 2);
   const hasManualLines = settings.hasManualEssayLinesLock === true;
-  const inputSignature = `${forms.map((f) => `${f.formId}:${f.questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}`).join("|")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.solutionStepsStyle ?? "numbered_badges"}|${settings.compactHeader ?? "auto"}|${settings.hideAccreditation ?? "auto"}|${settings.headerShowStudentInfoBar ?? "auto"}|${settings.headerShowFooter !== false ? 1 : 0}|${settings.headerShowDuration ?? "auto"}|${settings.headerShowGradeBadge !== false ? 1 : 0}|${settings.headerShowPhone !== false ? 1 : 0}|${settings.customDocumentTitle}|${settings.headerCustomSubtitle ?? ""}|${settings.headerCustomBrandName ?? ""}|${settings.headerCustomTeacherName ?? ""}|${settings.headerCustomPhone ?? ""}|${settings.customDurationText}|${mode}|${effectiveTargetMaxPages ?? "unlimited"}`;
+  const inputSignature = `${forms.map((f) => `${f.formId}:${f.questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}`).join("|")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.autoFillExamEssaySpace === false ? 0 : 1}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.solutionStepsStyle ?? "numbered_badges"}|${settings.compactHeader ?? "auto"}|${settings.hideAccreditation ?? "auto"}|${settings.headerShowStudentInfoBar ?? "auto"}|${settings.headerShowFooter !== false ? 1 : 0}|${settings.headerShowDuration ?? "auto"}|${settings.headerShowGradeBadge !== false ? 1 : 0}|${settings.headerShowPhone !== false ? 1 : 0}|${settings.customDocumentTitle}|${settings.headerCustomSubtitle ?? ""}|${settings.headerCustomBrandName ?? ""}|${settings.headerCustomTeacherName ?? ""}|${settings.headerCustomPhone ?? ""}|${settings.customDurationText}|${mode}|${effectiveTargetMaxPages ?? "unlimited"}`;
 
   const [sweepState, setSweepState] = useState<{
     readonly sig: string;
@@ -137,8 +137,11 @@ export default function MultiFormNewspaperPacker({
     [measured.chrome, effSettings.pageOrientation]
   );
   const densityProfile = useMemo(
-    () => isSchoolExam ? { gapMinPx: 1, gapMaxPx: 3, maxStretchPerItemPx: 0, maxStretchRatio: 0 } : (FLOW_DENSITY_PROFILES[effSettings.densityMode] ?? FLOW_DENSITY_PROFILES.ultra_compact),
-    [isSchoolExam, effSettings.densityMode]
+    () =>
+      isSchoolExam || effSettings.autoFillExamEssaySpace === false
+        ? { gapMinPx: 1, gapMaxPx: 3, maxStretchPerItemPx: 0, maxStretchRatio: 0 }
+        : (FLOW_DENSITY_PROFILES[effSettings.densityMode] ?? FLOW_DENSITY_PROFILES.ultra_compact),
+    [isSchoolExam, effSettings.autoFillExamEssaySpace, effSettings.densityMode]
   );
 
   const currentPackedForms = useMemo(
@@ -213,9 +216,9 @@ export default function MultiFormNewspaperPacker({
     }
   }, [totalPagesAllForms, isSweeping, mode, viewForms, hasManualLines, onPagesCountChange, onAutoFitResolvedFontPt, onAutoFitResolvedLines]);
 
-  const renderItem = (item: FlowItem, itemSettings: PDFPrintSettingsStateSSOT, questions: PrintableExamFormGroup["questions"], extraStretchPx?: number, extraAutoFillLines?: number) =>
+  const renderItem = (item: FlowItem, itemSettings: PDFPrintSettingsStateSSOT, questions: PrintableExamFormGroup["questions"], extraStretchPx?: number, extraAutoFillLines?: number, trimmedLinesCount?: number) =>
     isModernEditorial ? (
-      <ModernEditorialItemRenderer key={item.id} item={item} settings={itemSettings} palette={palette} identity={identity} questions={questions} extraStretchPx={extraStretchPx} />
+      <ModernEditorialItemRenderer key={item.id} item={item} settings={itemSettings} palette={palette} identity={identity} questions={questions} extraStretchPx={extraStretchPx} trimmedLinesCount={trimmedLinesCount} />
     ) : (
       <FlowItemRenderer key={item.id} item={item} settings={itemSettings} palette={palette} identity={identity} questions={questions} extraStretchPx={extraStretchPx} extraAutoFillLines={extraAutoFillLines} />
     );
@@ -261,7 +264,7 @@ export default function MultiFormNewspaperPacker({
             return (
               <div key={fp.form.formId} className={`multi-form-block flex flex-col gap-5 print:gap-0 relative ${formIdx < viewForms.length - 1 ? "break-after-page" : ""}`}>
                 {fp.pages.map((page) => isModernEditorial ? (
-                  <ModernEditorialDiscretePageSheet key={`${fp.form.formId}-p-${page.pageNumber}`} page={page} settings={formSpecificSettings} identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode} renderFlowItem={(item, extraStretchPx) => renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx)} />
+                  <ModernEditorialDiscretePageSheet key={`${fp.form.formId}-p-${page.pageNumber}`} page={page} settings={formSpecificSettings} identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode} renderFlowItem={(item, extraStretchPx, trimmedLinesCount) => renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx, undefined, trimmedLinesCount)} />
                 ) : (
                   <SovereignDiscretePageView key={`${fp.form.formId}-p-${page.pageNumber}`} page={page} totalPagesCount={fp.pages.length} settings={formSpecificSettings} identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode} totalIdeasCount={fp.totalIdeasCount} totalQuestionsCount={fp.form.questions.length} totalMarks={fp.totalMarks} renderFlowItem={(item, extraStretchPx, extraAutoFillLines) => renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx, extraAutoFillLines)} />
                 ))}

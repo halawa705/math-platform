@@ -71,22 +71,13 @@ export function resolveExamAwarePDFSettings(params: {
     customForms
   );
 
-  const nonExamPersistedTemplate =
-    persisted.paperTemplateId === "official_school_exam"
-      ? "modern_editorial_handout"
-      : (persisted.paperTemplateId ?? "modern_editorial_handout");
-
   return {
     ...(prevSettings ?? persisted),
     ...persisted,
     paperTemplateId:
       preserveTemplate && prevSettings?.paperTemplateId
         ? prevSettings.paperTemplateId
-        : isExamDoc
-          ? "official_school_exam"
-          : isBookletOrReview
-            ? nonExamPersistedTemplate
-            : (persisted.paperTemplateId ?? "modern_editorial_handout"),
+        : (persisted.paperTemplateId ?? "modern_editorial_handout"),
     columnsCount: isBookletOrReview ? 2 : isExamDoc ? 1 : (persisted.columnsCount ?? 2),
     pageOrientation:
       preserveOrientation && prevSettings?.pageOrientation
