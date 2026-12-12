@@ -16,6 +16,18 @@ export const MODULE_ID_GEOMETRY_PROMPT_GIVENS_AND_RAYS_HELPER =
 const r3 = (n: number): number => Number(n.toFixed(3));
 const dist = (a: Point2DCoordinate, b: Point2DCoordinate): number => Math.hypot(b.x - a.x, b.y - a.y);
 
+function isPointOnSegmentInterior(
+  pt: Point2DCoordinate,
+  a: Point2DCoordinate,
+  b: Point2DCoordinate
+): boolean {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  if (l2 < 1e-4) return false;
+  const t = ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l2;
+  const perp = Math.abs((pt.x - a.x) * dy - (pt.y - a.y) * dx) / Math.sqrt(l2);
+  return t > 0.01 && t < 0.99 && perp <= Math.sqrt(l2) * 0.025;
+}
+
 const ASKED_SPLIT_RE =
   /(?:^|[،.,\s])(أثبت\s+أن|برهن\s+(?:على\s+)?أن|بيّن\s+(?:بالبرهان\s+)?أن|بيّن\s+نوع|أوجد(?:\s+مع\s+البرهان|\s+بالبرهان)?|احسب|فأوجد|فما\s+(?:قيمة|قياس|طول|مساحة|محيط|نوع|النسبة)|ما\s+(?:قيمة|قياس|طول|مساحة|محيط|نوع)|كم\s+|قدّر|استنتج)/;
 
@@ -130,11 +142,11 @@ export function applyRayParallelIntersectionAndBisectorConstructions(
           // هل يوجد نص "يقطع XY في missLbl"؟
           const cutM = clause.match(new RegExp(`يقطع\\s+([A-Z]{2})\\s+في\\s+${missLbl}\\b`));
           let placed = false;
-          if (cutM) {
+            if (cutM) {
             const c1 = labelToId.get(cutM[1][0]), c2 = labelToId.get(cutM[1][1]);
             if (c1 && c2) {
               const hit = intersectInfLines(pAnc, pEnd, posMap.get(c1)!, posMap.get(c2)!);
-              if (hit && hit.u > 0.02 && hit.u < 0.98) {
+              if (hit && hit.u > 0.02 && hit.u < 0.98 && dist(pAnc, hit.pt) > 0.25) {
                 addVertex(missLbl, hit.pt);
                 addSeg(anchor, missLbl);
                 markCollinearIfInside(wantedCollinear, missLbl, c1, c2, hit.u);
@@ -143,14 +155,14 @@ export function applyRayParallelIntersectionAndBisectorConstructions(
             }
           }
           if (!placed) {
-            // تقاطع مع أقرب ضلع موجود يقطعه الشعاع داخلياً (مثل EF // BD -> F على AD)
+            // تقاطع مع أقرب ضلع موجود يقطعه الشعاع داخلياً (مع استثناء الضلع الحامل للنقطة نفسها منعاً لانطباقها عليه)
             let bestHit: { pt: Point2DCoordinate; e1: string; e2: string; u: number; d: number } | null = null;
             for (const s of segments) {
               if (s.fromVertexId === anchor || s.toVertexId === anchor) continue;
               const p1 = posMap.get(s.fromVertexId), p2 = posMap.get(s.toVertexId);
-              if (!p1 || !p2) continue;
+              if (!p1 || !p2 || isPointOnSegmentInterior(pAnc, p1, p2)) continue;
               const hit = intersectInfLines(pAnc, pEnd, p1, p2);
-              if (hit && hit.u > 0.05 && hit.u < 0.95) {
+              if (hit && hit.u > 0.05 && hit.u < 0.95 && dist(pAnc, hit.pt) > 0.25) {
                 const d = dist(pAnc, hit.pt);
                 if (!bestHit || d < bestHit.d) bestHit = { pt: hit.pt, e1: s.fromVertexId, e2: s.toVertexId, u: hit.u, d };
               }
@@ -179,6 +191,8 @@ export function applyRayParallelIntersectionAndBisectorConstructions(
     ...flatGivens.matchAll(/تقاطع\s+([A-Z]{2})\s+(?:مع|و)\s+([A-Z]{2})\s+في\s+([A-Z])\b/g),
     ...flatGivens.matchAll(/(?:رسم|وصل|مُدّ)\s+([A-Z]{2})\s+(?:فقطع|فلاقى|ليقطع)\s+([A-Z]{2})\s+في\s+([A-Z])\b/g),
   ];
+  const hasSegPair = (u: string, v: string) =>
+    segments.some((s) => geomPairKey(s.fromVertexId, s.toVertexId) === geomPairKey(u, v));
   for (const m of interMatches) {
     const [, s1, s2, pLbl] = m;
     const a1 = labelToId.get(s1[0]), a2 = labelToId.get(s1[1]);
@@ -190,8 +204,9 @@ export function applyRayParallelIntersectionAndBisectorConstructions(
       markCollinearIfInside(wantedCollinear, pLbl, a1, a2, hit.t);
       markCollinearIfInside(wantedCollinear, pLbl, b1, b2, hit.u);
     }
-    addSeg(a1, a2);
-    addSeg(b1, b2);
+    const pId = labelToId.get(pLbl);
+    if (!pId || !(hasSegPair(a1, pId) && hasSegPair(pId, a2))) addSeg(a1, a2);
+    if (!pId || !(hasSegPair(b1, pId) && hasSegPair(pId, b2))) addSeg(b1, b2);
   }
 
   // 4. منصفات زوايا المثلث (BD, CD ينصفان ∠ABC, ∠ACB أو BX ينصف ∠B و CY ينصف ∠C)

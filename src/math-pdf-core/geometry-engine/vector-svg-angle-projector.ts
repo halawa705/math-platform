@@ -136,11 +136,13 @@ export function projectGeometryAnglesSVGMarkup(
     const sharesVertexWithOther = isUnknownAngle && sameVertexTotal > 1;
     const isPureArcMark = ang.markSymbol === "arc" && !ang.degreesLabel && ang.degrees === undefined;
     const openDegPre = (Math.abs(diff) * 180) / Math.PI;
-    const rArc = sharesVertexWithOther
+    const minArmPx = Math.min(len1, len2);
+    const baseRArc = sharesVertexWithOther
       ? (sameVertexPriorCount > 0 || openDegPre > 95 ? 25 : 15)
       : sameVertexTotal >= 3
         ? 16 + (sameVertexPriorCount % 2) * 3
         : isPureArcMark ? 17 : 15;
+    const rArc = minArmPx < 65 ? Math.min(baseRArc, Math.max(8.5, Number((minArmPx * 0.2).toFixed(1)))) : baseRArc;
     const isEd = Boolean(opts.editorialTextbookStyle);
     const arcStrokeColor = isPureArcMark ? opts.accentColor : isEd ? "#0F172A" : isUnknownAngle ? "#D97706" : opts.accentColor;
     const arcFillColor = isUnknownAngle ? "#F59E0B" : opts.accentColor;
@@ -175,7 +177,7 @@ export function projectGeometryAnglesSVGMarkup(
     const midAng = ang1 + diff / 2;
     const openDeg = (Math.abs(diff) * 180) / Math.PI;
     const isLongLabel = Boolean(labelText && labelText.length >= 6);
-    const fontSizeNum = labelText
+    const rawFontSize = labelText
       ? isEd
         ? labelText.length >= 8
           ? 8.6
@@ -188,18 +190,18 @@ export function projectGeometryAnglesSVGMarkup(
             ? 7.2
             : 8
       : 8;
+    const fontSizeNum = minArmPx < 58 ? Math.min(rawFontSize, isEd ? 8.6 : 7.2) : rawFontSize;
     const charW = isEd ? fontSizeNum * 0.64 : fontSizeNum * 0.58;
     const estW = labelText ? Math.max(15, labelText.length * charW + (isEd ? 6 : 4)) : 14;
     const estH = isEd ? 13.5 : 10.5;
-    const minSafeArcDist = rArc + estH * 0.55 + 2.5;
-    const minArmPx = Math.min(len1, len2);
+    const minSafeArcDist = rArc + estH * 0.42 + 1.5;
     const rawLabelDist =
-      Math.max(minSafeArcDist, rArc + 10) +
+      Math.max(minSafeArcDist, rArc + 9) +
       (isLongLabel ? 7 : 0) +
-      (openDeg < 42 ? 7 : 0);
+      (openDeg < 42 ? 6 : 0);
     const labelDist =
       minArmPx < 62 && openDeg < 38
-        ? Math.min(rawLabelDist, Math.max(rArc + 6, minArmPx * 0.42))
+        ? Math.min(rawLabelDist, Math.max(rArc + 5, minArmPx * 0.42))
         : rawLabelDist;
     let lx = vx + Math.cos(midAng) * labelDist;
     let ly = vy + Math.sin(midAng) * labelDist + 2.6;
@@ -208,13 +210,13 @@ export function projectGeometryAnglesSVGMarkup(
       if (opts.occupiedBoxes || opts.obstacleSegments) {
         let bestCost = Infinity;
         let bestBox = createCenteredBox(lx, ly - 2.6, estW, estH);
-        const innerDist = Math.max(rArc + 4, labelDist - 5);
-        const maxSafeD = Math.max(minSafeArcDist, Math.min(len1, len2) * 0.62);
+        const innerDist = Math.max(rArc + 3, minSafeArcDist - 3);
+        const maxSafeD = Math.max(minSafeArcDist, minArmPx * 0.62);
         const distChoices = isLongLabel
           ? [innerDist, labelDist, labelDist + 5, labelDist + 11, labelDist + 18, labelDist + 26, labelDist + 34]
           : [innerDist, labelDist, labelDist + 5, labelDist + 11, labelDist + 18, labelDist + 26];
-        const maxAngDelta = Math.min(0.28, Math.abs(diff) * 0.28);
-        const angChoices = maxAngDelta >= 0.08 ? [0, maxAngDelta * 0.7, -maxAngDelta * 0.7] : [0];
+        const maxAngDelta = Math.min(0.32, Math.abs(diff) * 0.3);
+        const angChoices = maxAngDelta >= 0.08 ? [0, maxAngDelta * 0.55, -maxAngDelta * 0.55, maxAngDelta, -maxAngDelta] : [0];
         for (const d of distChoices) {
           for (const da of angChoices) {
             const cx = vx + Math.cos(midAng + da) * d;

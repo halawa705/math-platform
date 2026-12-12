@@ -74,6 +74,7 @@ describe("Systemic Visual-SVG Geometry Regression Lock (Prevents Regressions Acr
     expect(pos60!.y).toBeGreaterThan(minYTopEdge - 2);
     expect(pos80!.x).toBeLessThanOrEqual(posD!.x + 4);
     expect(pos80!.y).toBeLessThanOrEqual(posF!.y + 4);
+    expect(Math.hypot(pos80!.x - pos60!.x, pos80!.y - pos60!.y)).toBeGreaterThanOrEqual(10);
   });
 
   it("4. Solves square-corner congruence geometry for Q25 (#7 Essay: F on AD, E on AB extended, ∠FCE=90°)", () => {
@@ -125,5 +126,62 @@ describe("Systemic Visual-SVG Geometry Regression Lock (Prevents Regressions Acr
       expect(errs, `Case ${idx} errors: ${errs.map((e) => e.message).join("; ")}`).toHaveLength(0);
       expect(projectGeometryFigureToSVGMarkup(res.figure!)).toContain("<svg");
     });
+  });
+
+  it("6. Prevents collapsed parallels (#66, #75), duplicate/bent intersection lines (#16, #29), flat rectangle (#39), and tick/arrow clash (#42)", () => {
+    // #66 trapezoid: H mid BC, AB // XH // DC -> X on AD, NOT collapsed on H
+    const q66 = resolveStructuredFigureFromInput({
+      rawText: '[شكل: {"template":"quadrilateral","subtype":"trapezoid","vertices":["A","B","C","D"],"asked":"Y منتصف AB"}]',
+      figureId: "lock_q66",
+      contextPromptArabic: "ABCD شبه منحرف فيه \\overline{AB} // \\overline{XH} // \\overline{DC}، H منتصف \\overline{BC}، أثبت أن X منتصف AD.",
+    });
+    expect(q66.figure).toBeDefined();
+    expect(verifyGeometryFigure(q66.figure!).issues.filter((i) => i.severity === "error")).toHaveLength(0);
+    const p66 = new Map(q66.figure!.vertices.map((v) => [v.id, v.position]));
+    expect(Math.hypot(p66.get("X")!.x - p66.get("H")!.x, p66.get("X")!.y - p66.get("H")!.y)).toBeGreaterThan(1);
+
+    // #75 right triangle: BD, CE medians, EF // BD -> F on AD, NOT collapsed on E
+    const q75 = resolveStructuredFigureFromInput({
+      rawText: '[شكل: {"template":"triangle","vertices":["B","A","C"],"rightAt":"B","medians":[["B","D"],["C","E"]],"asked":"AC"}]',
+      figureId: "lock_q75",
+      contextPromptArabic: "△ABC قائم الزاوية في B، \\overline{BD} و \\overline{CE} متوسطان فيه، \\overline{EF} // \\overline{BD}، EF = 5 سم، أوجد طول AC.",
+    });
+    expect(q75.figure).toBeDefined();
+    expect(verifyGeometryFigure(q75.figure!).issues.filter((i) => i.severity === "error")).toHaveLength(0);
+    const p75 = new Map(q75.figure!.vertices.map((v) => [v.id, v.position]));
+    expect(Math.hypot(p75.get("F")!.x - p75.get("E")!.x, p75.get("F")!.y - p75.get("E")!.y)).toBeGreaterThan(1);
+
+    // #16: D, F, E stay strictly collinear AND no duplicate chord E-D
+    const q16 = resolveStructuredFigureFromInput({
+      rawText: '[شكل: {"template":"geometry_scene","points":{"B":"0,0","C":"6,0","D":"10,0","A":"3,5.2"},"polygons":[["A","B","C"]],"segments":[{"from":"C","to":"D"},{"from":"D","to":"F"},{"from":"F","to":"E"}],"constructions":[{"op":"midpoint","id":"F","from":"A","to":"C"}],"angles":[{"vertex":"D","arm1":"C","arm2":"F","label":"x°"}]}]',
+      figureId: "lock_q16",
+      contextPromptArabic: "△ABC متساوي الأضلاع، D ∈ \\overrightarrow{BC}، \\overline{ED} \\cap \\overline{AC} = \\{F\\}، CF = CD",
+    });
+    expect(q16.figure).toBeDefined();
+    const p16 = new Map(q16.figure!.vertices.map((v) => [v.id, v.position]));
+    const d16 = p16.get("D")!, f16 = p16.get("F")!, e16 = p16.get("E")!;
+    const areaDFE = Math.abs((f16.x - d16.x) * (e16.y - d16.y) - (f16.y - d16.y) * (e16.x - d16.x));
+    expect(areaDFE, `D=${JSON.stringify(d16)} F=${JSON.stringify(f16)} E=${JSON.stringify(e16)}`).toBeLessThan(0.15);
+    expect(q16.figure!.segments.some((s) => (s.fromVertexId === "E" && s.toVertexId === "D") || (s.fromVertexId === "D" && s.toVertexId === "E"))).toBe(false);
+
+    // #29: no duplicate B-E or C-F segments when D is between them
+    const q29 = resolveStructuredFigureFromInput({
+      rawText: '[شكل: {"template":"geometry_scene","points":{"D":"4,3","B":"0,5","F":"2,0","E":"8,1","C":"6,6"},"polygons":[["B","F","D"],["E","C","D"]],"labels":{"∠F":"80°","∠B":"60°"}}]',
+      figureId: "lock_q29",
+      contextPromptArabic: "\\overline{BE} \\cap \\overline{CF} = \\{D\\}، FD = CD، BD = ED، m(\\angle F) = 80°، m(\\angle B) = 60°",
+    });
+    expect(q29.figure!.segments.some((s) => (s.fromVertexId === "B" && s.toVertexId === "E") || (s.fromVertexId === "E" && s.toVertexId === "B"))).toBe(false);
+    expect(q29.figure!.segments.some((s) => (s.fromVertexId === "C" && s.toVertexId === "F") || (s.fromVertexId === "F" && s.toVertexId === "C"))).toBe(false);
+
+    // #39: rectangle AB=15, diagonal BD=17 -> height BC = 8 via Pythagoras, no forced "سم"
+    const q39 = resolveStructuredFigureFromInput({
+      rawText: '[شكل: {"template":"quadrilateral","subtype":"rectangle","vertices":["A","B","C","D"],"diagonals":true,"sides":{"AB":"15","BD":"17"},"asked":"طول القلم"}]',
+      figureId: "lock_q39",
+      contextPromptArabic: "ABCD مستطيل طول أحد أضلاعه 15 وحدة طول وطول قطره 17 وحدة طول، فأوجد طول القلم \\overline{EF} (حيث E ∈ AD، F ∈ BC).",
+    });
+    expect(q39.figure).toBeDefined();
+    const p39 = new Map(q39.figure!.vertices.map((v) => [v.id, v.position]));
+    expect(Math.hypot(p39.get("C")!.x - p39.get("B")!.x, p39.get("C")!.y - p39.get("B")!.y)).toBeCloseTo(8, 1);
+    expect(projectGeometryFigureToSVGMarkup(q39.figure!)).not.toContain("15 سم");
   });
 });

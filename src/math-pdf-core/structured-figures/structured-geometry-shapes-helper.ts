@@ -231,9 +231,15 @@ export function buildStructuredQuadrilateralIR(
   const sBC = parseSideValue(getEdgeValue(spec.sides, vB, vC));
   const sCD = parseSideValue(getEdgeValue(spec.sides, vC, vD));
   const sDA = parseSideValue(getEdgeValue(spec.sides, vD, vA));
+  const sAC = parseSideValue(getEdgeValue(spec.sides, vA, vC));
+  const sBD = parseSideValue(getEdgeValue(spec.sides, vB, vD));
+  const diagNum = sAC.num ?? sBD.num;
 
   const w = sAB.num ?? sCD.num ?? 6;
-  const h = spec.subtype === "square" ? w : (sBC.num ?? sDA.num ?? 4);
+  const h =
+    spec.subtype === "square"
+      ? w
+      : (sBC.num ?? sDA.num ?? (spec.subtype === "rectangle" && diagNum !== undefined && diagNum > w ? Number(Math.sqrt(diagNum * diagNum - w * w).toFixed(3)) : 4));
   const aA = parseAngleDeg(spec.angles?.[vA]);
   const aB = parseAngleDeg(spec.angles?.[vB]);
   const aC = parseAngleDeg(spec.angles?.[vC]);
@@ -263,13 +269,14 @@ export function buildStructuredQuadrilateralIR(
 
   const isRectOrSquare = spec.subtype === "rectangle" || spec.subtype === "square";
   const isParallel = isRectOrSquare || spec.subtype === "parallelogram" || spec.subtype === "rhombus";
+  const isUnitlessDiag = diagNum !== undefined && !sAC.unit && !sBD.unit && !sAB.unit;
   const edge = (from: string, to: string, parsed: { text: string; unit?: string }, pArrow?: 1 | 2): CanonicalSegmentNode => ({
     id: `${figureId}_${from}${to}`,
     fromVertexId: from,
     toVertexId: to,
     parallelArrows: pArrow,
     tickMarks: spec.subtype === "square" || spec.subtype === "rhombus" ? 1 : undefined,
-    lengthLabel: parsed.text ? { value: parsed.text, unit: parsed.unit ?? "سم", labelKind: "given" } : undefined,
+    lengthLabel: parsed.text ? { value: parsed.text, ...(parsed.unit ? { unit: parsed.unit } : isUnitlessDiag ? {} : { unit: "سم" }), labelKind: "given" } : undefined,
   });
 
   const segments: CanonicalSegmentNode[] = [

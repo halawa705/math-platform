@@ -189,17 +189,19 @@ export function projectGeometryFigureToSVGMarkup(
     const uy = dy / len;
     const dashAttr = seg.strokeStyle === "dashed" ? `stroke-dasharray="4,3"` : seg.strokeStyle === "dotted" ? `stroke-dasharray="2,2"` : "";
     let decorations = "";
+    const bothMarks = Boolean(seg.tickMarks && seg.parallelArrows);
     if (seg.tickMarks) {
+      const baseOff = bothMarks ? -6.5 : 0;
       for (let i = 0; i < seg.tickMarks; i++) {
-        const off = (i - (seg.tickMarks - 1) / 2) * 4;
+        const off = baseOff + (i - (seg.tickMarks - 1) / 2) * 4;
         const tx = mx + ux * off;
         const ty = my + uy * off;
         decorations += `<line x1="${(tx - nx * 4).toFixed(1)}" y1="${(ty - ny * 4).toFixed(1)}" x2="${(tx + nx * 4).toFixed(1)}" y2="${(ty + ny * 4).toFixed(1)}" stroke="${lineDecorColor}" stroke-width="${isEd ? "1.65" : "1.5"}" />`;
       }
     }
     if (seg.parallelArrows) {
-      const ax = mx - ux * 3;
-      const ay = my - uy * 3;
+      const ax = mx + ux * (bothMarks ? 6.5 : -3);
+      const ay = my + uy * (bothMarks ? 6.5 : -3);
       decorations += `<path d="M ${(ax - ux * 4 + nx * 3).toFixed(1)} ${(ay - uy * 4 + ny * 3).toFixed(1)} L ${(ax + ux * 2.5).toFixed(1)} ${(ay + uy * 2.5).toFixed(1)} L ${(ax - ux * 4 - nx * 3).toFixed(1)} ${(ay - uy * 4 - ny * 3).toFixed(1)}" fill="none" stroke="${lineDecorColor}" stroke-width="${isEd ? "1.65" : "1.5"}" stroke-linecap="round"/>`;
     }
     const aLen = 7.5;

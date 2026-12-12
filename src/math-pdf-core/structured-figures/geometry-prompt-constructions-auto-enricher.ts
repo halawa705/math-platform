@@ -61,6 +61,9 @@ export function enrichMissingConstructionsFromPrompt(
   const wantedCollinear = new Set<string>();
   const addVertex = (id: string, pos: Point2DCoordinate, hideDot = false) => {
     if (labelToId.has(id) || posMap.has(id)) return;
+    for (const existing of posMap.values()) {
+      if (Math.hypot(existing.x - pos.x, existing.y - pos.y) < 0.12) return;
+    }
     labelToId.set(id, id);
     posMap.set(id, pos);
     vertices.push({ id, label: id, position: pos, ...(hideDot ? { hideVertexDot: true } : {}) });
