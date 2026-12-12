@@ -14,7 +14,6 @@ import type {
 } from "../ssot/pdf-print-settings-ssot";
 import type { FlowItem } from "./flow-item-model";
 import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-slicer";
-import { estimateVisualChoiceLength } from "./compact-mcq-inline-prompt-renderer";
 import {
   hoistSharedGroupInstructions,
   packEditorialQuestionsAdaptive,
@@ -23,13 +22,6 @@ import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detecto
 
 export const MODULE_ID_MODERN_EDITORIAL_FLOW_BUILDER = "modern_editorial_flow_builder" as const;
 
-const isCompactTwoColEditorialMcq = (q: PrintableMathQuestionItem): boolean => {
-  if (q.geometryFigure || q.graphSpec || q.rawSvgMarkup) return false;
-  if (estimateVisualChoiceLength(q.promptAr) > 68) return false;
-  const choices = q.mcqChoicesAr ?? [];
-  return choices.length >= 2 && choices.every((c) => estimateVisualChoiceLength(c) <= 16);
-};
-
 function emitAdaptiveEditorialMcqRun(params: {
   readonly target: FlowItem[];
   readonly mcqs: readonly PrintableMathQuestionItem[];
@@ -37,7 +29,6 @@ function emitAdaptiveEditorialMcqRun(params: {
   readonly isWorkedExample: boolean;
   readonly isHomeworkOrReviewSection: boolean;
   readonly ideaIndex?: number;
-  readonly disableTwoColumnPairing?: boolean;
   readonly isPracticeDrill?: boolean;
 }): void {
   const {
@@ -47,47 +38,9 @@ function emitAdaptiveEditorialMcqRun(params: {
     isWorkedExample,
     isHomeworkOrReviewSection,
     ideaIndex,
-    disableTwoColumnPairing = false,
     isPracticeDrill,
   } = params;
-  let i = 0;
-  let grpSeq = 0;
-  while (i < mcqs.length) {
-    const q1 = mcqs[i];
-    const q2 = mcqs[i + 1];
-    if (
-      !disableTwoColumnPairing &&
-      !isWorkedExample &&
-      q2 &&
-      isCompactTwoColEditorialMcq(q1) &&
-      isCompactTwoColEditorialMcq(q2)
-    ) {
-      target.push({
-        id: `${idPrefix}-pair-${++grpSeq}`,
-        kind: "editorial_mcq_group",
-        span: "full",
-        requiresLandscapePage:
-          estimateQuestionMinTableWidthPx(q1).requiresLandscapePage ||
-          estimateQuestionMinTableWidthPx(q2).requiresLandscapePage,
-        slots: [
-          {
-            question: q1,
-            displayNumber: isHomeworkOrReviewSection ? i + 1 : q1.questionNumber,
-            isSolved: false,
-            ...(isPracticeDrill ? { isPracticeDrill: true } : {}),
-          },
-          {
-            question: q2,
-            displayNumber: isHomeworkOrReviewSection ? i + 2 : q2.questionNumber,
-            isSolved: false,
-            ...(isPracticeDrill ? { isPracticeDrill: true } : {}),
-          },
-        ],
-      });
-      i += 2;
-      continue;
-    }
-
+  mcqs.forEach((q1, i) => {
     target.push({
       id: `${idPrefix}-${q1.id || i}`,
       kind: "question",
@@ -100,8 +53,7 @@ function emitAdaptiveEditorialMcqRun(params: {
       ideaIndex,
       requiresLandscapePage: estimateQuestionMinTableWidthPx(q1).requiresLandscapePage,
     });
-    i += 1;
-  }
+  });
 }
 
 const ARABIC_ORDINALS = [
@@ -272,7 +224,6 @@ export function buildModernEditorialFlowItems(params: {
         }
       });
     } else {
-      const isReviewDocument = questions.some((q) => q.id.startsWith("rev-"));
       const mcqs = questions.filter(isMcqItem);
       if (mcqs.length > 0) {
         items.push({ id: "ed-ribbon-mcq", kind: "editorial_ribbon_banner", span: "full", titleArabic: "اختر الإجابة الصحيحة من بين الإجابات المعطاة" });
@@ -282,7 +233,6 @@ export function buildModernEditorialFlowItems(params: {
           idPrefix: "ed-mcq",
           isWorkedExample: false,
           isHomeworkOrReviewSection: true,
-          disableTwoColumnPairing: isReviewDocument,
         });
       }
       if (orderedEssays.length > 0) {

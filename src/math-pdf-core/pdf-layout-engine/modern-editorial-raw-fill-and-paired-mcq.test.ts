@@ -107,6 +107,22 @@ describe("Modern Editorial Raw-Fill Scoring & 2/3-Col Expanded Packing", () => {
       includeAnswerKey: true,
       answerVisibilityMode: "questions_with_answers",
     });
-    expect(reviewFlow.some((it) => it.kind === "editorial_mcq_group" && it.slots.length === 2)).toBe(true);
+    expect(reviewFlow.some((it) => it.kind === "editorial_mcq_group")).toBe(false);
+    const reviewMcqs = reviewFlow.filter((it) => it.kind === "question");
+    expect(reviewMcqs).toHaveLength(2);
+    expect(reviewMcqs.every((it) => it.span === "full")).toBe(true);
+
+    const { items: bookletFlow } = buildModernEditorialFlowItems({
+      questions: [
+        { ...shortMcq1, id: "booklet-s2-hw-1", ideaBannerTitleAr: "الواجب المنزلي" },
+        { ...shortMcq2, id: "booklet-s2-hw-2" },
+      ],
+      includeAnswerKey: false,
+      answerVisibilityMode: "questions_only",
+    });
+    expect(bookletFlow.some((it) => it.kind === "editorial_mcq_group")).toBe(false);
+    const bookletMcqs = bookletFlow.filter((it) => it.kind === "question");
+    expect(bookletMcqs).toHaveLength(2);
+    expect(bookletMcqs.every((it) => it.span === "full")).toBe(true);
   });
 });
