@@ -15,8 +15,8 @@ export function buildPrepStageFigurePromptGuidance(
 ): string {
   const poly = notationLanguage === "arabic" ? '["أ","ب","جـ"]' : '["A","B","C"]';
   return (
-    `📐 بطاقة الشكل الهندسي: ممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` كاملة (التزم بمرجع صيغ الرسوم بالمصادر؛ وممنوع \`[شكل: null]\` لصعوبة الإحداثيات). ` +
-    `القوالب: \`triangle\`|\`quadrilateral\`|\`paired_polygons\`|\`dilation_figure\`|\`parallel_transversal\`|\`parallel_zigzag\`|\`pythagoras_squares\`|\`polygon_regular\`|\`solid_3d\`|\`venn_diagram\`|\`circle\`(M,A,B,P)|\`two_circles\`(intersecting|tangent_external|shade)|` +
-    `\`geometry_scene\`(\`"A":"-3,0"\` مع \`constructions\`: midpoint,foot_perpendicular,parallel_point,intersect_lines,tangent_points). مثل:\`[شكل: {"template":"triangle","vertices":${poly}}]\`.`
+    `📐 بطاقة الشكل الهندسي: ممنوع «في الشكل المقابل» بلا \`[شكل: {...}]\` كاملة (التزم بمرجع الصيغ بالمصادر، وممنوع \`[شكل: null]\` لصعوبة الإحداثيات). ` +
+    `القوالب: \`triangle\`|\`quadrilateral\`|\`paired_polygons\`|\`dilation_figure\`|\`parallel_transversal\`|\`parallel_zigzag\`|\`pythagoras_squares\`|\`polygon_regular\`|\`solid_3d\`|\`venn_diagram\`|\`circle\`(M,A,B,P)|\`two_circles\`|` +
+    `\`geometry_scene\`(بلا إحداثيات: \`base\` مثل \`{"shape":"triangle","vertices":${poly}}\` أو \`polygons\` مع \`constructions\`: midpoint,foot_perpendicular,parallel_point,intersect_lines,extend_ray).`
   );
 }

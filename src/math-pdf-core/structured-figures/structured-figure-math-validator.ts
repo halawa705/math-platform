@@ -10,6 +10,7 @@ import { validateTriangleSideLengthsInequality } from "../validation/euclidean-g
 import { validatePieSectorsAndProbability } from "../validation/statistics-metrics-validator";
 import type { StructuredFigureSpec } from "./structured-figure-spec-ssot";
 import { solveGeometryConstructions } from "./structured-geometry-constructions-solver";
+import { seedCoordinateFreeGeometryScene } from "./structured-geometry-scene-coordinate-free-seeder";
 import { validatePrimaryStructuredFigureSpec } from "./structured-primary-math-validator";
 import { validateExtendedGeometrySpec } from "./structured-extended-geometry-validator";
 
@@ -34,7 +35,8 @@ function parsePurePositiveNumber(val: number | string | undefined): number | nul
 }
 
 export function validateStructuredFigureMath(
-  spec: StructuredFigureSpec
+  spec: StructuredFigureSpec,
+  contextPromptArabic?: string
 ): StructuredFigureValidationResult {
   const errorsAr: string[] = [];
   const warningsAr: string[] = [];
@@ -166,7 +168,8 @@ export function validateStructuredFigureMath(
           errorsAr.push(`إحداثيات النقطة «${k}» غير صالحة.`);
         }
       }
-      const solved = solveGeometryConstructions(spec.points ?? {}, spec.constructions);
+      const seeded = seedCoordinateFreeGeometryScene(spec, contextPromptArabic);
+      const solved = solveGeometryConstructions(seeded.points, spec.constructions);
       errorsAr.push(...solved.errorsAr);
       if (solved.pointsMap.size < 2) {
         errorsAr.push("بطاقة هوية الشكل الهندسي المركب تتطلب نقطتين على الأقل (مباشرةً أو بالإنشاءات).");
@@ -181,12 +184,12 @@ export function validateStructuredFigureMath(
           errorsAr.push(`الزاوية عند «${ang.vertex}» تشير إلى نقطة غير معرّفة.`);
         }
       }
-      for (const circ of spec.circles ?? []) {
+      for (const circ of seeded.circles) {
         if (!solved.pointsMap.has(circ.center) || !Number.isFinite(circ.radius) || circ.radius <= 0) {
           errorsAr.push(`الدائرة عند «${circ.center}» غير مكتملة أو نصف قطرها غير صالح.`);
         }
       }
-      for (const poly of spec.polygons ?? []) {
+      for (const poly of seeded.polygons) {
         if (poly.some((v) => !solved.pointsMap.has(v))) {
           errorsAr.push("مضلع في المشهد الهندسي يشير إلى رأس غير معرّف.");
         }

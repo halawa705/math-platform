@@ -154,6 +154,36 @@ function inferParallelGivenDeg(angleLabels: Record<string, string>): number {
   return 60;
 }
 
+const BASE_SHAPE_MAP: Readonly<Record<string, string>> = {
+  "مثلث": "triangle", "قائم": "triangle", "متساوي الساقين": "triangle", "متساوي الأضلاع": "triangle",
+  "مربع": "square", "مستطيل": "rectangle", "متوازي أضلاع": "parallelogram", "متوازي": "parallelogram",
+  "معين": "rhombus", "شبه منحرف": "trapezoid", "رباعي": "quadrilateral", "خماسي": "polygon_regular",
+  "سداسي": "polygon_regular", "مضلع منتظم": "polygon_regular", "دائرة": "circle",
+};
+
+function normalizeSceneBaseSeed(rawBase: unknown): Record<string, unknown> | undefined {
+  if (!rawBase || typeof rawBase !== "object" || Array.isArray(rawBase)) return undefined;
+  const obj = rawBase as Record<string, unknown>;
+  const rawShape = String(obj.shape ?? obj.type ?? "").trim();
+  const low = rawShape.toLowerCase();
+  const shape = BASE_SHAPE_MAP[rawShape] ?? BASE_SHAPE_MAP[low] ?? (low === "quad" ? "quadrilateral" : low);
+  if (!shape) return undefined;
+  const rawVerts = obj.vertices;
+  const vertices = Array.isArray(rawVerts)
+    ? rawVerts.map((v) => String(v ?? "").trim()).filter(Boolean)
+    : typeof rawVerts === "string" && /^[A-Za-z]{3,12}$/.test(rawVerts.trim())
+      ? rawVerts.trim().split("")
+      : undefined;
+  const sidesCount =
+    typeof obj.sidesCount === "number" ? obj.sidesCount : rawShape.includes("خماسي") ? 5 : rawShape.includes("سداسي") ? 6 : undefined;
+  return {
+    ...obj,
+    shape,
+    ...(vertices && vertices.length > 0 ? { vertices } : {}),
+    ...(sidesCount ? { sidesCount } : {}),
+  };
+}
+
 export function normalizeRawStructuredGeometrySpec(
   rawRecord: Record<string, unknown>,
   contextPromptArabic?: string
@@ -173,6 +203,7 @@ export function normalizeRawStructuredGeometrySpec(
         else missingGeometryPoints.push(k.trim());
       }
     }
+    const base = normalizeSceneBaseSeed(rawRecord.base);
     const segments = normalizeSegmentList(rawRecord.segments);
     const angles = normalizeSceneAngles(rawRecord.angles);
     const labels = normalizeStringRecord(rawRecord.labels);
@@ -186,6 +217,7 @@ export function normalizeRawStructuredGeometrySpec(
       record: {
         ...rawRecord,
         points,
+        ...(base ? { base } : {}),
         ...(segments ? { segments } : {}),
         ...(angles ? { angles } : {}),
         ...(labels ? { labels } : {}),

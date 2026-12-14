@@ -221,15 +221,23 @@ export function extractStructuredFigurePayload(
       };
     }
     const isGeoScene = record.template === "geometry_scene" || record.template === "geometry_points";
+    const hasSeedBase = Boolean(record.base);
+    const existingPtCount =
+      record.points && typeof record.points === "object"
+        ? Object.keys(record.points as Record<string, unknown>).length
+        : 0;
+    const hasPolygons = Array.isArray(record.polygons) && record.polygons.length > 0;
     const hasMissingPts = geomNormalized.missingGeometryPoints.length > 0 || pointRepair.strippedPointsDetected;
     const hasConstraintHint = Boolean(contextPromptArabic && /\/\/|∥|\\parallel|⊥|على\s+استقامة/.test(contextPromptArabic));
     if (isGeoScene) {
-      if (hasMissingPts || hasConstraintHint) {
+      if (hasMissingPts || (existingPtCount === 0 && !hasSeedBase && !hasPolygons) || hasConstraintHint) {
         const missingList = geomNormalized.missingGeometryPoints.length > 0
           ? geomNormalized.missingGeometryPoints
           : pointRepair.strippedPointsDetected
             ? ["_stripped"]
-            : [];
+            : existingPtCount === 0
+              ? ["_coordinate_free"]
+              : [];
         const recovered = tryRecoverStrippedGeometryScene(
           record,
           missingList,

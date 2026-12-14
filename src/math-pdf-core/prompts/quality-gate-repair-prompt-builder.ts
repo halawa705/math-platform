@@ -53,7 +53,7 @@ function describeCategoryFixAction(
   if (item.category === "missing_figure" || item.category === "figure_warning") {
     return (
       `أعد كتابة هذا السؤال أو بطاقة \`[شكل: {...}]\` كاملة وصالحة باستخدام القوالب المعتمدة (` +
-      `\`triangle\`, \`quadrilateral\`, \`circle\`, \`two_circles\`, \`paired_polygons\`, \`dilation_figure\`, \`parallel_transversal\`, \`parallel_zigzag\`, \`pythagoras_squares\`, \`polygon_regular\`, \`solid_3d\`, \`venn_diagram\`, \`cartesian_graph\`, \`number_line\`, أو \`geometry_scene\` مع \`constructions\`). ` +
+      `\`triangle\`, \`quadrilateral\`, \`circle\`, \`two_circles\`, \`paired_polygons\`, \`dilation_figure\`, \`parallel_transversal\`, \`parallel_zigzag\`, \`pythagoras_squares\`, \`polygon_regular\`, \`solid_3d\`, \`venn_diagram\`, \`cartesian_graph\`, \`number_line\`, أو \`geometry_scene\` مع \`base\` أو \`polygons\` و\`constructions\` بدون إحداثيات خام). ` +
       `للدوائر والإحصاء اكتب القوائم نصياً \`"labels":"أ،ب","values":"10,20"\` و\`"stems":"1|2,5"\`. ${lettersRule}`
     );
   }

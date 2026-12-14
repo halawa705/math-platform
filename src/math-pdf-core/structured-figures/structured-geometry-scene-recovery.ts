@@ -226,26 +226,49 @@ export function tryRecoverStrippedGeometryScene(
   missingPoints: readonly string[],
   contextPromptArabic?: string
 ): { readonly recovered: boolean; readonly record: Record<string, unknown> } {
-  const segs = Array.isArray(specRecord.segments) ? (specRecord.segments as SegLike[]) : [];
+  const rawSegs = Array.isArray(specRecord.segments) ? (specRecord.segments as SegLike[]) : [];
+  const rawPolys = Array.isArray(specRecord.polygons) ? (specRecord.polygons as readonly (readonly string[])[]) : [];
+  const segs: SegLike[] = rawSegs.length > 0
+    ? rawSegs
+    : rawPolys.flatMap((poly) =>
+        poly.length >= 3 ? poly.map((v, i) => ({ from: v, to: poly[(i + 1) % poly.length] })) : []
+      );
   const angs = Array.isArray(specRecord.angles) ? (specRecord.angles as AngLike[]) : [];
   if (segs.length === 0) {
     return { recovered: false, record: specRecord };
   }
 
+  const constructed = new Set<string>();
+  for (const c of Array.isArray(specRecord.constructions) ? (specRecord.constructions as Record<string, unknown>[]) : []) {
+    if (typeof c?.id === "string" && c.id) constructed.add(c.id);
+    if (Array.isArray(c?.ids)) c.ids.forEach((x) => { if (typeof x === "string" && x) constructed.add(x); });
+  }
+  const activeSegs = constructed.size > 0
+    ? segs.filter((s) => !constructed.has(s.from) && !constructed.has(s.to))
+    : segs;
+  const effectiveSegs = activeSegs.length > 0 ? activeSegs : segs;
+  const activeAngs = constructed.size > 0
+    ? angs.filter((a) => !constructed.has(a.vertex) && !constructed.has(a.arm1) && !constructed.has(a.arm2))
+    : angs;
+
   const constraintSolved = solveConstraintDrivenGeometryScene({
     promptArabic: contextPromptArabic,
-    segments: segs,
-    angles: angs,
+    segments: effectiveSegs,
+    angles: activeAngs,
   });
-  const needed = new Set<string>([...segs.flatMap((s) => [s.from, s.to]), ...angs.flatMap((a) => [a.vertex, a.arm1, a.arm2])]);
+  const needed = new Set<string>(
+    [...effectiveSegs.flatMap((s) => [s.from, s.to]), ...activeAngs.flatMap((a) => [a.vertex, a.arm1, a.arm2])].filter(
+      (k) => !constructed.has(k)
+    )
+  );
   if (constraintSolved.solved && constraintSolved.points && Array.from(needed).every((k) => Boolean(constraintSolved.points![k]))) {
     return {
       recovered: true,
       record: {
         ...specRecord,
         points: constraintSolved.points,
-        ...(constraintSolved.segments ? { segments: constraintSolved.segments } : {}),
-        ...(constraintSolved.angles ? { angles: constraintSolved.angles } : {}),
+        ...(constraintSolved.segments && rawSegs.length > 0 ? { segments: constraintSolved.segments } : {}),
+        ...(constraintSolved.angles && constructed.size === 0 ? { angles: constraintSolved.angles } : {}),
       },
     };
   }
@@ -255,13 +278,13 @@ export function tryRecoverStrippedGeometryScene(
   }
 
   const pts: Record<string, Pt> = {};
-  const adj = buildAdj(segs);
+  const adj = buildAdj(effectiveSegs);
   const strategies = [
-    () => recoverIntersectingLines(pts, segs, angs),
-    () => recoverSingleVertexRayFan(pts, segs, angs, adj),
-    () => recoverParallelMOrBowtie(pts, segs, angs, adj),
-    () => recoverSimpleCycleOrQuadTriangle(pts, segs, angs, adj),
-    () => recoverTwoComponentParallelOrApex(pts, segs, angs, adj),
+    () => recoverIntersectingLines(pts, effectiveSegs, activeAngs),
+    () => recoverSingleVertexRayFan(pts, effectiveSegs, activeAngs, adj),
+    () => recoverParallelMOrBowtie(pts, effectiveSegs, activeAngs, adj),
+    () => recoverSimpleCycleOrQuadTriangle(pts, effectiveSegs, activeAngs, adj),
+    () => recoverTwoComponentParallelOrApex(pts, effectiveSegs, activeAngs, adj),
     () => recoverOpenChainOrBranch(pts, adj),
   ];
   let ok = false;
@@ -270,8 +293,8 @@ export function tryRecoverStrippedGeometryScene(
     if (run() && Array.from(needed).every((k) => Boolean(pts[k]))) { ok = true; break; }
   }
   if (!ok) return { recovered: false, record: specRecord };
-  if (angs.some((a) => a.right && ((adj.get(a.arm1)?.length ?? 0) === 1 || (adj.get(a.arm2)?.length ?? 0) === 1))) {
-    enforceLeafRightAngles(pts, angs, adj);
+  if (activeAngs.some((a) => a.right && ((adj.get(a.arm1)?.length ?? 0) === 1 || (adj.get(a.arm2)?.length ?? 0) === 1))) {
+    enforceLeafRightAngles(pts, activeAngs, adj);
   }
   return { recovered: true, record: { ...specRecord, points: pts } };
 }

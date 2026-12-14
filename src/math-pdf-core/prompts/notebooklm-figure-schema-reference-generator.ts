@@ -19,7 +19,7 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
 > 3. استبدل القيم والأسماء في القالب بما يطابق مسألة كتاب المنهج فقط.
 > 4. **قواعد ذهبية لعدم تلف البيانات أثناء النسخ:**
 >    - للرسوم الإحصائية: استخدم الصيغة النصية المحمية \`"labels":"أ،ب","values":"10,20"\` و\`"stems":"1|2,5;2|0,4"\` و\`"counts":"2:3,4:5"\`.
->    - لنقاط \`geometry_scene\`: اكتب الإحداثيات نصاً \`"A":"0,0"\` واستخدم \`constructions\` دائماً للمنتصفات والأعمدة والتوازي والتقاطع والمماسات بدل تخمين الإحداثيات الخام.
+>    - لـ \`geometry_scene\` والأشكال الهندسية المركّبة: **لا تكتب أو تخمّن إحداثيات \`points\` نهائياً** (إلا في أسئلة المستوى الإحداثي \`cartesian_graph\` أو \`grid:true\`)! اكتب فقط \`"base"\` (مثل \`"triangle"\` أو \`"square"\` أو \`"circle"\`) أو \`"polygons"\` مع \`"constructions"\` والقطع (\`segments\`) والتساوي (\`equal_sides\`) والتوازي (\`parallel\`) والزوايا (\`angles\`)، والمنصة ستحسب جميع الإحداثيات رياضياً بدقة 100%.
 >    - **إلزامية اكتمال الشكل:** إذا احتوى المثلث أو الرباعي أو المضلع المنتظم على نقاط أو قطع أو أعمدة أو منصفات أو أشكال ملحقة إضافية (مثل عمود داخل مربع، منصفات زوايا متقاطعة، أو شكل ملحق بسداسي/خماسي)، **يُمنع** استخدام قالب فارغ (\`triangle\` / \`quadrilateral\` / \`polygon_regular\`)؛ يجب استخدام \`geometry_scene\` مع ذكر جميع النقاط والقطع (\`segments\`) والتساوي (\`equal_sides\`) والتوازي (\`parallel\`) والزوايا المعطاة.
 >    - للدوائر (\`circle\` و\`two_circles\`): التزم بالرموز الإنجليزية (\`M, N, A, B, C, D, P\`).
 >    - ممنوع كتابة \`[شكل: null]\` بسبب صعوبة الإحداثيات؛ لا يُكتب إلا إذا كان الشكل خارج جميع القوالب التالية تماماً.
@@ -68,10 +68,13 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
   - متحدتا المركز (\`concentric\`): \`[شكل: {"template":"two_circles","relation":"concentric","center1":"M","radius1":4,"radius2":2.2}]\`
   - تظليل التقاطع أو الاتحاد: أضف \`"shade":"intersection"\` أو \`"shade":"union"\` أو \`"shade":"circle1_only"\`.
 
-## 4. الأشكال المركبة والمجسمات (\`geometry_scene\` + \`geometry_points\` + \`constructions\` + \`solid_3d\`)
-- **أشكال مركبة بالإنشاءات الهندسية الحتمية (\`constructions\`) أو إحداثيات مباشرة (\`geometry_points\`):**
-  الأوامر المعتمدة: \`midpoint\` | \`ratio_on_segment\` | \`foot_perpendicular\` | \`perp_offset\` | \`parallel_point\` | \`intersect_lines\` | \`tangent_points\` | \`extend_ray\`.
-  \`[شكل: {"template":"geometry_scene","points":{"A":"0,5","B":"0,0","C":"7,0"},"constructions":[{"op":"foot_perpendicular","id":"D","from":"B","line":["A","C"]},{"op":"midpoint","id":"E","from":"B","to":"C"}],"polygons":[["A","B","C"]],"segments":[{"from":"B","to":"D","label":"؟"}],"angles":[{"vertex":"B","arm1":"A","arm2":"C","right":true},{"vertex":"D","arm1":"B","arm2":"C","right":true}]}]\`
+## 4. الأشكال المركبة والمجسمات (\`geometry_scene\` بلا إحداثيات + \`constructions\` + \`solid_3d\`)
+- **أشكال مركبة بالأساس الهندسي والإنشاءات الحتمية (\`base\` / \`polygons\` + \`constructions\` — بدون أي \`points\`):**
+  الأوامر المعتمدة: \`midpoint\` | \`point_on_segment\` | \`foot_perpendicular\` | \`perp_offset\` | \`parallel_point\` | \`intersect_lines\` | \`tangent_points\` | \`bisector_point\` | \`extend_ray\`.
+  - مثال إقليدس (مثلث قائم مع مسقط عمود ومنتصف — بدون إحداثيات):
+    \`[شكل: {"template":"geometry_scene","base":{"shape":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"6 سم","BC":"8 سم"}},"constructions":[{"op":"foot_perpendicular","id":"D","from":"B","line":["A","C"]},{"op":"midpoint","id":"E","from":"B","to":"C"}],"segments":[{"from":"B","to":"D","label":"؟"}],"angles":[{"vertex":"D","arm1":"B","arm2":"C","right":true}]}]\`
+  - مثال مضلعين ملتصقين أو مثلثين متطابقين (بدون إحداثيات):
+    \`[شكل: {"template":"geometry_scene","polygons":[["A","B","C"],["A","C","D"]],"equal_sides":[["AB","AD"],["BC","DC"]],"angles":[{"vertex":"B","arm1":"A","arm2":"C","label":"70°"}]}]\`
 - **مجسم ثلاثي الأبعاد (\`solid_3d\`: \`cube\` | \`cuboid\` | \`cylinder\` | \`cone\` | \`pyramid\` | \`prism\` | \`sphere\`):**
   \`[شكل: {"template":"solid_3d","solid":"cylinder","dimensions":{"radius":"7 سم","height":"10 سم"}}]\`
 

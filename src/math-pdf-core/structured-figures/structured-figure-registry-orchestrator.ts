@@ -75,7 +75,7 @@ export function resolveStructuredFigureFromInput(params: {
     };
   }
 
-  const validation = validateStructuredFigureMath(extracted.spec);
+  const validation = validateStructuredFigureMath(extracted.spec, contextPromptArabic);
   if (!validation.isValid) {
     return {
       handled: true,

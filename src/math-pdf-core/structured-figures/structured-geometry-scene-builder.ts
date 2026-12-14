@@ -30,6 +30,7 @@ import {
 import { healGeometrySceneTopology } from "./structured-geometry-scene-topology-healer";
 import { refineGeometrySceneCoordinates } from "./structured-geometry-scene-coordinate-refiner";
 import { enrichGeometryFigureMarkingsFromPrompt } from "./geometry-prompt-markings-auto-enricher";
+import { seedCoordinateFreeGeometryScene } from "./structured-geometry-scene-coordinate-free-seeder";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_BUILDER =
   "structured_geometry_scene_builder" as const;
@@ -40,13 +41,28 @@ export function buildStructuredGeometrySceneIR(
   notationLanguage: MathNotationLanguage,
   contextPromptArabic?: string
 ): { readonly figure?: CanonicalGeometryFigureIR; readonly errorsAr?: readonly string[] } {
-  const constructions = "constructions" in spec ? spec.constructions : undefined;
-  const { pointsMap, errorsAr } = solveGeometryConstructions(spec.points ?? {}, constructions);
+  const seeded =
+    spec.template === "geometry_scene"
+      ? seedCoordinateFreeGeometryScene(spec, contextPromptArabic)
+      : undefined;
+  const effectiveSpec =
+    seeded && spec.template === "geometry_scene"
+      ? {
+          ...spec,
+          points: seeded.points,
+          polygons: seeded.polygons.length > 0 ? seeded.polygons : spec.polygons,
+          circles: seeded.circles.length > 0 ? seeded.circles : spec.circles,
+          angles: [...(spec.angles ?? []), ...seeded.extraAngles],
+        }
+      : spec;
+
+  const constructions = "constructions" in effectiveSpec ? effectiveSpec.constructions : undefined;
+  const { pointsMap, errorsAr } = solveGeometryConstructions(effectiveSpec.points ?? {}, constructions);
   if (errorsAr.length > 0) {
     return { errorsAr };
   }
 
-  const hiddenSet = new Set("hidePoints" in spec ? (spec.hidePoints ?? []) : []);
+  const hiddenSet = new Set("hidePoints" in effectiveSpec ? (effectiveSpec.hidePoints ?? []) : []);
   const vertices: CanonicalVertexNode[] = Array.from(pointsMap.entries()).map(([id, position]) => ({
     id,
     label: hiddenSet.has(id) ? "" : id,
@@ -54,12 +70,12 @@ export function buildStructuredGeometrySceneIR(
     hideVertexDot: hiddenSet.has(id) ? true : undefined,
   }));
 
-  const segments: CanonicalSegmentNode[] = mapSceneSegmentsToIR(figureId, "s", spec.segments, contextPromptArabic);
+  const segments: CanonicalSegmentNode[] = mapSceneSegmentsToIR(figureId, "s", effectiveSpec.segments, contextPromptArabic);
 
-  if (segments.length === 0 && spec.polygons && spec.polygons.length > 0) {
+  if (segments.length === 0 && effectiveSpec.polygons && effectiveSpec.polygons.length > 0) {
     const addedEdges = new Set<string>();
     let edgeIdx = 0;
-    for (const poly of spec.polygons) {
+    for (const poly of effectiveSpec.polygons) {
       for (let i = 0; i < poly.length; i++) {
         const from = poly[i];
         const to = poly[(i + 1) % poly.length];
@@ -72,9 +88,9 @@ export function buildStructuredGeometrySceneIR(
     }
   }
 
-  const angles: CanonicalAngleNode[] = mapSceneAnglesToIR(figureId, "a", spec.angles);
+  const angles: CanonicalAngleNode[] = mapSceneAnglesToIR(figureId, "a", effectiveSpec.angles);
 
-  const circles: CanonicalCircleNode[] = (spec.circles ?? []).map((c, idx) => ({
+  const circles: CanonicalCircleNode[] = (effectiveSpec.circles ?? []).map((c, idx) => ({
     id: `${figureId}_c${idx}`,
     centerVertexId: c.center,
     radius: c.radius,
@@ -122,31 +138,31 @@ export function buildStructuredGeometrySceneIR(
     });
   }
 
-  if (spec.template === "geometry_scene") {
+  if (effectiveSpec.template === "geometry_scene") {
     const protectedVertexIds = new Set(
       (constructions ?? []).map((c) => ("id" in c && typeof c.id === "string" ? c.id : "")).filter(Boolean)
     );
     applyGeometrySceneRichAnnotations({
-      spec,
+      spec: effectiveSpec,
       figureId,
       vertices,
       segments,
       angles,
       shadedRegions,
       interiorBadges,
-      skipCollinearSplit: !("grid" in spec && spec.grid),
+      skipCollinearSplit: !("grid" in effectiveSpec && effectiveSpec.grid),
     });
-    if (!("grid" in spec && spec.grid)) {
+    if (!("grid" in effectiveSpec && effectiveSpec.grid)) {
       healGeometrySceneTopology({
         vertices,
         segments,
         angles,
-        polygons: spec.polygons,
+        polygons: effectiveSpec.polygons,
         contextPromptArabic,
         protectedVertexIds,
       });
       ensurePolygonEdgesAndSplitCollinear({
-        spec,
+        spec: effectiveSpec,
         figureId,
         vertices,
         segments,
@@ -162,7 +178,7 @@ export function buildStructuredGeometrySceneIR(
             vertices,
             segments,
             angles,
-            polygons: spec.polygons,
+            polygons: effectiveSpec.polygons,
           },
           contextPromptArabic,
           { skipCollinearSplit: true }
@@ -174,7 +190,7 @@ export function buildStructuredGeometrySceneIR(
         vertices,
         segments,
         angles,
-        polygons: spec.polygons,
+        polygons: effectiveSpec.polygons,
       });
     }
   }
@@ -212,7 +228,7 @@ export function buildStructuredGeometrySceneIR(
       angles,
       circles: circles.length > 0 ? circles : undefined,
       arcs: arcs.length > 0 ? arcs : undefined,
-      polygons: spec.polygons,
+      polygons: effectiveSpec.polygons,
       shadedRegions: shadedRegions.length > 0 ? shadedRegions : undefined,
       interiorBadges: interiorBadges.length > 0 ? interiorBadges : undefined,
       coordinateGrid,

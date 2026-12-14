@@ -62,7 +62,8 @@ export function solveGeometryConstructions(
         if (a && b) pointsMap.set(node.id, pt((a.x + b.x) / 2, (a.y + b.y) / 2));
         break;
       }
-      case "point_on_segment": {
+      case "point_on_segment":
+      case "ratio_on_segment": {
         const a = getPt(node.from, node.id);
         const b = getPt(node.to, node.id);
         const r = node.ratio ?? 0.5;
@@ -84,9 +85,11 @@ export function solveGeometryConstructions(
         break;
       }
       case "foot_perpendicular": {
+        const lineAId = node.lineA ?? node.line?.[0] ?? "";
+        const lineBId = node.lineB ?? node.line?.[1] ?? "";
         const p = getPt(node.from, node.id);
-        const a = getPt(node.lineA, node.id);
-        const b = getPt(node.lineB, node.id);
+        const a = getPt(lineAId, node.id);
+        const b = getPt(lineBId, node.id);
         if (p && a && b) {
           const dx = b.x - a.x;
           const dy = b.y - a.y;
@@ -96,6 +99,26 @@ export function solveGeometryConstructions(
           } else {
             const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq;
             pointsMap.set(node.id, pt(a.x + t * dx, a.y + t * dy));
+          }
+        }
+        break;
+      }
+      case "perp_offset": {
+        const aId = node.alongA ?? node.line?.[0] ?? "";
+        const bId = node.alongB ?? node.line?.[1] ?? "";
+        const p = getPt(node.from, node.id);
+        const a = aId ? getPt(aId, node.id) : p;
+        const b = getPt(bId, node.id);
+        if (p && a && b) {
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const len = Math.hypot(dx, dy);
+          if (len < 1e-6) {
+            errorsAr.push(`طول المستقيم المرجعي لإنشاء «${node.id}» يساوي صفراً.`);
+          } else {
+            const d = node.distance ?? 3;
+            const sgn = node.side ?? 1;
+            pointsMap.set(node.id, pt(p.x - sgn * (dy / len) * d, p.y + sgn * (dx / len) * d));
           }
         }
         break;

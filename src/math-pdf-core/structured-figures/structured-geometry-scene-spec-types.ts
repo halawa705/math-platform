@@ -10,9 +10,10 @@ export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_SPEC_TYPES =
 
 export type GeometrySceneConstructionNode =
   | { readonly op: "midpoint"; readonly id: string; readonly from: string; readonly to: string }
-  | { readonly op: "point_on_segment"; readonly id: string; readonly from: string; readonly to: string; readonly ratio?: number }
+  | { readonly op: "point_on_segment" | "ratio_on_segment"; readonly id: string; readonly from: string; readonly to: string; readonly ratio?: number }
   | { readonly op: "extend_ray"; readonly id: string; readonly from: string; readonly through: string; readonly distance?: number }
-  | { readonly op: "foot_perpendicular"; readonly id: string; readonly from: string; readonly lineA: string; readonly lineB: string }
+  | { readonly op: "foot_perpendicular"; readonly id: string; readonly from: string; readonly lineA?: string; readonly lineB?: string; readonly line?: readonly [string, string] }
+  | { readonly op: "perp_offset"; readonly id: string; readonly from: string; readonly alongA?: string; readonly alongB?: string; readonly line?: readonly [string, string]; readonly distance?: number; readonly side?: 1 | -1 }
   | { readonly op: "point_on_circle"; readonly id: string; readonly center: string; readonly radius: number; readonly angleDeg: number }
   | { readonly op: "intersect_lines"; readonly id: string; readonly a1: string; readonly a2: string; readonly b1: string; readonly b2: string }
   | { readonly op: "parallel_point"; readonly id: string; readonly origin: string; readonly vecFrom: string; readonly vecTo: string; readonly scale?: number }
@@ -78,8 +79,36 @@ export interface GeometrySceneBadgeSpec {
   readonly kind?: "perimeter" | "area" | "generic";
 }
 
+export type GeometrySceneBaseSeedSpec =
+  | {
+      readonly shape: "triangle";
+      readonly vertices?: readonly [string, string, string];
+      readonly rightAt?: string;
+      readonly sides?: Readonly<Record<string, number | string>>;
+      readonly angles?: Readonly<Record<string, number | string>>;
+      readonly equalSides?: readonly string[];
+    }
+  | {
+      readonly shape: "rectangle" | "square" | "parallelogram" | "rhombus" | "trapezoid" | "quadrilateral";
+      readonly vertices?: readonly [string, string, string, string];
+      readonly sides?: Readonly<Record<string, number | string>>;
+      readonly angles?: Readonly<Record<string, number | string>>;
+    }
+  | {
+      readonly shape: "polygon_regular";
+      readonly sidesCount: number;
+      readonly vertices?: readonly string[];
+    }
+  | {
+      readonly shape: "circle";
+      readonly center?: string;
+      readonly radius?: number;
+      readonly pointsOnCircle?: ReadonlyArray<string | { readonly label: string; readonly angleDeg?: number }>;
+    };
+
 export interface GeometrySceneFigureSpec {
   readonly template: "geometry_scene";
+  readonly base?: GeometrySceneBaseSeedSpec;
   readonly points?: Readonly<Record<string, readonly [number, number]>>;
   readonly constructions?: readonly GeometrySceneConstructionNode[];
   readonly segments?: readonly GeometrySceneSegmentSpec[];
