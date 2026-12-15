@@ -133,8 +133,10 @@ CREATE TABLE IF NOT EXISTS public.drive_archived_documents (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title_ar TEXT NOT NULL,
   doc_kind TEXT NOT NULL,
+  grade_id TEXT,
   grade_ar TEXT NOT NULL,
   branch_ar TEXT NOT NULL,
+  lesson_title_ar TEXT,
   pages_count INTEGER NOT NULL DEFAULT 1,
   font_used TEXT,
   drive_owner_email TEXT NOT NULL DEFAULT 'overmath.math@gmail.com',
@@ -144,6 +146,9 @@ CREATE TABLE IF NOT EXISTS public.drive_archived_documents (
   drive_folder_path_ar TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.drive_archived_documents ADD COLUMN IF NOT EXISTS grade_id TEXT;
+ALTER TABLE public.drive_archived_documents ADD COLUMN IF NOT EXISTS lesson_title_ar TEXT;
 
 -- ============================================================================
 -- سياسات أمان الصفوف (Row-Level Security - RLS)

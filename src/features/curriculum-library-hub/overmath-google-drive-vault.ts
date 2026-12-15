@@ -259,5 +259,26 @@ export async function saveDocumentToOvermathDriveVaultAsync(
 ): Promise<{ readonly record: OvermathDriveArchivedRecord; readonly cloudSynced: boolean }> {
   const record = saveDocumentToOvermathDriveVault(input);
   const cloudSynced = await syncVaultArchiveToSupabaseCloud(loadOvermathDriveArchive());
+  if (typeof window !== "undefined" && record.gradeId) {
+    void fetch("/api/content/notify-published", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kind: "document",
+        gradeId: record.gradeId,
+        gradeAr: record.gradeAr,
+        branchAr: record.branchAr,
+        docKind: record.docKind,
+        titleAr: record.titleAr,
+        lessonTitleAr: record.unitAr || record.titleAr,
+        pagesCount: record.pagesCount,
+        fontUsed: record.fontUsed,
+        driveFileId: record.externalDriveFileId || record.id,
+        driveViewUrl: record.driveViewUrl,
+        driveDownloadUrl: record.driveDownloadUrl,
+        driveFolderPathAr: record.driveFolderPathAr,
+      }),
+    }).catch(() => undefined);
+  }
   return { record, cloudSynced };
 }

@@ -73,6 +73,21 @@ export function publishOnlineHomeworkAssignment(
       HOMEWORK_STORAGE_KEY,
       JSON.stringify([stamped, ...others].slice(0, 30))
     );
+    void fetch("/api/content/notify-published", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kind: "homework",
+        homeworkCode: stamped.assignmentId,
+        gradeId: stamped.gradeId,
+        termNumber: stamped.termNumber,
+        branchId: stamped.branchId,
+        unitTitleAr: stamped.unitTitleArabic,
+        lessonTitleAr: stamped.lessonTitleArabic,
+        titleAr: `واجب: ${stamped.lessonTitleArabic}`,
+        questions: stamped.questions,
+      }),
+    }).catch(() => undefined);
   } catch {
     // ignore storage write error
   }

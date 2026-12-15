@@ -15,6 +15,7 @@ import {
   sbInsert,
 } from "@/core/auth/exam-server-supabase-helper";
 import { splitExamIntoPublicAndKey } from "@/core/exam-grading/online-exam-public-key-splitter";
+import { sendGradeTopicFcmNotification } from "@/core/notifications/firebase-fcm-v1-topic-dispatcher";
 import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 
 export async function POST(req: Request) {
@@ -33,6 +34,8 @@ export async function POST(req: Request) {
       gradeId?: string;
       gradeNameArabic?: string;
       titleAr?: string;
+      lessonTitleAr?: string;
+      unitTitleAr?: string;
       termNumber?: 1 | 2;
       durationMinutes?: number;
       availabilityDays?: number;
@@ -61,6 +64,8 @@ export async function POST(req: Request) {
     const gradeId = (body.gradeId || "prep-3").trim();
     const gradeNameArabic = (body.gradeNameArabic || "").trim();
     const titleAr = (body.titleAr || "اختبار إلكتروني").trim();
+    const lessonTitleAr = (body.lessonTitleAr || titleAr).trim();
+    const unitTitleAr = (body.unitTitleAr || "").trim();
     const durationMinutes = Math.max(5, Math.min(180, Number(body.durationMinutes) || 60));
     const availabilityDays = Math.max(1, Math.min(365, Number(body.availabilityDays) || 7));
     const revealAnswers = body.revealAnswers !== false;
@@ -92,6 +97,8 @@ export async function POST(req: Request) {
         grade_id: gradeId,
         grade_name_ar: gradeNameArabic,
         branch_id: "general",
+        ...(unitTitleAr ? { unit_title_ar: unitTitleAr } : {}),
+        lesson_title_ar: lessonTitleAr,
         duration_minutes: durationMinutes,
         availability_days: availabilityDays,
         expires_at: expiresAtIso,
@@ -104,6 +111,15 @@ export async function POST(req: Request) {
       "exam_code"
     );
 
+    const fcm = await sendGradeTopicFcmNotification({
+      gradeId,
+      contentType: "exam",
+      titleAr,
+      lessonTitleAr,
+      examId: examCode,
+      tab: "live_exam",
+    });
+
     return NextResponse.json({
       success: true,
       examCode,
@@ -113,6 +129,7 @@ export async function POST(req: Request) {
       publicQuestions,
       publishedAtIso,
       expiresAtIso,
+      fcm,
     });
   } catch {
     return NextResponse.json(

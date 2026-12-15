@@ -14,6 +14,7 @@ import {
   type PublishedOnlineExam,
 } from "@/features/electronic-exams-hub/published-online-exams-store";
 import { recordStudentOnlineExamSubmissionSSOT } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
+import { notifyAcademyNexusExamSubmitted } from "@/core/integrations/academy-nexus-bridge-client";
 import { clearPersistentExamDraft } from "./exam-draft-persistent-storage";
 import {
   gradeEphemeralPracticeApi,
@@ -106,6 +107,7 @@ export async function executeExamSubmitAction(params: {
       },
     });
     if (draftKey) clearPersistentExamDraft(draftKey);
+    notifyAcademyNexusExamSubmitted();
     return {
       ok: true,
       percentage: pct,

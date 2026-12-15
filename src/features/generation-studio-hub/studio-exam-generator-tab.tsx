@@ -221,7 +221,7 @@ export default function StudioExamGeneratorTab({
     try {
       const res = await fetch("/api/exams/publish", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ examCode, gradeId, gradeNameArabic: gradeNameAr, titleAr: finalTitle, termNumber: activeTerm, durationMinutes: p.durationMinutes, availabilityDays: p.availabilityDays, revealAnswers: p.revealAnswers, questions: qs }),
+        body: JSON.stringify({ examCode, gradeId, gradeNameArabic: gradeNameAr, titleAr: finalTitle, lessonTitleAr: (targetedScopeText || lessonTitle || "").trim(), unitTitleAr: (unitTitleAr || "").trim(), termNumber: activeTerm, durationMinutes: p.durationMinutes, availabilityDays: p.availabilityDays, revealAnswers: p.revealAnswers, questions: qs }),
       });
       const data = (await res.json()) as { success: boolean; examCode?: string; excludedQuestionNumbers?: readonly number[]; };
       if (res.ok && data.success && data.examCode) { examCode = data.examCode; excl = data.excludedQuestionNumbers ?? []; }

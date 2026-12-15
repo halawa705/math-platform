@@ -18,12 +18,11 @@ import {
   STUDENTS_REGISTRY_UPDATED_EVENT,
   clearRememberedSessionSSOT,
   loadEnabledGradesSSOT,
-  loadRememberedSessionSSOT,
   loadTeacherIdentitySSOT,
   refreshRegisteredStudentsFromSupabaseSSOT,
   refreshTeacherIdentityFromSupabaseSSOT,
-  saveRememberedSessionSSOT,
 } from "@/core/ssot/teacher-identity-ssot";
+import { bootstrapStudentPortalSession } from "./student-portal-nexus-session-bootstrap";
 import {
   PUBLISHED_EXAMS_UPDATED_EVENT,
   refreshPublishedExamsFromSupabaseSSOT,
@@ -75,72 +74,45 @@ export default function StudentLearningPortalView() {
   const [footerText, setFooterText] = useState<string>(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT.footerText);
 
   useEffect(() => {
+    let cancelled = false;
     const grades = loadEnabledGradesSSOT();
     setEnabledGrades(grades);
     setFooterText(loadTeacherIdentitySSOT().footerText);
-    const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-    const urlTab = params?.get("tab") || "";
-    const urlGradeId = params?.get("gradeId") || "";
-    const urlExamId = params?.get("examId") || "";
 
-    const applyTabFromUrl = () => {
-      if (urlTab && STUDENT_PORTAL_TABS.some((t) => t.id === urlTab)) setActiveTabId(urlTab);
-      else if (urlExamId) setActiveTabId("live_exam");
-      if (urlExamId) setTargetExamId(urlExamId);
-    };
-
-    const session = loadRememberedSessionSSOT();
-    if (!session) {
-      fetch("/api/auth/student-session-check")
-        .then((res) => res.json())
-        .then((data: {
-          isAuthenticated?: boolean;
-          student?: { studentCode: string; fullNameAr: string; gradeId: string; isSibling?: boolean };
-        }) => {
-          if (data?.isAuthenticated && data.student) {
-            saveRememberedSessionSSOT({
-              role: "student",
-              studentCode: data.student.studentCode,
-              studentNameAr: data.student.fullNameAr,
-              gradeId: data.student.gradeId,
-              isSibling: Boolean(data.student.isSibling),
-              savedAtIso: new Date().toISOString(),
-            });
-            applyTabFromUrl();
-            setStudentCode(data.student.studentCode);
-            setStudentName(data.student.fullNameAr);
-            setStudentGradeId(data.student.gradeId || urlGradeId || grades[0]?.id || "");
-            setReady(true);
-            return;
-          }
-          if (typeof window !== "undefined" && (urlTab || urlExamId)) {
-            try {
-              window.sessionStorage.setItem(
-                "math_platform_pending_redirect",
-                window.location.pathname + window.location.search
-              );
-            } catch { /* ignore */ }
-          }
-          router.replace("/");
-        })
-        .catch(() => router.replace("/"));
-      return;
-    }
-
-    applyTabFromUrl();
-    if (session.role === "teacher") {
-      setIsTeacherPreview(true);
-      setStudentGradeId(urlGradeId || grades[0]?.id || "prep-3");
-      if (urlGradeId && !grades.some((g) => g.id === urlGradeId)) {
-        const extraGrade = EGYPTIAN_MATH_GRADES_SSOT.find((g) => g.id === urlGradeId);
-        if (extraGrade) setEnabledGrades([...grades, extraGrade]);
+    void bootstrapStudentPortalSession({
+      search: typeof window !== "undefined" ? window.location.search : "",
+      defaultGradeId: grades[0]?.id || "",
+    }).then((state) => {
+      if (cancelled) return;
+      if (!state.resolved) {
+        router.replace("/");
+        return;
       }
-    } else {
-      setStudentCode(session.studentCode);
-      setStudentName(session.studentNameAr || "");
-      setStudentGradeId(session.gradeId || urlGradeId || grades[0]?.id || "");
-    }
-    setReady(true);
+      if (state.urlTab && STUDENT_PORTAL_TABS.some((t) => t.id === state.urlTab)) {
+        setActiveTabId(state.urlTab);
+      } else if (state.urlExamId) {
+        setActiveTabId("live_exam");
+      }
+      if (state.urlExamId) setTargetExamId(state.urlExamId);
+
+      if (state.isTeacherPreview) {
+        setIsTeacherPreview(true);
+        setStudentGradeId(state.gradeId || "prep-3");
+        if (state.urlGradeId && !grades.some((g) => g.id === state.urlGradeId)) {
+          const extraGrade = EGYPTIAN_MATH_GRADES_SSOT.find((g) => g.id === state.urlGradeId);
+          if (extraGrade) setEnabledGrades([...grades, extraGrade]);
+        }
+      } else {
+        setStudentCode(state.studentCode);
+        setStudentName(state.studentNameAr);
+        setStudentGradeId(state.gradeId);
+      }
+      setReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   const gradeObj =
