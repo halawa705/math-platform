@@ -143,7 +143,7 @@ function splitLinePairLabel(raw: string): readonly [string, string] {
   return [s, ""];
 }
 
-function inferParallelGivenDeg(angleLabels: Record<string, string>): number {
+function inferParallelGivenDeg(angleLabels: Record<string, string>): number | undefined {
   for (const val of Object.values(angleLabels)) {
     const clean = toWesternNumeralsSSOT(String(val)).replace(/[°\s]/g, "");
     if (/^\d+(?:\.\d+)?$/.test(clean)) {
@@ -151,7 +151,7 @@ function inferParallelGivenDeg(angleLabels: Record<string, string>): number {
       if (n > 10 && n < 170) return n;
     }
   }
-  return 60;
+  return undefined;
 }
 
 const BASE_SHAPE_MAP: Readonly<Record<string, string>> = {
@@ -240,11 +240,16 @@ export function normalizeRawStructuredGeometrySpec(
     const segmentLabels = normalizeStringRecord(rawRecord.labels);
     const asked = typeof (rawRecord.asked ?? rawRecord.unknown) === "string" ? String(rawRecord.asked ?? rawRecord.unknown).trim() : undefined;
     const isMultiThales = Boolean(transversals && Object.keys(transversals).length > 0) || lines.length >= 3;
+    const rawDeg = Number(rawRecord.givenAngleDeg);
+    const explicitGivenDeg =
+      rawRecord.givenAngleDeg !== undefined && Number.isFinite(rawDeg) && rawDeg > 5 && rawDeg < 175
+        ? rawDeg
+        : undefined;
     if (isMultiThales) {
       return {
         record: {
           ...rawRecord,
-          givenAngleDeg: 60,
+          ...(explicitGivenDeg !== undefined ? { givenAngleDeg: explicitGivenDeg } : {}),
           parallelLineLabels: lines,
           ...(transversals ? { transversals } : {}),
           ...(equalSegmentGroups.length > 0 ? { equalSegmentGroups } : {}),
@@ -269,12 +274,11 @@ export function normalizeRawStructuredGeometrySpec(
         }
       }
     }
-    const rawDeg = Number(rawRecord.givenAngleDeg);
-    const givenAngleDeg = Number.isFinite(rawDeg) && rawDeg > 5 && rawDeg < 175 ? rawDeg : inferParallelGivenDeg(angleLabels);
+    const givenAngleDeg = explicitGivenDeg ?? inferParallelGivenDeg(angleLabels);
     return {
       record: {
         ...rawRecord,
-        givenAngleDeg,
+        ...(givenAngleDeg !== undefined ? { givenAngleDeg } : {}),
         ...(line1Labels ? { line1Labels } : {}),
         ...(line2Labels ? { line2Labels } : {}),
         ...(transversalLabels ? { transversalLabels } : {}),

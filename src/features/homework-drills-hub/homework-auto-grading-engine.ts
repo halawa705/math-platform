@@ -63,10 +63,23 @@ export function loadActiveOnlineHomeworkAssignment(
   return (gradeId ? list.find((a) => a.gradeId === gradeId) : list[0]) || null;
 }
 
+export interface PublishOnlineHomeworkResult {
+  readonly ok: boolean;
+  readonly errorAr?: string;
+}
+
 export function publishOnlineHomeworkAssignment(
   assignment: PublishedOnlineHomeworkAssignment
-): void {
-  if (typeof window === "undefined") return;
+): PublishOnlineHomeworkResult {
+  if (!assignment.questions || assignment.questions.length === 0) {
+    return {
+      ok: false,
+      errorAr: "لم يتم التعرف على أي سؤال من رد NotebookLM. تأكد من لصق الرد كاملاً قبل النشر.",
+    };
+  }
+  if (typeof window === "undefined") {
+    return { ok: false, errorAr: "بيئة المتصفح غير متاحة للنشر." };
+  }
   try {
     const stamped: PublishedOnlineHomeworkAssignment = {
       ...assignment,
@@ -94,8 +107,9 @@ export function publishOnlineHomeworkAssignment(
         questions: stamped.questions,
       }),
     }).catch(() => undefined);
+    return { ok: true };
   } catch {
-    // ignore storage write error
+    return { ok: false, errorAr: "تعذر حفظ الواجب محلياً في المتصفح." };
   }
 }
 export function gradeStudentHomeworkAnswer(params: {

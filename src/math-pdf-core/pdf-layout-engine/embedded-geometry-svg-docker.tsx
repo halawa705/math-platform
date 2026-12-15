@@ -10,7 +10,11 @@
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
 import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
-import { computeFigureBoxSizePx, computeGeometryFigureAspect } from "./question-figure-box-size";
+import {
+  computeFigureBoxSizePx,
+  computeGeometryFigureAspect,
+  computeGeometryFigureComplexityScore,
+} from "./question-figure-box-size";
 import { renderQuestionFigureSvg } from "./question-figure-svg-renderer";
 import {
   extractSvgViewBoxWidth,
@@ -62,6 +66,9 @@ export function EmbeddedGeometrySVGDocker({
   if (!geometryFigure && !graphSpec && !rawSvgMarkup) return null;
 
   const aspect = geometryFigure ? computeGeometryFigureAspect(geometryFigure) : 1.4;
+  const complexityScore = geometryFigure
+    ? computeGeometryFigureComplexityScore(geometryFigure)
+    : undefined;
   const box = computeFigureBoxSizePx({
     aspect,
     figureScale,
@@ -69,6 +76,7 @@ export function EmbeddedGeometrySVGDocker({
     editorialTextbook: editorialFrameless,
     isCoordinateGrid: Boolean(geometryFigure?.coordinateGrid?.enabled || graphSpec),
     allowZoomBoost: Boolean(figureScaleOverride && figureScaleOverride > 1),
+    complexityScore,
   });
   const svgMarkup = renderQuestionFigureSvg(
     { geometryFigure, graphSpec, rawSvgMarkup },

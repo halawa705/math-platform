@@ -40,6 +40,8 @@ export default function HomeworkAssignmentBuilder({ onHomeworkPublished }: Homew
   const [notebookReply, setNotebookReply] = useState<string>("");
   const [copiedPrompt, setCopiedPrompt] = useState<boolean>(false);
   const [publishedSuccess, setPublishedSuccess] = useState<boolean>(false);
+  const [publishErrorAr, setPublishErrorAr] = useState<string | null>(null);
+  const [publishWarningsAr, setPublishWarningsAr] = useState<readonly string[]>([]);
 
   useEffect(() => {
     const syncUnits = () => {
@@ -67,6 +69,7 @@ export default function HomeworkAssignmentBuilder({ onHomeworkPublished }: Homew
   useEffect(() => {
     setEditablePrompt(
       buildWorksheetDrillNotebookLMPrompt({
+        gradeId: activeGrade?.id || gradeId,
         gradeNameArabic: activeGrade?.nameArabic || "الصف الثالث الإعدادي",
         branchId,
         lessonTitleArabic: activeLesson?.titleArabic || "الدرس الأول",
@@ -75,9 +78,18 @@ export default function HomeworkAssignmentBuilder({ onHomeworkPublished }: Homew
         durationMinutes: 25,
       })
     );
-  }, [activeGrade, branchId, activeLesson, mcqCount, essayCount]);
+  }, [activeGrade, gradeId, branchId, activeLesson, mcqCount, essayCount]);
 
   const handlePublishOnlineHomework = () => {
+    setPublishErrorAr(null);
+    setPublishWarningsAr([]);
+    setPublishedSuccess(false);
+
+    if (!notebookReply.trim()) {
+      setPublishErrorAr("يرجى لصق رد NotebookLM أولاً قبل نشر الواجب.");
+      return;
+    }
+
     const parsedQuestions = parseNotebookLMExamQuestionsToIR({
       rawText: notebookReply,
       branchId,
@@ -86,6 +98,15 @@ export default function HomeworkAssignmentBuilder({ onHomeworkPublished }: Homew
       lessonTitleArabic: activeLesson?.titleArabic || "الدرس الأول",
       gradeId: activeGrade?.id || gradeId,
     });
+
+    if (parsedQuestions.length === 0) {
+      setPublishErrorAr("لم يتم التعرف على أي سؤال من رد NotebookLM. تأكد من لصق الرد كاملاً بالصيغة المطلوبة.");
+      return;
+    }
+
+    const collectedWarnings = parsedQuestions.flatMap((q) =>
+      (q.figureDiagnosticsAr ?? []).map((msg) => `سؤال ${q.displayOrderNumber}: ${msg}`)
+    );
 
     const newAssignment: PublishedOnlineHomeworkAssignment = {
       assignmentId: `hw_${Date.now()}`,
@@ -100,7 +121,15 @@ export default function HomeworkAssignmentBuilder({ onHomeworkPublished }: Homew
       questions: parsedQuestions,
     };
 
-    publishOnlineHomeworkAssignment(newAssignment);
+    const pubRes = publishOnlineHomeworkAssignment(newAssignment);
+    if (!pubRes.ok) {
+      setPublishErrorAr(pubRes.errorAr || "تعذر نشر الواجب.");
+      return;
+    }
+
+    if (collectedWarnings.length > 0) {
+      setPublishWarningsAr(collectedWarnings);
+    }
     onHomeworkPublished?.(newAssignment);
     setPublishedSuccess(true);
     setTimeout(() => setPublishedSuccess(false), 3000);
@@ -177,6 +206,19 @@ export default function HomeworkAssignmentBuilder({ onHomeworkPublished }: Homew
       <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
         <label className="block text-[11px] font-bold text-slate-500">٢. الصق رد NotebookLM هنا لتحويله إلى واجب تفاعلي للطالب</label>
         <textarea rows={4} value={notebookReply} onChange={(e) => setNotebookReply(e.target.value)} placeholder="الصق رد أسئلة الواجب من NotebookLM هنا..." className="w-full p-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-xs font-bold leading-relaxed" />
+        {publishErrorAr && (
+          <div className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-bold">
+            ⚠️ {publishErrorAr}
+          </div>
+        )}
+        {publishWarningsAr.length > 0 && (
+          <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs font-bold space-y-1">
+            <div>تنبيهات الرسومات الهندسية:</div>
+            {publishWarningsAr.map((w, idx) => (
+              <div key={idx}>• {w}</div>
+            ))}
+          </div>
+        )}
         <button type="button" onClick={handlePublishOnlineHomework} className="w-full min-h-[48px] rounded-2xl bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] text-sm font-black cursor-pointer">
           {publishedSuccess ? "✓ تم نشر الواجب في بوابة الطالب" : "نشر الواجب للطلاب"}
         </button>

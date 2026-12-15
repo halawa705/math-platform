@@ -9,6 +9,7 @@ import { projectGeometryFigureToSVGMarkup } from "../geometry-engine/vector-svg-
 import { projectCartesianGraphToSVGMarkup } from "../geometry-engine/graph-compositor/graph-svg-projector";
 import { enhanceQuestionFigureSvgForPrint } from "./svg-monochrome-and-primary-print-enhancer";
 import { enforceSvgMobileLegibilityFontFloor } from "./svg-mobile-legibility-font-floor";
+import { sanitizeRawSvgMarkupForEmbed } from "./svg-raw-markup-sanitizer";
 
 export const MODULE_ID_QUESTION_FIGURE_SVG_RENDERER = "question_figure_svg_renderer" as const;
 
@@ -36,7 +37,8 @@ export function renderQuestionFigureSvg(
 ): string | null {
   let rawSvg: string | null = null;
   if (question.rawSvgMarkup) {
-    rawSvg = question.rawSvgMarkup;
+    const sanitized = sanitizeRawSvgMarkupForEmbed(question.rawSvgMarkup);
+    rawSvg = sanitized || null;
   } else {
     const geo = question.geometryFigure ?? question.attachedGeometryFigure;
     if (geo) {

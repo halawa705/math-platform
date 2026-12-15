@@ -123,8 +123,10 @@ export function validateStructuredFigureMath(
     }
 
     case "parallel_transversal": {
-      const hasAngleLabels = Boolean(spec.angleLabels && Object.keys(spec.angleLabels).length > 0);
-      if (!hasAngleLabels && (!Number.isFinite(spec.givenAngleDeg) || spec.givenAngleDeg <= 5 || spec.givenAngleDeg >= 175)) {
+      if (
+        spec.givenAngleDeg !== undefined &&
+        (!Number.isFinite(spec.givenAngleDeg) || spec.givenAngleDeg <= 5 || spec.givenAngleDeg >= 175)
+      ) {
         errorsAr.push("زاوية القاطع مع المستقيمين المتوازيين يجب أن تكون بين 5° و 175°.");
       }
       break;

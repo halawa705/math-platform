@@ -17,6 +17,17 @@ const BASE_AREA_PX2 = 146 * 102; // مساحة الرسم الحالية (146×1
 const EDITORIAL_BASE_AREA_PX2 = 206 * 134; // مساحة أشكال الكتب المدرسية الكبيرة الشفافة عند figureScale = 1
 const BOX_PADDING_PX = 6;
 
+export function computeGeometryFigureComplexityScore(
+  figure: CanonicalGeometryFigureIR
+): number {
+  return (
+    figure.vertices.length +
+    figure.segments.length * 0.5 +
+    figure.angles.length * 1.2 +
+    (figure.circles?.length ?? 0) * 2
+  );
+}
+
 /** @param aspect العرض ÷ الارتفاع للشكل (يُقصّ بين 0.6 و 2.6). */
 export function computeFigureBoxSizePx(params: {
   readonly aspect: number;
@@ -25,18 +36,25 @@ export function computeFigureBoxSizePx(params: {
   readonly editorialTextbook?: boolean;
   readonly isCoordinateGrid?: boolean;
   readonly allowZoomBoost?: boolean;
+  readonly complexityScore?: number;
 }): FigureBoxSizePx {
   const aspect = Math.min(2.6, Math.max(0.6, Number.isFinite(params.aspect) ? params.aspect : 1.4));
   const scale = Math.min(1.85, Math.max(0.55, params.figureScale));
   const zoomBoost = params.allowZoomBoost && scale > 1 ? Math.min(1.42, scale) : 1;
   const isEd = Boolean(params.editorialTextbook);
-  const maxW = Math.round((isEd ? (params.columnsCount === 2 ? 235 : 265) : params.columnsCount === 2 ? 190 : 260) * zoomBoost);
+  const isComplex = params.complexityScore !== undefined && params.complexityScore >= 12;
+  const complexityBoost = isComplex
+    ? Math.min(1.22, 1 + ((params.complexityScore as number) - 10) * 0.018)
+    : 1;
+  const extraMaxW = isComplex ? (params.columnsCount === 2 ? 16 : 24) : 0;
+  const extraMaxH = isComplex ? (params.columnsCount === 2 ? 14 : 18) : 0;
+  const maxW = Math.round(((isEd ? (params.columnsCount === 2 ? 235 : 265) : params.columnsCount === 2 ? 190 : 260) + extraMaxW) * zoomBoost);
   const maxH = Math.round(
-    (params.isCoordinateGrid
+    ((params.isCoordinateGrid
       ? (isEd ? (params.columnsCount === 2 ? 176 : 196) : 192)
-      : (isEd ? (params.columnsCount === 2 ? 152 : 165) : 170)) * zoomBoost
+      : (isEd ? (params.columnsCount === 2 ? 152 : 165) : 170)) + extraMaxH) * zoomBoost
   );
-  const area = (isEd ? EDITORIAL_BASE_AREA_PX2 : BASE_AREA_PX2) * scale * scale;
+  const area = (isEd ? EDITORIAL_BASE_AREA_PX2 : BASE_AREA_PX2) * scale * scale * complexityBoost * complexityBoost;
   let w = Math.sqrt(area * aspect);
   let h = w / aspect;
   if (params.isCoordinateGrid) {

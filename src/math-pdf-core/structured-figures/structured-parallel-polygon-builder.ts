@@ -67,7 +67,12 @@ export function buildStructuredParallelTransversalIR(
   const sharedC = l2a && (t1 === l2a || t2 === l2a);
   const [defI1, defI2] = spec.intersectionLabels ?? [sharedA ? l1a : "M", sharedC ? l2a : "N"];
 
-  const deg = Number.isFinite(spec.givenAngleDeg) && spec.givenAngleDeg > 5 && spec.givenAngleDeg < 175 ? spec.givenAngleDeg : 60;
+  const hasExplicitGivenDeg =
+    spec.givenAngleDeg !== undefined &&
+    Number.isFinite(spec.givenAngleDeg) &&
+    spec.givenAngleDeg > 5 &&
+    spec.givenAngleDeg < 175;
+  const deg = hasExplicitGivenDeg ? (spec.givenAngleDeg as number) : 60;
   const rad = (deg * Math.PI) / 180;
   const dy = 3.6;
   const dxShift = Math.abs(Math.cos(rad)) < 0.08 ? 0 : dy / Math.tan(rad);
@@ -106,18 +111,25 @@ export function buildStructuredParallelTransversalIR(
         labelKind: label.includes("؟") || label.includes("?") ? "unknown" : "given",
       });
     });
-  } else {
+  } else if (hasExplicitGivenDeg) {
     angles.push(
       { id: `${figureId}_ang_given`, vertexId: "__i1", arm1VertexId: "__l1_r", arm2VertexId: "__t_t", degrees: deg, degreesLabel: `${deg}°`, labelKind: "given" },
       { id: `${figureId}_ang_asked`, vertexId: "__i2", arm1VertexId: "__l2_r", arm2VertexId: "__i1", degreesLabel: "؟", labelKind: "unknown" }
     );
   }
 
+  const baseTitle = spec.title || "مستقيمان متوازيان وقاطع";
+  const isSchematicOnly = !hasExplicitGivenDeg && entries.length === 0;
+  const titleArabic =
+    isSchematicOnly && !baseTitle.includes("غير مرسوم بمقياس رسم")
+      ? `${baseTitle} (غير مرسوم بمقياس رسم)`
+      : baseTitle;
+
   return {
     figureId,
     familyId: "quadrilateral_family",
     branchId: "quad_parallelogram_diagonals",
-    titleArabic: spec.title || "مستقيمان متوازيان وقاطع",
+    titleArabic,
     notationLanguage,
     vertices,
     segments,

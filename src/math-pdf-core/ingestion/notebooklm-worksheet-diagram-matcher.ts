@@ -6,9 +6,13 @@ import type { MathBranchId } from "../ssot/math-branches-ssot";
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
+import { detectAndBuildMathElementaryVisualFigure } from "../geometry-engine/elementary-visuals/math-elementary-visuals-dispatcher";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
 
 export const MODULE_ID_NOTEBOOKLM_WORKSHEET_DIAGRAM_MATCHER = "notebooklm_worksheet_diagram_matcher" as const;
+
+const EMPTY_DIAGRAM_DESC_RE =
+  /^(?:\[?\s*(?:فارغ|لا\s*يوجد(?:\s*رسم)?|بدون\s*رسم|لا\s*رسم|غير\s*مطلوب|none|null|n\/a|-+|—+)\s*\]?)$/i;
 
 export function resolveWorksheetItemDiagram(params: {
   readonly promptText: string;
@@ -17,7 +21,12 @@ export function resolveWorksheetItemDiagram(params: {
   readonly gradeId?: string;
   readonly stage?: CurriculumStageKind;
   readonly lessonTitleArabic?: string;
-}): { readonly geometryFigure?: CanonicalGeometryFigureIR; readonly graphSpec?: CartesianGraphSpec } {
+}): {
+  readonly geometryFigure?: CanonicalGeometryFigureIR;
+  readonly graphSpec?: CartesianGraphSpec;
+  readonly rawSvgMarkup?: string;
+  readonly figureDiagnosticsAr?: readonly string[];
+} {
   const structured = resolveStructuredFigureFromInput({
     rawText: params.diagramDesc || params.promptText,
     figureId: "worksheet_struct_fig",
@@ -27,6 +36,27 @@ export function resolveWorksheetItemDiagram(params: {
     return {
       geometryFigure: structured.figure,
       graphSpec: structured.graphSpec,
+      rawSvgMarkup: structured.rawSvgMarkup,
+      figureDiagnosticsAr: structured.diagnosticsAr,
+    };
+  }
+
+  const trimmedDesc = (params.diagramDesc || "").trim();
+  if (trimmedDesc && !EMPTY_DIAGRAM_DESC_RE.test(trimmedDesc)) {
+    const isPrimary = params.stage === "primary" || Boolean(params.gradeId?.startsWith("prim"));
+    if (isPrimary) {
+      const elemFig = detectAndBuildMathElementaryVisualFigure(trimmedDesc, "worksheet_elem_fig");
+      if (elemFig) {
+        return {
+          geometryFigure: elemFig,
+          rawSvgMarkup: elemFig.rawSvgMarkup,
+        };
+      }
+    }
+    return {
+      figureDiagnosticsAr: [
+        "وصف الرسم في ورقة العمل غير مكتوب بصيغة [شكل: {...}]؛ يرجى مراجعة السؤال قبل الطباعة.",
+      ],
     };
   }
   return {};

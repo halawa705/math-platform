@@ -212,7 +212,14 @@ export function extractExamQuestionDiagrams(params: {
       attachedGeometryFigure: elementaryVisualFig, rawSvgMarkup: elementaryVisualFig.rawSvgMarkup, rawDrawingTagArabic: explicitTagText || undefined,
     };
   }
-  return explicitTagText ? { rawDrawingTagArabic: explicitTagText } : {};
+  return explicitTagText
+    ? {
+        rawDrawingTagArabic: explicitTagText,
+        figureDiagnosticsAr: [
+          "تعذر تحويل وصف الرسم تلقائياً لعدم الالتزام بصيغة [شكل: {...}]؛ يرجى مراجعة السؤال قبل الطباعة.",
+        ],
+      }
+    : {};
 }
 
 export function cleanExamStudentPromptArabic(

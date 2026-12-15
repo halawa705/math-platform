@@ -170,7 +170,7 @@ export interface ParallelTransversalFigureSpec {
   readonly line2Labels?: readonly [string, string];
   readonly transversalLabels?: readonly [string, string];
   readonly intersectionLabels?: readonly [string, string];
-  readonly givenAngleDeg: number;
+  readonly givenAngleDeg?: number;
   readonly givenPosition?: "top_right" | "top_left" | "bottom_right" | "bottom_left";
   readonly askedPosition?: string;
   readonly angleLabels?: Readonly<Record<string, string>>;
