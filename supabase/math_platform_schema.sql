@@ -150,6 +150,18 @@ CREATE TABLE IF NOT EXISTS public.drive_archived_documents (
 ALTER TABLE public.drive_archived_documents ADD COLUMN IF NOT EXISTS grade_id TEXT;
 ALTER TABLE public.drive_archived_documents ADD COLUMN IF NOT EXISTS lesson_title_ar TEXT;
 
+CREATE TABLE IF NOT EXISTS public.game_question_bank (
+  id TEXT PRIMARY KEY,
+  grade_id TEXT NOT NULL,
+  lesson_title_ar TEXT NOT NULL DEFAULT '',
+  prompt_ar TEXT NOT NULL,
+  options_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+  correct_index INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_question_bank_grade ON public.game_question_bank (grade_id);
+
 -- ============================================================================
 -- سياسات أمان الصفوف (Row-Level Security - RLS)
 -- تتيح القراءة والإضافة والتحديث الآمن عبر الأجهزة، وتمنع الحذف العشوائي

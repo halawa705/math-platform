@@ -16,6 +16,7 @@ import {
 } from "@/core/auth/exam-server-supabase-helper";
 import { splitExamIntoPublicAndKey } from "@/core/exam-grading/online-exam-public-key-splitter";
 import { sendGradeTopicFcmNotification } from "@/core/notifications/firebase-fcm-v1-topic-dispatcher";
+import { extractCleanGameQuestionsFromIR } from "@/core/game-bank/notebooklm-game-question-extractor";
 import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 
 export async function POST(req: Request) {
@@ -120,11 +121,21 @@ export async function POST(req: Request) {
       tab: "live_exam",
     });
 
+    const gameRows = extractCleanGameQuestionsFromIR({
+      gradeId,
+      lessonTitleAr,
+      questions: rawQuestions,
+    });
+    for (const row of gameRows) {
+      void sbInsert("game_question_bank", { ...row }, "id");
+    }
+
     return NextResponse.json({
       success: true,
       examCode,
       termNumber,
       publishedCount: publicQuestions.length,
+      gameBankSyncedCount: gameRows.length,
       excludedQuestionNumbers,
       publicQuestions,
       publishedAtIso,

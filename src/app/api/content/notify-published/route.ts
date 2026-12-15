@@ -16,6 +16,8 @@ import {
   sbInsert,
 } from "@/core/auth/exam-server-supabase-helper";
 import { sendGradeTopicFcmNotification } from "@/core/notifications/firebase-fcm-v1-topic-dispatcher";
+import { extractCleanGameQuestionsFromIR } from "@/core/game-bank/notebooklm-game-question-extractor";
+import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 
 interface NotifyPublishedBody {
   readonly kind?: "homework" | "document";
@@ -88,7 +90,23 @@ export async function POST(req: Request) {
         tab: "homework",
       });
 
-      return NextResponse.json({ success: true, kind: "homework", fcm });
+      const gameRows = Array.isArray(body.questions)
+        ? extractCleanGameQuestionsFromIR({
+            gradeId,
+            lessonTitleAr,
+            questions: body.questions as readonly QuestionAssessmentIR[],
+          })
+        : [];
+      for (const row of gameRows) {
+        void sbInsert("game_question_bank", { ...row }, "id");
+      }
+
+      return NextResponse.json({
+        success: true,
+        kind: "homework",
+        gameBankSyncedCount: gameRows.length,
+        fcm,
+      });
     }
 
     if (body.kind === "document") {
