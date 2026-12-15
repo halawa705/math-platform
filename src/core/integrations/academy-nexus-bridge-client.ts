@@ -26,6 +26,7 @@ export interface NexusStudentEntryParams {
   readonly gradeId: string;
   readonly tab: string;
   readonly examId: string;
+  readonly homeworkId: string;
   readonly studentCode: string;
   readonly theme: NexusStudentThemeParam;
 }
@@ -65,6 +66,7 @@ export function parseNexusStudentEntryParams(search: string): NexusStudentEntryP
     gradeId: (params.get("gradeId") || "").trim(),
     tab: (params.get("tab") || "").trim(),
     examId: (params.get("examId") || "").trim(),
+    homeworkId: (params.get("homeworkId") || "").trim(),
     studentCode: (params.get("studentCode") || "").trim(),
     theme,
   };

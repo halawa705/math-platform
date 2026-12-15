@@ -44,14 +44,20 @@ function readHomeworkList(): PublishedOnlineHomeworkAssignment[] {
   }
 }
 
-/** أحدث واجب منشور فعلياً للصف المحدد والفصل الدراسي النشط (أو null إن لم ينشر). */
+/** أحدث واجب منشور فعلياً للصف المحدد والفصل الدراسي النشط (أو الواجب المطابق للمعرف المحدد أو null). */
 export function loadActiveOnlineHomeworkAssignment(
   gradeId?: string,
-  termNumber?: 1 | 2
+  termNumber?: 1 | 2,
+  preferredAssignmentId?: string
 ): PublishedOnlineHomeworkAssignment | null {
+  const all = readHomeworkList();
+  if (preferredAssignmentId) {
+    const exact = all.find((a) => a.assignmentId === preferredAssignmentId);
+    if (exact) return exact;
+  }
   const effectiveTerm: 1 | 2 =
     termNumber ?? (loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
-  const list = readHomeworkList().filter(
+  const list = all.filter(
     (a) => (a.termNumber ?? 1) === effectiveTerm
   );
   return (gradeId ? list.find((a) => a.gradeId === gradeId) : list[0]) || null;

@@ -28,10 +28,12 @@ export const MODULE_ID_STUDENT_HOMEWORK_INTERACTIVE_SOLVER = "student_homework_i
 
 export interface StudentHomeworkInteractiveSolverProps {
   readonly gradeId?: string;
+  readonly initialHomeworkId?: string;
 }
 
 export default function StudentHomeworkInteractiveSolver({
   gradeId,
+  initialHomeworkId,
 }: StudentHomeworkInteractiveSolverProps = {}) {
   const [assignment, setAssignment] = useState<PublishedOnlineHomeworkAssignment | null>(null);
   const [mcqSelections, setMcqSelections] = useState<Record<string, number>>({});
@@ -41,7 +43,7 @@ export default function StudentHomeworkInteractiveSolver({
 
   useEffect(() => {
     const syncHomework = () => {
-      setAssignment(loadActiveOnlineHomeworkAssignment(gradeId));
+      setAssignment(loadActiveOnlineHomeworkAssignment(gradeId, undefined, initialHomeworkId));
     };
     syncHomework();
     window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncHomework);
@@ -50,7 +52,7 @@ export default function StudentHomeworkInteractiveSolver({
       window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncHomework);
       window.removeEventListener("storage", syncHomework);
     };
-  }, [gradeId]);
+  }, [gradeId, initialHomeworkId]);
 
   if (!assignment) {
     return (

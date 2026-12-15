@@ -34,6 +34,7 @@ describe("firebase-fcm-v1-topic-dispatcher", () => {
       contentType: "exam",
       gradeId: "prep-3",
       examId: "exam_prep-3_999",
+      homeworkId: "",
       tab: "live_exam",
       titleAr: "اختبار الجبر",
       lessonTitleAr: "حل معادلتين من الدرجة الأولى",

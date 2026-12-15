@@ -12,13 +12,14 @@ describe("academy-nexus-bridge-client", () => {
 
   it("parses all Academy Nexus student entry query parameters accurately", () => {
     const parsed = parseNexusStudentEntryParams(
-      "?gradeId=prep-3&tab=live_exam&examId=exam_prep-3_123&studentCode=MATH-105&theme=dark"
+      "?gradeId=prep-3&tab=live_exam&examId=exam_prep-3_123&homeworkId=hw_456&studentCode=MATH-105&theme=dark"
     );
 
     expect(parsed).toEqual({
       gradeId: "prep-3",
       tab: "live_exam",
       examId: "exam_prep-3_123",
+      homeworkId: "hw_456",
       studentCode: "MATH-105",
       theme: "dark",
     });

@@ -84,6 +84,7 @@ export async function POST(req: Request) {
         contentType: "homework",
         titleAr,
         lessonTitleAr,
+        homeworkId: homeworkCode,
         tab: "homework",
       });
 

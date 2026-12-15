@@ -16,9 +16,11 @@ export const MODULE_ID_STUDENT_ASSIGNED_HOMEWORK_TAB =
 export default function StudentAssignedHomeworkTab({
   gradeId,
   studentCode,
+  initialHomeworkId,
 }: {
   readonly gradeId?: string;
   readonly studentCode?: string;
+  readonly initialHomeworkId?: string;
 }) {
   const topWeakLesson = useMemo(() => {
     if (!studentCode) return null;
@@ -39,7 +41,7 @@ export default function StudentAssignedHomeworkTab({
           </span>
         </div>
       )}
-      <StudentHomeworkInteractiveSolver gradeId={gradeId} />
+      <StudentHomeworkInteractiveSolver gradeId={gradeId} initialHomeworkId={initialHomeworkId} />
     </div>
   );
 }

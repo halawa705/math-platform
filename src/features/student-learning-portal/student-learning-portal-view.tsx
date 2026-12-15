@@ -67,6 +67,7 @@ export default function StudentLearningPortalView() {
   const [studentName, setStudentName] = useState<string>("");
   const [studentGradeId, setStudentGradeId] = useState<string>("");
   const [targetExamId, setTargetExamId] = useState<string>("");
+  const [targetHomeworkId, setTargetHomeworkId] = useState<string>("");
   const [enabledGrades, setEnabledGrades] = useState(() => loadEnabledGradesSSOT());
   const [metric, setMetric] = useState<GradeAnalyticsMetric | null>(null);
   const [history, setHistory] = useState<readonly StudentExamHistoryItem[]>([]);
@@ -92,8 +93,11 @@ export default function StudentLearningPortalView() {
         setActiveTabId(state.urlTab);
       } else if (state.urlExamId) {
         setActiveTabId("live_exam");
+      } else if (state.urlHomeworkId) {
+        setActiveTabId("homework");
       }
       if (state.urlExamId) setTargetExamId(state.urlExamId);
+      if (state.urlHomeworkId) setTargetHomeworkId(state.urlHomeworkId);
 
       if (state.isTeacherPreview) {
         setIsTeacherPreview(true);
@@ -262,7 +266,7 @@ export default function StudentLearningPortalView() {
         )}
         {activeTabId === "videos" && <div key="videos" className="platform-fade-in"><StudentAssignedVideosTab gradeId={studentGradeId} /></div>}
         {activeTabId === "booklets" && <div key="booklets" className="platform-fade-in"><StudentAssignedBookletsTab gradeId={studentGradeId} /></div>}
-        {activeTabId === "homework" && <div key="homework" className="platform-fade-in"><StudentAssignedHomeworkTab gradeId={studentGradeId} studentCode={studentCode} /></div>}
+        {activeTabId === "homework" && <div key="homework" className="platform-fade-in"><StudentAssignedHomeworkTab gradeId={studentGradeId} studentCode={studentCode} initialHomeworkId={targetHomeworkId} /></div>}
       </main>
 
       <footer className="max-w-4xl mx-auto w-full px-4 pt-10 text-center text-xs font-bold text-[var(--text-secondary)]">{footerText}</footer>

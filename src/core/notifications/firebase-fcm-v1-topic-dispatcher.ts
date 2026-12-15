@@ -9,6 +9,8 @@
 export const MODULE_ID_FIREBASE_FCM_V1_TOPIC_DISPATCHER =
   "firebase_fcm_v1_topic_dispatcher" as const;
 
+import { recordFcmNotificationSentServer } from "./fcm-notification-stats-store";
+
 export type NexusPublishedContentType = "exam" | "homework" | "document";
 
 export interface GradeTopicFcmInput {
@@ -17,6 +19,7 @@ export interface GradeTopicFcmInput {
   readonly titleAr: string;
   readonly lessonTitleAr?: string;
   readonly examId?: string;
+  readonly homeworkId?: string;
   readonly tab: "live_exam" | "homework" | "booklets";
 }
 
@@ -115,6 +118,7 @@ export function buildGradeContentFcmPayload(input: GradeTopicFcmInput): {
         contentType: input.contentType,
         gradeId: input.gradeId.trim(),
         examId: (input.examId || "").trim(),
+        homeworkId: (input.homeworkId || "").trim(),
         tab: input.tab,
         titleAr: title,
         lessonTitleAr: lesson || title,
@@ -211,9 +215,11 @@ export async function sendGradeTopicFcmNotification(
         body: JSON.stringify(payload),
       }
     );
-    return res.ok
-      ? { sent: true, topic, status: res.status }
-      : { sent: false, topic, skippedReason: "http_error", status: res.status };
+    if (res.ok) {
+      await recordFcmNotificationSentServer({ topic, titleAr: input.titleAr });
+      return { sent: true, topic, status: res.status };
+    }
+    return { sent: false, topic, skippedReason: "http_error", status: res.status };
   } catch {
     return { sent: false, topic, skippedReason: "http_error" };
   }

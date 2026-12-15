@@ -28,6 +28,7 @@ export interface BootstrappedStudentPortalState {
   readonly gradeId: string;
   readonly urlTab: string;
   readonly urlExamId: string;
+  readonly urlHomeworkId: string;
   readonly urlGradeId: string;
 }
 
@@ -125,7 +126,7 @@ export async function bootstrapStudentPortalSession(params: {
   }
 
   if (!session) {
-    if (typeof window !== "undefined" && (entry.tab || entry.examId)) {
+    if (typeof window !== "undefined" && (entry.tab || entry.examId || entry.homeworkId)) {
       try {
         window.sessionStorage.setItem(
           "math_platform_pending_redirect",
@@ -142,6 +143,7 @@ export async function bootstrapStudentPortalSession(params: {
       gradeId: entry.gradeId || params.defaultGradeId,
       urlTab: entry.tab,
       urlExamId: entry.examId,
+      urlHomeworkId: entry.homeworkId,
       urlGradeId: entry.gradeId,
     };
   }
@@ -154,6 +156,7 @@ export async function bootstrapStudentPortalSession(params: {
       gradeId: entry.gradeId || params.defaultGradeId || "prep-3",
       urlTab: entry.tab,
       urlExamId: entry.examId,
+      urlHomeworkId: entry.homeworkId,
       urlGradeId: entry.gradeId,
     };
   }
@@ -166,6 +169,7 @@ export async function bootstrapStudentPortalSession(params: {
     gradeId: session.gradeId || entry.gradeId || params.defaultGradeId,
     urlTab: entry.tab,
     urlExamId: entry.examId,
+    urlHomeworkId: entry.homeworkId,
     urlGradeId: entry.gradeId,
   };
 }
