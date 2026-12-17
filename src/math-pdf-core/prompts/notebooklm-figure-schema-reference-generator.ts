@@ -24,6 +24,7 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
 >    - **إلزامية اكتمال الشكل:** إذا احتوى المثلث أو الرباعي أو المضلع المنتظم على نقاط أو قطع أو أعمدة أو منصفات أو أشكال ملحقة إضافية (مثل عمود داخل مربع، منصفات زوايا متقاطعة، أو شكل ملحق بسداسي/خماسي)، **يُمنع** استخدام قالب فارغ (\`triangle\` / \`quadrilateral\` / \`polygon_regular\`)؛ يجب استخدام \`geometry_scene\` مع ذكر جميع النقاط والقطع (\`segments\`) والتساوي (\`equal_sides\`) والتوازي (\`parallel\`) والزوايا المعطاة.
 >    - للدوائر (\`circle\` و\`two_circles\`): التزم بالرموز الإنجليزية (\`M, N, A, B, C, D, P\`).
 >    - ممنوع كتابة \`[شكل: null]\` بسبب صعوبة الإحداثيات؛ لا يُكتب إلا إذا كان الشكل خارج جميع القوالب التالية تماماً.
+>    - لخط الأعداد (\`number_line\`) في الفترات غير المنتهية ($\\infty$ أو $-\\infty$): **احذف** \`"to"\` عند $+\\infty$ واحذف \`"from"\` عند $-\\infty$ (أو ضع القيمة \`null\`) ليرسم المحرك سهماً ممتداً للما لا نهاية بدلاً من دائرة مغلقة.
 >    - في أسئلة المتوسطات والتطابق: لا تكتب تصحيحات ذاتية أو عبارة «؟ لا، بل...» داخل نص السؤال، ولا تضع \`[شكل: {...}]\` داخل \`خطوات الحل\` إلا عند طلب تمثيل بياني أو جدول تكراري في الحل.
 
 ---
@@ -84,7 +85,7 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
   \`[شكل: {"template":"cartesian_graph","xMin":-4,"xMax":4,"yMin":-4,"yMax":6,"functions":[{"kind":"quadratic","a":1,"b":-2,"c":-3,"label":"f(x)=x²-2x-3"}],"inclinationAngle":{"degrees":60,"label":"θ"},"projections":[{"point":[3,2],"label":"A","axis":"x","footLabel":"A'"}]}]\`
   \`[شكل: {"template":"cartesian_graph","xMin":0,"xMax":5,"yMin":0,"yMax":500,"xStep":1,"yStep":100,"xLabel":"t","yLabel":"d","functions":[{"kind":"linear","a":100,"b":0}]}]\`
 - **خط الأعداد والعمليات على الفترات (\`number_line\`):**
-  \`[شكل: {"template":"number_line","min":-4,"max":6,"step":1,"intervals":[{"from":-2,"to":3,"fromClosed":true,"toClosed":false},{"from":1,"to":5,"fromClosed":true,"toClosed":true}]}]\`
+  \`[شكل: {"template":"number_line","min":-4,"max":6,"step":1,"intervals":[{"from":-2,"to":4,"fromClosed":true,"toClosed":false},{"from":1,"fromClosed":false}]}]\`
 - **مخطط فن للمجموعات (\`venn_diagram\`):**
   \`[شكل: {"template":"venn_diagram","setsCount":2,"relation":"intersecting","setLabels":["X","Y"],"shade":"intersection","regions":{"leftOnly":"1, 3","both":"2, 4","rightOnly":"5, 7"}}]\`
 - **الرسوم الإحصائية المحمية من تلف النسخ (قوائم نصية مسطحة فقط):**

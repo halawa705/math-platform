@@ -202,8 +202,13 @@ export function solveSegmentPillOrBracketPlacement(params: {
 
   const isSplitMidAvoid = Boolean(seg.hasMidDecor || seg.isCompositeSpan);
   const tList = isSplitMidAvoid ? [0.28, 0.72, 0.34, 0.66, 0.22, 0.78, 0.5] : [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74];
-  const distList = seg.isInteriorSpan ? [0, 6, -6, 10, -10] : [12, 16, 20, 24, -12, -16];
-  let best = { lx: midX + nx * 12, ly: midY + ny * 12 + 2.8, cost: Infinity, box: createCenteredBox(midX, midY, pillW, pillH) };
+  const normalHalfExtent = (Math.abs(nx) * pillW + Math.abs(ny) * pillH) / 2;
+  const baseDist = Math.max(12, Math.ceil(normalHalfExtent + 5));
+  const distList = seg.isInteriorSpan
+    ? [0, 6, -6, 10, -10]
+    : [baseDist, baseDist + 5, baseDist + 10, -baseDist, -(baseDist + 5)];
+  const initialDist = seg.isInteriorSpan ? 0 : baseDist;
+  let best = { lx: midX + nx * initialDist, ly: midY + ny * initialDist + 2.8, cost: Infinity, box: createCenteredBox(midX + nx * initialDist, midY + ny * initialDist, pillW, pillH) };
   const ignoreOwn = seg.isInteriorSpan ? seg : undefined;
 
   for (let di = 0; di < distList.length; di++) {

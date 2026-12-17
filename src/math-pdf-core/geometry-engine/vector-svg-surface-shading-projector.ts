@@ -40,6 +40,39 @@ function areVerticesConnectedBySegments(
   return false;
 }
 
+function isPointInsidePolygon(
+  pt: { readonly sx: number; readonly sy: number },
+  poly: ReadonlyArray<{ readonly sx: number; readonly sy: number }>
+): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].sx, yi = poly[i].sy;
+    const xj = poly[j].sx, yj = poly[j].sy;
+    const intersect =
+      yi > pt.sy !== yj > pt.sy &&
+      pt.sx < ((xj - xi) * (pt.sy - yi)) / (yj - yi || 1e-9) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function polygonScreenPoints(
+  vIds: readonly string[],
+  vertexMap: SurfaceShadingOptions["vertexMap"]
+): Array<{ readonly sx: number; readonly sy: number }> {
+  return vIds
+    .map((id) => vertexMap.get(id)?.screen)
+    .filter((pt): pt is { readonly sx: number; readonly sy: number } => Boolean(pt));
+}
+
+function polygonPathD(pts: ReadonlyArray<{ readonly sx: number; readonly sy: number }>): string {
+  return (
+    pts
+      .map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.sx.toFixed(1)} ${p.sy.toFixed(1)}`)
+      .join(" ") + " Z"
+  );
+}
+
 export function projectGeometrySurfaceShadingSVGMarkup(
   opts: SurfaceShadingOptions
 ): string {
@@ -76,6 +109,19 @@ export function projectGeometrySurfaceShadingSVGMarkup(
   if (validPolygonGroups.length === 0) return "";
 
   const elements: string[] = [];
+
+  if (figure.shadeNestedDifference && validPolygonGroups.length >= 2) {
+    const outerPts = polygonScreenPoints(validPolygonGroups[0], vertexMap);
+    const innerPtsList = validPolygonGroups
+      .slice(1)
+      .map((g) => polygonScreenPoints(g, vertexMap))
+      .filter((pts) => pts.length >= 3 && outerPts.length >= 3 && pts.every((p) => isPointInsidePolygon(p, outerPts)));
+
+    if (innerPtsList.length > 0) {
+      const d = [polygonPathD(outerPts), ...innerPtsList.map(polygonPathD)].join(" ");
+      return `<g class="geometry-surface-tints"><path d="${d}" fill="#6366F1" fill-opacity="0.14" fill-rule="evenodd" stroke="none" /></g>`;
+    }
+  }
 
   validPolygonGroups.forEach((vIds, idx) => {
     const palette = TINT_PALETTES[idx % TINT_PALETTES.length];

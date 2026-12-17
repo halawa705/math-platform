@@ -96,7 +96,13 @@ export function resolveStructuredFigureFromInput(params: {
   }
 
   if (spec.template === "number_line") {
-    const figure = buildStructuredNumberLineFigure(spec, figureId, notationLanguage, numeralMode);
+    const figure = buildStructuredNumberLineFigure(
+      spec,
+      figureId,
+      notationLanguage,
+      numeralMode,
+      contextPromptArabic
+    );
     return {
       handled: true,
       figure,

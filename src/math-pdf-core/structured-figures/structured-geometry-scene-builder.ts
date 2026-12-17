@@ -230,6 +230,14 @@ export function buildStructuredGeometrySceneIR(
       arcs: arcs.length > 0 ? arcs : undefined,
       polygons: effectiveSpec.polygons,
       shadedRegions: shadedRegions.length > 0 ? shadedRegions : undefined,
+      shadeNestedDifference:
+        shadedRegions.length === 0 &&
+        Boolean(
+          contextPromptArabic &&
+            /الجزء\s+المظلل|المساحة\s+المظللة|الفرق\s+بين\s+مساحت/.test(contextPromptArabic)
+        )
+          ? true
+          : undefined,
       interiorBadges: interiorBadges.length > 0 ? interiorBadges : undefined,
       coordinateGrid,
     },

@@ -206,28 +206,23 @@ export function ModernEditorialMcqRow({
             <div dir="rtl" className={`grid ${gridColsClass} items-center w-full pt-0.5 pr-6`}>
               {choices.slice(0, 4).map((choiceText, optIdx) => {
                 const isCorrect = isSolvedMode && question.correctMcqIndex === optIdx;
-                const isSynthesized = Boolean(question.synthesizedMcqIndices?.includes(optIdx));
                 const letter = getChoiceLetterByNotationSSOT(optIdx, notationLanguage);
                 return (
                   <div key={optIdx} className="min-w-0 flex items-center gap-1.5">
                     <span
                       style={{
-                        backgroundColor: isSynthesized
-                          ? "#16A34A"
-                          : isCorrect
+                        backgroundColor: isCorrect
+                          ? isPhotocopy
+                            ? "#000000"
+                            : "#15803D"
+                          : "rgba(255, 255, 255, 0.85)",
+                        color: isCorrect ? "#FFFFFF" : palette.primaryHex,
+                        border: `1.5px solid ${
+                          isCorrect
                             ? isPhotocopy
                               ? "#000000"
                               : "#15803D"
-                            : "rgba(255, 255, 255, 0.85)",
-                        color: isSynthesized || isCorrect ? "#FFFFFF" : palette.primaryHex,
-                        border: `1.5px solid ${
-                          isSynthesized
-                            ? "#15803D"
-                            : isCorrect
-                              ? isPhotocopy
-                                ? "#000000"
-                                : "#15803D"
-                              : palette.primaryHex
+                            : palette.primaryHex
                         }`,
                         width: "18px",
                         height: "18px",
@@ -245,7 +240,7 @@ export function ModernEditorialMcqRow({
                     </span>
                     <div
                       style={{
-                        color: isSynthesized ? "#15803D" : isCorrect ? "#064E3B" : "#0F172A",
+                        color: isCorrect ? "#064E3B" : "#0F172A",
                       }}
                       className="flex-1 min-w-0 text-right font-extrabold text-[0.91em] break-words leading-tight"
                     >

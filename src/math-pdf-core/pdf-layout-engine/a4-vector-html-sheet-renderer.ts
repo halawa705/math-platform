@@ -209,23 +209,23 @@ export function resolvePrintThemePalette(
     };
   }
   return {
-    primaryHex: "#6D28D9",
-    secondaryHex: "#4C1D95",
-    accentHex: "#7C3AED",
+    primaryHex: "#7654B8",
+    secondaryHex: "#5B3F96",
+    accentHex: "#8B6CD0",
     questionKeywordHex: "#C81E1E",
-    badgeBgHex: "#EFEAFE",
-    borderHex: "#8B5CF6",
-    softSurfaceHex: "#EAE2FC",
-    solutionStripBgHex: "#E4DAFD",
-    solutionStripGradientCss: "linear-gradient(90deg, #ECE4FE 0%, #DACBFC 50%, #ECE4FE 100%)",
-    solutionStripBorderHex: "#B49AF7",
-    solutionStripTextHex: "#4C1D95",
-    ruleBgHex: "#F6F3FF",
-    ruleBorderHex: "#6D28D9",
+    badgeBgHex: "#F5F2FD",
+    borderHex: "#A890DF",
+    softSurfaceHex: "#F2EEFC",
+    solutionStripBgHex: "#EEE8FC",
+    solutionStripGradientCss: "linear-gradient(90deg, #F5F1FE 0%, #E7DFFA 50%, #F5F1FE 100%)",
+    solutionStripBorderHex: "#C7B5F2",
+    solutionStripTextHex: "#5B3F96",
+    ruleBgHex: "#FAF8FF",
+    ruleBorderHex: "#7654B8",
     solvedBgHex: "#F0FDF4",
     solvedBorderHex: "#15803D",
     solvedTextHex: "#064E3B",
-    headerGradientCss: "linear-gradient(135deg, #5B21B6 0%, #6D28D9 55%, #8B5CF6 100%)",
+    headerGradientCss: "linear-gradient(135deg, #6A49AD 0%, #7B5AC0 55%, #9577D4 100%)",
   };
 }
 

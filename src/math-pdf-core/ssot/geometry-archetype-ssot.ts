@@ -256,6 +256,8 @@ export interface CanonicalGeometryFigureIR {
   readonly polygons?: readonly (readonly string[])[];
   /** مناطق مظللة صريحة بلون أو تهشير مخصص (IR v2). */
   readonly shadedRegions?: readonly CanonicalShadedRegionNode[];
+  /** تظليل الفرق الحلقي بين مضلع خارجي ومضلع داخلي مفرّغ (يترك الداخلي أبيض). */
+  readonly shadeNestedDifference?: boolean;
   /** إعدادات الشبكة الإحداثية الاختيارية لمسائل الإحداثيات والتحويلات الهندسية (IR v2). */
   readonly coordinateGrid?: CanonicalCoordinateGridSpec;
   /** شارات ونصوص توضيحية حرة داخل مساحة الشكل (مثل "المحيط = 24 سم" أو "المساحة = ؟"). */

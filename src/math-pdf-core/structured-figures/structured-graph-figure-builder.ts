@@ -71,11 +71,45 @@ export function buildStructuredCartesianGraph(
   };
 }
 
+function isUnboundedEndpointValue(raw: unknown): boolean {
+  if (raw === undefined || raw === null) return true;
+  if (typeof raw === "number") return !Number.isFinite(raw);
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    return trimmed === "" || /inf|∞/i.test(trimmed);
+  }
+  return false;
+}
+
+function resolveNumberLineIntervalBounds(
+  iv: NonNullable<NumberLineFigureSpec["intervals"]>[number],
+  spec: NumberLineFigureSpec,
+  contextPromptArabic?: string
+): { readonly from?: number; readonly to?: number } {
+  let from: number | undefined = isUnboundedEndpointValue(iv.from) ? undefined : Number(iv.from);
+  let to: number | undefined = isUnboundedEndpointValue(iv.to) ? undefined : Number(iv.to);
+
+  if (contextPromptArabic) {
+    const prompt = contextPromptArabic;
+    if (from !== undefined && to === spec.max) {
+      const posInfRe = new RegExp(`(?:\\\\lbrack|\\\\rbrack|[\\]\\[])\\s*${from}\\s*[,،]\\s*(?:\\+?\\s*(?:\\\\infty|∞))\\s*(?:\\\\lbrack|\\\\rbrack|[\\]\\[])`);
+      if (posInfRe.test(prompt)) to = undefined;
+    }
+    if (to !== undefined && from === spec.min) {
+      const negInfRe = new RegExp(`(?:\\\\lbrack|\\\\rbrack|[\\]\\[])\\s*-\\s*(?:\\\\infty|∞)\\s*[,،]\\s*${to}\\s*(?:\\\\lbrack|\\\\rbrack|[\\]\\[])`);
+      if (negInfRe.test(prompt)) from = undefined;
+    }
+  }
+
+  return { from, to };
+}
+
 export function buildStructuredNumberLineFigure(
   spec: NumberLineFigureSpec,
   figureId: string,
   notationLanguage: MathNotationLanguage,
-  numeralMode: NumeralDisplayMode = "western"
+  numeralMode: NumeralDisplayMode = "western",
+  contextPromptArabic?: string
 ): CanonicalGeometryFigureIR {
   const width = 340;
   const intervals = spec.intervals ?? [];
@@ -109,23 +143,24 @@ export function buildStructuredNumberLineFigure(
   }
 
   intervals.forEach((iv, idx) => {
+    const { from, to } = resolveNumberLineIntervalBounds(iv, spec, contextPromptArabic);
     const color = idx === 1 ? "#059669" : "#0284C7";
     const iy = isStacked ? (idx === 0 ? axisY - 16 : axisY + 28) : axisY;
-    const x1 = iv.from !== undefined ? toX(Math.max(spec.min, Math.min(spec.max, iv.from))) : padX - 10;
-    const x2 = iv.to !== undefined ? toX(Math.min(spec.max, Math.max(spec.min, iv.to))) : width - padX + 10;
-    if (isStacked && iv.from !== undefined) {
+    const x1 = from !== undefined ? toX(Math.max(spec.min, Math.min(spec.max, from))) : padX - 10;
+    const x2 = to !== undefined ? toX(Math.min(spec.max, Math.max(spec.min, to))) : width - padX + 10;
+    if (isStacked && from !== undefined) {
       svgParts.push(`<line x1="${x1.toFixed(1)}" y1="${axisY}" x2="${x1.toFixed(1)}" y2="${iy}" stroke="${color}" stroke-width="1.1" stroke-dasharray="2.5,2" />`);
     }
-    if (isStacked && iv.to !== undefined) {
+    if (isStacked && to !== undefined) {
       svgParts.push(`<line x1="${x2.toFixed(1)}" y1="${axisY}" x2="${x2.toFixed(1)}" y2="${iy}" stroke="${color}" stroke-width="1.1" stroke-dasharray="2.5,2" />`);
     }
     svgParts.push(`<line x1="${x1.toFixed(1)}" y1="${iy}" x2="${x2.toFixed(1)}" y2="${iy}" stroke="${color}" stroke-width="${isStacked ? "3.2" : "4"}" />`);
-    if (iv.from === undefined) {
+    if (from === undefined) {
       svgParts.push(`<polygon points="${padX - 16},${iy} ${padX - 7},${iy - 4.5} ${padX - 7},${iy + 4.5}" fill="${color}" />`);
     } else {
       svgParts.push(`<circle cx="${x1.toFixed(1)}" cy="${iy}" r="4.5" fill="${iv.fromClosed !== false ? color : "#FFFFFF"}" stroke="${color}" stroke-width="2" />`);
     }
-    if (iv.to === undefined) {
+    if (to === undefined) {
       svgParts.push(`<polygon points="${width - padX + 16},${iy} ${width - padX + 7},${iy - 4.5} ${width - padX + 7},${iy + 4.5}" fill="${color}" />`);
     } else {
       svgParts.push(`<circle cx="${x2.toFixed(1)}" cy="${iy}" r="4.5" fill="${iv.toClosed !== false ? color : "#FFFFFF"}" stroke="${color}" stroke-width="2" />`);

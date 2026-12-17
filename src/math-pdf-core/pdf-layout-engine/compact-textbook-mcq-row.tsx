@@ -91,23 +91,17 @@ export function CompactTextbookMcqRow({
       >
         {choices.slice(0, 4).map((choiceText, optIdx) => {
           const isCorrect = isSolvedMode && question.correctMcqIndex === optIdx;
-          const isSynthesized = Boolean(question.synthesizedMcqIndices?.includes(optIdx));
           const letter = getChoiceLetterByNotationSSOT(optIdx, notationLanguage);
           return (
             <div
               key={optIdx}
-              title={isSynthesized ? "خيار فارغ في المصدر — تم ملؤه تلقائياً" : undefined}
               style={{
-                backgroundColor: isSynthesized
-                  ? "#F0FDF4"
-                  : isCorrect
-                    ? mcqTokens.correctBgHex
-                    : mcqTokens.capsuleBgHex,
-                border: isSynthesized
-                  ? "1.5px solid #16A34A"
-                  : isCorrect
-                    ? `1.6px solid ${mcqTokens.correctBorderHex}`
-                    : `1.1px solid ${mcqTokens.capsuleBorderHex}`,
+                backgroundColor: isCorrect
+                  ? mcqTokens.correctBgHex
+                  : mcqTokens.capsuleBgHex,
+                border: isCorrect
+                  ? `1.6px solid ${mcqTokens.correctBorderHex}`
+                  : `1.1px solid ${mcqTokens.capsuleBorderHex}`,
                 borderRadius: "6px",
                 padding: "1.5px 5px",
                 boxShadow: isCorrect ? "none" : mcqTokens.capsuleShadowCss,
@@ -116,18 +110,14 @@ export function CompactTextbookMcqRow({
             >
               <span
                 style={{
-                  backgroundColor: isSynthesized
-                    ? "#16A34A"
-                    : isCorrect
-                      ? mcqTokens.correctBadgeBgHex
-                      : mcqTokens.letterBadgeBgHex,
+                  backgroundColor: isCorrect
+                    ? mcqTokens.correctBadgeBgHex
+                    : mcqTokens.letterBadgeBgHex,
                   color: mcqTokens.letterBadgeTextHex,
                   border: `1px solid ${
-                    isSynthesized
-                      ? "#15803D"
-                      : isCorrect
-                        ? mcqTokens.correctBorderHex
-                        : mcqTokens.letterBadgeBorderHex
+                    isCorrect
+                      ? mcqTokens.correctBorderHex
+                      : mcqTokens.letterBadgeBorderHex
                   }`,
                   boxShadow: "none",
                   width: "18px",
@@ -147,11 +137,9 @@ export function CompactTextbookMcqRow({
               <div
                 data-no-math-wrap={gridColsClass.startsWith("grid-cols-1") ? undefined : "true"}
                 style={{
-                  color: isSynthesized
-                    ? "#15803D"
-                    : isCorrect
-                      ? mcqTokens.correctTextHex
-                      : mcqTokens.choiceTextHex,
+                  color: isCorrect
+                    ? mcqTokens.correctTextHex
+                    : mcqTokens.choiceTextHex,
                 }}
                 className="flex-1 min-w-0 text-right font-extrabold text-[0.92em] break-words leading-tight"
               >

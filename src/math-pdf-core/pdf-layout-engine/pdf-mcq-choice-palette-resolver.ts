@@ -70,11 +70,11 @@ const THEME_MCQ_TOKENS_MAP: Record<PrintColorThemeId, Omit<McqChoiceVisualTokens
     letterBadgeBorderHex: "#065F46",
   },
   royal_indigo: {
-    capsuleBorderHex: "#DDD6FE",
-    dividerBorderHex: "#EFEAFE",
-    capsuleShadowCss: "0 1px 0 rgba(109, 40, 217, 0.08)",
-    letterBadgeBgHex: "#6D28D9",
-    letterBadgeBorderHex: "#5B21B6",
+    capsuleBorderHex: "#E2D9F9",
+    dividerBorderHex: "#F5F2FD",
+    capsuleShadowCss: "0 1px 0 rgba(118, 84, 184, 0.07)",
+    letterBadgeBgHex: "#7654B8",
+    letterBadgeBorderHex: "#5B3F96",
   },
   amber_gold: {
     capsuleBorderHex: "#F4C7B8",

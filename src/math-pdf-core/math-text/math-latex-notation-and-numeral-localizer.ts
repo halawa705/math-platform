@@ -63,6 +63,15 @@ export function localizeCanonicalLatex(
   if (numeralMode === "eastern" && shouldReverseForEasternRtl(out)) {
     out = reverseLatexForEasternRtl(out);
   }
+  out = out.replace(
+    /(?<!\\mathopen\{)(?<!\\left)(?<!\\right)([\]\[])\s*([^\[\]\n]+?,\s*[^\[\]\n]+?)\s*([\]\[])(?!\})/g,
+    (m, left: string, body: string, right: string) => {
+      if (left === "[" && right === "]") return m;
+      const openTok = left === "]" ? "\\mathopen{]}" : left;
+      const closeTok = right === "[" ? "\\mathclose{[}" : right;
+      return `${openTok}${body.trim()}${closeTok}`;
+    }
+  );
   if (/\\frac|\\sqrt/.test(out) && !out.includes("\\displaystyle")) out = `\\displaystyle ${out}`;
   // تضييق نقطتي الساعة الرقمية (مثل 6:40 ← 6{:}40) بدلاً من مسافة العلاقة الواسعة في KaTeX
   out = out.replace(/(?<![0-9٠-٩:]\s*)(?<!\\)(\d{1,2}):([0-5]\d)(?![0-9٠-٩:.])/g, "$1{:}$2");
