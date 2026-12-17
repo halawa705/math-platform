@@ -61,6 +61,14 @@ export type FlowItem =
       readonly sectionTitleArabic: string;
       readonly questionsCount: number;
     }
+  | {
+      readonly id: string;
+      readonly kind: "official_practice_header";
+      readonly span: "full";
+      readonly titleArabic: string;
+      readonly countBadgeArabic: string;
+      readonly isHomework?: boolean;
+    }
   | { readonly id: string; readonly kind: "exam_wish_banner"; readonly span: "full" }
   | {
       readonly id: string;
@@ -161,6 +169,7 @@ export function fallbackFlowItemHeightPx(item: FlowItem): number {
     case "idea_capsule": return 98;
     case "idea_divider": return 22;
     case "exam_section_banner": return 38;
+    case "official_practice_header": return 34;
     case "exam_wish_banner": return 32;
     case "answer_section_banner": return 48;
     case "mcq_answer_key": return 260;

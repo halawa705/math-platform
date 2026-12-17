@@ -2,9 +2,9 @@
 
 /**
  * @file official-school-exam-section-banner.tsx
- * @description شريط عنوان القسم لقالب الامتحان المدرسي الرسمي (السؤال الأول: اختر... / السؤال الثاني: أجب...)
- * بتصميم كتاب مدرسي فاخر (شارة ملونة متدرجة + إطار ملون واضح على أرضية بيضاء ناصعة #ffffff).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 75 سطراً).
+ * @description شريط عنوان القسم لقالب ورقة الامتحان الرسمي (السؤال الأول: اختر... / السؤال الثاني: أجب...)
+ * بشريط مصمت بلون السمة المختارة مع كبسولة بيضاء بارزة للترتيب، متطابق مع تصميم المذكرة المرفقة.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 75 سطراً).
  */
 
 import React from "react";
@@ -31,51 +31,40 @@ export function OfficialSchoolExamSectionBanner({
 }: OfficialSchoolExamSectionBannerProps) {
   const countLabel =
     questionsCount > 2 && questionsCount <= 10 ? "أسئلة" : "سؤال";
-  const primaryHex = palette?.primaryHex || "#1e3a8a";
-  const accentHex = palette?.accentHex || "#0284c7";
-  const headerGradient =
-    palette?.headerGradientCss || "linear-gradient(135deg, #1E1B4B 0%, #1E3A8A 50%, #2563EB 100%)";
+  const primaryHex = palette?.primaryHex || "#0F172A";
+  const isPhotocopy = primaryHex === "#000000";
+  const barHex = isPhotocopy ? "#0F172A" : primaryHex;
 
   return (
     <div
       style={{
-        backgroundColor: "#ffffff",
-        border: `1.5px solid ${primaryHex}`,
-        borderRight: `5px solid ${primaryHex}`,
+        backgroundColor: barHex,
+        color: "#FFFFFF",
         borderRadius: "8px",
-        padding: "3px 8px",
+        padding: "4.5px 10px",
         margin: "3px 0",
-        boxShadow: `0 1.5px 0 ${primaryHex}22`,
+        WebkitPrintColorAdjust: "exact",
+        printColorAdjust: "exact",
       }}
-      className="w-full bg-white text-slate-900 flex items-center justify-between gap-2 break-inside-avoid print:break-inside-avoid"
+      className="w-full flex items-center justify-between gap-2 break-inside-avoid print:break-inside-avoid select-none"
     >
       <div className="flex items-center gap-2 min-w-0">
         <span
           style={{
-            background: headerGradient,
-            color: "#ffffff",
-            borderRadius: "6px",
+            backgroundColor: "#FFFFFF",
+            color: barHex,
+            borderRadius: "5px",
             padding: "1px 8px",
-            boxShadow: `0 1.5px 0 ${primaryHex}`,
           }}
           className="text-xs font-black shrink-0"
         >
-          ❖ السؤال {sectionOrdinalArabic}
+          السؤال {sectionOrdinalArabic}
         </span>
-        <span style={{ color: primaryHex }} className="text-xs sm:text-sm font-black">
+        <span className="text-xs sm:text-sm font-black text-white truncate">
           {sectionTitleArabic}
         </span>
       </div>
-      <span
-        style={{
-          backgroundColor: "#ffffff",
-          border: `1.2px solid ${accentHex}`,
-          color: primaryHex,
-          borderRadius: "9999px",
-          padding: "0.5px 8px",
-        }}
-        className="text-[10.5px] font-black font-mono shrink-0"
-      >
+      <span className="text-[10.5px] font-bold text-white/95 font-mono shrink-0 whitespace-nowrap">
         ({formatNumeralsByModeSSOT(questionsCount, numeralMode)} {countLabel})
       </span>
     </div>

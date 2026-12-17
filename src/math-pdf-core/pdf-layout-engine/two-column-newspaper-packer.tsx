@@ -76,8 +76,19 @@ export default function TwoColumnNewspaperPacker({
   const mode = settings.autoFitMode ?? "off";
   const ladder = React.useMemo(() => getLadderForMode(mode), [mode]);
   const hasManualLines = settings.hasManualEssayLinesLock === true;
-  const inputSignature = `${questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.compactHeader ?? "auto"}|${settings.hideAccreditation ?? "auto"}|${settings.headerShowStudentInfoBar ?? "auto"}|${settings.headerShowFooter !== false ? 1 : 0}|${settings.headerShowDuration ?? "auto"}|${settings.headerShowGradeBadge !== false ? 1 : 0}|${settings.headerShowPhone !== false ? 1 : 0}|${settings.customDocumentTitle}|${settings.headerCustomSubtitle ?? ""}|${settings.headerCustomBrandName ?? ""}|${settings.headerCustomTeacherName ?? ""}|${settings.headerCustomPhone ?? ""}|${settings.customDurationText}|${mode}|${settings.targetMaxPages ?? ""}`;
+  const inputSignature = `${questions.map((q) => `${q.id}:${hasManualLines || q.hasCustomAnswerLines ? (q.answerLinesCount ?? "") : ""}`).join(",")}|${settings.paperTemplateId}|${settings.columnsCount}|${settings.pageOrientation ?? "portrait"}|${settings.densityMode}|${settings.fontFamilyId}|${settings.answerVisibilityMode}|${settings.answerSpaceStyle}|${settings.solutionStepsStyle ?? "numbered_badges"}|${hasManualLines ? (settings.essayAnswerLinesCount ?? "") : "auto"}|${settings.numeralMode}|${settings.notationLanguage}|${settings.boldProseText ? 1 : 0}|${settings.boldMathExpressions !== false ? 1 : 0}|${settings.compactHeader ?? "auto"}|${settings.hideAccreditation ?? "auto"}|${settings.headerShowStudentInfoBar ?? "auto"}|${settings.headerShowFooter !== false ? 1 : 0}|${settings.headerShowDuration ?? "auto"}|${settings.headerShowGradeBadge !== false ? 1 : 0}|${settings.headerShowPhone !== false ? 1 : 0}|${settings.customDocumentTitle}|${settings.headerCustomSubtitle ?? ""}|${settings.headerCustomBrandName ?? ""}|${settings.headerCustomTeacherName ?? ""}|${settings.headerCustomPhone ?? ""}|${settings.customDurationText}|${mode}|${settings.targetMaxPages ?? ""}`;
   const isSchoolExam = settings.paperTemplateId === "official_school_exam";
+  const isSchoolExamBooklet =
+    isSchoolExam &&
+    questions.some((q) =>
+      Boolean(
+        q.ideaBannerTitleAr ||
+          q.conceptExplanationAr ||
+          q.framedRuleAr ||
+          q.isWorkedExample ||
+          (q.id.startsWith("booklet-s1-") && !q.id.includes("-drill-"))
+      )
+    );
   const useTournamentMode = mode === "booklet_fill" && !isSchoolExam && settings.targetMaxPages === undefined;
 
   const tournament = useEditorialAutoFitTournament({ mode: useTournamentMode ? mode : "off", ladder, inputSignature });
@@ -109,7 +120,7 @@ export default function TwoColumnNewspaperPacker({
   const palette = resolvePrintThemePalette(effSettings.colorThemeId);
   const totalMarks = questions.reduce((sum, q) => sum + q.marks, 0);
   const isSolvedMode = effSettings.answerVisibilityMode !== "questions_only" || questions.some((q) => q.id.startsWith("booklet-s1-"));
-  const effectiveColumnsCount = isSchoolExam ? 1 : effSettings.columnsCount;
+  const effectiveColumnsCount = isSchoolExam && !isSchoolExamBooklet ? 1 : effSettings.columnsCount;
 
   const { items: flowItems, totalIdeasCount } = React.useMemo(
     () =>
@@ -117,15 +128,15 @@ export default function TwoColumnNewspaperPacker({
         questions,
         columnsCount: effectiveColumnsCount,
         includeAnswerKey: isSolvedMode,
-        includeAccreditation: !effSettings.hideAccreditation && !isSchoolExam,
+        includeAccreditation: !effSettings.hideAccreditation && (!isSchoolExam || isSchoolExamBooklet),
         paperTemplateId: effSettings.paperTemplateId,
         answerVisibilityMode: effSettings.answerVisibilityMode,
         pageOrientation: effSettings.pageOrientation,
       }),
-    [questions, effectiveColumnsCount, isSolvedMode, effSettings.hideAccreditation, isSchoolExam, effSettings.paperTemplateId, effSettings.answerVisibilityMode, effSettings.pageOrientation]
+    [questions, effectiveColumnsCount, isSolvedMode, effSettings.hideAccreditation, isSchoolExam, isSchoolExamBooklet, effSettings.paperTemplateId, effSettings.answerVisibilityMode, effSettings.pageOrientation]
   );
 
-  const stagingStamp = `${flowItems.length}:${effSettings.paperTemplateId}:${effectiveColumnsCount}:${effSettings.pageOrientation ?? "portrait"}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}:${effSettings.compactHeader ? 1 : 0}:${effSettings.headerShowStudentInfoBar ?? "auto"}:${effSettings.headerShowFooter !== false ? 1 : 0}:${effSettings.headerShowDuration ?? "auto"}:${effSettings.headerShowGradeBadge !== false ? 1 : 0}:${effSettings.customDocumentTitle}:${effSettings.headerCustomSubtitle ?? ""}`;
+  const stagingStamp = `${flowItems.length}:${effSettings.paperTemplateId}:${effectiveColumnsCount}:${effSettings.pageOrientation ?? "portrait"}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${effSettings.solutionStepsStyle ?? "numbered_badges"}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}:${effSettings.compactHeader ? 1 : 0}:${effSettings.headerShowStudentInfoBar ?? "auto"}:${effSettings.headerShowFooter !== false ? 1 : 0}:${effSettings.headerShowDuration ?? "auto"}:${effSettings.headerShowGradeBadge !== false ? 1 : 0}:${effSettings.customDocumentTitle}:${effSettings.headerCustomSubtitle ?? ""}`;
   const measured = useFlowStagingLiveMeasurer(stagingRef, stagingStamp, measureStamp);
   const pageBudgets = React.useMemo(
     () => resolveFlowPageBudgets(measured.chrome, effSettings.pageOrientation),
@@ -137,10 +148,12 @@ export default function TwoColumnNewspaperPacker({
   );
   const densityProfile = React.useMemo(
     () =>
-      isSchoolExam
-        ? { gapMinPx: 1, gapMaxPx: 3, maxStretchPerItemPx: 0, maxStretchRatio: 0 }
-        : (FLOW_DENSITY_PROFILES[effSettings.densityMode] ?? FLOW_DENSITY_PROFILES.ultra_compact),
-    [isSchoolExam, effSettings.densityMode]
+      isSchoolExamBooklet
+        ? { gapMinPx: 5, gapMaxPx: 10, maxStretchPerItemPx: 0, maxStretchRatio: 0 }
+        : isSchoolExam
+          ? { gapMinPx: 1, gapMaxPx: 3, maxStretchPerItemPx: 0, maxStretchRatio: 0 }
+          : (FLOW_DENSITY_PROFILES[effSettings.densityMode] ?? FLOW_DENSITY_PROFILES.ultra_compact),
+    [isSchoolExam, isSchoolExamBooklet, effSettings.densityMode]
   );
   const discretePages = React.useMemo(
     () =>
@@ -248,7 +261,7 @@ export default function TwoColumnNewspaperPacker({
         stagingRef={stagingRef} flowItems={flowItems} renderFlowItem={renderStagingItem} settings={effSettings}
         identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode}
         totalIdeasCount={totalIdeasCount} totalQuestionsCount={questions.length} totalMarks={totalMarks}
-        skipSplitVariants={false}
+        skipSplitVariants={false} isBookletDocument={isSchoolExamBooklet}
       />
 
       {activeSweep.phase === "sweeping" && (
@@ -273,7 +286,8 @@ export default function TwoColumnNewspaperPacker({
               <SovereignDiscretePageView
                 key={page.pageNumber} page={page} totalPagesCount={viewPages.length} settings={viewSettings}
                 identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode}
-                totalIdeasCount={totalIdeasCount} totalQuestionsCount={questions.length} totalMarks={totalMarks} renderFlowItem={renderViewItem}
+                totalIdeasCount={totalIdeasCount} totalQuestionsCount={questions.length} totalMarks={totalMarks}
+                isBookletDocument={isSchoolExamBooklet} renderFlowItem={renderViewItem}
               />
             ))
           )}

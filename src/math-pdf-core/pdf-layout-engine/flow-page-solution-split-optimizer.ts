@@ -73,7 +73,8 @@ export function optimizePagesWithSolutionSplits(
         firstOnNext &&
         (firstOnNext.kind === "idea_capsule" ||
           firstOnNext.kind === "answer_section_banner" ||
-          firstOnNext.kind === "exam_section_banner")
+          firstOnNext.kind === "exam_section_banner" ||
+          firstOnNext.kind === "official_practice_header")
           ? nextPageItems[1]
           : firstOnNext;
       const nextIdx = firstOnNext === next ? 0 : 1;

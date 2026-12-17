@@ -46,6 +46,7 @@ export interface FlowMeasurementStagingPlatformProps {
   readonly customFirstHeader?: React.ReactNode;
   readonly customRunningHeader?: React.ReactNode;
   readonly customFooter?: React.ReactNode;
+  readonly isBookletDocument?: boolean;
 }
 
 const WRAPPER_BASE_STYLE: React.CSSProperties = { display: "flow-root" };
@@ -111,6 +112,9 @@ export function FlowMeasurementStagingPlatform(props: FlowMeasurementStagingPlat
             showGradeBadge={settings.headerShowGradeBadge !== false}
             showDuration={settings.headerShowDuration !== false}
             compact={settings.compactHeader}
+            totalMarks={props.totalMarks}
+            totalIdeasCount={props.totalIdeasCount}
+            isBookletMode={Boolean(props.isBookletDocument)}
           />
         ) : (
           <SovereignFirstPageHeader

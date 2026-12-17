@@ -119,6 +119,7 @@ export function evaluatePageCandidate(
   }
   if (last.kind === "answer_section_banner" && !flags.isLastPage) cost += W.orphanPenalty;
   if (last.kind === "exam_section_banner" && !flags.isLastPage) cost += W.orphanPenalty;
+  if (last.kind === "official_practice_header" && !flags.isLastPage) cost += W.orphanPenalty;
   if (lone && first.kind === "answer_section_banner" && !flags.isLastPage) cost += W.orphanPenalty;
   if (first.kind === "idea_divider") cost += W.orphanPenalty;
   if (lone && first.kind === "accreditation_footer" && !flags.isFirstPage) cost += W.loneFooterPenalty;

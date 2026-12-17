@@ -17,7 +17,15 @@ import type { FlowItem } from "./flow-item-model";
 import { SovereignDocumentAccreditationBox } from "./sovereign-a4-page-chrome-elements";
 import { OfficialSchoolExamQuestionRow } from "./official-school-exam-question-row";
 import { OfficialSchoolExamSectionBanner } from "./official-school-exam-section-banner";
-import { OfficialSchoolEndWishBanner } from "./official-school-exam-frame-and-footer";
+import {
+  OfficialSchoolAccreditationBox,
+  OfficialSchoolEndWishBanner,
+  OfficialSchoolIdeaEndDivider,
+} from "./official-school-exam-frame-and-footer";
+import { OfficialExamBookletIdeaCapsule } from "./official-exam-booklet-idea-capsule";
+import { OfficialExamWorkedExampleCard } from "./official-exam-worked-example-card";
+import { OfficialExamPracticeDrillCard } from "./official-exam-practice-drill-card";
+import { PdfBookIcon, PdfTargetIcon } from "./pdf-inline-vector-badge-icons";
 import { AnswerSectionBanner } from "./answer-section-banner";
 import { CompactTextbookMcqRow, isCompactTextbookMcqQuestion } from "./compact-textbook-mcq-row";
 import { resolveLiveQuestionById } from "./preview-figure-live-mutation-helpers";
@@ -56,6 +64,57 @@ export function FlowItemRenderer({
           palette={palette}
         />
       );
+    case "official_practice_header": {
+      const isPhotocopy = settings.colorThemeId === "photocopy_black" || palette.primaryHex === "#000000";
+      const accentHex = isPhotocopy ? "#0F172A" : palette.primaryHex;
+      if (item.isHomework) {
+        return (
+          <div className="w-full pt-1.5 pb-0.5 space-y-1.5 select-none break-inside-avoid print:break-inside-avoid">
+            <div
+              style={{
+                borderTop: `2px solid ${accentHex}`,
+                borderBottom: `1px solid ${accentHex}`,
+                height: "4px",
+              }}
+              className="w-full"
+            />
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <span style={{ color: accentHex }} className="inline-flex items-center gap-1.5 text-[0.92em] font-black">
+                <PdfBookIcon />
+                <span>{item.titleArabic}</span>
+              </span>
+              <span
+                style={{
+                  backgroundColor: accentHex,
+                  color: "#FFFFFF",
+                  borderRadius: "6px",
+                  padding: "1.5px 9px",
+                  WebkitPrintColorAdjust: "exact",
+                  printColorAdjust: "exact",
+                }}
+                className="text-[0.78em] font-black shrink-0"
+              >
+                {formatNumeralsByModeSSOT(item.countBadgeArabic, settings.numeralMode)}
+              </span>
+            </div>
+          </div>
+        );
+      }
+      return (
+        <div
+          style={{ borderBottom: `1.5px solid ${accentHex}` }}
+          className="w-full flex items-center justify-between gap-2 pb-1 pt-0.5 select-none break-inside-avoid print:break-inside-avoid"
+        >
+          <span style={{ color: accentHex }} className="inline-flex items-center gap-1.5 text-[0.86em] font-black">
+            <PdfTargetIcon />
+            <span>{item.titleArabic}</span>
+          </span>
+          <span className="text-[0.78em] font-bold text-slate-600 shrink-0">
+            {formatNumeralsByModeSSOT(item.countBadgeArabic, settings.numeralMode)}
+          </span>
+        </div>
+      );
+    }
     case "exam_wish_banner":
       return <OfficialSchoolEndWishBanner palette={palette} />;
     case "answer_section_banner":
@@ -67,6 +126,22 @@ export function FlowItemRenderer({
         />
       );
     case "idea_capsule":
+      if (isSchoolExam) {
+        return (
+          <OfficialExamBookletIdeaCapsule
+            item={resolveLiveQuestionById(item.anchorQuestion, questions)}
+            palette={palette}
+            numeralMode={settings.numeralMode}
+            notationLanguage={settings.notationLanguage}
+            ideaIndex={item.ideaIndex}
+            boldProseText={settings.boldProseText}
+            maskLawsForStudent={
+              Boolean(settings.maskWorksheetLawsForStudent) &&
+              settings.answerVisibilityMode === "questions_only"
+            }
+          />
+        );
+      }
       return (
         <PedagogicalIdeaAndRuleCapsule
           item={resolveLiveQuestionById(item.anchorQuestion, questions)}
@@ -84,6 +159,39 @@ export function FlowItemRenderer({
     case "question": {
       const liveQuestion = resolveLiveQuestionById(item.question, questions);
       const effectiveSolved = item.forceHideSolution ? false : item.isAnswerCard ? true : isSolvedMode;
+      if (isSchoolExam) {
+        if (item.isWorkedExample) {
+          return (
+            <div className="w-full min-w-0 flex-1 flex flex-col">
+              <OfficialExamWorkedExampleCard
+                question={liveQuestion}
+                settings={settings}
+                palette={palette}
+                solutionSlice={item.solutionSlice}
+                forceHideSolution={item.forceHideSolution}
+              />
+            </div>
+          );
+        }
+        if (item.isPracticeDrill) {
+          const isHw =
+            liveQuestion.id.includes("-hw-") ||
+            Boolean(liveQuestion.ideaBannerTitleAr?.includes("الواجب"));
+          return (
+            <div className="w-full min-w-0 flex-1 flex flex-col">
+              <OfficialExamPracticeDrillCard
+                question={liveQuestion}
+                displayNumber={item.sectionLocalNumber ?? liveQuestion.questionNumber}
+                settings={settings}
+                palette={palette}
+                isSolvedMode={effectiveSolved}
+                isHomework={isHw}
+                isNarrowColumn={item.span === "column"}
+              />
+            </div>
+          );
+        }
+      }
       const isCompactMcq = isCompactTextbookMcqQuestion(liveQuestion, item.isAnswerCard);
       return (
         <div className="w-full min-w-0 flex-1 flex flex-col">
@@ -119,6 +227,15 @@ export function FlowItemRenderer({
       );
     }
     case "idea_divider":
+      if (isSchoolExam) {
+        return (
+          <OfficialSchoolIdeaEndDivider
+            ideaIndex={item.ideaIndex}
+            numeralMode={settings.numeralMode}
+            palette={palette}
+          />
+        );
+      }
       return (
         <div className="py-0.5 flex items-center justify-center gap-2 text-[7.8pt] font-black text-slate-500">
           <span className="w-12 border-t border-dashed border-slate-300" />
@@ -137,7 +254,15 @@ export function FlowItemRenderer({
         />
       );
     default:
-      if (isSchoolExam) return null;
+      if (isSchoolExam) {
+        return (
+          <OfficialSchoolAccreditationBox
+            identity={identity}
+            palette={palette}
+            numeralMode={settings.numeralMode}
+          />
+        );
+      }
       return (
         <SovereignDocumentAccreditationBox identity={identity} palette={palette} numeralMode={settings.numeralMode} />
       );

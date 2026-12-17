@@ -15,6 +15,7 @@ import type {
 import { isCompactTextbookMcqQuestion } from "./compact-textbook-mcq-row";
 import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-slicer";
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
+import { buildOfficialExamBookletFlowItems } from "./official-exam-booklet-flow-builder";
 import type { FlowItem } from "./flow-item-model";
 
 export const MODULE_ID_FLOW_ITEMS_BUILDER = "flow_items_builder" as const;
@@ -97,6 +98,24 @@ export function buildFlowItems(params: {
   const forceHideSolutionInQuestionsFlow = isParentEdition || isStudentOnly;
 
   if (paperTemplateId === "official_school_exam") {
+    const hasBookletStructure = questions.some((q) =>
+      Boolean(q.ideaBannerTitleAr || q.conceptExplanationAr || q.framedRuleAr || isSolvedExample(q))
+    );
+    if (hasBookletStructure) {
+      return buildOfficialExamBookletFlowItems({
+        groups: groupQuestionsByIdea(questions),
+        questions,
+        columnsCount,
+        includeAnswerKey,
+        includeAccreditation,
+        answerVisibilityMode,
+        pageOrientation,
+        isSolvedExample,
+        isMcqQuestion,
+        shouldGenerateAnswerCard,
+      });
+    }
+
     const mcqs = questions.filter(isMcqQuestion);
     const nonMcqs = questions.filter((q) => !isMcqQuestion(q));
     const items: FlowItem[] = [];
