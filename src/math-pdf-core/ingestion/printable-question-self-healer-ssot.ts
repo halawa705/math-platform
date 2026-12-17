@@ -7,6 +7,7 @@
  */
 
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { healStrippedRootsAndIntervalsInQuestion } from "./notebooklm-stripped-roots-and-intervals-healer";
 import {
   stripNotebookLMStageEnvelope,
   stripNotebookLMSelfTalkMonologue,
@@ -149,7 +150,7 @@ export function healPrintableMathQuestionItem(
     const blankGraphGrid =
       item.blankStudentAxisSvgMarkup ??
       (resolvedSolGraph ? synthesizeBlankGridFromGraphSpec(resolvedSolGraph) : undefined);
-    return {
+    return healStrippedRootsAndIntervalsInQuestion({
       ...item,
       promptAr: graphingEnriched.cleanPromptText || resolvedPrompt,
       modelAnswerAr: graphingEnriched.enrichedModelAnswer || cleanModelAnswer,
@@ -160,7 +161,7 @@ export function healPrintableMathQuestionItem(
       rawSvgMarkup: undefined,
       solutionGraphSpec: resolvedSolGraph,
       blankStudentAxisSvgMarkup: blankGraphGrid,
-    };
+    });
   }
 
   const isCoordPlottingTask = isStudentAskedToPlotCoordinateTask(resolvedPrompt);
@@ -177,7 +178,7 @@ export function healPrintableMathQuestionItem(
         modelAnswerText: cleanModelAnswer,
       }) ??
       undefined;
-    return {
+    return healStrippedRootsAndIntervalsInQuestion({
       ...item,
       promptAr: resolvedPrompt,
       modelAnswerAr: cleanModelAnswer,
@@ -187,7 +188,7 @@ export function healPrintableMathQuestionItem(
       rawSvgMarkup: undefined,
       blankStudentAxisSvgMarkup: blankCoordGrid,
       solutionRawSvgMarkup: solvedCoordSvg,
-    };
+    });
   }
 
   const isStatsConstruction = isStudentAskedToConstructStatsChart(resolvedPrompt);
@@ -227,7 +228,7 @@ export function healPrintableMathQuestionItem(
 
   if (stdDevEnriched || isStatsConstruction) {
     const shouldStripStudentFigure = isStatsConstruction && !hasGivenStatsSourceFigure;
-    return {
+    return healStrippedRootsAndIntervalsInQuestion({
       ...item,
       promptAr: resolvedPrompt,
       modelAnswerAr: stdDevEnriched?.enrichedModelAnswer || cleanModelAnswer,
@@ -242,13 +243,13 @@ export function healPrintableMathQuestionItem(
       rawSvgMarkup: shouldStripStudentFigure ? undefined : item.rawSvgMarkup,
       solutionRawSvgMarkup: synthesizedStatsSolutionSvg,
       blankStudentAxisSvgMarkup,
-    };
+    });
   }
 
-  return {
+  return healStrippedRootsAndIntervalsInQuestion({
     ...item,
     promptAr: resolvedPrompt,
     modelAnswerAr: cleanModelAnswer,
     solutionStepsAr: cleanSteps && cleanSteps.length > 0 ? cleanSteps : undefined,
-  };
+  });
 }

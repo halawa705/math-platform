@@ -105,7 +105,8 @@ export function healShatteredAnglesAndEquations(text: string): string {
         return relCount >= 1 ? `${prevCh}: $${inner}$` : m;
       }
     )
-    .replace(/([\u0621-\u0652\u0670)\]"»])\s*:\s*=\s*(?=\$)/g, "$1: ");
+    .replace(/([\u0621-\u0652\u0670)\]"»])\s*:\s*=\s*(?=\$)/g, "$1: ")
+    .replace(/\$([^$\n]{1,14})\$\s+(?=\$(?:\\therefore|\\implies)\b)/g, "$$$1$، ");
 }
 
 export function unifyMathDelimiters(raw: string): string {

@@ -24,6 +24,10 @@ import {
   stripNotebookLMSelfTalkMonologue,
   stripNotebookLMStageEnvelope,
 } from "@math-pdf-core/ingestion/notebooklm-stage-envelope-cleaner";
+import {
+  detectStrippedRootsOrIntervalsIssues,
+  healStrippedRootsAndIntervalsInQuestion,
+} from "@math-pdf-core/ingestion/notebooklm-stripped-roots-and-intervals-healer";
 
 export const MODULE_ID_STUDIO_SAVED_DRAFT_ENGINE_REHEALER =
   "studio_saved_draft_engine_rehealer" as const;
@@ -118,7 +122,7 @@ function rehealQuestionItem(
         (nextSteps.length !== q.solutionStepsAr.length ||
           nextSteps.some((s, i) => s !== q.solutionStepsAr![i]))
     );
-  const baseQ: PrintableMathQuestionItem = textChanged
+  const preHealedQ: PrintableMathQuestionItem = textChanged
     ? {
         ...q,
         promptAr: nextPrompt || q.promptAr,
@@ -126,6 +130,17 @@ function rehealQuestionItem(
         modelAnswerAr: nextFinal ?? q.modelAnswerAr,
       }
     : q;
+  const baseQ =
+    ctx.needsVersionUpgrade || detectStrippedRootsOrIntervalsIssues(preHealedQ).length > 0
+      ? healStrippedRootsAndIntervalsInQuestion(preHealedQ)
+      : preHealedQ;
+  const mathHealedChanged =
+    baseQ.promptAr !== q.promptAr ||
+    baseQ.modelAnswerAr !== q.modelAnswerAr ||
+    baseQ.finalCanonicalAnswerAr !== q.finalCanonicalAnswerAr ||
+    Boolean(baseQ.mcqChoicesAr?.some((c, i) => c !== q.mcqChoicesAr?.[i])) ||
+    Boolean(baseQ.solutionStepsAr?.some((s, i) => s !== q.solutionStepsAr?.[i]));
+  const effectiveChanged = textChanged || mathHealedChanged;
 
   // 0. عند ترقية الإصدار مع وجود الردود الأصلية (مراجعة أو مذكرة)، نعيد بناء الرسم بالكامل بالمحرك الأحدث
   const freshCandidate = fallbackById.get(baseQ.id) ?? fallbackItemMap.get(baseQ.questionNumber);
@@ -256,7 +271,7 @@ function rehealQuestionItem(
     }
   }
 
-  return { item: baseQ, changed: textChanged };
+  return { item: baseQ, changed: effectiveChanged };
 }
 
 export function rehealSavedDraftWithLatestEngine(

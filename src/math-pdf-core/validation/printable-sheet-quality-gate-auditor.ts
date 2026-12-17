@@ -20,6 +20,7 @@ import {
   analyzePrintableSheetTopicCoverage,
   type TopicCoverageBucket,
 } from "./printable-sheet-topic-coverage-analyzer";
+import { detectStrippedRootsOrIntervalsIssues } from "../ingestion/notebooklm-stripped-roots-and-intervals-healer";
 
 export const MODULE_ID_PRINTABLE_SHEET_QUALITY_GATE_AUDITOR =
   "printable_sheet_quality_gate_auditor" as const;
@@ -205,6 +206,13 @@ function auditSinglePrintableQuestion(
       : undefined;
   if (answerFixSuggestion) {
     yellowReasons.push("تعارض بين الإجابة النهائية وآخر خطوة في الحل — اضغط «تصحيح تلقائي» بعد المراجعة.");
+    category = category ?? "math_integrity";
+  }
+
+  // 6. فحص الجذور التكعيبية أو الفترات المغلقة المحذوفة أثناء النسخ (تحذير غير مانع للطباعة)
+  const strippedWarnings = detectStrippedRootsOrIntervalsIssues(q);
+  if (strippedWarnings.length > 0) {
+    yellowReasons.push(...strippedWarnings);
     category = category ?? "math_integrity";
   }
 

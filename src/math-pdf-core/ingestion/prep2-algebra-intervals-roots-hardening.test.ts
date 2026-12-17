@@ -11,6 +11,12 @@ import { resolveMcqChoiceVisualTokens } from "../pdf-layout-engine/pdf-mcq-choic
 import { solveSegmentPillOrBracketPlacement } from "../geometry-engine/svg-label-collision-layout-solver";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 import { projectGeometrySurfaceShadingSVGMarkup } from "../geometry-engine/vector-svg-surface-shading-projector";
+import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import { healStrippedRootsAndIntervalsInQuestion } from "./notebooklm-stripped-roots-and-intervals-healer";
+import { auditPrintableSheetQualityGate } from "../validation/printable-sheet-quality-gate-auditor";
+import { buildQualityGateTargetedRepairPrompt } from "../prompts/quality-gate-repair-prompt-builder";
+import { rehealSavedDraftWithLatestEngine } from "@/core/ssot/studio-saved-draft-engine-rehealer";
+import { CURRENT_ENGINE_HEAL_VERSION } from "@/core/ssot/studio-edited-sheet-draft-storage";
 
 describe("Prep 2 Algebra, Intervals, Roots & Factoring Hardening", () => {
   it("repairs \\lbrack/\\rbrack closed intervals and \\cbrt/\\nroot cube roots idempotently", () => {
@@ -178,5 +184,248 @@ describe("Prep 2 Algebra, Intervals, Roots & Factoring Hardening", () => {
     const mcqTokens = resolveMcqChoiceVisualTokens("royal_indigo", palette);
     expect(mcqTokens.letterBadgeBgHex).toBe("#7654B8");
     expect(mcqTokens.capsuleBorderHex).toBe("#E2D9F9");
+  });
+
+  it("auto-heals stripped cube roots and dangling intervals in MCQ #1, #5, #14, #15, #16", () => {
+    const makeMcq = (
+      id: string,
+      promptAr: string,
+      mcqChoicesAr: readonly [string, string, string, string],
+      correctMcqIndex: 0 | 1 | 2 | 3
+    ): PrintableMathQuestionItem => ({
+      id,
+      questionNumber: Number(id.replace(/\D/g, "")) || 1,
+      kind: "mcq",
+      branchBadgeAr: "الجبر",
+      marks: 1,
+      promptAr,
+      mcqChoicesAr,
+      correctMcqIndex,
+      modelAnswerAr: mcqChoicesAr[correctMcqIndex],
+    });
+
+    const q1 = healStrippedRootsAndIntervalsInQuestion(
+      makeMcq(
+        "mcq-1",
+        "إذا كان $x < \\sqrt{51} < x + 1$ حيث $x \\in \\mathbb{Z}$، وكان $y < \\sqrt{-30} < y + 1$ حيث $y \\in \\mathbb{Z}$، فما قيمة $x + y$؟",
+        ["$4$", "$3$", "$11$", "$-3$"],
+        1
+      )
+    );
+    expect(q1.promptAr).toContain("\\sqrt[3]{-30}");
+    expect(q1.promptAr).toContain("\\sqrt{51}");
+
+    const q5 = healStrippedRootsAndIntervalsInQuestion(
+      makeMcq(
+        "mcq-5",
+        "ما الفترة الناتجة عن $(-\\{1, 5\\}) \\cup \\{1\\}$؟",
+        ["$]1, 5[$", "$]1, 5]$", "$[1, 5]$", "$[1, 5[$"],
+        3
+      )
+    );
+    expect(q5.promptAr).toContain("([1, 5] - \\{1, 5\\})");
+
+    const q14 = healStrippedRootsAndIntervalsInQuestion(
+      makeMcq(
+        "mcq-14",
+        "إذا كان $x\\sqrt{10} = \\sqrt{80} - \\sqrt{270}$، فما قيمة $x$؟",
+        ["$1$", "$-5$", "$5$", "$-1$"],
+        3
+      )
+    );
+    expect(q14.promptAr).toContain("\\sqrt[3]{10}");
+    expect(q14.promptAr).toContain("\\sqrt[3]{80}");
+    expect(q14.promptAr).toContain("\\sqrt[3]{270}");
+
+    const q15 = healStrippedRootsAndIntervalsInQuestion(
+      makeMcq(
+        "mcq-15",
+        "ما ناتج $\\frac{\\sqrt{32} - 3\\sqrt{4}}{\\sqrt{4}}$ في أبسط صورة؟",
+        ["$1$", "$-1$", "$\\sqrt{4}$", "$-2$"],
+        1
+      )
+    );
+    expect(q15.promptAr).toContain("\\sqrt[3]{32}");
+    expect(q15.mcqChoicesAr?.[2]).toBe("$\\sqrt[3]{4}$");
+
+    const q16 = healStrippedRootsAndIntervalsInQuestion(
+      makeMcq(
+        "mcq-16",
+        "إذا كان $a = \\sqrt{5} + \\sqrt{2}$، و $b = \\sqrt{5} - \\sqrt{2}$، فما قيمة $(a + b)^3 - (a - b)^3$؟",
+        ["$24$", "$56$", "$12$", "$6$"],
+        0
+      )
+    );
+    expect(q16.promptAr).toContain("\\sqrt[3]{5}");
+    expect(q16.promptAr).toContain("\\sqrt[3]{2}");
+  });
+
+  it("auto-heals essay #4, #7, #9, #12(3), #24, #25, #49 without touching complex numbers", () => {
+    const e4 = healStrippedRootsAndIntervalsInQuestion({
+      id: "e-4",
+      questionNumber: 4,
+      kind: "essay_algebra",
+      branchBadgeAr: "الجبر",
+      marks: 2,
+      promptAr: "رتب الأعداد الحقيقية الآتية تصاعدياً: $\\sqrt{75}$، $8$، $-\\sqrt{45}$، $\\sqrt{-125}$، $0$.",
+      modelAnswerAr: "$-\\sqrt{45}, \\sqrt{-125}, 0, 8, \\sqrt{75}$",
+    });
+    expect(e4.promptAr).toContain("\\sqrt[3]{-125}");
+    expect(e4.modelAnswerAr).toContain("\\sqrt[3]{-125}");
+
+    const e7 = healStrippedRootsAndIntervalsInQuestion({
+      id: "e-7",
+      questionNumber: 7,
+      kind: "essay_algebra",
+      branchBadgeAr: "الجبر",
+      marks: 2,
+      promptAr: "مكعب حجمه $40$ سم$^3$، أوجد طول حرفه في أبسط صورة باستخدام الجذر التكعيبي.",
+      modelAnswerAr: "$2\\sqrt{5}$ سم",
+      solutionStepsAr: ["طول حرف المكعب $= \\sqrt{40} = 2\\sqrt{5}$ سم"],
+    });
+    expect(e7.modelAnswerAr).toContain("\\sqrt[3]{5}");
+    expect(e7.solutionStepsAr?.[0]).toContain("\\sqrt[3]{40}");
+
+    const e9 = healStrippedRootsAndIntervalsInQuestion({
+      id: "e-9",
+      questionNumber: 9,
+      kind: "essay_algebra",
+      branchBadgeAr: "الجبر",
+      marks: 2,
+      promptAr: "إذا كانت $A = ]-\\infty, 2]$ و $B =$، فأوجد $A \\cap B$.",
+      modelAnswerAr: "$[-3, 2]$",
+      solutionStepsAr: ["باستخدام الفترتين $A = ]-\\infty, 2]$ و $B = [-3, 5[$"],
+    });
+    expect(e9.promptAr).toContain("B = [-3, 5[");
+
+    const e12 = healStrippedRootsAndIntervalsInQuestion({
+      id: "e-12",
+      questionNumber: 12,
+      kind: "essay_algebra",
+      branchBadgeAr: "الجبر",
+      marks: 2,
+      promptAr: "(1) $]1, 5] \\cap ]-\\infty, 3]$ | (2) $\\{2, 3\\} \\cup ]2, 3[$ | (3) $-\\{1, 3\\}$",
+      modelAnswerAr: "$]1, 3[$",
+    });
+    expect(e12.promptAr).toContain("[1, 3] - \\{1, 3\\}");
+
+    const e24 = healStrippedRootsAndIntervalsInQuestion({
+      id: "e-24",
+      questionNumber: 24,
+      kind: "essay_algebra",
+      branchBadgeAr: "الجبر",
+      marks: 2,
+      promptAr: "$\\sqrt{-16} - \\sqrt{28} + \\sqrt{54}$",
+      modelAnswerAr: "$\\sqrt{2} - 4\\sqrt{7}$",
+      solutionStepsAr: ["في (1) باعتبار الجذور التكعيبية للعددين $-16, 54$:"],
+    });
+    expect(e24.promptAr).toContain("\\sqrt[3]{-16}");
+    expect(e24.promptAr).toContain("\\sqrt[3]{54}");
+    expect(e24.promptAr).toContain("\\sqrt{28}");
+
+    const e25 = healStrippedRootsAndIntervalsInQuestion({
+      id: "e-25",
+      questionNumber: 25,
+      kind: "essay_algebra",
+      branchBadgeAr: "الجبر",
+      marks: 2,
+      promptAr: "$\\frac{\\sqrt{128} \\times 3\\sqrt{-3}}{4\\sqrt{6}}$",
+      modelAnswerAr: "$-2\\sqrt{3}$",
+    });
+    expect(e25.promptAr).toContain("\\sqrt[3]{-3}");
+
+    const e49 = healStrippedRootsAndIntervalsInQuestion({
+      id: "e-49",
+      questionNumber: 49,
+      kind: "essay_algebra",
+      branchBadgeAr: "الجبر",
+      marks: 2,
+      promptAr: "(2) $2x^2 + 13x = 15$ (أو $-2x^2 + 13x - 15 = 0$)",
+      modelAnswerAr: "$\\{-\\frac{15}{2}, 1\\}$",
+    });
+    expect(e49.promptAr).not.toContain("أو $-2x^2");
+
+    const complexQ = healStrippedRootsAndIntervalsInQuestion({
+      id: "complex-1",
+      questionNumber: 99,
+      kind: "essay_algebra",
+      branchBadgeAr: "الجبر",
+      marks: 2,
+      promptAr: "في مجموعة الأعداد المركبة أوجد قيمة $\\sqrt{-16}$ حيث $i^2 = -1$.",
+      modelAnswerAr: "$4i$",
+    });
+    expect(complexQ.promptAr).toContain("\\sqrt{-16}");
+    expect(complexQ.promptAr).not.toContain("\\sqrt[3]");
+  });
+
+  it("flags unrecoverable Q#10 as yellow warning (never blocking) and adds \\lbrack/\\cbrt rule to repair prompt", () => {
+    const q10: PrintableMathQuestionItem = {
+      id: "essay-10",
+      questionNumber: 10,
+      kind: "essay_algebra",
+      branchBadgeAr: "الجبر",
+      marks: 3,
+      promptAr: "إذا كانت $X =$ و $Y =$ و $X \\subset Z$ بحيث $X \\cup Z =$ و $X \\cap Z =$، فأوجد $Z$.",
+      modelAnswerAr: "$Z =$",
+      solutionStepsAr: ["$\\therefore Z - X = - = [3, 4[$"],
+    };
+
+    const report = auditPrintableSheetQualityGate({ questions: [q10] });
+    expect(report.redCount).toBe(0);
+    expect(report.yellowCount).toBe(1);
+    expect(report.flaggedItems[0].status).toBe("yellow");
+    expect(report.flaggedItems[0].reasonsAr.some((r) => r.includes("فترة محذوفة"))).toBe(true);
+
+    const repairPrompt = buildQualityGateTargetedRepairPrompt({ report, questions: [q10] });
+    expect(repairPrompt.promptText).toContain("\\lbrack");
+    expect(repairPrompt.promptText).toContain("\\cbrt");
+  });
+
+  it("upgrades v7 saved drafts on browser refresh to v8 and heals stripped roots and intervals", () => {
+    const staleDraft = {
+      tabId: "review",
+      sheetTitle: "مراجعة ليلة الامتحان",
+      engineHealVersion: 7,
+      savedAtIso: "2026-12-17T10:00:00.000Z",
+      questions: [
+        {
+          id: "rev-1",
+          questionNumber: 1,
+          kind: "mcq" as const,
+          branchBadgeAr: "الجبر",
+          marks: 1,
+          promptAr: "إذا كان $y < \\sqrt{-30} < y + 1$ فما قيمة $y$؟",
+          mcqChoicesAr: ["$-4$", "$-3$", "$-5$", "$0$"] as const,
+          correctMcqIndex: 0 as const,
+          modelAnswerAr: "$-4$",
+        },
+        {
+          id: "rev-9",
+          questionNumber: 9,
+          kind: "essay_algebra" as const,
+          branchBadgeAr: "الجبر",
+          marks: 2,
+          promptAr: "إذا كانت $A = ]-\\infty, 2]$ و $B =$، فأوجد $A \\cap B$.",
+          modelAnswerAr: "$[-3, 2]$",
+          solutionStepsAr: ["باستخدام الفترتين $A = ]-\\infty, 2]$ و $B = [-3, 5[$"],
+        },
+      ],
+    };
+
+    const { draft, healedCount } = rehealSavedDraftWithLatestEngine(staleDraft, {
+      branchId: "algebra",
+      gradeId: "prep2",
+    });
+
+    expect(draft.engineHealVersion).toBe(CURRENT_ENGINE_HEAL_VERSION);
+    expect(CURRENT_ENGINE_HEAL_VERSION).toBe(8);
+    expect(healedCount).toBeGreaterThanOrEqual(2);
+    expect(draft.questions?.[0].promptAr).toContain("\\sqrt[3]{-30}");
+    expect(draft.questions?.[1].promptAr).toContain("B = [-3, 5[");
+  });
+
+  it("separates short math token before \\therefore with an Arabic comma", () => {
+    const canonical = canonicalizeMathText("جذر الثالث $5$ $\\therefore (3x - 5)^2$");
+    expect(canonical).toContain("$5$، $\\therefore");
   });
 });

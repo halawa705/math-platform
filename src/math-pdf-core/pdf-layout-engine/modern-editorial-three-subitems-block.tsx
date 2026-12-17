@@ -43,6 +43,9 @@ export function ModernEditorialThreeSubItemsBlock({
   readonly boldProseText?: boolean;
   readonly isPracticeDrill?: boolean;
 }) {
+  const hasLongSubItem = extracted.subItemsAr.some(
+    (s) => s.replace(/\$|\\[a-zA-Z]+|[{}]/g, "").trim().length > 22
+  );
   return (
     <div className="space-y-1 w-full">
       <div className="flex items-start gap-1.5 w-full min-w-0">
@@ -73,7 +76,11 @@ export function ModernEditorialThreeSubItemsBlock({
         </div>
       </div>
       <div
-        style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}
+        style={
+          hasLongSubItem
+            ? { display: "flex", flexWrap: "wrap", rowGap: "4px", columnGap: "16px" }
+            : { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }
+        }
         className="gap-x-3 pr-6 w-full items-center"
       >
         {extracted.subItemsAr.map((subTxt, sIdx) => (
