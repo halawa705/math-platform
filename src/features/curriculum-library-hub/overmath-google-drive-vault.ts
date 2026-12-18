@@ -96,13 +96,13 @@ export async function pullVaultArchiveFromSupabaseCloud(): Promise<readonly Over
     const cloudRecords = rows[0]?.identity_json?.records;
     if (!Array.isArray(cloudRecords)) return local;
 
-    const byId = new Map<string, OvermathDriveArchivedRecord>();
-    for (const c of cloudRecords) byId.set(c.id, c);
-    for (const l of local) {
-      const existing = byId.get(l.id);
-      byId.set(l.id, existing ? { ...existing, htmlContent: l.htmlContent ?? existing.htmlContent } : l);
-    }
-    const merged = [...byId.values()].sort((a, b) => Date.parse(b.syncedAtIso || "") - Date.parse(a.syncedAtIso || ""));
+    const localById = new Map(local.map((l) => [l.id, l]));
+    const merged = cloudRecords
+      .map((c) => {
+        const localMatch = localById.get(c.id);
+        return localMatch ? { ...c, htmlContent: localMatch.htmlContent ?? c.htmlContent } : c;
+      })
+      .sort((a, b) => Date.parse(b.syncedAtIso || "") - Date.parse(a.syncedAtIso || ""));
     try { window.localStorage.setItem(STORAGE_KEY_OVERMATH_DRIVE_ARCHIVE, JSON.stringify(merged)); } catch { /* ignore */ }
     return merged;
   } catch {

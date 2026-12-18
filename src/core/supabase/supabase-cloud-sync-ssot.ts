@@ -124,6 +124,24 @@ export async function pullStudentsRegistryFromSupabaseCloud(
 ): Promise<readonly RegisteredStudentRecordSSOT[] | null> {
   if (typeof window === "undefined") return null;
   try {
+    const apiQs = gradeId ? `?gradeId=${encodeURIComponent(gradeId)}` : "";
+    const apiRes = await fetch(`/api/teacher/students${apiQs}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+    if (apiRes.ok) {
+      const json = (await apiRes.json()) as {
+        success?: boolean;
+        students?: RegisteredStudentRecordSSOT[];
+      };
+      if (json.success && Array.isArray(json.students)) {
+        return json.students;
+      }
+    }
+    if (apiRes.status === 401 || apiRes.status === 403) {
+      return null;
+    }
+
     const gradeFilter = gradeId ? `grade_id=eq.${encodeURIComponent(gradeId)}&` : "";
     const [studentsRes, siblingRes] = await Promise.all([
       fetch(

@@ -9,10 +9,7 @@
 import { useEffect, useState } from "react";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import { MIN_HONOR_ROLL_PERCENTAGE_SSOT } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
-import StudentHonorCertificateGenerator from "@/features/electronic-exams-hub/student-honor-certificate-generator";
 import ExamConfettiBurst from "./exam-confetti-burst";
-import ExamWhatsappParentShareButton from "./exam-whatsapp-parent-share-button";
-import { playStudentCelebrationChime } from "@/core/audio/student-exam-sound-effects-engine";
 
 export const MODULE_ID_EXAM_RESULT_SCREEN = "exam_result_screen" as const;
 
@@ -31,7 +28,6 @@ export default function ExamResultScreen({
   const isHonor = percentageScore >= MIN_HONOR_ROLL_PERCENTAGE_SSOT;
 
   useEffect(() => {
-    playStudentCelebrationChime(isHonor ? "honor" : "complete");
     let frame = 0;
     const totalFrames = 36;
     const interval = window.setInterval(() => {
@@ -118,21 +114,6 @@ export default function ExamResultScreen({
           ? `أحسنت يا ${studentNameAr || "بطل"}! درجتك ${percentageScore}٪ — دخلت قاعة المتميزين!`
           : `درجتك ${percentageScore}٪ — قاعة المتميزين تبدأ من ${MIN_HONOR_ROLL_PERCENTAGE_SSOT}٪، راجع الحلول بالأسفل وحاول في الاختبار القادم.`}
       </div>
-
-      {isHonor && (
-        <StudentHonorCertificateGenerator
-          studentNameArabic={studentNameAr}
-          examTitleArabic={examTitleAr}
-          percentageScore={percentageScore}
-        />
-      )}
-
-      <ExamWhatsappParentShareButton
-        studentNameAr={studentNameAr}
-        examTitleAr={examTitleAr}
-        percentageScore={percentageScore}
-        isHonor={isHonor}
-      />
     </div>
   );
 }

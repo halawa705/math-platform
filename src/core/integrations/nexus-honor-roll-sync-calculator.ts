@@ -116,6 +116,81 @@ export function buildNexusActiveExamsSyncList(
   return result;
 }
 
+export interface NexusStudentAttentionItem {
+  readonly studentCode: string;
+  readonly studentNameAr: string;
+  readonly gradeId: string;
+  readonly gradeNameAr: string;
+  readonly averagePercentage: number;
+  readonly examsCount: number;
+}
+
+export interface NexusStudentStreakItem {
+  readonly studentCode: string;
+  readonly totalCompleted: number;
+  readonly consecutiveHonor: number;
+}
+
+export function computeNexusStudentAttentionAndStreaks(
+  submissions: readonly NexusSyncSubmissionRow[],
+  minHonorPercentage: number = 70
+): {
+  readonly studentsNeedingAttention: readonly NexusStudentAttentionItem[];
+  readonly studentStreaksByCode: Readonly<Record<string, NexusStudentStreakItem>>;
+} {
+  const byStudent = new Map<string, NexusSyncSubmissionRow[]>();
+  for (const s of submissions) {
+    if (!s.student_code) continue;
+    const key = s.student_code.trim().toUpperCase();
+    const list = byStudent.get(key) ?? [];
+    list.push(s);
+    byStudent.set(key, list);
+  }
+
+  const studentsNeedingAttention: NexusStudentAttentionItem[] = [];
+  const studentStreaksByCode: Record<string, NexusStudentStreakItem> = {};
+
+  for (const [code, list] of byStudent.entries()) {
+    const sortedDesc = [...list].sort((a, b) =>
+      (b.submitted_at || "").localeCompare(a.submitted_at || "")
+    );
+    let consecutiveHonor = 0;
+    let sum = 0;
+    for (const item of sortedDesc) {
+      const pct = Math.round(Number(item.percentage) || 0);
+      sum += pct;
+    }
+    for (const item of sortedDesc) {
+      if (Math.round(Number(item.percentage) || 0) >= minHonorPercentage) {
+        consecutiveHonor += 1;
+      } else {
+        break;
+      }
+    }
+    studentStreaksByCode[code] = {
+      studentCode: sortedDesc[0].student_code,
+      totalCompleted: sortedDesc.length,
+      consecutiveHonor,
+    };
+
+    const avg = Math.round(sum / Math.max(1, sortedDesc.length));
+    const latest = sortedDesc[0];
+    if (avg < minHonorPercentage && latest.grade_id) {
+      studentsNeedingAttention.push({
+        studentCode: latest.student_code,
+        studentNameAr: latest.student_name,
+        gradeId: latest.grade_id,
+        gradeNameAr: resolveGradeNameAr(latest.grade_id),
+        averagePercentage: avg,
+        examsCount: sortedDesc.length,
+      });
+    }
+  }
+
+  studentsNeedingAttention.sort((a, b) => a.averagePercentage - b.averagePercentage);
+  return { studentsNeedingAttention, studentStreaksByCode };
+}
+
 export function computeNexusGradeHonorRollTopThree(params: {
   readonly exams: readonly NexusSyncExamRow[];
   readonly submissions: readonly NexusSyncSubmissionRow[];

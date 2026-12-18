@@ -10,7 +10,6 @@ import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-regist
 import { formatNumeralsByModeSSOT } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import ExamExpiryCountdownPill from "@/features/electronic-exams-hub/exam-expiry-countdown-pill";
 import StudentExamFontScaleControl from "./student-exam-font-scale-control";
-import StudentSoundEffectsToggleButton from "./student-sound-effects-toggle-button";
 
 export const MODULE_ID_EXAM_TOP_PROGRESS_BAR =
   "exam_top_progress_bar" as const;
@@ -90,7 +89,6 @@ export default function ExamTopProgressBar({
         )}
         <div className="flex items-center gap-1.5">
           <StudentExamFontScaleControl />
-          <StudentSoundEffectsToggleButton />
         </div>
       </div>
 

@@ -100,8 +100,8 @@ export default function TeacherPlatformSettingsView() {
 
         <StudioCollapsibleSectionCard
           icon="sparkles"
-          titleAr="رسالة المعلم اليومية للطلاب"
-          summaryAr={identity.studentAnnouncementText?.trim() ? "رسالة نشطة تظهر للطلاب" : "لا توجد رسالة نشطة"}
+          titleAr="رسالة المعلم اليومية (تزامن تطبيق Academy Nexus)"
+          summaryAr={identity.studentAnnouncementText?.trim() ? "رسالة نشطة تُرسل للتطبيق" : "لا توجد رسالة نشطة"}
         >
           <SettingsStudentAnnouncementSection identity={identity} onChange={applyAndPersist} />
         </StudioCollapsibleSectionCard>

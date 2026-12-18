@@ -19,12 +19,16 @@ interface StudentMobileDockItem {
   readonly icon: PlatformVectorIconName;
 }
 
+export const ENABLE_STUDENT_HOMEWORK_DOCK_TAB = false as boolean;
+
 const STUDENT_DOCK_ITEMS: readonly StudentMobileDockItem[] = [
   { id: "overview", labelAr: "الرئيسية", icon: "dashboard" },
   { id: "grades", labelAr: "درجاتي", icon: "award" },
   { id: "live_exam", labelAr: "الاختبار", icon: "target" },
   { id: "booklets", labelAr: "المذكرات", icon: "book" },
-  { id: "homework", labelAr: "الواجب", icon: "pen" },
+  ...(ENABLE_STUDENT_HOMEWORK_DOCK_TAB
+    ? ([{ id: "homework", labelAr: "الواجب", icon: "pen" }] as const)
+    : []),
 ];
 
 export default function StudentMobileBottomDock({

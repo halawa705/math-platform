@@ -36,7 +36,7 @@ export default function SettingsStudentAnnouncementSection({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 text-xs">
         <label className="font-bold text-[var(--text-secondary)]">
-          اكتب تنبيهاً أو رسالة تشجيعية تظهر فوراً في أعلى صفحة جميع الطلاب:
+          اكتب تنبيهاً أو رسالة تهنئة تُزامَن تلقائياً لتطبيق الطالب (Academy Nexus):
         </label>
         <span className="font-mono text-[11px] font-bold text-[var(--text-secondary)] shrink-0">
           {value.length}/{MAX_LEN}

@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import TopFourCentersNavigationBar from "@/components/global-ui/top-four-centers-navigation-bar";
 import SegmentedWorkspaceTabsBar, { type SegmentedTabItem } from "@/components/global-ui/segmented-workspace-tabs-bar";
@@ -16,10 +17,8 @@ import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierar
 import {
   DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
   IDENTITY_UPDATED_EVENT_NAME,
-  STUDENTS_REGISTRY_UPDATED_EVENT,
   loadEnabledGradesSSOT,
   loadTeacherIdentitySSOT,
-  refreshRegisteredStudentsFromSupabaseSSOT,
   refreshTeacherIdentityFromSupabaseSSOT,
 } from "@/core/ssot/teacher-identity-ssot";
 import { bootstrapStudentPortalSession } from "./student-portal-nexus-session-bootstrap";
@@ -43,26 +42,33 @@ import { analyzeStudentPersonalDiagnosticsSSOT } from "@/features/teacher-home-d
 import type { StudentPersonalDiagnosticSummary } from "@/core/exam-grading/student-personal-diagnostics-calculator";
 import HonorRollPodium from "@/features/teacher-home-dashboard/honor-roll-podium";
 import StudentPortalLoadingSkeleton from "./student-portal-loading-skeleton";
-import StudentAssignedExamsTab from "./student-assigned-exams-tab";
-import StudentAssignedVideosTab from "./student-assigned-videos-tab";
-import StudentAssignedBookletsTab from "./student-assigned-booklets-tab";
-import StudentAssignedHomeworkTab from "./student-assigned-homework-tab";
 import StudentPersonalDiagnosticsCard from "./student-personal-diagnostics-card";
-import StudentGradesLedgerTab from "./student-grades-ledger-tab";
 import StudentMobileBottomDock from "./student-mobile-bottom-dock";
 import StudentPortalHeroBanner from "./student-portal-hero-banner";
-import StudentTeacherAnnouncementBanner from "./student-teacher-announcement-banner";
 import StudentActiveExamCountdownBanner from "./student-active-exam-countdown-banner";
 
+const TabLoadingFallback = () => (
+  <div className="p-8 rounded-3xl platform-card text-center text-xs font-black text-[var(--text-secondary)]">
+    جارٍ تحميل القسم...
+  </div>
+);
+const StudentAssignedExamsTab = dynamic(() => import("./student-assigned-exams-tab"), { ssr: false, loading: TabLoadingFallback });
+const StudentAssignedBookletsTab = dynamic(() => import("./student-assigned-booklets-tab"), { ssr: false, loading: TabLoadingFallback });
+const StudentGradesLedgerTab = dynamic(() => import("./student-grades-ledger-tab"), { ssr: false, loading: TabLoadingFallback });
+const StudentAssignedVideosTab = dynamic(() => import("./student-assigned-videos-tab"), { ssr: false, loading: TabLoadingFallback });
+const StudentAssignedHomeworkTab = dynamic(() => import("./student-assigned-homework-tab"), { ssr: false, loading: TabLoadingFallback });
+
 export const MODULE_ID_STUDENT_LEARNING_PORTAL_VIEW = "student_learning_portal_view" as const;
+const ENABLE_STUDENT_VIDEO_TAB = false as boolean;
+const ENABLE_STUDENT_HOMEWORK_TAB = false as boolean;
 
 const STUDENT_PORTAL_TABS: readonly SegmentedTabItem[] = [
   { id: "overview", labelAr: "الرئيسية", subtitleAr: "المتميزون ودرجاتي", icon: "dashboard" },
   { id: "grades", labelAr: "درجاتي", subtitleAr: "السجل والمجموع", icon: "award" },
   { id: "live_exam", labelAr: "الاختبار", subtitleAr: "حل فوري", icon: "target" },
-  { id: "homework", labelAr: "الواجب", subtitleAr: "تدريب بالخطوات", icon: "pen" },
   { id: "booklets", labelAr: "المذكرات", subtitleAr: "ملفات الدروس", icon: "book" },
-  { id: "videos", labelAr: "المحاضرات", subtitleAr: "فيديو الشرح", icon: "video" },
+  ...(ENABLE_STUDENT_HOMEWORK_TAB ? ([{ id: "homework", labelAr: "الواجب", subtitleAr: "تدريب بالخطوات", icon: "pen" }] as const) : []),
+  ...(ENABLE_STUDENT_VIDEO_TAB ? ([{ id: "videos", labelAr: "المحاضرات", subtitleAr: "فيديو الشرح", icon: "video" }] as const) : []),
 ];
 
 export default function StudentLearningPortalView() {
@@ -80,16 +86,13 @@ export default function StudentLearningPortalView() {
   const [history, setHistory] = useState<readonly StudentExamHistoryItem[]>([]);
   const [personalDiagnostics, setPersonalDiagnostics] = useState<StudentPersonalDiagnosticSummary | null>(null);
   const [unsolvedActiveExams, setUnsolvedActiveExams] = useState<readonly PublishedOnlineExam[]>([]);
-  const [announcementText, setAnnouncementText] = useState<string>("");
   const [footerText, setFooterText] = useState<string>(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT.footerText);
 
   useEffect(() => {
     let cancelled = false;
     const grades = loadEnabledGradesSSOT();
     setEnabledGrades(grades);
-    const identity = loadTeacherIdentitySSOT();
-    setFooterText(identity.footerText);
-    setAnnouncementText(identity.studentAnnouncementText || "");
+    setFooterText(loadTeacherIdentitySSOT().footerText);
 
     void bootstrapStudentPortalSession({
       search: typeof window !== "undefined" ? window.location.search : "",
@@ -140,7 +143,6 @@ export default function StudentLearningPortalView() {
     const refresh = () => {
       const latestIdentity = loadTeacherIdentitySSOT();
       setFooterText(latestIdentity.footerText);
-      setAnnouncementText(latestIdentity.studentAnnouncementText || "");
       setMetric(getGradeAnalyticsAndHonorRollSSOT(studentGradeId, gradeName));
       setHistory(studentCode ? loadStudentExamHistorySSOT(studentCode) : []);
       setPersonalDiagnostics(
@@ -158,7 +160,6 @@ export default function StudentLearningPortalView() {
     const pullCloud = () => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       void refreshTeacherIdentityFromSupabaseSSOT();
-      void refreshRegisteredStudentsFromSupabaseSSOT(isTeacherPreview ? undefined : studentGradeId || undefined);
       void refreshPublishedExamsFromSupabaseSSOT(isTeacherPreview ? undefined : studentGradeId || undefined);
       void refreshExamSubmissionsFromSupabaseSSOT(
         isTeacherPreview ? undefined : { gradeId: studentGradeId || undefined, studentCode }
@@ -174,7 +175,6 @@ export default function StudentLearningPortalView() {
     }, 60_000);
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, refresh);
-    window.addEventListener(STUDENTS_REGISTRY_UPDATED_EVENT, refresh);
     window.addEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, refresh);
     window.addEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, refresh);
     window.addEventListener("storage", refresh);
@@ -182,7 +182,6 @@ export default function StudentLearningPortalView() {
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, refresh);
-      window.removeEventListener(STUDENTS_REGISTRY_UPDATED_EVENT, refresh);
       window.removeEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, refresh);
       window.removeEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, refresh);
       window.removeEventListener("storage", refresh);
@@ -203,11 +202,8 @@ export default function StudentLearningPortalView() {
           studentGradeId={studentGradeId}
           gradeName={gradeName}
           enabledGrades={enabledGrades}
-          history={history}
           onChangePreviewGrade={setStudentGradeId}
         />
-
-        <StudentTeacherAnnouncementBanner announcementText={announcementText} />
 
         <SegmentedWorkspaceTabsBar tabs={STUDENT_PORTAL_TABS} activeTabId={activeTabId} onSelectTab={setActiveTabId} />
 
@@ -292,9 +288,9 @@ export default function StudentLearningPortalView() {
             <StudentAssignedExamsTab studentCode={studentCode} studentNameAr={studentName} gradeId={studentGradeId} initialExamId={targetExamId} isTeacherPreview={isTeacherPreview} />
           </div>
         )}
-        {activeTabId === "videos" && <div key="videos" className="platform-fade-in"><StudentAssignedVideosTab gradeId={studentGradeId} /></div>}
+        {ENABLE_STUDENT_VIDEO_TAB && activeTabId === "videos" && <div key="videos" className="platform-fade-in"><StudentAssignedVideosTab gradeId={studentGradeId} /></div>}
         {activeTabId === "booklets" && <div key="booklets" className="platform-fade-in"><StudentAssignedBookletsTab gradeId={studentGradeId} studentCode={studentCode} /></div>}
-        {activeTabId === "homework" && <div key="homework" className="platform-fade-in"><StudentAssignedHomeworkTab gradeId={studentGradeId} studentCode={studentCode} initialHomeworkId={targetHomeworkId} /></div>}
+        {ENABLE_STUDENT_HOMEWORK_TAB && activeTabId === "homework" && <div key="homework" className="platform-fade-in"><StudentAssignedHomeworkTab gradeId={studentGradeId} studentCode={studentCode} initialHomeworkId={targetHomeworkId} /></div>}
       </main>
 
       <footer className="max-w-4xl mx-auto w-full px-4 pt-10 text-center text-xs font-bold text-[var(--text-secondary)]">{footerText}</footer>

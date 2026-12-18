@@ -246,11 +246,21 @@ export default function DriveArchivePreviewModal({
           ) : (
             <div className="my-10 p-6 rounded-2xl platform-card text-center max-w-md space-y-3">
               <div className="text-3xl">📄</div>
-              <h4 className="text-sm font-black">هذا السجل قديم وتم حفظه كعنوان فقط قبل تفعيل حفظ الصفحات</h4>
-              <p className="text-xs font-bold text-slate-500 leading-relaxed">عند حفظ أي مذكرة أو اختبار جديد من الاستوديو الآن، يتم حفظ صفحات الـ A4 كاملة داخل الموقع لتفتح هنا مباشرة.</p>
-              <div className="flex items-center justify-center gap-2 pt-2">
-                <Link href="/studio" className="min-h-[42px] px-4 rounded-xl bg-[var(--hero-bg)] text-white text-xs font-black flex items-center">⚡ الذهاب إلى الاستوديو</Link>
-              </div>
+              <h4 className="text-sm font-black">
+                {isStudentView
+                  ? "هذا الملف قيد التحديث حالياً"
+                  : "هذا السجل قديم وتم حفظه كعنوان فقط قبل تفعيل حفظ الصفحات"}
+              </h4>
+              <p className="text-xs font-bold text-slate-500 leading-relaxed">
+                {isStudentView
+                  ? "سيتم توفير نسخة المعاينة والطباعة لهذا الملف قريباً من معلمك."
+                  : "عند حفظ أي مذكرة أو اختبار جديد من الاستوديو الآن، يتم حفظ صفحات الـ A4 كاملة داخل الموقع لتفتح هنا مباشرة."}
+              </p>
+              {!isStudentView && (
+                <div className="flex items-center justify-center gap-2 pt-2">
+                  <Link href="/studio" className="min-h-[42px] px-4 rounded-xl bg-[var(--hero-bg)] text-white text-xs font-black flex items-center">⚡ الذهاب إلى الاستوديو</Link>
+                </div>
+              )}
             </div>
           )}
         </div>

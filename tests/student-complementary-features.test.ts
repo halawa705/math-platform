@@ -3,11 +3,11 @@ import {
   resolveDailyMathMotivationTipAr,
   resolveSmartStudentGreetingAr,
 } from "@/features/student-learning-portal/student-smart-greeting-helper";
-import { computeStudentHonorStreak } from "@/features/student-learning-portal/student-exam-streak-badge";
+import { computeNexusStudentAttentionAndStreaks } from "@/core/integrations/nexus-honor-roll-sync-calculator";
 import { getPocketFormulasForGradeSSOT } from "@/core/ssot/egyptian-math-pocket-formulas-ssot";
 import { sanitizeTeacherIdentity } from "@/math-pdf-core/ssot/pdf-teacher-branding-contract";
 
-describe("Student Complementary Launch Features", () => {
+describe("Student Academic Launch Features & Nexus Sync", () => {
   it("resolves time-appropriate Arabic student greeting and daily tip", () => {
     expect(resolveSmartStudentGreetingAr("أحمد", 9)).toBe("صباح النشاط يا أحمد");
     expect(resolveSmartStudentGreetingAr("سارة", 14)).toBe("نهارك سعيد يا سارة");
@@ -15,49 +15,50 @@ describe("Student Complementary Launch Features", () => {
     expect(resolveDailyMathMotivationTipAr(new Date("2026-12-18T10:00:00Z")).length).toBeGreaterThan(10);
   });
 
-  it("computes consecutive honor streak accurately from latest submissions", () => {
-    expect(computeStudentHonorStreak([])).toEqual({
-      totalCompleted: 0,
-      consecutiveHonor: 0,
-    });
-
-    const stats = computeStudentHonorStreak([
+  it("computes student consecutive honor streaks and at-risk attention list for Academy Nexus", () => {
+    const out = computeNexusStudentAttentionAndStreaks([
       {
-        examId: "e1",
-        examTitleAr: "اختبار 1",
-        submittedAtIso: "2026-12-01T10:00:00Z",
-        studentPercentage: 65,
-        classAveragePercentage: 70,
-        earnedMarks: 13,
-        allocatedMarks: 20,
-        isArchived: false,
-        hasPendingEssay: false,
+        exam_code: "e1",
+        grade_id: "prep-3",
+        student_code: "MATH-1001",
+        student_name: "أحمد",
+        percentage: 65,
+        submitted_at: "2026-12-01T10:00:00Z",
       },
       {
-        examId: "e2",
-        examTitleAr: "اختبار 2",
-        submittedAtIso: "2026-12-05T10:00:00Z",
-        studentPercentage: 85,
-        classAveragePercentage: 75,
-        earnedMarks: 17,
-        allocatedMarks: 20,
-        isArchived: false,
-        hasPendingEssay: false,
+        exam_code: "e2",
+        grade_id: "prep-3",
+        student_code: "MATH-1001",
+        student_name: "أحمد",
+        percentage: 85,
+        submitted_at: "2026-12-05T10:00:00Z",
       },
       {
-        examId: "e3",
-        examTitleAr: "اختبار 3",
-        submittedAtIso: "2026-12-10T10:00:00Z",
-        studentPercentage: 95,
-        classAveragePercentage: 78,
-        earnedMarks: 19,
-        allocatedMarks: 20,
-        isArchived: false,
-        hasPendingEssay: false,
+        exam_code: "e3",
+        grade_id: "prep-3",
+        student_code: "MATH-1001",
+        student_name: "أحمد",
+        percentage: 95,
+        submitted_at: "2026-12-10T10:00:00Z",
+      },
+      {
+        exam_code: "e3",
+        grade_id: "prep-3",
+        student_code: "MATH-1002",
+        student_name: "زياد",
+        percentage: 55,
+        submitted_at: "2026-12-10T11:00:00Z",
       },
     ]);
 
-    expect(stats).toEqual({ totalCompleted: 3, consecutiveHonor: 2 });
+    expect(out.studentStreaksByCode["MATH-1001"]).toEqual({
+      studentCode: "MATH-1001",
+      totalCompleted: 3,
+      consecutiveHonor: 2,
+    });
+    expect(out.studentsNeedingAttention).toHaveLength(1);
+    expect(out.studentsNeedingAttention[0].studentCode).toBe("MATH-1002");
+    expect(out.studentsNeedingAttention[0].averagePercentage).toBe(55);
   });
 
   it("provides pocket formulas across primary, prep, and secondary grades", () => {

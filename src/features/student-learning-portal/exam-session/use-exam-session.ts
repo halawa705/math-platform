@@ -16,7 +16,6 @@ import { findStudentSubmissionForExamSSOT } from "@/features/teacher-home-dashbo
 import { buildExamDraftStorageKey, loadPersistentExamDraft, savePersistentExamDraft } from "./exam-draft-persistent-storage";
 import { checkTrainingQuestionApi, saveExamDraftApi, startExamSessionApi } from "./exam-session-api-client";
 import { executeExamSubmitAction } from "./exam-session-submit-helper";
-import { playStudentCelebrationChime } from "@/core/audio/student-exam-sound-effects-engine";
 
 export const MODULE_ID_USE_EXAM_SESSION = "use_exam_session" as const;
 
@@ -177,7 +176,6 @@ export function useExamSession(params: {
       if ((res.ok || res.alreadyLocked) && res.feedback) {
         setLockedQuestionIds((prev) => (prev.includes(questionId) ? prev : [...prev, questionId]));
         setLockedFeedbackByQuestion((prev) => ({ ...prev, [questionId]: res.feedback! }));
-        if (res.feedback.isCorrect) playStudentCelebrationChime("correct");
         return true;
       }
       setErrorMsg(res.error || "تعذر تأكيد إجابة السؤال."); return false;

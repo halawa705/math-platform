@@ -14,10 +14,7 @@ import {
   type StudentExamHistoryItem,
 } from "@/features/teacher-home-dashboard/grade-honor-roll-calculator";
 import { resolveExamTermNumber } from "@/features/electronic-exams-hub/published-online-exams-store";
-import {
-  buildStudentGradesWhatsAppUrl,
-  exportStudentGradesLedgerReportPdf,
-} from "./student-grades-report-print-exporter";
+import { exportStudentGradesLedgerReportPdf } from "./student-grades-report-print-exporter";
 import StudentPersonalMistakesNotebook from "./student-personal-mistakes-notebook";
 
 export const MODULE_ID_STUDENT_GRADES_LEDGER_TAB =
@@ -82,21 +79,6 @@ export default function StudentGradesLedgerTab({
             <span className="px-3 py-1 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-[11px] font-black text-[var(--text-secondary)]">
               {summary.examsCount} {summary.examsCount === 1 ? "اختبار" : "اختبارات"}
             </span>
-            <a
-              href={buildStudentGradesWhatsAppUrl({
-                studentNameAr: studentNameAr || (isTeacherPreview ? "معاينة طالب" : "طالب المنصة"),
-                studentCode,
-                gradeNameAr,
-                history: filteredHistory,
-                summary,
-              })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold-hover)] text-[var(--brand-gold-fg)] text-[11px] font-black flex items-center gap-1.5 shadow-2xs transition-colors"
-            >
-              <PlatformVectorIcon name="share" className="w-3.5 h-3.5" />
-              <span>مشاركة واتساب</span>
-            </a>
             <button
               type="button"
               onClick={() =>

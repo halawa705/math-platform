@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { Star } from "lucide-react";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import {
@@ -29,9 +30,13 @@ import {
   type OvermathDriveArchivedRecord,
   type VaultDocumentKind,
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
-import DriveArchivePreviewModal from "@/features/curriculum-library-hub/drive-archive-preview-modal";
 import StudentPublishedRemedialWorksheetsCard from "./student-published-remedial-worksheets-card";
 import StudentGradePocketFormulasCard from "./student-grade-pocket-formulas-card";
+
+const DriveArchivePreviewModal = dynamic(
+  () => import("@/features/curriculum-library-hub/drive-archive-preview-modal"),
+  { ssr: false }
+);
 
 export const MODULE_ID_STUDENT_ASSIGNED_BOOKLETS_TAB =
   "student_assigned_booklets_tab" as const;
@@ -233,12 +238,14 @@ export default function StudentAssignedBookletsTab({
         </div>
       )}
 
-      <DriveArchivePreviewModal
-        record={previewRecord}
-        isStudentView
-        defaultAnswerMode={defaultModalMode}
-        onClose={() => setPreviewRecord(null)}
-      />
+      {previewRecord && (
+        <DriveArchivePreviewModal
+          record={previewRecord}
+          isStudentView
+          defaultAnswerMode={defaultModalMode}
+          onClose={() => setPreviewRecord(null)}
+        />
+      )}
     </div>
   );
 }

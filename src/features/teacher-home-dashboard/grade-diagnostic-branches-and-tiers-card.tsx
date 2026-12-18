@@ -2,9 +2,9 @@
 
 /**
  * @file grade-diagnostic-branches-and-tiers-card.tsx
- * @description بطاقة تشخيص إتقان الفروع الرياضية وتوزيع مستويات الطلاب الأربعة وقائمة المتابعة
- * مع زر تنبيه ولي الأمر عبر واتساب والالتزام بالهوية الموحدة والأيقونات الخطية.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 175 سطراً).
+ * @description بطاقة تشخيص إتقان الفروع الرياضية وتوزيع مستويات الطلاب الأربعة وقائمة المتابعة العلمية
+ * مع مزامنة الطلاب المحتاجين للدعم تلقائياً مع تطبيق Academy Nexus.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 145 سطراً).
  */
 
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
@@ -12,10 +12,6 @@ import type {
   BranchMasteryStat,
   StudentMasteryTierBreakdown,
 } from "@/core/exam-grading/exam-diagnostic-metrics-calculator";
-import {
-  loadRegisteredStudentsSSOT,
-  loadTeacherIdentitySSOT,
-} from "@/core/ssot/teacher-identity-ssot";
 
 export const MODULE_ID_GRADE_DIAGNOSTIC_BRANCHES_AND_TIERS_CARD =
   "grade_diagnostic_branches_and_tiers_card" as const;
@@ -26,38 +22,9 @@ export interface GradeDiagnosticBranchesAndTiersCardProps {
   readonly gradeNameAr?: string;
 }
 
-function buildAtRiskParentWhatsAppUrl(params: {
-  readonly studentCode: string;
-  readonly studentNameAr: string;
-  readonly averagePct: number;
-  readonly weakestLessonAr: string;
-  readonly gradeNameAr: string;
-}): string {
-  const identity = loadTeacherIdentitySSOT();
-  const studentRecord = loadRegisteredStudentsSSOT().find(
-    (s) => s.studentCode.toUpperCase() === params.studentCode.toUpperCase()
-  );
-  const rawPhone = (studentRecord?.studentPhone || "").replace(/\D+/g, "");
-  const intlPhone = rawPhone.startsWith("0")
-    ? `2${rawPhone}`
-    : rawPhone.startsWith("20")
-      ? rawPhone
-      : "";
-  const message = [
-    `*${identity.platformBrandName}* — متابعة مستوى الطالب`,
-    `السلام عليكم ولي أمر الطالب/ة: *${params.studentNameAr}* (${params.gradeNameAr || "الصف"})`,
-    `متوسط الطالب في الاختبارات الحالية: *${params.averagePct}٪*`,
-    `الدرس الأكثر احتياجاً للمراجعة: *${params.weakestLessonAr}*`,
-    `نرجو تشجيعه على حل ورقة العمل المخصصة للمراجعة والتركيز على هذا الدرس.`,
-    `مع تحيات: ${identity.teacherFullName}`,
-  ].join("\n");
-  return `https://wa.me/${intlPhone}?text=${encodeURIComponent(message)}`;
-}
-
 export default function GradeDiagnosticBranchesAndTiersCard({
   branchStats,
   studentTiers,
-  gradeNameAr = "",
 }: GradeDiagnosticBranchesAndTiersCardProps) {
   if (branchStats.length === 0 && studentTiers.totalUniqueStudents === 0) return null;
 
@@ -149,21 +116,6 @@ export default function GradeDiagnosticBranchesAndTiersCard({
                       <span className="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-300 font-black font-mono">
                         {st.averagePct}٪
                       </span>
-                      <a
-                        href={buildAtRiskParentWhatsAppUrl({
-                          studentCode: st.studentCode,
-                          studentNameAr: st.studentNameAr,
-                          averagePct: st.averagePct,
-                          weakestLessonAr: st.weakestLessonAr,
-                          gradeNameAr,
-                        })}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="min-h-[32px] px-2.5 py-1 rounded-lg bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-600/25 font-black inline-flex items-center gap-1 hover:bg-emerald-600/25"
-                      >
-                        <PlatformVectorIcon name="share" className="w-3 h-3" />
-                        <span>واتساب</span>
-                      </a>
                     </div>
                   </div>
                 ))}

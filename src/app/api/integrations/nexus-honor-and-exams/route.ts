@@ -11,6 +11,7 @@ import { sbSelect } from "@/core/auth/exam-server-supabase-helper";
 import {
   buildNexusActiveExamsSyncList,
   computeNexusGradeHonorRollTopThree,
+  computeNexusStudentAttentionAndStreaks,
   type NexusSyncExamRow,
   type NexusSyncSubmissionRow,
 } from "@/core/integrations/nexus-honor-roll-sync-calculator";
@@ -64,6 +65,8 @@ export async function GET(req: Request) {
     });
     const { annotatedHonorRoll, pendingTelegramAnnouncements } =
       annotateAndFilterTelegramAnnouncements(rawHonorRoll, announcedMap);
+    const { studentsNeedingAttention, studentStreaksByCode } =
+      computeNexusStudentAttentionAndStreaks(safeSubmissions);
 
     return NextResponse.json({
       success: true,
@@ -72,6 +75,8 @@ export async function GET(req: Request) {
       activeExams: buildNexusActiveExamsSyncList(safeExams),
       honorRollByGrade: annotatedHonorRoll,
       pendingTelegramAnnouncements,
+      studentsNeedingAttention,
+      studentStreaksByCode,
     });
   } catch {
     return NextResponse.json(
