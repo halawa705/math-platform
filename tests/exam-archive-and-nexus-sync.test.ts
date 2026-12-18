@@ -4,6 +4,7 @@ import {
   buildNexusActiveExamsSyncList,
   computeNexusGradeHonorRollTopThree,
 } from "@/core/integrations/nexus-honor-roll-sync-calculator";
+import { annotateAndFilterTelegramAnnouncements } from "@/core/integrations/nexus-telegram-announcement-tracker-store";
 import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
 describe("Archived Exam Lockdown, <24h Alert, sb_secret_ Headers & Finalized Honor Roll", () => {
@@ -160,5 +161,58 @@ describe("Archived Exam Lockdown, <24h Alert, sb_secret_ Headers & Finalized Hon
     expect(active[0].isUnder24Hours).toBe(true);
     expect(active[0].hoursRemaining).toBe(12);
     expect(active[0].studentEntryUrl).toBe("/student?tab=live_exam&gradeId=prep-3&examId=ex_live_soon");
+  });
+
+  it("excludes already-announced finished exams from pendingTelegramAnnouncements to prevent duplicate Telegram posts", () => {
+    const finalized = computeNexusGradeHonorRollTopThree({
+      exams: [
+        {
+          exam_code: "ex_done_1",
+          grade_id: "prep-3",
+          title_ar: "اختبار منتهي ١",
+          status: "archived",
+          expires_at: "2026-12-10T12:00:00Z",
+        },
+        {
+          exam_code: "ex_done_2",
+          grade_id: "prep-2",
+          title_ar: "اختبار منتهي ٢",
+          status: "archived",
+          expires_at: "2026-12-11T12:00:00Z",
+        },
+      ],
+      submissions: [
+        {
+          exam_code: "ex_done_1",
+          grade_id: "prep-3",
+          student_code: "MATH-1001",
+          student_name: "أحمد",
+          percentage: 90,
+          submitted_at: "2026-12-10T11:00:00Z",
+        },
+        {
+          exam_code: "ex_done_2",
+          grade_id: "prep-2",
+          student_code: "MATH-2001",
+          student_name: "مريم",
+          percentage: 95,
+          submitted_at: "2026-12-11T11:00:00Z",
+        },
+      ],
+    });
+
+    const { annotatedHonorRoll, pendingTelegramAnnouncements } =
+      annotateAndFilterTelegramAnnouncements(finalized, {
+        ex_done_1: { announcedAtIso: "2026-12-10T13:00:00Z", gradeId: "prep-3" },
+      });
+
+    expect(annotatedHonorRoll).toHaveLength(2);
+    expect(
+      annotatedHonorRoll.find((i) => i.examCode === "ex_done_1")?.telegramAlreadyAnnounced
+    ).toBe(true);
+    expect(
+      annotatedHonorRoll.find((i) => i.examCode === "ex_done_2")?.telegramAlreadyAnnounced
+    ).toBe(false);
+    expect(pendingTelegramAnnouncements.map((i) => i.examCode)).toEqual(["ex_done_2"]);
   });
 });
