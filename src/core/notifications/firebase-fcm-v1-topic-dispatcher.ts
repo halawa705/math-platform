@@ -11,7 +11,11 @@ export const MODULE_ID_FIREBASE_FCM_V1_TOPIC_DISPATCHER =
 
 import { recordFcmNotificationSentServer } from "./fcm-notification-stats-store";
 
-export type NexusPublishedContentType = "exam" | "homework" | "document";
+export type NexusPublishedContentType =
+  | "exam"
+  | "homework"
+  | "document"
+  | "exam_expiring_soon";
 
 export interface GradeTopicFcmInput {
   readonly gradeId: string;
@@ -99,16 +103,20 @@ export function buildGradeContentFcmPayload(input: GradeTopicFcmInput): {
   const topic = buildGradeFcmTopic(input.gradeId);
 
   const notifTitle =
-    input.contentType === "exam"
-      ? "امتحان إلكتروني جديد"
-      : input.contentType === "homework"
-        ? "واجب تفاعلي جديد"
-        : "مذكرة أو ملف جديد";
+    input.contentType === "exam_expiring_soon"
+      ? "⏳ تنبيه: أقل من ٢٤ ساعة على إغلاق الاختبار"
+      : input.contentType === "exam"
+        ? "امتحان إلكتروني جديد"
+        : input.contentType === "homework"
+          ? "واجب تفاعلي جديد"
+          : "مذكرة أو ملف جديد";
 
   const body =
-    lesson && lesson !== title
-      ? `${title} — درس: ${lesson}`
-      : title || "اضغط لفتح المحتوى الجديد في الرياضيات";
+    input.contentType === "exam_expiring_soon"
+      ? `${title} — ${lesson || "بادر بالحل قبل انتهاء الموعد"}`
+      : lesson && lesson !== title
+        ? `${title} — درس: ${lesson}`
+        : title || "اضغط لفتح المحتوى الجديد في الرياضيات";
 
   return {
     message: {

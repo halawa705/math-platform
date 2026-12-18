@@ -8,7 +8,13 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { Star } from "lucide-react";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
+import {
+  STUDENT_FAVORITE_BOOKLETS_UPDATED_EVENT,
+  loadFavoriteBookletIdsSSOT,
+  toggleFavoriteBookletIdSSOT,
+} from "@/features/curriculum-library-hub/student-favorite-booklets-store";
 import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   IDENTITY_UPDATED_EVENT_NAME,
@@ -30,7 +36,7 @@ import StudentGradePocketFormulasCard from "./student-grade-pocket-formulas-card
 export const MODULE_ID_STUDENT_ASSIGNED_BOOKLETS_TAB =
   "student_assigned_booklets_tab" as const;
 
-type StudentVaultCategory = "all" | "booklet" | "reviews" | "worksheet";
+type StudentVaultCategory = "all" | "favorites" | "booklet" | "reviews" | "worksheet";
 
 const KIND_LABELS: Readonly<Record<VaultDocumentKind, string>> = {
   booklet: "مذكرة درس",
@@ -43,10 +49,13 @@ const KIND_LABELS: Readonly<Record<VaultDocumentKind, string>> = {
 
 export default function StudentAssignedBookletsTab({
   gradeId,
+  studentCode,
 }: {
   readonly gradeId?: string;
+  readonly studentCode?: string;
 }) {
   const [allRecords, setAllRecords] = useState<readonly OvermathDriveArchivedRecord[]>([]);
+  const [favoriteIds, setFavoriteIds] = useState<readonly string[]>([]);
   const [activeTerm, setActiveTerm] = useState<AcademicTermNumber>(() =>
     loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1
   );
@@ -58,36 +67,48 @@ export default function StudentAssignedBookletsTab({
     const syncLocal = () => setAllRecords(loadOvermathDriveArchive());
     const syncTerm = () =>
       setActiveTerm(loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
+    const syncFavorites = () => setFavoriteIds(loadFavoriteBookletIdsSSOT(studentCode));
     syncLocal();
     syncTerm();
+    syncFavorites();
     void pullVaultArchiveFromSupabaseCloud().then((merged) => setAllRecords(merged));
     window.addEventListener(OVERMATH_DRIVE_UPDATED_EVENT, syncLocal);
     window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncTerm);
+    window.addEventListener(STUDENT_FAVORITE_BOOKLETS_UPDATED_EVENT, syncFavorites);
     window.addEventListener("storage", syncLocal);
     window.addEventListener("storage", syncTerm);
     return () => {
       window.removeEventListener(OVERMATH_DRIVE_UPDATED_EVENT, syncLocal);
       window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncTerm);
+      window.removeEventListener(STUDENT_FAVORITE_BOOKLETS_UPDATED_EVENT, syncFavorites);
       window.removeEventListener("storage", syncLocal);
       window.removeEventListener("storage", syncTerm);
     };
-  }, []);
+  }, [studentCode]);
 
   const gradeName = useMemo(
     () => EGYPTIAN_MATH_GRADES_SSOT.find((g) => g.id === gradeId)?.nameArabic,
     [gradeId]
   );
 
-  const visibleRecords = useMemo(
+  const gradeRecords = useMemo(
     () =>
       filterVaultDocumentsForStudentGrade({
         records: allRecords,
         gradeId,
         gradeNameAr: gradeName,
-        category,
+        category: category === "favorites" ? "all" : category,
         termNumber: activeTerm,
       }),
     [allRecords, gradeId, gradeName, category, activeTerm]
+  );
+
+  const visibleRecords = useMemo(
+    () =>
+      category === "favorites"
+        ? gradeRecords.filter((r) => favoriteIds.includes(r.id))
+        : gradeRecords,
+    [category, gradeRecords, favoriteIds]
   );
 
   const openDocument = (
@@ -109,6 +130,7 @@ export default function StudentAssignedBookletsTab({
         </span>
         {([
           { id: "all", label: "الكل" },
+          { id: "favorites", label: `⭐ المفضلة${favoriteIds.length > 0 ? ` (${favoriteIds.length})` : ""}` },
           { id: "booklet", label: "المذكرات" },
           { id: "reviews", label: "المراجعات" },
           { id: "worksheet", label: "أوراق العمل" },
@@ -134,30 +156,50 @@ export default function StudentAssignedBookletsTab({
             <PlatformVectorIcon name="book" className="w-5 h-5" />
           </div>
           <h3 className="text-sm font-black text-[var(--text-primary)]">
-            لا توجد ملفات محفوظة لصفك في هذا القسم بعد
+            {category === "favorites"
+              ? "قائمة المفضلة فارغة حالياً"
+              : "لا توجد ملفات محفوظة لصفك في هذا القسم بعد"}
           </h3>
           <p className="text-xs font-bold text-[var(--text-secondary)]">
-            ستظهر المذكرات والمراجعات وأوراق العمل الخاصة بصفك هنا فور حفظها من المعلم.
+            {category === "favorites"
+              ? "اضغط على أيقونة النجمة ⭐ في أي مذكرة لحفظها هنا للرجوع السريع ليلة الامتحان."
+              : "ستظهر المذكرات والمراجعات وأوراق العمل الخاصة بصفك هنا فور حفظها من المعلم."}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {visibleRecords.map((bk) => (
+          {visibleRecords.map((bk) => {
+            const isFav = favoriteIds.includes(bk.id);
+            return (
             <div
               key={bk.id}
               className="p-4 rounded-2xl platform-card flex flex-col justify-between gap-3"
             >
               <div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="px-2 py-0.5 rounded-lg bg-[var(--brand-gold)]/15 text-[var(--brand-gold)] text-[10px] font-black">
-                    {KIND_LABELS[bk.docKind] || "ملف دراسي"}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] text-[10px] font-bold">
-                    {bk.branchAr}
-                  </span>
-                  <span className="text-[10px] font-bold text-[var(--text-secondary)]">
-                    {bk.pagesCount} صفحة
-                  </span>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="px-2 py-0.5 rounded-lg bg-[var(--brand-gold)]/15 text-[var(--brand-gold)] text-[10px] font-black">
+                      {KIND_LABELS[bk.docKind] || "ملف دراسي"}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] text-[10px] font-bold">
+                      {bk.branchAr}
+                    </span>
+                    <span className="text-[10px] font-bold text-[var(--text-secondary)]">
+                      {bk.pagesCount} صفحة
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={isFav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
+                    onClick={() => setFavoriteIds(toggleFavoriteBookletIdSSOT(bk.id, studentCode))}
+                    className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                      isFav
+                        ? "bg-[var(--brand-gold)]/15 border-[var(--brand-gold)]/55 text-[var(--brand-gold)]"
+                        : "bg-[var(--bg-surface-muted)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--brand-gold)]"
+                    }`}
+                  >
+                    <Star className={`w-4 h-4 ${isFav ? "fill-current" : ""}`} />
+                  </button>
                 </div>
                 <button
                   type="button"
@@ -186,7 +228,8 @@ export default function StudentAssignedBookletsTab({
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

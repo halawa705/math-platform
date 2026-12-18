@@ -40,10 +40,24 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, notStarted: true }, { status: 200 });
     }
 
-    const exams = await sbSelect<{ duration_minutes?: number | null }>(
-      `electronic_exams?exam_code=eq.${encodeURIComponent(examCode)}&select=duration_minutes`
+    const exams = await sbSelect<{
+      duration_minutes?: number | null;
+      status?: string | null;
+      is_published?: boolean | null;
+      expires_at?: string | null;
+    }>(
+      `electronic_exams?exam_code=eq.${encodeURIComponent(examCode)}&select=duration_minutes,status,is_published,expires_at`
     );
-    const durationMin = exams?.[0]?.duration_minutes || 60;
+    const exam = exams?.[0];
+    if (
+      !exam ||
+      exam.status === "archived" ||
+      exam.is_published === false ||
+      (exam.expires_at && Date.parse(exam.expires_at) <= Date.now())
+    ) {
+      return NextResponse.json({ success: false, expired: true }, { status: 200 });
+    }
+    const durationMin = exam.duration_minutes || 60;
     if (Date.now() > Date.parse(meta.startedAtIso) + durationMin * 60_000 + 90_000) {
       return NextResponse.json({ success: false, expired: true }, { status: 200 });
     }

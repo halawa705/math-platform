@@ -57,32 +57,24 @@ export default function StudentAssignedExamsTab({
 }: StudentAssignedExamsTabProps) {
   const [activeExams, setActiveExams] = useState<readonly PublishedOnlineExam[]>([]);
   const [selectedExamId, setSelectedExamId] = useState<string>(initialExamId);
+  const [archivedLinkNotice, setArchivedLinkNotice] = useState<boolean>(false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<ExamPostReviewFilterKind>("all");
-
-  useEffect(() => {
-    if (initialExamId) setSelectedExamId(initialExamId);
-  }, [initialExamId]);
-
+  useEffect(() => { if (initialExamId) setSelectedExamId(initialExamId); }, [initialExamId]);
   useEffect(() => {
     const syncLocal = () => {
+      const allExams = loadAllPublishedExamsSSOT();
       const list = isTeacherPreview
-        ? loadAllPublishedExamsSSOT().filter((e) => !gradeId || e.gradeId === gradeId || e.examId === initialExamId)
-        : gradeId
-          ? loadActiveExamsForGradeSSOT(gradeId)
-          : [];
+        ? allExams.filter((e) => !gradeId || e.gradeId === gradeId || e.examId === initialExamId)
+        : gradeId ? loadActiveExamsForGradeSSOT(gradeId) : [];
       setActiveExams(list);
-      setSelectedExamId((prev) => {
-        if (initialExamId && list.some((e) => e.examId === initialExamId)) return initialExamId;
-        return list.some((e) => e.examId === prev) ? prev : list[0]?.examId || "";
-      });
+      setArchivedLinkNotice(Boolean(!isTeacherPreview && initialExamId && !list.some((e) => e.examId === initialExamId) && allExams.some((e) => e.examId === initialExamId)));
+      setSelectedExamId((prev) => (initialExamId && list.some((e) => e.examId === initialExamId) ? initialExamId : list.some((e) => e.examId === prev) ? prev : list[0]?.examId || ""));
     };
     syncLocal();
     void refreshPublishedExamsFromSupabaseSSOT(isTeacherPreview ? undefined : gradeId || undefined);
-    void refreshExamSubmissionsFromSupabaseSSOT(
-      isTeacherPreview ? undefined : { gradeId: gradeId || undefined, studentCode }
-    );
+    void refreshExamSubmissionsFromSupabaseSSOT(isTeacherPreview ? undefined : { gradeId: gradeId || undefined, studentCode });
     window.addEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, syncLocal);
     window.addEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, syncLocal);
     window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncLocal);
@@ -93,7 +85,7 @@ export default function StudentAssignedExamsTab({
       window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncLocal);
       window.removeEventListener("storage", syncLocal);
     };
-  }, [gradeId, initialExamId, isTeacherPreview]);
+  }, [gradeId, initialExamId, isTeacherPreview, studentCode]);
 
   const exam = activeExams.find((e) => e.examId === selectedExamId) || activeExams[0] || null;
   useEffect(() => { setCurrentIdx(0); setConfirmOpen(false); setReviewFilter("all"); }, [exam?.examId]);
@@ -108,10 +100,17 @@ export default function StudentAssignedExamsTab({
 
   if (!exam || exam.questions.length === 0) {
     return (
-      <div className="p-10 rounded-3xl bg-[var(--bg-surface)] border border-dashed border-[var(--border-strong)] text-center space-y-1.5">
-        <div className="text-3xl">🎯</div>
-        <h3 className="text-sm font-black text-slate-800 dark:text-slate-200">لا يوجد اختبار نشط لهذا الصف الآن</h3>
-        <p className="text-xs font-bold text-slate-500">سيظهر الاختبار هنا فور نشره من الاستوديو.</p>
+      <div className="space-y-3">
+        {archivedLinkNotice && (
+          <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs font-black text-amber-900 dark:text-amber-200">
+            🗄️ انتهت مدة صلاحية هذا الاختبار وتمت أرشفته تلقائياً — لا يمكن الدخول إليه الآن.
+          </div>
+        )}
+        <div className="p-10 rounded-3xl bg-[var(--bg-surface)] border border-dashed border-[var(--border-strong)] text-center space-y-1.5">
+          <div className="text-3xl">🎯</div>
+          <h3 className="text-sm font-black text-slate-800 dark:text-slate-200">لا يوجد اختبار نشط لهذا الصف الآن</h3>
+          <p className="text-xs font-bold text-slate-500">سيظهر الاختبار هنا فور نشره من المعلم.</p>
+        </div>
       </div>
     );
   }
@@ -145,6 +144,11 @@ export default function StudentAssignedExamsTab({
 
   return (
     <div className="space-y-4">
+      {archivedLinkNotice && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs font-black text-amber-900 dark:text-amber-200">
+          🗄️ انتهت مدة صلاحية الاختبار المطلوب وتمت أرشفته تلقائياً — تم تحويلك للاختبارات النشطة المتاحة.
+        </div>
+      )}
       {activeExams.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {activeExams.map((e) => (

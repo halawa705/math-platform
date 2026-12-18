@@ -71,12 +71,24 @@ export async function POST(req: Request) {
     const exams = await sbSelect<{
       duration_minutes?: number | null;
       status?: string | null;
+      is_published?: boolean | null;
       expires_at?: string | null;
     }>(
-      `electronic_exams?exam_code=eq.${encodeURIComponent(examCode)}&select=duration_minutes,status,expires_at`
+      `electronic_exams?exam_code=eq.${encodeURIComponent(examCode)}&select=duration_minutes,status,is_published,expires_at`
     );
     const exam = exams?.[0];
-    const durationMin = exam?.duration_minutes || 60;
+    if (
+      !exam ||
+      exam.status === "archived" ||
+      exam.is_published === false ||
+      (exam.expires_at && Date.parse(exam.expires_at) <= Date.now())
+    ) {
+      return NextResponse.json(
+        { success: false, error: "انتهت مدة صلاحية هذا الاختبار وتمت أرشفته." },
+        { status: 403 }
+      );
+    }
+    const durationMin = exam.duration_minutes || 60;
     if (Date.now() > Date.parse(meta.startedAtIso) + durationMin * 60_000 + 90_000) {
       return NextResponse.json(
         { success: false, error: "انتهى وقت الاختبار، سيتم اعتماد إجاباتك المحفوظة." },

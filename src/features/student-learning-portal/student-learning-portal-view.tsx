@@ -292,7 +292,7 @@ export default function StudentLearningPortalView() {
           </div>
         )}
         {activeTabId === "videos" && <div key="videos" className="platform-fade-in"><StudentAssignedVideosTab gradeId={studentGradeId} /></div>}
-        {activeTabId === "booklets" && <div key="booklets" className="platform-fade-in"><StudentAssignedBookletsTab gradeId={studentGradeId} /></div>}
+        {activeTabId === "booklets" && <div key="booklets" className="platform-fade-in"><StudentAssignedBookletsTab gradeId={studentGradeId} studentCode={studentCode} /></div>}
         {activeTabId === "homework" && <div key="homework" className="platform-fade-in"><StudentAssignedHomeworkTab gradeId={studentGradeId} studentCode={studentCode} initialHomeworkId={targetHomeworkId} /></div>}
       </main>
 
