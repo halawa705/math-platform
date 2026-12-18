@@ -18,18 +18,13 @@ import {
   normalizeArabicFullNameForComparison,
   normalizeStudentPhoneNumber,
 } from "@/core/auth/student-phone-and-name-normalizer";
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLIC_KEY;
 const MAX_SIBLINGS_PER_PHONE = 3;
 
 function sbHeaders(prefer?: string): Record<string, string> {
-  return {
-    apikey: SUPABASE_KEY,
-    Authorization: `Bearer ${SUPABASE_KEY}`,
-    "Content-Type": "application/json",
-    ...(prefer ? { Prefer: prefer } : {}),
-  };
+  return buildSupabaseServerHeaders(prefer);
 }
 
 async function generateUniqueSixDigitCode(): Promise<{

@@ -14,6 +14,7 @@ export interface HonorRollPodiumProps {
   readonly entries: readonly HonorStudentEntry[];
   readonly hasActiveExam: boolean;
   readonly activeExamTitleAr: string;
+  readonly finalizedExamTitleAr?: string;
   readonly minPercentage: number;
   readonly showStudentCodes?: boolean;
 }
@@ -29,20 +30,24 @@ export default function HonorRollPodium({
   entries,
   hasActiveExam,
   activeExamTitleAr,
+  finalizedExamTitleAr,
   minPercentage,
   showStudentCodes = false,
 }: HonorRollPodiumProps) {
+  const subtitle =
+    entries.length > 0
+      ? `${gradeNameAr} — أوائل آخر اختبار منتهٍ${finalizedExamTitleAr ? ` (${finalizedExamTitleAr})` : ""} (من ${minPercentage}٪ فأكثر)${hasActiveExam ? " • وتُعلَن نتائج الاختبار الجاري بعد انتهاء موعده" : ""}`
+      : hasActiveExam
+        ? `${gradeNameAr} — ${activeExamTitleAr} • تُعلَن المراكز الثلاثة الأولى بعد انتهاء موعد الاختبار لإتاحة الفرصة لجميع الطلاب`
+        : `${gradeNameAr} — ستُعلَن قاعة المتميزين تلقائياً بعد انتهاء موعد أول اختبار`;
+
   return (
     <div className="space-y-4">
-      <p className="text-xs font-bold text-[var(--text-secondary)]">
-        {hasActiveExam
-          ? `${gradeNameAr} — ${activeExamTitleAr} • تتحدث تلقائياً بعد كل تسليم (من ${minPercentage}٪ فأكثر)`
-          : `${gradeNameAr} — لا يوجد اختبار نشط؛ ستظهر القاعة فور نشر اختبار جديد`}
-      </p>
+      <p className="text-xs font-bold text-[var(--text-secondary)]">{subtitle}</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
         {PODIUM_SLOTS.map(({ index, rankNum, rankLabel, isFirst }) => {
-          const entry = hasActiveExam ? entries[index] : undefined;
+          const entry = entries[index];
 
           if (!entry) {
             return (

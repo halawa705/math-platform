@@ -292,6 +292,7 @@ export default function TeacherExecutiveDashboardView() {
               entries={activeMetric.topThreeHonorRoll}
               hasActiveExam={activeMetric.hasActiveExam}
               activeExamTitleAr={activeMetric.activeExamTitleAr}
+              finalizedExamTitleAr={activeMetric.finalizedHonorExamTitleAr}
               minPercentage={MIN_HONOR_ROLL_PERCENTAGE_SSOT}
               showStudentCodes
             />

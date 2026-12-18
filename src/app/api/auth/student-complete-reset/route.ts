@@ -14,9 +14,8 @@ import {
   STUDENT_AUTH_COOKIE_NAME,
 } from "@/core/auth/student-auth-server-ssot";
 import { isStudentCodeSiblingServer } from "@/core/auth/exam-attempt-state-server-store";
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
-
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLIC_KEY;
+import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
 export async function POST(request: Request) {
   try {
@@ -49,12 +48,7 @@ export async function POST(request: Request) {
       `${SUPABASE_URL}/rest/v1/students?student_code=eq.${encodeURIComponent(reqRecord.studentCode)}`,
       {
         method: "PATCH",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal",
-        },
+        headers: buildSupabaseServerHeaders("return=minimal"),
         body: JSON.stringify({ pin_code: newPin }),
       }
     );

@@ -6,15 +6,12 @@
  */
 
 import {
-  SUPABASE_PUBLIC_KEY,
   SUPABASE_URL,
 } from "@/core/supabase/supabase-config-ssot";
+import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
 export const MODULE_ID_EXAM_SERVER_SUPABASE_HELPER =
   "exam_server_supabase_helper" as const;
-
-const SERVICE_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLIC_KEY;
 
 const memoryFallbackTables: Record<string, Array<Record<string, unknown>>> = {
   exam_answer_keys: [],
@@ -22,12 +19,7 @@ const memoryFallbackTables: Record<string, Array<Record<string, unknown>>> = {
 };
 
 function headers(prefer?: string): Record<string, string> {
-  return {
-    apikey: SERVICE_KEY,
-    Authorization: `Bearer ${SERVICE_KEY}`,
-    "Content-Type": "application/json",
-    ...(prefer ? { Prefer: prefer } : {}),
-  };
+  return buildSupabaseServerHeaders(prefer);
 }
 
 function buildStateFallbackId(table: string, rowOrParams: Record<string, string>): string | null {

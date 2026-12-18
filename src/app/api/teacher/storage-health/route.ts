@@ -11,17 +11,12 @@ import {
   verifyTeacherSessionToken,
 } from "@/core/auth/teacher-auth-server-ssot";
 import { readCookieFromRequest } from "@/core/auth/exam-server-supabase-helper";
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 import { buildCloudStorageHealthReport } from "@/core/supabase/cloud-storage-health-calculator";
 
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLIC_KEY;
-
 function sbHeaders(): Record<string, string> {
-  return {
-    apikey: SUPABASE_KEY,
-    Authorization: `Bearer ${SUPABASE_KEY}`,
-    "Content-Type": "application/json",
-  };
+  return buildSupabaseServerHeaders();
 }
 
 async function measureTableByteLength(pathAndQuery: string): Promise<number> {

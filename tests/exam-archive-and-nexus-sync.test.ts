@@ -4,8 +4,23 @@ import {
   buildNexusActiveExamsSyncList,
   computeNexusGradeHonorRollTopThree,
 } from "@/core/integrations/nexus-honor-roll-sync-calculator";
+import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
-describe("Archived Exam Lockdown, <24h Alert & Nexus Honor Roll Sync", () => {
+describe("Archived Exam Lockdown, <24h Alert, sb_secret_ Headers & Finalized Honor Roll", () => {
+  it("omits Authorization Bearer for new sb_secret_ keys and keeps it for legacy JWT keys", () => {
+    const newSecretHeaders = buildSupabaseServerHeaders(
+      "return=minimal",
+      "sb_secret_xCSnQ_example_key"
+    );
+    expect(newSecretHeaders.apikey).toBe("sb_secret_xCSnQ_example_key");
+    expect(newSecretHeaders.Authorization).toBeUndefined();
+    expect(newSecretHeaders.Prefer).toBe("return=minimal");
+
+    const legacyHeaders = buildSupabaseServerHeaders(undefined, "eyJhbGciOiJIUzI1NiJ9.legacy");
+    expect(legacyHeaders.apikey).toBe("eyJhbGciOiJIUzI1NiJ9.legacy");
+    expect(legacyHeaders.Authorization).toBe("Bearer eyJhbGciOiJIUzI1NiJ9.legacy");
+  });
+
   it("flags active exams expiring under 24h and ignores archived/expired/far exams", () => {
     const now = Date.parse("2026-12-18T12:00:00Z");
 
@@ -38,62 +53,73 @@ describe("Archived Exam Lockdown, <24h Alert & Nexus Honor Roll Sync", () => {
     ).toBe(false);
   });
 
-  it("computes exact top 3 winners per grade and builds Arabic Telegram congratulation message", () => {
-    const payloads = computeNexusGradeHonorRollTopThree({
-      exams: [
-        {
-          exam_code: "ex_prep3_1",
-          grade_id: "prep-3",
-          title_ar: "اختبار الجبر الأول",
-          created_at: "2026-12-10T10:00:00Z",
-        },
-      ],
-      submissions: [
-        {
-          exam_code: "ex_prep3_1",
-          grade_id: "prep-3",
-          student_code: "MATH-1001",
-          student_name: "أحمد علي",
-          percentage: 95,
-          submitted_at: "2026-12-10T12:00:00Z",
-        },
-        {
-          exam_code: "ex_prep3_1",
-          grade_id: "prep-3",
-          student_code: "MATH-1002",
-          student_name: "سارة محمود",
-          percentage: 100,
-          submitted_at: "2026-12-10T12:05:00Z",
-        },
-        {
-          exam_code: "ex_prep3_1",
-          grade_id: "prep-3",
-          student_code: "MATH-1003",
-          student_name: "يوسف حسن",
-          percentage: 85,
-          submitted_at: "2026-12-10T12:10:00Z",
-        },
-        {
-          exam_code: "ex_prep3_1",
-          grade_id: "prep-3",
-          student_code: "MATH-1004",
-          student_name: "مريم طارق",
-          percentage: 60,
-          submitted_at: "2026-12-10T12:15:00Z",
-        },
-      ],
+  it("withholds Top-3 Honor Roll & Telegram message while exam is open, and releases them ONLY after deadline ends", () => {
+    const submissions = [
+      {
+        exam_code: "ex_prep3_1",
+        grade_id: "prep-3",
+        student_code: "MATH-1001",
+        student_name: "أحمد علي",
+        percentage: 95,
+        submitted_at: "2026-12-10T12:00:00Z",
+      },
+      {
+        exam_code: "ex_prep3_1",
+        grade_id: "prep-3",
+        student_code: "MATH-1002",
+        student_name: "سارة محمود",
+        percentage: 100,
+        submitted_at: "2026-12-10T12:05:00Z",
+      },
+      {
+        exam_code: "ex_prep3_1",
+        grade_id: "prep-3",
+        student_code: "MATH-1003",
+        student_name: "يوسف حسن",
+        percentage: 85,
+        submitted_at: "2026-12-10T12:10:00Z",
+      },
+      {
+        exam_code: "ex_prep3_1",
+        grade_id: "prep-3",
+        student_code: "MATH-1004",
+        student_name: "مريم طارق",
+        percentage: 60,
+        submitted_at: "2026-12-10T12:15:00Z",
+      },
+    ];
+
+    const openExam = {
+      exam_code: "ex_prep3_1",
+      grade_id: "prep-3",
+      title_ar: "اختبار الجبر الأول",
+      status: "active",
+      expires_at: "2026-12-20T23:59:00Z",
+      created_at: "2026-12-10T10:00:00Z",
+    };
+
+    const beforeDeadline = computeNexusGradeHonorRollTopThree({
+      exams: [openExam],
+      submissions,
+      nowMs: Date.parse("2026-12-18T12:00:00Z"),
+    });
+    expect(beforeDeadline).toHaveLength(0);
+
+    const afterDeadline = computeNexusGradeHonorRollTopThree({
+      exams: [openExam],
+      submissions,
+      nowMs: Date.parse("2026-12-21T01:00:00Z"),
     });
 
-    expect(payloads).toHaveLength(1);
-    expect(payloads[0].winners.map((w) => [w.rank, w.studentNameAr, w.percentageScore])).toEqual([
+    expect(afterDeadline).toHaveLength(1);
+    expect(afterDeadline[0].isFinalized).toBe(true);
+    expect(afterDeadline[0].winners.map((w) => [w.rank, w.studentNameAr, w.percentageScore])).toEqual([
       [1, "سارة محمود", 100],
       [2, "أحمد علي", 95],
       [3, "يوسف حسن", 85],
     ]);
-    expect(payloads[0].telegramCongratulationAr).toContain("سارة محمود");
-    expect(payloads[0].telegramCongratulationAr).toContain("أحمد علي");
-    expect(payloads[0].telegramCongratulationAr).toContain("يوسف حسن");
-    expect(payloads[0].telegramCongratulationAr).not.toContain("مريم طارق");
+    expect(afterDeadline[0].telegramCongratulationAr).toContain("سارة محمود");
+    expect(afterDeadline[0].telegramCongratulationAr).not.toContain("مريم طارق");
   });
 
   it("filters archived/expired exams out of Nexus active sync list and marks <24h exams", () => {

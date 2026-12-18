@@ -14,9 +14,8 @@ import { isStudentCodeSiblingServer } from "@/core/auth/exam-attempt-state-serve
 import { findStudentPinResetRequestServer } from "@/core/auth/student-pin-reset-server-store";
 import { normalizeStudentPhoneNumber } from "@/core/auth/student-phone-and-name-normalizer";
 import { sanitizePostgrestFilterValue } from "@/core/auth/postgrest-filter-value-sanitizer";
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
-
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLIC_KEY;
+import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
 interface StudentLoginDbRow {
   id: string;
@@ -67,11 +66,7 @@ export async function POST(request: Request) {
 
     const res = await fetch(`${SUPABASE_URL}/rest/v1/students?${query.toString()}`, {
       method: "GET",
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
-        "Content-Type": "application/json",
-      },
+      headers: buildSupabaseServerHeaders(),
       cache: "no-store",
     });
 

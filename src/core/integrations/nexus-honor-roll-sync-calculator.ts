@@ -56,8 +56,22 @@ export interface NexusGradeHonorRollPayload {
   readonly gradeNameAr: string;
   readonly examCode: string;
   readonly examTitleAr: string;
+  readonly isFinalized: true;
+  readonly finalizedAtIso: string;
   readonly winners: readonly NexusHonorWinnerItem[];
   readonly telegramCongratulationAr: string;
+}
+
+export function isExamDeadlineEnded(
+  exam: Pick<NexusSyncExamRow, "status" | "expires_at">,
+  nowMs: number = Date.now()
+): boolean {
+  if (exam.status === "archived") return true;
+  if (exam.expires_at) {
+    const expMs = Date.parse(exam.expires_at);
+    if (Number.isFinite(expMs) && expMs <= nowMs) return true;
+  }
+  return false;
 }
 
 const RANK_MEDALS: Readonly<Record<1 | 2 | 3, string>> = {
@@ -106,8 +120,10 @@ export function computeNexusGradeHonorRollTopThree(params: {
   readonly exams: readonly NexusSyncExamRow[];
   readonly submissions: readonly NexusSyncSubmissionRow[];
   readonly minPercentage?: number;
+  readonly nowMs?: number;
 }): readonly NexusGradeHonorRollPayload[] {
   const minPct = params.minPercentage ?? 70;
+  const nowMs = params.nowMs ?? Date.now();
   const subsByGrade = new Map<string, NexusSyncSubmissionRow[]>();
   for (const sub of params.submissions) {
     if (!sub.grade_id || !sub.exam_code) continue;
@@ -118,24 +134,22 @@ export function computeNexusGradeHonorRollTopThree(params: {
 
   const payloads: NexusGradeHonorRollPayload[] = [];
   for (const [gradeId, gradeSubs] of subsByGrade.entries()) {
-    const latestExamForGrade = [...params.exams]
-      .filter((e) => e.grade_id === gradeId)
-      .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""))[0];
+    // تُمنح المراكز الثلاثة الأولى وتُرسل رسالة التهنئة فقط بعد انتهاء موعد الاختبار
+    const latestEndedExam = [...params.exams]
+      .filter((e) => e.grade_id === gradeId && isExamDeadlineEnded(e, nowMs))
+      .sort((a, b) =>
+        (b.expires_at || b.created_at || "").localeCompare(
+          a.expires_at || a.created_at || ""
+        )
+      )[0];
 
-    const sortedSubs = [...gradeSubs].sort((a, b) =>
-      (b.submitted_at || "").localeCompare(a.submitted_at || "")
-    );
-    const targetExamCode =
-      latestExamForGrade?.exam_code || sortedSubs[0]?.exam_code || "";
-    if (!targetExamCode) continue;
+    if (!latestEndedExam) continue;
 
-    const targetExamTitle =
-      latestExamForGrade?.title_ar ||
-      sortedSubs.find((s) => s.exam_code === targetExamCode)?.exam_title_ar ||
-      "اختبار الرياضيات";
-    const gradeNameAr = resolveGradeNameAr(gradeId, latestExamForGrade?.grade_name_ar);
+    const targetExamCode = latestEndedExam.exam_code;
+    const targetExamTitle = latestEndedExam.title_ar || "اختبار الرياضيات";
+    const gradeNameAr = resolveGradeNameAr(gradeId, latestEndedExam.grade_name_ar);
 
-    const winners = sortedSubs
+    const winners = [...gradeSubs]
       .filter(
         (s) =>
           s.exam_code === targetExamCode &&
@@ -176,6 +190,8 @@ export function computeNexusGradeHonorRollTopThree(params: {
       gradeNameAr,
       examCode: targetExamCode,
       examTitleAr: targetExamTitle,
+      isFinalized: true,
+      finalizedAtIso: latestEndedExam.expires_at || new Date(nowMs).toISOString(),
       winners,
       telegramCongratulationAr,
     });

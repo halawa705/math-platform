@@ -8,6 +8,7 @@ import { loadRegisteredStudentsSSOT } from "@/core/ssot/teacher-identity-ssot";
 import {
   loadActiveExamsForGradeSSOT,
   loadAllPublishedExamsSSOT,
+  resolveExamTermNumber,
 } from "@/features/electronic-exams-hub/published-online-exams-store";
 import {
   loadAllExamSubmissionsSSOT,
@@ -36,6 +37,7 @@ export interface GradeAnalyticsMetric {
   readonly averageScorePercentage: number;
   readonly hasActiveExam: boolean;
   readonly activeExamTitleAr: string;
+  readonly finalizedHonorExamTitleAr?: string;
   /** توزيع الدرجات: أقل من 50 / 50–69 / 70–84 / 85 فأكثر */
   readonly scoreBuckets: readonly [number, number, number, number];
   readonly topThreeHonorRoll: readonly HonorStudentEntry[];
@@ -103,8 +105,26 @@ export function getGradeAnalyticsAndHonorRollSSOT(
     else buckets[3] += 1;
   });
 
+  const allExamsForGrade = loadAllPublishedExamsSSOT().filter(
+    (e) =>
+      e.gradeId === gradeId &&
+      (termFilter === "all" || termFilter === undefined || resolveExamTermNumber(e) === termFilter)
+  );
+  const nowMs = Date.now();
+  const latestEndedExam = [...allExamsForGrade]
+    .filter((e) => e.status === "archived" || (e.expiresAtIso && Date.parse(e.expiresAtIso) <= nowMs))
+    .sort((a, b) =>
+      (b.expiresAtIso || b.publishedAtIso || "").localeCompare(
+        a.expiresAtIso || a.publishedAtIso || ""
+      )
+    )[0];
+
+  const endedSubmissions = latestEndedExam
+    ? loadAllExamSubmissionsSSOT().filter((s) => s.examId === latestEndedExam.examId)
+    : [];
+
   const bestByStudent = new Map<string, OnlineExamSubmissionRecord>();
-  for (const s of submissions) {
+  for (const s of endedSubmissions) {
     if (s.percentageScore < MIN_HONOR_ROLL_PERCENTAGE_SSOT) continue;
     const key = s.studentCode.toUpperCase();
     const prev = bestByStudent.get(key);
@@ -138,6 +158,7 @@ export function getGradeAnalyticsAndHonorRollSSOT(
     averageScorePercentage,
     hasActiveExam: activeExams.length > 0,
     activeExamTitleAr: activeExams.map((e) => e.titleAr).join(" • "),
+    finalizedHonorExamTitleAr: latestEndedExam?.titleAr,
     scoreBuckets: buckets,
     topThreeHonorRoll,
   };

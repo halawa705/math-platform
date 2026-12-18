@@ -5,14 +5,14 @@
  */
 
 import { sbSelect } from "@/core/auth/exam-server-supabase-helper";
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 import { sendGradeTopicFcmNotification } from "./firebase-fcm-v1-topic-dispatcher";
 
 export const MODULE_ID_EXAM_EXPIRY_24H_ALERT_RUNNER =
   "exam_expiry_24h_alert_runner" as const;
 
 const ALERTED_STATE_ID = "exam_expiry_alerted_v1" as const;
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLIC_KEY;
 
 export interface ExpiringExamCandidateRow {
   readonly exam_code: string;
@@ -50,12 +50,7 @@ async function saveAlertedCodes(alerted: Record<string, string>): Promise<void> 
   try {
     await fetch(`${SUPABASE_URL}/rest/v1/platform_ssot_state?on_conflict=id`, {
       method: "POST",
-      headers: {
-        apikey: SERVICE_KEY,
-        Authorization: `Bearer ${SERVICE_KEY}`,
-        "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=minimal",
-      },
+      headers: buildSupabaseServerHeaders("resolution=merge-duplicates,return=minimal"),
       body: JSON.stringify({
         id: ALERTED_STATE_ID,
         identity_json: { alerted },

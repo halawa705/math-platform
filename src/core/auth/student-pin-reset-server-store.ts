@@ -5,12 +5,12 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md).
  */
 
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
 export const MODULE_ID_STUDENT_PIN_RESET_SERVER_STORE =
   "student_pin_reset_server_store" as const;
 
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLIC_KEY;
 const STATE_RECORD_ID = "student_pin_reset_requests_v1" as const;
 
 export interface StudentPinResetRequest {
@@ -27,12 +27,7 @@ export interface StudentPinResetRequest {
 let memoryRequestsCache: StudentPinResetRequest[] = [];
 
 function sbHeaders(prefer?: string): Record<string, string> {
-  return {
-    apikey: SERVICE_KEY,
-    Authorization: `Bearer ${SERVICE_KEY}`,
-    "Content-Type": "application/json",
-    ...(prefer ? { Prefer: prefer } : {}),
-  };
+  return buildSupabaseServerHeaders(prefer);
 }
 
 export async function loadAllStudentPinResetRequestsServer(): Promise<readonly StudentPinResetRequest[]> {

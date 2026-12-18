@@ -8,7 +8,8 @@
 
 import type { StudentAnswerInput } from "@/core/exam-grading/online-exam-grader";
 import type { CartesianGraphSpec } from "@math-pdf-core/ssot/cartesian-graph-spec-ssot";
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
 export const MODULE_ID_EXAM_ATTEMPT_STATE_SERVER_STORE =
   "exam_attempt_state_server_store" as const;
@@ -37,19 +38,13 @@ export interface ExamAttemptServerMeta {
   readonly updatedAtIso: string;
 }
 
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLIC_KEY;
 const SIBLING_TAGS_STATE_ID = "student_sibling_tags_v1" as const;
 
 const memoryAttemptMeta = new Map<string, ExamAttemptServerMeta>();
 const memorySiblingCodes: Record<string, boolean> = {};
 
 function buildHeaders(prefer?: string): Record<string, string> {
-  return {
-    apikey: SERVICE_KEY,
-    Authorization: `Bearer ${SERVICE_KEY}`,
-    "Content-Type": "application/json",
-    ...(prefer ? { Prefer: prefer } : {}),
-  };
+  return buildSupabaseServerHeaders(prefer);
 }
 
 function buildAttemptStateId(examCode: string, studentCode: string): string {

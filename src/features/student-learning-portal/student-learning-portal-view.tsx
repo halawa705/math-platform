@@ -232,6 +232,7 @@ export default function StudentLearningPortalView() {
                 entries={metric.topThreeHonorRoll}
                 hasActiveExam={metric.hasActiveExam}
                 activeExamTitleAr={metric.activeExamTitleAr}
+                finalizedExamTitleAr={metric.finalizedHonorExamTitleAr}
                 minPercentage={MIN_HONOR_ROLL_PERCENTAGE_SSOT}
               />
             </section>
