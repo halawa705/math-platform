@@ -1,6 +1,6 @@
 /**
- * @file middleware.ts
- * @description جدار الحماية الأمني للمسارات الإدارية الخاصة بالمعلم المالك الوحيد للمنصة:
+ * @file proxy.ts
+ * @description جدار الحماية الأمني للمسارات الإدارية الخاصة بالمعلم المالك الوحيد للمنصة (Next.js 16 Proxy):
  * يفحص كوكي `math_platform_teacher_session` ويتحقق من توقيع HMAC قبل السماح بدخول:
  * (`/dashboard`, `/settings`, `/studio`, `/assessments`, `/library`).
  * في حال غياب الجلسة أو تزويرها، يتم إعادة التوجيه فوراً إلى صفحة الدخول الموحدة.
@@ -21,7 +21,7 @@ const PROTECTED_TEACHER_PREFIXES = [
   "/library",
 ];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isTeacherRoute = PROTECTED_TEACHER_PREFIXES.some(

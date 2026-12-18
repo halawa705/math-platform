@@ -12,6 +12,7 @@ import {
 } from "@/core/integrations/academy-nexus-bridge-client";
 import { applyThemeModeSSOT } from "@/core/ssot/theme-mode-ssot";
 import {
+  clearRememberedSessionSSOT,
   loadRememberedSessionSSOT,
   saveRememberedSessionSSOT,
   type RememberedUserSessionSSOT,
@@ -50,6 +51,7 @@ export async function bootstrapStudentPortalSession(params: {
   }
 
   let session = loadRememberedSessionSSOT();
+  let verifiedOnServer = false;
 
   if (
     entry.studentCode &&
@@ -89,10 +91,46 @@ export async function bootstrapStudentPortalSession(params: {
           };
           saveRememberedSessionSSOT(nextSession);
           session = nextSession;
+          verifiedOnServer = true;
         }
       }
     } catch {
       // fall through to standard session check
+    }
+  }
+
+  if (session?.role === "student" && !verifiedOnServer) {
+    try {
+      const checkRes = await fetch("/api/auth/student-session-check", { cache: "no-store" });
+      if (checkRes.ok) {
+        const checkData = (await checkRes.json()) as {
+          isAuthenticated?: boolean;
+          student?: {
+            studentCode: string;
+            fullNameAr: string;
+            gradeId: string;
+            isSibling?: boolean;
+          };
+        };
+        if (checkData.isAuthenticated && checkData.student) {
+          const refreshed: RememberedUserSessionSSOT = {
+            role: "student",
+            studentCode: checkData.student.studentCode,
+            studentNameAr: checkData.student.fullNameAr,
+            gradeId: checkData.student.gradeId,
+            isSibling: Boolean(checkData.student.isSibling),
+            savedAtIso: new Date().toISOString(),
+          };
+          saveRememberedSessionSSOT(refreshed);
+          session = refreshed;
+          verifiedOnServer = true;
+        } else if (checkData.isAuthenticated === false) {
+          clearRememberedSessionSSOT();
+          session = null;
+        }
+      }
+    } catch {
+      // offline: gracefully keep cached local session
     }
   }
 

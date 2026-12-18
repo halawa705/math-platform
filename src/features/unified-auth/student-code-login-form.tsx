@@ -7,6 +7,7 @@
  */
 
 import { useState, useEffect } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import {
   IDENTITY_UPDATED_EVENT_NAME,
   loadEnabledGradesSSOT,
@@ -24,6 +25,7 @@ import StudentSiblingConsentToggle from "./student-sibling-consent-toggle";
 import StudentPinResetInlinePanel, {
   type ApprovedResetStudentInfo,
 } from "./student-pin-reset-inline-panel";
+import StudentRegistrationSuccessCard from "./student-registration-success-card";
 
 interface StudentCodeLoginFormProps {
   readonly onStudentSubmit: (student: RegisteredStudentRecordSSOT) => void;
@@ -51,6 +53,9 @@ export default function StudentCodeLoginForm({
   const [newlyCreatedStudent, setNewlyCreatedStudent] = useState<RegisteredStudentRecordSSOT | null>(null);
   const [isResetOpen, setIsResetOpen] = useState(false);
   const [approvedResetStudent, setApprovedResetStudent] = useState<ApprovedResetStudentInfo | null>(null);
+  const [showLoginPin, setShowLoginPin] = useState(false);
+  const [showRegPin, setShowRegPin] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const syncGrades = () => {
@@ -66,82 +71,63 @@ export default function StudentCodeLoginForm({
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg(null);
-    const out = await attemptStudentOrTeacherLogin({ codeOrPhone, passwordPin, rememberMe });
-    if (out.kind === "teacher") {
-      if (onDirectTeacherLogin) onDirectTeacherLogin();
-      else onStealthCodeDetected();
-      return;
+    setIsSubmitting(true);
+    try {
+      const out = await attemptStudentOrTeacherLogin({ codeOrPhone, passwordPin, rememberMe });
+      if (out.kind === "teacher") {
+        if (onDirectTeacherLogin) onDirectTeacherLogin();
+        else onStealthCodeDetected();
+        return;
+      }
+      if (out.kind === "requires_new_pin") {
+        setApprovedResetStudent(out.student);
+        setIsResetOpen(true);
+        return;
+      }
+      if (out.kind === "error") {
+        setErrorMsg(out.message);
+        return;
+      }
+      onStudentSubmit(out.student);
+    } finally {
+      setIsSubmitting(false);
     }
-    if (out.kind === "requires_new_pin") {
-      setApprovedResetStudent(out.student);
-      setIsResetOpen(true);
-      return;
-    }
-    if (out.kind === "error") {
-      setErrorMsg(out.message);
-      return;
-    }
-    onStudentSubmit(out.student);
   };
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg(null);
     setHighlightSiblingToggle(false);
-    const out = await attemptNewStudentRegistration({
-      fullNameAr,
-      studentPhone: regPhone,
-      passwordPin: regPin,
-      gradeId: regGradeId,
-      rememberMe,
-      isSiblingAccount,
-    });
-    if (!out.ok) {
-      setErrorMsg(out.message);
-      if (out.needsSiblingFlag) setHighlightSiblingToggle(true);
-      return;
+    setIsSubmitting(true);
+    try {
+      const out = await attemptNewStudentRegistration({
+        fullNameAr,
+        studentPhone: regPhone,
+        passwordPin: regPin,
+        gradeId: regGradeId,
+        rememberMe,
+        isSiblingAccount,
+      });
+      if (!out.ok) {
+        setErrorMsg(out.message);
+        if (out.needsSiblingFlag) setHighlightSiblingToggle(true);
+        return;
+      }
+      setNewlyCreatedStudent(out.student);
+    } finally {
+      setIsSubmitting(false);
     }
-    setNewlyCreatedStudent(out.student);
   };
 
   if (newlyCreatedStudent) {
     return (
-      <div className="p-5 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/50 space-y-4 text-center">
-        <div className="w-12 h-12 mx-auto rounded-2xl bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] flex items-center justify-center">
-          <PlatformVectorIcon name="sparkles" className="w-6 h-6" />
-        </div>
-        <h3 className="text-base font-black text-[var(--text-primary)]">
-          تم إنشاء حسابك بنجاح يا {newlyCreatedStudent.fullNameAr}!
-        </h3>
-        {newlyCreatedStudent.isSibling && (
-          <span className="inline-block px-3 py-1 rounded-full bg-[var(--brand-gold)]/15 text-[var(--brand-gold)] border border-[var(--brand-gold)]/40 text-[11px] font-black">
-            تم وسم الحساب تلقائياً بشارة «إخوة»
-          </span>
-        )}
-        <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--text-secondary)] font-bold">الرقم السريع للدخول:</span>
-            <span className="font-mono font-black text-base text-[var(--brand-primary)]">{newlyCreatedStudent.altNumericCode}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--text-secondary)] font-bold">كود الطالب الرسمي:</span>
-            <span className="font-mono font-black text-[var(--text-primary)]">{newlyCreatedStudent.studentCode}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--text-secondary)] font-bold">رقم الهاتف المسجل:</span>
-            <span className="font-mono font-bold text-[var(--text-secondary)]">{newlyCreatedStudent.studentPhone}</span>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => onStudentSubmit(newlyCreatedStudent)}
-          className={`${PLATFORM_UI_SSOT.primaryButton} w-full`}
-        >
-          <span>الدخول الآن إلى منصتي التعليمية</span>
-          <PlatformVectorIcon name="chevron-left" className="w-4 h-4" />
-        </button>
-      </div>
+      <StudentRegistrationSuccessCard
+        student={newlyCreatedStudent}
+        onEnterPortal={() => onStudentSubmit(newlyCreatedStudent)}
+      />
     );
   }
 
@@ -192,8 +178,24 @@ export default function StudentCodeLoginForm({
             <input type="text" value={codeOrPhone} onChange={(e) => setCodeOrPhone(e.target.value)} placeholder="مثال: 1001 أو رقم الهاتف 01012345678" className={PLATFORM_UI_SSOT.input} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">الرقم السري (اختياري للدخول السريع):</label>
-            <input type="password" value={passwordPin} onChange={(e) => setPasswordPin(e.target.value)} placeholder="••••" className={PLATFORM_UI_SSOT.input} />
+            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">الرقم السري:</label>
+            <div className="relative">
+              <input
+                type={showLoginPin ? "text" : "password"}
+                value={passwordPin}
+                onChange={(e) => setPasswordPin(e.target.value)}
+                placeholder="••••"
+                className={`${PLATFORM_UI_SSOT.input} pl-11`}
+              />
+              <button
+                type="button"
+                aria-label={showLoginPin ? "إخفاء الرقم السري" : "إظهار الرقم السري"}
+                onClick={() => setShowLoginPin((v) => !v)}
+                className="absolute inset-y-0 left-0 px-3 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                {showLoginPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
           <div className="flex items-center justify-between gap-2 pt-0.5">
             <label className="flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)] cursor-pointer select-none">
@@ -212,8 +214,8 @@ export default function StudentCodeLoginForm({
               نسيت الرقم السري أو الكود؟
             </button>
           </div>
-          <button type="submit" className={`${PLATFORM_UI_SSOT.primaryButton} w-full`}>
-            <span>دخول للمنصة التعليمية</span>
+          <button type="submit" disabled={isSubmitting} className={`${PLATFORM_UI_SSOT.primaryButton} w-full disabled:opacity-65`}>
+            <span>{isSubmitting ? "جارٍ الدخول..." : "دخول للمنصة التعليمية"}</span>
             <PlatformVectorIcon name="chevron-left" className="w-4 h-4" />
           </button>
         </form>
@@ -230,7 +232,23 @@ export default function StudentCodeLoginForm({
             </div>
             <div>
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">الرقم السري الخاص بك:</label>
-              <input type="password" value={regPin} onChange={(e) => setRegPin(e.target.value)} placeholder="٤ أرقام أو أكثر" className={PLATFORM_UI_SSOT.input} />
+              <div className="relative">
+                <input
+                  type={showRegPin ? "text" : "password"}
+                  value={regPin}
+                  onChange={(e) => setRegPin(e.target.value)}
+                  placeholder="٤ أرقام أو أكثر"
+                  className={`${PLATFORM_UI_SSOT.input} pl-11`}
+                />
+                <button
+                  type="button"
+                  aria-label={showRegPin ? "إخفاء الرقم السري" : "إظهار الرقم السري"}
+                  onClick={() => setShowRegPin((v) => !v)}
+                  className="absolute inset-y-0 left-0 px-3 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  {showRegPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
           </div>
           <div>
@@ -251,9 +269,9 @@ export default function StudentCodeLoginForm({
             <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="w-4 h-4 rounded accent-[var(--brand-primary)]" />
             <span>تذكرني على هذا الجهاز دائماً</span>
           </label>
-          <button type="submit" className={`${PLATFORM_UI_SSOT.goldButton} w-full`}>
+          <button type="submit" disabled={isSubmitting} className={`${PLATFORM_UI_SSOT.goldButton} w-full disabled:opacity-65`}>
             <PlatformVectorIcon name="sparkles" className="w-4 h-4" />
-            <span>إنشاء حسابي واستلام كود الدخول</span>
+            <span>{isSubmitting ? "جارٍ إنشاء الحساب..." : "إنشاء حسابي واستلام كود الدخول"}</span>
           </button>
         </form>
       )}

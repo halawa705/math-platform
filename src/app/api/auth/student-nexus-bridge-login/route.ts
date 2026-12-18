@@ -13,6 +13,7 @@ import {
   STUDENT_AUTH_COOKIE_NAME,
 } from "@/core/auth/student-auth-server-ssot";
 import { isStudentCodeSiblingServer } from "@/core/auth/exam-attempt-state-server-store";
+import { sanitizePostgrestFilterValue } from "@/core/auth/postgrest-filter-value-sanitizer";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLIC_KEY;
@@ -25,6 +26,7 @@ interface NexusStudentDbRow {
   grade_id: string;
   grade_name_ar?: string | null;
   phone?: string | null;
+  is_active?: boolean | null;
   created_at: string;
 }
 
@@ -50,7 +52,7 @@ export async function POST(request: Request) {
     }
 
     const body = (await request.json()) as { studentCode?: string; gradeId?: string };
-    const rawCode = (body.studentCode || "").trim();
+    const rawCode = sanitizePostgrestFilterValue(body.studentCode || "");
     if (!rawCode) {
       return NextResponse.json(
         { success: false, error: "كود الطالب مطلوب للدخول السريع." },
@@ -58,7 +60,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const normalizedNumeric = rawCode.replace(/^MATH-/i, "").trim();
+    const normalizedNumeric = sanitizePostgrestFilterValue(
+      rawCode.replace(/^MATH-/i, "")
+    );
     const orFilters = [
       `student_code.ilike.${rawCode}`,
       `alt_numeric_code.eq.${rawCode}`,
@@ -68,7 +72,7 @@ export async function POST(request: Request) {
     ];
 
     const query = new URLSearchParams({
-      select: "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,created_at",
+      select: "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,is_active,created_at",
       or: `(${orFilters.join(",")})`,
       limit: "2",
     });
@@ -96,6 +100,12 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { success: false, error: "لم يتم العثور على كود الطالب في المنصة." },
         { status: 404 }
+      );
+    }
+    if (studentRow.is_active === false) {
+      return NextResponse.json(
+        { success: false, error: "تم إيقاف هذا الحساب مؤقتاً. يرجى التواصل مع المعلم لتفعيله." },
+        { status: 403 }
       );
     }
 

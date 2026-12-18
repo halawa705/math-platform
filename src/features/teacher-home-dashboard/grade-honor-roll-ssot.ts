@@ -59,11 +59,12 @@ function persistSubmissions(list: readonly OnlineExamSubmissionRecord[]): void {
   }
 }
 
-export async function refreshExamSubmissionsFromSupabaseSSOT(): Promise<
-  readonly OnlineExamSubmissionRecord[]
-> {
+export async function refreshExamSubmissionsFromSupabaseSSOT(options?: {
+  readonly gradeId?: string;
+  readonly studentCode?: string;
+}): Promise<readonly OnlineExamSubmissionRecord[]> {
   const local = loadAllExamSubmissionsSSOT();
-  const cloud = await pullExamSubmissionsFromSupabaseCloud();
+  const cloud = await pullExamSubmissionsFromSupabaseCloud(options);
   if (!cloud) return local;
 
   const byKey = new Map<string, OnlineExamSubmissionRecord>();
@@ -76,6 +77,8 @@ export async function refreshExamSubmissionsFromSupabaseSSOT(): Promise<
     byKey.set(key, {
       ...c,
       isReviewedByTeacher: Boolean(existing?.isReviewedByTeacher || c.isReviewedByTeacher),
+      answersJson: c.answersJson ?? existing?.answersJson,
+      resultJson: c.resultJson ?? existing?.resultJson,
     });
   }
 

@@ -16,7 +16,6 @@ import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierar
 import {
   DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
   STUDENTS_REGISTRY_UPDATED_EVENT,
-  clearRememberedSessionSSOT,
   loadEnabledGradesSSOT,
   loadTeacherIdentitySSOT,
   refreshRegisteredStudentsFromSupabaseSSOT,
@@ -25,11 +24,13 @@ import {
 import { bootstrapStudentPortalSession } from "./student-portal-nexus-session-bootstrap";
 import {
   PUBLISHED_EXAMS_UPDATED_EVENT,
+  loadActiveExamsForGradeSSOT,
   refreshPublishedExamsFromSupabaseSSOT,
 } from "@/features/electronic-exams-hub/published-online-exams-store";
 import {
   EXAM_SUBMISSIONS_UPDATED_EVENT,
   MIN_HONOR_ROLL_PERCENTAGE_SSOT,
+  findStudentSubmissionForExamSSOT,
   getGradeAnalyticsAndHonorRollSSOT,
   loadStudentExamHistorySSOT,
   refreshExamSubmissionsFromSupabaseSSOT,
@@ -46,6 +47,7 @@ import StudentAssignedBookletsTab from "./student-assigned-booklets-tab";
 import StudentAssignedHomeworkTab from "./student-assigned-homework-tab";
 import StudentPersonalDiagnosticsCard from "./student-personal-diagnostics-card";
 import StudentGradesLedgerTab from "./student-grades-ledger-tab";
+import StudentMobileBottomDock from "./student-mobile-bottom-dock";
 
 export const MODULE_ID_STUDENT_LEARNING_PORTAL_VIEW = "student_learning_portal_view" as const;
 
@@ -72,6 +74,7 @@ export default function StudentLearningPortalView() {
   const [metric, setMetric] = useState<GradeAnalyticsMetric | null>(null);
   const [history, setHistory] = useState<readonly StudentExamHistoryItem[]>([]);
   const [personalDiagnostics, setPersonalDiagnostics] = useState<StudentPersonalDiagnosticSummary | null>(null);
+  const [pendingExamsCount, setPendingExamsCount] = useState<number>(0);
   const [footerText, setFooterText] = useState<string>(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT.footerText);
 
   useEffect(() => {
@@ -132,28 +135,46 @@ export default function StudentLearningPortalView() {
       setPersonalDiagnostics(
         studentCode ? analyzeStudentPersonalDiagnosticsSSOT(studentCode, studentGradeId) : null
       );
+      if (studentGradeId && studentCode && !isTeacherPreview) {
+        const active = loadActiveExamsForGradeSSOT(studentGradeId);
+        setPendingExamsCount(
+          active.filter((ex) => !findStudentSubmissionForExamSSOT(ex.examId, studentCode)).length
+        );
+      } else {
+        setPendingExamsCount(0);
+      }
     };
     const pullCloud = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       void refreshTeacherIdentityFromSupabaseSSOT();
-      void refreshRegisteredStudentsFromSupabaseSSOT();
-      void refreshPublishedExamsFromSupabaseSSOT();
-      void refreshExamSubmissionsFromSupabaseSSOT();
+      void refreshRegisteredStudentsFromSupabaseSSOT(isTeacherPreview ? undefined : studentGradeId || undefined);
+      void refreshPublishedExamsFromSupabaseSSOT(isTeacherPreview ? undefined : studentGradeId || undefined);
+      void refreshExamSubmissionsFromSupabaseSSOT(
+        isTeacherPreview ? undefined : { gradeId: studentGradeId || undefined, studentCode }
+      );
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible" && activeTabId !== "live_exam") pullCloud();
     };
     refresh();
     pullCloud();
-    const intervalId = window.setInterval(pullCloud, 15000);
+    const intervalId = window.setInterval(() => {
+      if (activeTabId !== "live_exam") pullCloud();
+    }, 60_000);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener(STUDENTS_REGISTRY_UPDATED_EVENT, refresh);
     window.addEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, refresh);
     window.addEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, refresh);
     window.addEventListener("storage", refresh);
     return () => {
       window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener(STUDENTS_REGISTRY_UPDATED_EVENT, refresh);
       window.removeEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, refresh);
       window.removeEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, refresh);
       window.removeEventListener("storage", refresh);
     };
-  }, [ready, studentGradeId, gradeName, studentCode, activeTabId]);
+  }, [ready, studentGradeId, gradeName, studentCode, isTeacherPreview, activeTabId]);
 
   if (!ready) return <StudentPortalLoadingSkeleton />;
 
@@ -176,7 +197,7 @@ export default function StudentLearningPortalView() {
               )}
             </p>
           </div>
-          {isTeacherPreview ? (
+          {isTeacherPreview && (
             <select
               value={studentGradeId}
               onChange={(e) => setStudentGradeId(e.target.value)}
@@ -186,18 +207,6 @@ export default function StudentLearningPortalView() {
                 <option key={g.id} value={g.id} className="text-slate-900">{g.nameArabic}</option>
               ))}
             </select>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                clearRememberedSessionSSOT();
-                void fetch("/api/auth/student-logout", { method: "POST" }).finally(() => router.replace("/"));
-              }}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-[var(--hero-fg)] text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <PlatformVectorIcon name="logout" className="w-3.5 h-3.5" />
-              <span>تبديل الحساب</span>
-            </button>
           )}
         </section>
 
@@ -270,6 +279,11 @@ export default function StudentLearningPortalView() {
       </main>
 
       <footer className="max-w-4xl mx-auto w-full px-4 pt-10 text-center text-xs font-bold text-[var(--text-secondary)]">{footerText}</footer>
+      <StudentMobileBottomDock
+        activeTabId={activeTabId}
+        pendingExamsCount={pendingExamsCount}
+        onSelectTab={setActiveTabId}
+      />
     </div>
   );
 }

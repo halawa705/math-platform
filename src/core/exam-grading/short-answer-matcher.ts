@@ -50,6 +50,7 @@ function normalizeMathAnswerText(raw: string): string {
   s = s.replace(/\\infty|∞|مالانهاية|ما\s*لا\s*نهاية/g, "inf");
   s = s.replace(/\\pm|±/g, "±");
   s = s.replace(/\\emptyset|\\varnothing|\\phi|∅|Ø|فاي/g, "__EMPTY_SET__");
+  s = s.replace(/(?<=\S)\s+و\s+(?=\S)/g, ",");
   s = s.replace(/\\\{/g, "{").replace(/\\\}/g, "}").replace(/\s+/g, "");
   s = s.replace(/^(?:م\.?ح\.?|مجموعةالحل|x|y|س|ص)=/, "");
   s = s.replace(/[.،,]+$/, "").toLowerCase();

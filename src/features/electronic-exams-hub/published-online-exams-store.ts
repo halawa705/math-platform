@@ -107,9 +107,9 @@ function persistExams(exams: readonly PublishedOnlineExam[]): void {
   }
 }
 
-export async function refreshPublishedExamsFromSupabaseSSOT(): Promise<readonly PublishedOnlineExam[]> {
+export async function refreshPublishedExamsFromSupabaseSSOT(gradeId?: string): Promise<readonly PublishedOnlineExam[]> {
   const local = loadAllPublishedExamsSSOT();
-  const cloud = await pullPublishedExamsFromSupabaseCloud();
+  const cloud = await pullPublishedExamsFromSupabaseCloud(gradeId ? { gradeId } : undefined);
   if (!cloud) return local;
 
   const byId = new Map<string, PublishedOnlineExam>();

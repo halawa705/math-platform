@@ -235,9 +235,25 @@ export function useExamSession(params: {
     };
     const interval = window.setInterval(() => syncDraft(false), 30_000);
     const onHide = () => { if (document.visibilityState === "hidden") syncDraft(true); };
+    const onOnline = () => syncDraft(false);
     document.addEventListener("visibilitychange", onHide);
-    return () => { window.clearInterval(interval); document.removeEventListener("visibilitychange", onHide); };
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("online", onOnline);
+    };
   }, [exam, studentCode, isTeacherPreview, isEphemeralPracticeMode, resultPct, lockedMode]);
+
+  useEffect(() => {
+    if (!exam || isTeacherPreview || isEphemeralPracticeMode || !studentCode || resultPct !== null || !lockedMode || needsModeSelection) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [exam, studentCode, isTeacherPreview, isEphemeralPracticeMode, resultPct, lockedMode, needsModeSelection]);
 
   useEffect(() => {
     if (!exam || resultPct !== null || needsModeSelection || isEphemeralPracticeMode) return;

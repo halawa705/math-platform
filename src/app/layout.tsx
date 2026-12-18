@@ -1,13 +1,43 @@
 import React from "react";
+import type { Metadata, Viewport } from "next";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import GlobalHorizontalScrollEnhancer from "@/components/global-ui/global-horizontal-scroll-enhancer";
 import { SELF_HOSTED_ARABIC_FONTS_CLASS_NAME } from "./self-hosted-arabic-fonts-registry";
 
-export const metadata = {
-  title: "أكاديمية الرياضيات المتخصصة | منصة النخبة الرياضية",
+export const metadata: Metadata = {
+  title: "منصة الفارس للرياضيات | أ/ إسلام حلاوة",
   description:
-    "المنصة التعليمية المتخصصة في فروع الرياضيات البحتة والتطبيقية والرسوم الهندسية الدقيقة",
+    "المنصة التعليمية المتخصصة في الرياضيات — اختبارات إلكترونية بالتصحيح الفوري، مذكرات دراسية، وقاعة المتميزين.",
+  applicationName: "منصة الفارس للرياضيات",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "الفارس",
+  },
+  openGraph: {
+    type: "website",
+    locale: "ar_EG",
+    title: "منصة الفارس للرياضيات | أ/ إسلام حلاوة",
+    description:
+      "ادخل الآن بكود الطالب لأداء الاختبارات الإلكترونية التفاعلية ومتابعة درجاتك ومذكراتك.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "منصة الفارس للرياضيات | أ/ إسلام حلاوة",
+    description:
+      "المنصة التعليمية المتخصصة في الرياضيات والاختبارات التفاعلية.",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F8F5EE" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1120" },
+  ],
 };
 
 const PRE_PAINT_THEME_SCRIPT = `(function(){try{var r=document.documentElement;var m=localStorage.getItem("math_platform_theme_mode_v1");var d=m==="dark"||(m==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d){r.classList.add("dark");r.setAttribute("data-theme","dark");}else{r.classList.remove("dark");r.setAttribute("data-theme","light");}var p=localStorage.getItem("math_platform_palette_preset_v1");if(!p){var t=localStorage.getItem("math_platform_teacher_settings_ssot_v4");if(t){var o=JSON.parse(t);if(o&&o.platformPalettePreset)p=o.platformPalettePreset;}}if(p==="emerald_copper"){r.setAttribute("data-palette","emerald_copper");}else{r.removeAttribute("data-palette");}}catch(e){}})();`;
@@ -25,10 +55,6 @@ export default function RootPlatformLayout({
       className={SELF_HOSTED_ARABIC_FONTS_CLASS_NAME}
     >
       <head>
-        <meta
-          name="viewport"
-          content="width=device-width, initial-scale=1, maximum-scale=5"
-        />
         <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_THEME_SCRIPT }} />
       </head>
       <body className="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased selection:bg-[var(--brand-gold)]/20 selection:text-[var(--brand-primary)]">

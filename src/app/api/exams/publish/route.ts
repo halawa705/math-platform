@@ -126,9 +126,9 @@ export async function POST(req: Request) {
       lessonTitleAr,
       questions: rawQuestions,
     });
-    for (const row of gameRows) {
-      void sbInsert("game_question_bank", { ...row }, "id");
-    }
+    await Promise.allSettled(
+      gameRows.map((row) => sbInsert("game_question_bank", { ...row }, "id"))
+    );
 
     return NextResponse.json({
       success: true,

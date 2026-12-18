@@ -29,6 +29,7 @@ import ExamQuestionNavigationPills from "./exam-session/exam-question-navigation
 import ExamSessionFooterControls from "./exam-session/exam-session-footer-controls";
 import ExamQuestionCard from "./exam-session/exam-question-card";
 import ExamResultScreen from "./exam-session/exam-result-screen";
+import ExamNetworkStatusBanner from "./exam-session/exam-network-status-banner";
 import PostExamReviewFilterBar, {
   computePostExamReviewCounts,
   doesQuestionMatchReviewFilter,
@@ -78,8 +79,10 @@ export default function StudentAssignedExamsTab({
       });
     };
     syncLocal();
-    void refreshPublishedExamsFromSupabaseSSOT();
-    void refreshExamSubmissionsFromSupabaseSSOT();
+    void refreshPublishedExamsFromSupabaseSSOT(isTeacherPreview ? undefined : gradeId || undefined);
+    void refreshExamSubmissionsFromSupabaseSSOT(
+      isTeacherPreview ? undefined : { gradeId: gradeId || undefined, studentCode }
+    );
     window.addEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, syncLocal);
     window.addEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, syncLocal);
     window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncLocal);
@@ -164,6 +167,7 @@ export default function StudentAssignedExamsTab({
       {session.errorMsg && (
         <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-black text-rose-800">⚠️ {session.errorMsg}</div>
       )}
+      {!submitted && <ExamNetworkStatusBanner />}
 
       {!isTeacherPreview && !submitted && session.needsModeSelection ? (
         <ExamModeSelectionGate

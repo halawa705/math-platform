@@ -119,12 +119,15 @@ export async function wipeCurriculumUnitsFromSupabaseCloud(): Promise<boolean> {
   return await syncCurriculumUnitsToSupabaseCloud([]);
 }
 
-export async function pullStudentsRegistryFromSupabaseCloud(): Promise<readonly RegisteredStudentRecordSSOT[] | null> {
+export async function pullStudentsRegistryFromSupabaseCloud(
+  gradeId?: string
+): Promise<readonly RegisteredStudentRecordSSOT[] | null> {
   if (typeof window === "undefined") return null;
   try {
+    const gradeFilter = gradeId ? `grade_id=eq.${encodeURIComponent(gradeId)}&` : "";
     const [studentsRes, siblingRes] = await Promise.all([
       fetch(
-        `${SUPABASE_URL}/rest/v1/students?select=id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,created_at&order=created_at.asc`,
+        `${SUPABASE_URL}/rest/v1/students?${gradeFilter}select=id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,created_at&order=created_at.asc`,
         { method: "GET", headers: buildSupabaseHeaders() }
       ),
       fetch(

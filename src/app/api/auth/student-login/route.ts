@@ -13,6 +13,7 @@ import {
 import { isStudentCodeSiblingServer } from "@/core/auth/exam-attempt-state-server-store";
 import { findStudentPinResetRequestServer } from "@/core/auth/student-pin-reset-server-store";
 import { normalizeStudentPhoneNumber } from "@/core/auth/student-phone-and-name-normalizer";
+import { sanitizePostgrestFilterValue } from "@/core/auth/postgrest-filter-value-sanitizer";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLIC_KEY;
@@ -26,6 +27,7 @@ interface StudentLoginDbRow {
   grade_name_ar?: string | null;
   phone?: string | null;
   pin_code?: string | null;
+  is_active?: boolean | null;
   created_at: string;
 }
 
@@ -36,8 +38,10 @@ export async function POST(request: Request) {
       passwordPin?: string;
     };
 
-    const trimmed = (body.codeOrPhone || "").trim();
-    const normalizedPhone = normalizeStudentPhoneNumber(trimmed);
+    const trimmed = sanitizePostgrestFilterValue(body.codeOrPhone || "");
+    const normalizedPhone = sanitizePostgrestFilterValue(
+      normalizeStudentPhoneNumber(trimmed)
+    );
     const pin = (body.passwordPin || "").trim();
 
     if (!trimmed) {
@@ -56,7 +60,7 @@ export async function POST(request: Request) {
 
     const query = new URLSearchParams({
       select:
-        "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,pin_code,created_at",
+        "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,pin_code,is_active,created_at",
       or: `(${orFilters.join(",")})`,
       limit: "5",
     });
@@ -181,6 +185,16 @@ export async function POST(request: Request) {
           { status: 401 }
         );
       }
+    }
+
+    if (studentRow.is_active === false) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "تم إيقاف هذا الحساب مؤقتاً. يرجى التواصل مع المعلم لتفعيله.",
+        },
+        { status: 403 }
+      );
     }
 
     const isSibling = await isStudentCodeSiblingServer(studentRow.student_code);

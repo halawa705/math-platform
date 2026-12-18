@@ -69,11 +69,11 @@ function persistStudentsList(
   }
 }
 
-export async function refreshRegisteredStudentsFromSupabaseSSOT(): Promise<
-  readonly RegisteredStudentRecordSSOT[]
-> {
+export async function refreshRegisteredStudentsFromSupabaseSSOT(
+  gradeId?: string
+): Promise<readonly RegisteredStudentRecordSSOT[]> {
   const local = loadRegisteredStudentsSSOT();
-  const cloud = await pullStudentsRegistryFromSupabaseCloud();
+  const cloud = await pullStudentsRegistryFromSupabaseCloud(gradeId);
   if (!cloud) return local;
 
   const byCode = new Map<string, RegisteredStudentRecordSSOT>();

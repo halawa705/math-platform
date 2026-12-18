@@ -62,10 +62,17 @@ export default function TopFourCentersNavigationBar({ activeCenter }: TopFourCen
 
   const isStudentMode = activeCenter === "student";
 
-  const handleLogout = () => {
-    void fetch("/api/auth/teacher-logout", { method: "POST" });
+  const handleLogout = async () => {
+    try {
+      await fetch(
+        isStudentMode ? "/api/auth/student-logout" : "/api/auth/teacher-logout",
+        { method: "POST" }
+      );
+    } catch {
+      // ignore network failure on logout
+    }
     clearRememberedSessionSSOT();
-    router.push("/");
+    router.replace("/");
   };
 
   return (
