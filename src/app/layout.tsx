@@ -5,7 +5,23 @@ import "./globals.css";
 import GlobalHorizontalScrollEnhancer from "@/components/global-ui/global-horizontal-scroll-enhancer";
 import { SELF_HOSTED_ARABIC_FONTS_CLASS_NAME } from "./self-hosted-arabic-fonts-registry";
 
+function resolveSiteMetadataBase(): URL {
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
+      : "") ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.trim()}` : "") ||
+    "https://math-platform.vercel.app";
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL("https://math-platform.vercel.app");
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveSiteMetadataBase(),
   title: "منصة الفارس للرياضيات | أ/ إسلام حلاوة",
   description:
     "المنصة التعليمية المتخصصة في الرياضيات — اختبارات إلكترونية بالتصحيح الفوري، مذكرات دراسية، وقاعة المتميزين.",

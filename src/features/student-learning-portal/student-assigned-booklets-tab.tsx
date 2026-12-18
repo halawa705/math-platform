@@ -25,6 +25,7 @@ import {
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 import DriveArchivePreviewModal from "@/features/curriculum-library-hub/drive-archive-preview-modal";
 import StudentPublishedRemedialWorksheetsCard from "./student-published-remedial-worksheets-card";
+import StudentGradePocketFormulasCard from "./student-grade-pocket-formulas-card";
 
 export const MODULE_ID_STUDENT_ASSIGNED_BOOKLETS_TAB =
   "student_assigned_booklets_tab" as const;
@@ -99,6 +100,7 @@ export default function StudentAssignedBookletsTab({
 
   return (
     <div className="space-y-4">
+      <StudentGradePocketFormulasCard gradeId={gradeId} />
       <StudentPublishedRemedialWorksheetsCard gradeId={gradeId} compactIfEmpty />
 
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-1">

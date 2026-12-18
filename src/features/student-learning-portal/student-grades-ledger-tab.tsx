@@ -18,6 +18,7 @@ import {
   buildStudentGradesWhatsAppUrl,
   exportStudentGradesLedgerReportPdf,
 } from "./student-grades-report-print-exporter";
+import StudentPersonalMistakesNotebook from "./student-personal-mistakes-notebook";
 
 export const MODULE_ID_STUDENT_GRADES_LEDGER_TAB =
   "student_grades_ledger_tab" as const;
@@ -28,6 +29,7 @@ export interface StudentGradesLedgerTabProps {
   readonly studentCode?: string;
   readonly gradeNameAr?: string;
   readonly isTeacherPreview?: boolean;
+  readonly onOpenExamReview?: (examId: string) => void;
 }
 
 export default function StudentGradesLedgerTab({
@@ -36,6 +38,7 @@ export default function StudentGradesLedgerTab({
   studentCode,
   gradeNameAr = "",
   isTeacherPreview = false,
+  onOpenExamReview,
 }: StudentGradesLedgerTabProps) {
   const [termFilter, setTermFilter] = useState<"all" | 1 | 2>("all");
 
@@ -224,6 +227,13 @@ export default function StudentGradesLedgerTab({
           <div className="text-xl font-black leading-tight">{summary.cumulativePercentage}٪</div>
         </div>
       </section>
+
+      {!isTeacherPreview && (
+        <StudentPersonalMistakesNotebook
+          studentCode={studentCode}
+          onOpenExamReview={onOpenExamReview}
+        />
+      )}
     </div>
   );
 }

@@ -9,6 +9,8 @@
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import { formatNumeralsByModeSSOT } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import ExamExpiryCountdownPill from "@/features/electronic-exams-hub/exam-expiry-countdown-pill";
+import StudentExamFontScaleControl from "./student-exam-font-scale-control";
+import StudentSoundEffectsToggleButton from "./student-sound-effects-toggle-button";
 
 export const MODULE_ID_EXAM_TOP_PROGRESS_BAR =
   "exam_top_progress_bar" as const;
@@ -44,7 +46,7 @@ export default function ExamTopProgressBar({
     totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0;
 
   return (
-    <div className="sticky top-2 z-20 p-3.5 rounded-3xl bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-hairline)] shadow-[var(--shadow-card)] space-y-2.5">
+    <div className="sticky top-[68px] z-20 p-3.5 rounded-3xl bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-hairline)] shadow-[var(--shadow-card)] space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-xs sm:text-sm font-black text-[var(--text-primary)] truncate">
@@ -59,9 +61,9 @@ export default function ExamTopProgressBar({
 
         {!isSubmitted && !isEphemeralPractice && (
           <div
-            className={`px-3 py-1.5 rounded-2xl border text-xs font-black flex items-center gap-1.5 animate-pulse ${
+            className={`px-3 py-1.5 rounded-2xl border text-xs font-black flex items-center gap-1.5 ${
               isUrgent
-                ? "bg-rose-600 border-rose-500 text-white"
+                ? "bg-rose-600 border-rose-500 text-white animate-pulse"
                 : "bg-[var(--hero-bg)] border-[var(--brand-gold)]/40 text-[var(--hero-fg)]"
             }`}
           >
@@ -77,12 +79,20 @@ export default function ExamTopProgressBar({
         )}
       </div>
 
-      {durationMinutes && expiresAtIso && (
-        <ExamExpiryCountdownPill
-          durationMinutes={durationMinutes}
-          expiresAtIso={expiresAtIso}
-        />
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {durationMinutes && expiresAtIso ? (
+          <ExamExpiryCountdownPill
+            durationMinutes={durationMinutes}
+            expiresAtIso={expiresAtIso}
+          />
+        ) : (
+          <span />
+        )}
+        <div className="flex items-center gap-1.5">
+          <StudentExamFontScaleControl />
+          <StudentSoundEffectsToggleButton />
+        </div>
+      </div>
 
       <div className="w-full h-2 rounded-full bg-[var(--bg-surface-muted)] overflow-hidden">
         <div

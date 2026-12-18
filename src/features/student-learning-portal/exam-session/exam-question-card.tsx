@@ -23,6 +23,10 @@ import ExamCoordinateAnswerDrawer from "./exam-coordinate-answer-drawer";
 import ExamNumberLineAnswerDrawer from "./exam-number-line-answer-drawer";
 import { shouldOpenInteractiveNumberLinePad } from "@/features/electronic-exams-hub/number-line-prompt-range-inferrer";
 import ExamQuestionTrainingFeedbackBox from "./exam-question-training-feedback-box";
+import {
+  resolveExamPromptFontClass,
+  useStudentExamFontScale,
+} from "./student-exam-font-scale-control";
 
 export const MODULE_ID_EXAM_QUESTION_CARD = "exam_question_card" as const;
 
@@ -57,6 +61,8 @@ export default function ExamQuestionCard({
   onToggleFlag,
   onConfirmTrainingAnswer,
 }: ExamQuestionCardProps) {
+  const fontScale = useStudentExamFontScale();
+  const promptFontClass = resolveExamPromptFontClass(fontScale);
   const notationLanguage = question.notationLanguage ?? "english";
   const numeralMode =
     question.numeralMode ?? (notationLanguage === "arabic" ? "eastern" : "western");
@@ -153,7 +159,7 @@ export default function ExamQuestionCard({
       </div>
 
       <div className={hasFigure ? "grid grid-cols-1 sm:grid-cols-12 gap-3 items-center" : "block"}>
-        <div className={hasFigure ? "sm:col-span-7 space-y-2 text-sm font-bold leading-relaxed text-slate-900 dark:text-slate-100" : "space-y-2 text-sm font-bold leading-relaxed text-slate-900 dark:text-slate-100"}>
+        <div className={`${hasFigure ? "sm:col-span-7" : ""} space-y-2 ${promptFontClass} font-bold text-slate-900 dark:text-slate-100`}>
           <SafeKaTeXBiDiMathRenderer text={question.promptArabic} numeralMode={numeralMode} notationLanguage={notationLanguage} />
           {(question.givenDataArabic?.length || question.requiredToProveOrFindArabic) && (
             <QuestionGivenRequiredBadges

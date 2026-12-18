@@ -104,7 +104,7 @@ export default function ExamExpiryCountdownPill({
 
   const urgentTone = parts.isUnderOneDay
     ? "bg-amber-500/15 border-amber-400 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
-    : "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-[var(--brand-gold)]  ";
+    : "bg-[var(--brand-gold)]/15 border-[var(--brand-gold)]/45 text-[var(--text-primary)]";
   const dotTone = parts.isUnderOneDay ? "bg-amber-500" : "bg-emerald-500";
 
   return (
@@ -112,8 +112,8 @@ export default function ExamExpiryCountdownPill({
       <span className="px-2.5 py-1 rounded-xl bg-[var(--bg-surface-muted)] dark:bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[var(--brand-primary)]">
         ⏱️ مدة الاختبار: {durationAr} دقيقة
       </span>
-      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border ${urgentTone} animate-pulse`}>
-        <span className={`w-2 h-2 rounded-full ${dotTone} animate-ping`} />
+      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border ${urgentTone} ${parts.isUnderOneDay ? "animate-pulse" : ""}`}>
+        <span className={`w-2 h-2 rounded-full ${dotTone} ${parts.isUnderOneDay ? "animate-ping" : ""}`} />
         <span>⏳ {parts.labelAr}</span>
       </span>
     </div>

@@ -15,6 +15,7 @@ import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-clas
 import { EGYPTIAN_MATH_GRADES_SSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   DEFAULT_OWNER_TEACHER_IDENTITY_SSOT,
+  IDENTITY_UPDATED_EVENT_NAME,
   STUDENTS_REGISTRY_UPDATED_EVENT,
   loadEnabledGradesSSOT,
   loadTeacherIdentitySSOT,
@@ -26,6 +27,7 @@ import {
   PUBLISHED_EXAMS_UPDATED_EVENT,
   loadActiveExamsForGradeSSOT,
   refreshPublishedExamsFromSupabaseSSOT,
+  type PublishedOnlineExam,
 } from "@/features/electronic-exams-hub/published-online-exams-store";
 import {
   EXAM_SUBMISSIONS_UPDATED_EVENT,
@@ -48,6 +50,9 @@ import StudentAssignedHomeworkTab from "./student-assigned-homework-tab";
 import StudentPersonalDiagnosticsCard from "./student-personal-diagnostics-card";
 import StudentGradesLedgerTab from "./student-grades-ledger-tab";
 import StudentMobileBottomDock from "./student-mobile-bottom-dock";
+import StudentPortalHeroBanner from "./student-portal-hero-banner";
+import StudentTeacherAnnouncementBanner from "./student-teacher-announcement-banner";
+import StudentActiveExamCountdownBanner from "./student-active-exam-countdown-banner";
 
 export const MODULE_ID_STUDENT_LEARNING_PORTAL_VIEW = "student_learning_portal_view" as const;
 
@@ -74,14 +79,17 @@ export default function StudentLearningPortalView() {
   const [metric, setMetric] = useState<GradeAnalyticsMetric | null>(null);
   const [history, setHistory] = useState<readonly StudentExamHistoryItem[]>([]);
   const [personalDiagnostics, setPersonalDiagnostics] = useState<StudentPersonalDiagnosticSummary | null>(null);
-  const [pendingExamsCount, setPendingExamsCount] = useState<number>(0);
+  const [unsolvedActiveExams, setUnsolvedActiveExams] = useState<readonly PublishedOnlineExam[]>([]);
+  const [announcementText, setAnnouncementText] = useState<string>("");
   const [footerText, setFooterText] = useState<string>(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT.footerText);
 
   useEffect(() => {
     let cancelled = false;
     const grades = loadEnabledGradesSSOT();
     setEnabledGrades(grades);
-    setFooterText(loadTeacherIdentitySSOT().footerText);
+    const identity = loadTeacherIdentitySSOT();
+    setFooterText(identity.footerText);
+    setAnnouncementText(identity.studentAnnouncementText || "");
 
     void bootstrapStudentPortalSession({
       search: typeof window !== "undefined" ? window.location.search : "",
@@ -130,6 +138,9 @@ export default function StudentLearningPortalView() {
   useEffect(() => {
     if (!ready) return;
     const refresh = () => {
+      const latestIdentity = loadTeacherIdentitySSOT();
+      setFooterText(latestIdentity.footerText);
+      setAnnouncementText(latestIdentity.studentAnnouncementText || "");
       setMetric(getGradeAnalyticsAndHonorRollSSOT(studentGradeId, gradeName));
       setHistory(studentCode ? loadStudentExamHistorySSOT(studentCode) : []);
       setPersonalDiagnostics(
@@ -137,11 +148,11 @@ export default function StudentLearningPortalView() {
       );
       if (studentGradeId && studentCode && !isTeacherPreview) {
         const active = loadActiveExamsForGradeSSOT(studentGradeId);
-        setPendingExamsCount(
-          active.filter((ex) => !findStudentSubmissionForExamSSOT(ex.examId, studentCode)).length
+        setUnsolvedActiveExams(
+          active.filter((ex) => !findStudentSubmissionForExamSSOT(ex.examId, studentCode))
         );
       } else {
-        setPendingExamsCount(0);
+        setUnsolvedActiveExams([]);
       }
     };
     const pullCloud = () => {
@@ -162,6 +173,7 @@ export default function StudentLearningPortalView() {
       if (activeTabId !== "live_exam") pullCloud();
     }, 60_000);
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, refresh);
     window.addEventListener(STUDENTS_REGISTRY_UPDATED_EVENT, refresh);
     window.addEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, refresh);
     window.addEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, refresh);
@@ -169,6 +181,7 @@ export default function StudentLearningPortalView() {
     return () => {
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, refresh);
       window.removeEventListener(STUDENTS_REGISTRY_UPDATED_EVENT, refresh);
       window.removeEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, refresh);
       window.removeEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, refresh);
@@ -183,37 +196,32 @@ export default function StudentLearningPortalView() {
       <TopFourCentersNavigationBar activeCenter="student" />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
-        <section className="platform-hero-banner rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-lg sm:text-xl font-black">
-              {isTeacherPreview ? "معاينة شاشة الطالب" : `أهلاً ${studentName}`}
-            </h1>
-            <p className="text-xs font-bold text-[var(--hero-muted)] flex flex-wrap items-center gap-2">
-              <span>{gradeName}</span>
-              {studentCode && !isTeacherPreview && (
-                <span className="px-2 py-0.5 rounded-full bg-white/12 border border-white/15 font-mono text-[11px] text-[var(--hero-fg)]">
-                  كودك: {studentCode.replace(/^MATH-/i, "")}
-                </span>
-              )}
-            </p>
-          </div>
-          {isTeacherPreview && (
-            <select
-              value={studentGradeId}
-              onChange={(e) => setStudentGradeId(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-white/20 bg-white/12 text-[var(--hero-fg)] text-xs font-black outline-none"
-            >
-              {enabledGrades.map((g) => (
-                <option key={g.id} value={g.id} className="text-slate-900">{g.nameArabic}</option>
-              ))}
-            </select>
-          )}
-        </section>
+        <StudentPortalHeroBanner
+          isTeacherPreview={isTeacherPreview}
+          studentName={studentName}
+          studentCode={studentCode}
+          studentGradeId={studentGradeId}
+          gradeName={gradeName}
+          enabledGrades={enabledGrades}
+          history={history}
+          onChangePreviewGrade={setStudentGradeId}
+        />
+
+        <StudentTeacherAnnouncementBanner announcementText={announcementText} />
 
         <SegmentedWorkspaceTabsBar tabs={STUDENT_PORTAL_TABS} activeTabId={activeTabId} onSelectTab={setActiveTabId} />
 
         {activeTabId === "overview" && metric && (
           <div key="overview" className="platform-fade-in space-y-5">
+            {!isTeacherPreview && (
+              <StudentActiveExamCountdownBanner
+                unsolvedExams={unsolvedActiveExams}
+                onStartExam={(examId) => {
+                  setTargetExamId(examId);
+                  setActiveTabId("live_exam");
+                }}
+              />
+            )}
             <section className="platform-card rounded-3xl p-5 sm:p-6 space-y-4">
               <h2 className="text-base font-black text-[var(--text-primary)] flex items-center gap-2">
                 <PlatformVectorIcon name="crown" className="w-5 h-5 text-[var(--brand-gold)]" />
@@ -265,7 +273,17 @@ export default function StudentLearningPortalView() {
 
         {activeTabId === "grades" && (
           <div key="grades" className="platform-fade-in">
-            <StudentGradesLedgerTab history={history} studentNameAr={studentName} studentCode={studentCode} gradeNameAr={gradeName} isTeacherPreview={isTeacherPreview} />
+            <StudentGradesLedgerTab
+              history={history}
+              studentNameAr={studentName}
+              studentCode={studentCode}
+              gradeNameAr={gradeName}
+              isTeacherPreview={isTeacherPreview}
+              onOpenExamReview={(examId) => {
+                setTargetExamId(examId);
+                setActiveTabId("live_exam");
+              }}
+            />
           </div>
         )}
         {activeTabId === "live_exam" && (
@@ -281,7 +299,7 @@ export default function StudentLearningPortalView() {
       <footer className="max-w-4xl mx-auto w-full px-4 pt-10 text-center text-xs font-bold text-[var(--text-secondary)]">{footerText}</footer>
       <StudentMobileBottomDock
         activeTabId={activeTabId}
-        pendingExamsCount={pendingExamsCount}
+        pendingExamsCount={unsolvedActiveExams.length}
         onSelectTab={setActiveTabId}
       />
     </div>
