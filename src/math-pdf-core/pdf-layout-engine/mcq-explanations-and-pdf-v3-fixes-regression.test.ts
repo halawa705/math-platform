@@ -17,6 +17,8 @@ import { buildFinalReviewNotebookLMPrompt } from "../prompts/final-review-prompt
 import { buildOfficialExamNotebookLMPrompt } from "../prompts/official-exam-prompt-builder";
 import { solveSegmentPillOrBracketPlacement } from "../geometry-engine/svg-label-collision-layout-solver";
 import { hasMeaningfulMcqExplanation } from "./mcq-explanation-extractor-helper";
+import { buildIsolatedA4PrintCss } from "../../features/pdf-preview-controls/pdf-print-stylesheet-builder";
+import { DEFAULT_PDF_PRINT_SETTINGS_SSOT } from "../ssot/pdf-print-settings-ssot";
 import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
 
 const mkItem = (overrides: Partial<PrintableMathQuestionItem> & { id: string }): PrintableMathQuestionItem => ({
@@ -225,5 +227,15 @@ describe("MCQ Explanations & PDF v3 (26-page) Fixes Regression", () => {
     });
     // Must stay on the outer (left) side of edge FD (x < 88), never flipping right inside triangle
     expect(res.lx).toBeLessThan(88);
+  });
+
+  it("uses mix-blend-mode: normal for front watermark during print to prevent rasterized 94MB PDF bloat", () => {
+    const css = buildIsolatedA4PrintCss({
+      settings: DEFAULT_PDF_PRINT_SETTINGS_SSOT,
+      isAppleWebKit: false,
+    });
+    expect(css).toContain('[data-pdf-watermark="true"][data-watermark-front="true"]');
+    expect(css).toContain("z-index: 50 !important; mix-blend-mode: normal !important;");
+    expect(css).not.toContain("mix-blend-mode: multiply");
   });
 });

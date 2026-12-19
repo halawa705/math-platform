@@ -114,7 +114,7 @@ export function buildIsolatedA4PrintCss(params: {
     .sovereign-a4-page-sheet:last-of-type { page-break-after: auto !important; break-after: auto !important; }
     .mixed-orientation-sheet-shell { width: auto !important; height: auto !important; display: block !important; margin: 0 !important; padding: 0 !important; }
     ${mixedOrientationRules}
-    [data-pdf-watermark="true"][data-watermark-front="true"] { z-index: 50 !important; mix-blend-mode: multiply !important; }
+    [data-pdf-watermark="true"][data-watermark-front="true"] { z-index: 50 !important; mix-blend-mode: normal !important; }
     .grid.grid-cols-2 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     .grid.grid-cols-4 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
     .grid.grid-cols-12 { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
