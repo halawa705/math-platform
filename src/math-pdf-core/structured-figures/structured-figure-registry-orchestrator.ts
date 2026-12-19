@@ -89,7 +89,7 @@ export function resolveStructuredFigureFromInput(params: {
   if (spec.template === "cartesian_graph") {
     return {
       handled: true,
-      graphSpec: buildStructuredCartesianGraph(spec),
+      graphSpec: buildStructuredCartesianGraph(spec, contextPromptArabic),
       diagnosticsAr: validation.warningsAr.length > 0 ? validation.warningsAr : undefined,
       rawTag: extracted.rawTag,
     };

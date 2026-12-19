@@ -21,6 +21,7 @@ export interface PDFPreviewTopActionBarProps {
   readonly effectiveFontSizePt?: PDFPrintSettingsStateSSOT["exactFontSizePt"];
   readonly isToolsOpen: boolean;
   readonly driveFeedback: string | null;
+  readonly isAlreadySaved?: boolean;
   readonly onClosePreview?: () => void;
   readonly questionsCount?: number;
   readonly onOpenQuestionsEditor?: () => void;
@@ -35,6 +36,7 @@ export default function PDFPreviewTopActionBar({
   effectiveFontSizePt,
   isToolsOpen,
   driveFeedback,
+  isAlreadySaved = false,
   onClosePreview,
   questionsCount = 0,
   onOpenQuestionsEditor,
@@ -140,9 +142,32 @@ export default function PDFPreviewTopActionBar({
         <button
           type="button"
           onClick={onSaveToDrive}
-          className="min-h-[44px] rounded-xl bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-100 text-xs font-black cursor-pointer truncate px-2"
+          title={
+            isAlreadySaved
+              ? "تم حفظ هذه المذكرة مسبقاً — اضغط لحفظ أي تعديلات جديدة فوق النسخة المحفوظة"
+              : "حفظ هذه المذكرة في خزينة الموقع"
+          }
+          className={`min-h-[44px] rounded-xl text-xs font-black cursor-pointer px-2 transition-colors ${
+            isAlreadySaved && !driveFeedback
+              ? "bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-400 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/60"
+              : "bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-100 truncate"
+          }`}
         >
-          💾 {driveFeedback || "حفظ في الموقع"}
+          {driveFeedback ? (
+            <>💾 {driveFeedback}</>
+          ) : isAlreadySaved ? (
+            <span className="inline-flex items-center justify-center gap-1 min-w-0 max-w-full">
+              <span className="truncate">💾 حفظ في الموقع</span>
+              <span
+                className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-black shrink-0"
+                aria-label="محفوظ مسبقاً"
+              >
+                ✓
+              </span>
+            </span>
+          ) : (
+            <>💾 حفظ في الموقع</>
+          )}
         </button>
         <Link
           href="/library?tab=archive"

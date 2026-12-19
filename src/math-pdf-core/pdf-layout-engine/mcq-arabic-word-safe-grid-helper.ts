@@ -6,6 +6,7 @@
  */
 
 import { estimateVisualChoiceLength } from "./compact-mcq-inline-prompt-renderer";
+import { isCompoundMultiPartMcqChoice } from "./mcq-compound-choice-display-formatter";
 
 export const MODULE_ID_MCQ_ARABIC_WORD_SAFE_GRID_HELPER =
   "mcq_arabic_word_safe_grid_helper" as const;
@@ -30,7 +31,11 @@ export function resolveWordSafeMcqGridColumns(params: {
   const { choices, isNarrowContext, hasFigure = false } = params;
   if (choices.length === 0) return 4;
 
-  const maxLen = Math.max(...choices.map(estimateVisualChoiceLength));
+  const maxLen = Math.max(
+    ...choices.map(
+      (c) => estimateVisualChoiceLength(c) + (isCompoundMultiPartMcqChoice(c) ? 5 : 0)
+    )
+  );
   const hasCompoundMath = hasCompoundMathChoice(choices);
   const hasSpacesOrArabicWord = hasSpacesOrArabicWordChoice(choices);
 
@@ -67,7 +72,11 @@ export function resolveWordSafeMcqGridColumns(params: {
 
 export function resolveMobileExamMcqGridClass(choices: readonly string[]): string {
   if (!choices || choices.length === 0) return "grid-cols-1 sm:grid-cols-2 gap-2.5";
-  const maxLen = Math.max(...choices.map(estimateVisualChoiceLength));
+  const maxLen = Math.max(
+    ...choices.map(
+      (c) => estimateVisualChoiceLength(c) + (isCompoundMultiPartMcqChoice(c) ? 5 : 0)
+    )
+  );
   const hasCompoundMath = hasCompoundMathChoice(choices);
   const hasSpacesOrArabicWord = hasSpacesOrArabicWordChoice(choices);
 

@@ -149,6 +149,10 @@
   white-space: normal !important;
 }
 
+.math-fit-wrap .katex .base {
+  white-space: nowrap !important;
+}
+
 @media print {
   @page {
     size: A4 portrait;

@@ -19,6 +19,8 @@ export function estimateVisualChoiceLength(choiceText: string): number {
   if (!choiceText) return 0;
   return choiceText
     .replace(/\$/g, "")
+    .replace(/\\[()]/g, "")
+    .replace(/\\([{}])/g, "$1")
     .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "$1/$2")
     .replace(/\\sqrt\{([^}]+)\}/g, "√$1")
     .replace(/\\[a-zA-Z]+/g, "X")

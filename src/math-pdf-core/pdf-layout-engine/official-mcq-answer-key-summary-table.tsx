@@ -18,6 +18,7 @@ import type {
   PrintThemePaletteTokens,
 } from "./a4-vector-html-sheet-renderer";
 import { estimateVisualChoiceLength } from "./compact-mcq-inline-prompt-renderer";
+import { formatCompoundMcqChoiceForDisplay } from "./mcq-compound-choice-display-formatter";
 import { PdfKeyIcon } from "./pdf-inline-vector-badge-icons";
 
 export const MODULE_ID_OFFICIAL_MCQ_ANSWER_KEY_SUMMARY_TABLE =
@@ -100,7 +101,7 @@ export function OfficialMcqAnswerKeySummaryTable({
                 <bdi dir="ltr" className="font-black text-slate-800 shrink-0">({letter})</bdi>
                 {showChoiceValue && (
                   <span className="min-w-0 truncate inline-flex items-center">
-                    <SafeKaTeXBiDiMathRenderer text={choiceVal} numeralMode={numeralMode} notationLanguage={notationLanguage} className="whitespace-nowrap inline-flex items-center" />
+                    <SafeKaTeXBiDiMathRenderer text={formatCompoundMcqChoiceForDisplay(choiceVal)} numeralMode={numeralMode} notationLanguage={notationLanguage} className="whitespace-nowrap inline-flex items-center" />
                   </span>
                 )}
               </span>

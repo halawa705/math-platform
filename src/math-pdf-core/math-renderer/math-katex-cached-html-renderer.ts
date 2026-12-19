@@ -6,6 +6,7 @@
 
 import katex from "katex";
 import { degradeLatexToPlainUnicode } from "@math-pdf-core/math-text/math-leak-final-gate";
+import { protectCompactKatexGroupsFromMidBreak } from "./math-katex-nobreak-group-protector";
 
 export const MODULE_ID_MATH_KATEX_CACHED_HTML_RENDERER =
   "math_katex_cached_html_renderer" as const;
@@ -23,20 +24,28 @@ export function renderKatexHtmlCached(latex: string): string {
 
   let html: string;
   const slantedLatex = latex.replace(/\\parallel\b/g, "\\mathrel{/\\mkern-2.5mu/}");
-  try {
+  const protectedLatex = protectCompactKatexGroupsFromMidBreak(slantedLatex);
+  const renderSafe = (source: string) => {
     const rawKatexHtml = katex
-      .renderToString(slantedLatex, { throwOnError: true, strict: "ignore", output: "html" })
+      .renderToString(source, { throwOnError: true, strict: "ignore", output: "html" })
       .replace('<span class="katex">', '<span class="katex" dir="ltr">');
     const withSafeBreaks =
-      slantedLatex.length > 26
+      source.length > 26
         ? rawKatexHtml.replace(/<\/span><span class="base">/g, '</span><wbr><span class="base">')
         : rawKatexHtml;
-    html = withSafeBreaks.replace(
+    return withSafeBreaks.replace(
       /([\u0600-\u06FF]+(?:\s+[\u0600-\u06FF]+)*)/g,
       '<bdi dir="rtl" style="unicode-bidi:isolate">$1</bdi>'
     );
+  };
+  try {
+    html = renderSafe(protectedLatex);
   } catch {
-    html = `<span dir="ltr">${escapeHtml(degradeLatexToPlainUnicode(latex))}</span>`;
+    try {
+      html = protectedLatex !== slantedLatex ? renderSafe(slantedLatex) : `<span dir="ltr">${escapeHtml(degradeLatexToPlainUnicode(latex))}</span>`;
+    } catch {
+      html = `<span dir="ltr">${escapeHtml(degradeLatexToPlainUnicode(latex))}</span>`;
+    }
   }
   if (htmlCache.size >= MAX_CACHE_SIZE) {
     const oldest = htmlCache.keys().next().value;

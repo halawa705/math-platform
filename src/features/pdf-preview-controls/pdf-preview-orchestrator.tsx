@@ -40,6 +40,7 @@ import PDFPreviewFigureQuickEditModal from "./pdf-preview-figure-quick-edit-moda
 import PDFPreviewRedWarningBanner from "./pdf-preview-red-warning-banner";
 import PDFPreviewFormsPillTabs from "./pdf-preview-forms-pill-tabs";
 import PdfLowerPrimaryEasternNumeralReminderBanner from "./pdf-lower-primary-eastern-numeral-reminder-banner";
+import { usePreviewDocumentVaultSavedState } from "./use-preview-document-vault-saved-state";
 
 export interface PDFPreviewOrchestratorProps {
   readonly customTitle?: string; readonly customQuestions?: readonly PrintableMathQuestionItem[]; readonly customForms?: readonly PrintableExamFormGroup[];
@@ -201,6 +202,9 @@ export default function PDFPreviewOrchestrator({
     if (title.includes("مراجعة")) return "final_review";
     return title.includes("اختبار") ? "exam" : "booklet";
   };
+  const currentDocTitle = settings.customDocumentTitle || customTitle || "مذكرة رياضيات رسمية";
+  const currentDocKind = resolveVaultDocKind(currentDocTitle);
+  const isAlreadySaved = usePreviewDocumentVaultSavedState({ titleAr: currentDocTitle, docKind: currentDocKind, gradeAr: gradeNameAr || "غير محدد", difficultyLevel });
 
   const handleSaveToDrive = async () => {
     const title = settings.customDocumentTitle || customTitle || "مذكرة رياضيات رسمية";
@@ -254,7 +258,7 @@ export default function PDFPreviewOrchestrator({
   return (
     <div className="flex flex-col gap-3 w-full">
       <PDFPreviewTopActionBar
-        settings={settings} effectiveFontSizePt={effectivePreviewFontPt} isToolsOpen={isToolsOpen} driveFeedback={driveFeedback}
+        settings={settings} effectiveFontSizePt={effectivePreviewFontPt} isToolsOpen={isToolsOpen} driveFeedback={driveFeedback} isAlreadySaved={isAlreadySaved}
         onClosePreview={onClosePreview} questionsCount={questionsCount ?? (customForms ? customForms.reduce((s, f) => s + f.questions.length, 0) : questions.length)}
         onOpenQuestionsEditor={onOpenQuestionsEditor} onUpdateSettings={handleUpdateSettings} onPrintNow={handlePrintNow}
         onSaveToDrive={handleSaveToDrive} onToggleTools={() => setIsToolsOpen((v) => !v)}

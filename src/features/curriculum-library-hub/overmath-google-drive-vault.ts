@@ -198,6 +198,30 @@ export const updateVaultRecordPatchOrDriveUrl = updateVaultRecordFullMetadata;
 
 const normalizeMatchKey = (v?: string): string => (v || "").replace(/\s+/g, " ").trim().toLowerCase();
 
+export function findMatchingOvermathDriveRecord(input: {
+  readonly existingRecordId?: string;
+  readonly titleAr: string;
+  readonly docKind: VaultDocumentKind;
+  readonly gradeAr: string;
+  readonly termNumber?: 1 | 2;
+  readonly difficultyLevel?: MathDifficultyLevel;
+}): OvermathDriveArchivedRecord | undefined {
+  const current = loadOvermathDriveArchive();
+  const normTitle = normalizeMatchKey(input.titleAr);
+  const normGrade = normalizeMatchKey(input.gradeAr);
+  return (
+    (input.existingRecordId ? current.find((r) => r.id === input.existingRecordId) : undefined) ??
+    current.find(
+      (r) =>
+        r.docKind === input.docKind &&
+        (r.termNumber ?? 1) === (input.termNumber ?? 1) &&
+        (r.difficultyLevel ?? undefined) === (input.difficultyLevel ?? undefined) &&
+        normalizeMatchKey(r.gradeAr) === normGrade &&
+        normalizeMatchKey(r.titleAr) === normTitle
+    )
+  );
+}
+
 export function saveDocumentToOvermathDriveVault(input: {
   readonly existingRecordId?: string;
   readonly titleAr: string; readonly docKind: VaultDocumentKind; readonly branchAr: string;
@@ -210,18 +234,7 @@ export function saveDocumentToOvermathDriveVault(input: {
   readonly settings?: PDFPrintSettingsStateSSOT; readonly htmlContent?: string;
 }): OvermathDriveArchivedRecord {
   const current = loadOvermathDriveArchive();
-  const normTitle = normalizeMatchKey(input.titleAr);
-  const normGrade = normalizeMatchKey(input.gradeAr);
-  const matched =
-    (input.existingRecordId ? current.find((r) => r.id === input.existingRecordId) : undefined) ??
-    current.find(
-      (r) =>
-        r.docKind === input.docKind &&
-        (r.termNumber ?? 1) === (input.termNumber ?? 1) &&
-        (r.difficultyLevel ?? undefined) === (input.difficultyLevel ?? undefined) &&
-        normalizeMatchKey(r.gradeAr) === normGrade &&
-        normalizeMatchKey(r.titleAr) === normTitle
-    );
+  const matched = findMatchingOvermathDriveRecord(input);
 
   const docId = matched?.id ?? `doc_${Date.now()}`;
   const folderSegments = buildOvermathDriveFolderSegments(input.termNumber, input.docKind, input.gradeAr, input.unitAr);

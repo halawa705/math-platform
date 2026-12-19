@@ -23,6 +23,7 @@ import { EmbeddedGeometrySVGDocker } from "./embedded-geometry-svg-docker";
 import { renderEditorialHighlightedPrompt } from "./editorial-highlighted-prompt-renderer";
 import { PdfPinIcon } from "./pdf-inline-vector-badge-icons";
 import { resolveWordSafeMcqGridColumns } from "./mcq-arabic-word-safe-grid-helper";
+import { formatCompoundMcqChoiceForDisplay } from "./mcq-compound-choice-display-formatter";
 import { isWideFrequencyTableSvgMarkup } from "../statistics-engine/frequency-table-svg-detector";
 import { ModernEditorialTryYourselfBadge } from "./modern-editorial-try-yourself-badge";
 
@@ -108,7 +109,7 @@ export function ModernEditorialMcqRow({
   });
   const gridColsClass =
     colsCount === 4
-      ? "grid-cols-4 gap-x-2 gap-y-0.5"
+      ? "grid-cols-4 gap-x-3 gap-y-0.5"
       : colsCount === 2
         ? "grid-cols-2 gap-x-3 gap-y-0.5"
         : "grid-cols-1 gap-y-0.5";
@@ -245,7 +246,7 @@ export function ModernEditorialMcqRow({
                       className="flex-1 min-w-0 text-right font-extrabold text-[0.91em] break-words leading-tight"
                     >
                       <SafeKaTeXBiDiMathRenderer
-                        text={choiceText}
+                        text={formatCompoundMcqChoiceForDisplay(choiceText)}
                         numeralMode={numeralMode}
                         notationLanguage={notationLanguage}
                         className="!leading-[1.28]"

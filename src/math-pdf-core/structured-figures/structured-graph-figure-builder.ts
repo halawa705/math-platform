@@ -16,12 +16,14 @@ import type {
   CartesianGraphFigureSpec,
   NumberLineFigureSpec,
 } from "./structured-figure-spec-ssot";
+import { enrichCartesianGraphFromPrompt } from "./cartesian-graph-prompt-triangle-enricher";
 
 export const MODULE_ID_STRUCTURED_GRAPH_FIGURE_BUILDER =
   "structured_graph_figure_builder" as const;
 
 export function buildStructuredCartesianGraph(
-  spec: CartesianGraphFigureSpec
+  spec: CartesianGraphFigureSpec,
+  contextPromptArabic?: string
 ): CartesianGraphSpec {
   const pts = spec.points ?? [];
   const xs = pts.map((p) => p.x);
@@ -48,27 +50,30 @@ export function buildStructuredCartesianGraph(
           : undefined),
   }));
 
-  return {
-    xMin: spec.xMin ?? autoMinX,
-    xMax: spec.xMax ?? autoMaxX,
-    yMin: spec.yMin ?? autoMinY,
-    yMax: spec.yMax ?? autoMaxY,
-    ...(spec.xStep !== undefined ? { xStep: spec.xStep } : {}),
-    ...(spec.yStep !== undefined ? { yStep: spec.yStep } : {}),
-    ...(spec.xLabel ? { xAxisLabel: spec.xLabel } : {}),
-    ...(spec.yLabel ? { yAxisLabel: spec.yLabel } : {}),
-    functions,
-    points: pts.map((p) => ({
-      x: p.x,
-      y: p.y,
-      label: p.label,
-      style: p.style ?? "solid",
-    })),
-    polygons: spec.polygons?.map((poly) => ({ vertices: poly.vertices })),
-    ...(spec.inclinationAngle ? { inclinationAngle: spec.inclinationAngle } : {}),
-    ...(spec.projections ? { projections: spec.projections } : {}),
-    titleArabic: spec.title,
-  };
+  return enrichCartesianGraphFromPrompt(
+    {
+      xMin: spec.xMin ?? autoMinX,
+      xMax: spec.xMax ?? autoMaxX,
+      yMin: spec.yMin ?? autoMinY,
+      yMax: spec.yMax ?? autoMaxY,
+      ...(spec.xStep !== undefined ? { xStep: spec.xStep } : {}),
+      ...(spec.yStep !== undefined ? { yStep: spec.yStep } : {}),
+      ...(spec.xLabel ? { xAxisLabel: spec.xLabel } : {}),
+      ...(spec.yLabel ? { yAxisLabel: spec.yLabel } : {}),
+      functions,
+      points: pts.map((p) => ({
+        x: p.x,
+        y: p.y,
+        label: p.label,
+        style: p.style ?? "solid",
+      })),
+      polygons: spec.polygons?.map((poly) => ({ vertices: poly.vertices })),
+      ...(spec.inclinationAngle ? { inclinationAngle: spec.inclinationAngle } : {}),
+      ...(spec.projections ? { projections: spec.projections } : {}),
+      titleArabic: spec.title,
+    },
+    contextPromptArabic
+  );
 }
 
 function isUnboundedEndpointValue(raw: unknown): boolean {

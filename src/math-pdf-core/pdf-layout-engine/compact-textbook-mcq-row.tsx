@@ -27,6 +27,7 @@ import {
 } from "./compact-mcq-inline-prompt-renderer";
 import { resolveMcqChoiceVisualTokens } from "./pdf-mcq-choice-palette-resolver";
 import { resolveWordSafeMcqGridColumns } from "./mcq-arabic-word-safe-grid-helper";
+import { formatCompoundMcqChoiceForDisplay } from "./mcq-compound-choice-display-formatter";
 
 export const MODULE_ID_COMPACT_TEXTBOOK_MCQ_ROW = "compact_textbook_mcq_row" as const;
 
@@ -144,7 +145,7 @@ export function CompactTextbookMcqRow({
                 className="flex-1 min-w-0 text-right font-extrabold text-[0.92em] break-words leading-tight"
               >
                 <SafeKaTeXBiDiMathRenderer
-                  text={choiceText}
+                  text={formatCompoundMcqChoiceForDisplay(choiceText)}
                   numeralMode={numeralMode}
                   notationLanguage={notationLanguage}
                   className="!leading-[1.28]"
