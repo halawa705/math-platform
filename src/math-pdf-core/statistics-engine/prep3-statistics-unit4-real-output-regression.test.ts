@@ -128,7 +128,7 @@ describe("Prep-3 Unit-4 Statistics System-Wide Fixes Regression", () => {
     // End-to-end check inside mergeFinalReviewThreeStagesToPrintableItems: solution gets table, prompt stays clean
     const merged = mergeFinalReviewThreeStagesToPrintableItems({
       stage1Raw:
-        "#1 [رسم إحصائي: نوع=مخطط النقاط ; أدنى=10 ; أقصى=30 ; النقاط=10, 20, 30] ما مدى القيم؟\n(أ) 10\n(ب) 20\n(جـ) 3.2\n(د) 5\nالإجابة الصحيحة: (ب) 20",
+        '#1 [شكل: {"template":"dot_plot","counts":"10:1,20:1,30:1"}] ما مدى القيم؟\n(أ) 10\n(ب) 20\n(جـ) 3.2\n(د) 5\nالإجابة الصحيحة: (ب) 20',
       stage2Raw: "#1 احسب الانحراف المعياري للقيم: 8، 9، 7، 6، 5.",
       stage3Raw: "#1 الوسط الحسابي = 7، سيجما = 1.41",
       branchId: "statistics_probability",
@@ -138,7 +138,7 @@ describe("Prep-3 Unit-4 Statistics System-Wide Fixes Regression", () => {
     expect(merged).toHaveLength(2);
     expect(merged[0].mcqChoicesAr?.[2]).toBe("3.2");
     expect(merged[0].geometryFigure?.rawSvgMarkup).toContain("<svg");
-    expect(merged[0].promptAr).not.toContain("نوع=مخطط النقاط");
+    expect(merged[0].promptAr).not.toContain("dot_plot");
     expect(merged[1].promptAr).not.toContain("| $x$ |");
     expect(merged[1].solutionStepsAr?.some((s) => s.includes("| $x$ | $x - \\bar{x}$ |"))).toBe(true);
   });

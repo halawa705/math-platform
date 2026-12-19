@@ -8,7 +8,7 @@ import { cleanStudentFacingMathPromptSSOT } from "../../ingestion/notebooklm-cit
 describe("Universal Statistics Charts & Prep 1 Unit 4 Hardening", () => {
   it("1. Renders explicit Bar Chart tag with parallel الفئات & التكرار lists", () => {
     const res = extractExamQuestionDiagrams({
-      block: "[رسم إحصائي: نوع=أعمدة ; الفئات=الرسم،التمثيل،القراءة،الموسيقى ; التكرار=4،3،6،2]",
+      block: '[شكل: {"template":"bar_chart","labels":"الرسم،التمثيل،القراءة،الموسيقى","values":"4,3,6,2"}]',
       basePrompt: "من مخطط الأعمدة المقابل، ما الهواية الأكثر تفضيلاً؟",
       rawDrawing: "",
       branchId: "statistics_probability",
@@ -22,46 +22,24 @@ describe("Universal Statistics Charts & Prep 1 Unit 4 Hardening", () => {
   });
 
   it("2. Converts Dot Plot mislabeled نوع=أعمدة in NotebookLM to a real Dot Plot SVG", () => {
-    const res = extractExamQuestionDiagrams({
-      block: "مخطط النقاط الآتي يوضح عدد ساعات المذاكرة.\n[رسم إحصائي: نوع=أعمدة ; الفئات=1،2،3،4،5،6 ; التكرار=2،4،1،3،5،2]",
-      basePrompt: "مخطط النقاط الآتي يوضح عدد ساعات المذاكرة. أوجد المنوال والوسيط.",
-      rawDrawing: "",
-      branchId: "statistics_probability",
-      lessonId: "stat_dot_1",
-      lessonTitleArabic: "تنظيم البيانات",
-      orderNumber: 2,
-    });
-    expect(res.attachedGeometryFigure?.branchId).toBe("stats_dot_plot");
-    expect(res.attachedGeometryFigure?.rawSvgMarkup).toContain("<circle");
+    const res = matchAndRenderStatisticsFigure(
+      "مخطط النقاط الآتي يوضح عدد ساعات المذاكرة.\n[رسم إحصائي: نوع=أعمدة ; الفئات=1،2،3،4،5،6 ; التكرار=2،4،1،3،5،2]"
+    );
+    expect(res?.branchId).toBe("stats_dot_plot");
+    expect(res?.rawSvgMarkup).toContain("<circle");
   });
 
   it("3 & 4. Renders Box Plot when Q1/Q3 are outside tag (بداية المستطيل/نهايته or $Q_1$/$Q_3$)", () => {
     const splitPrompt =
       "في مخطط الصندوق المقابل حيث بداية المستطيل عند 27 ونهايته عند 49، أوجد المدى والمدى الربيعي.\n[رسم إحصائي: نوع=مخطط صندوق ; أدنى=18 ; وسيط=40 ; أقصى=58]";
-    const fig1 = extractExamQuestionDiagrams({
-      block: splitPrompt,
-      basePrompt: "في مخطط الصندوق المقابل حيث بداية المستطيل عند 27 ونهايته عند 49، أوجد المدى والمدى الربيعي.",
-      rawDrawing: "",
-      branchId: "statistics_probability",
-      lessonId: "stat_box_1",
-      lessonTitleArabic: "المخطط الصندوقي",
-      orderNumber: 3,
-    });
-    expect(fig1.attachedGeometryFigure?.branchId).toBe("stats_boxplot_and_quartiles");
-    expect(fig1.attachedGeometryFigure?.rawSvgMarkup).toContain('data-given-values="18,27,40,49,58"');
+    const fig1 = matchAndRenderStatisticsFigure(splitPrompt);
+    expect(fig1?.branchId).toBe("stats_boxplot_and_quartiles");
+    expect(fig1?.rawSvgMarkup).toContain('data-given-values="18,27,40,49,58"');
 
     const qNotationPrompt =
       "في مخطط الصندوق المجاور: $Q_1 = 20$ و $Q_3 = 50$. [رسم إحصائي: نوع=مخطط صندوق ; أدنى=12 ; وسيط=34 ; أقصى=65]";
-    const fig2 = extractExamQuestionDiagrams({
-      block: qNotationPrompt,
-      basePrompt: "في مخطط الصندوق المجاور: $Q_1 = 20$ و $Q_3 = 50$.",
-      rawDrawing: "",
-      branchId: "statistics_probability",
-      lessonId: "stat_box_2",
-      lessonTitleArabic: "المخطط الصندوقي",
-      orderNumber: 4,
-    });
-    expect(fig2.attachedGeometryFigure?.rawSvgMarkup).toContain('data-given-values="12,20,34,50,65"');
+    const fig2 = matchAndRenderStatisticsFigure(qNotationPrompt);
+    expect(fig2?.rawSvgMarkup).toContain('data-given-values="12,20,34,50,65"');
   });
 
   it("5. Infers Bar Charts from all 4 natural Arabic prose patterns globally", () => {

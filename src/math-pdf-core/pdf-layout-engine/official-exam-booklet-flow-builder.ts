@@ -164,8 +164,8 @@ export function buildOfficialExamBookletFlowItems(params: {
   }
 
   const mcqNumMap: Record<string, number> = {};
-  nonExampleQuestions.filter(isMcqQuestion).forEach((q) => {
-    mcqNumMap[q.id] = q.questionNumber;
+  nonExampleQuestions.filter(isMcqQuestion).forEach((q, idx) => {
+    mcqNumMap[q.id] = idx + 1;
   });
 
   if (showAnswersSection && (hasMcqs || answerableQuestions.length > 0)) {
