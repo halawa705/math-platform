@@ -36,6 +36,8 @@ const COMPACT_MATH_PROMPT_INVARIANTS_AR: readonly string[] = [
 
 export function buildSharedMathInvariantsPromptBlock(params: {
   readonly branchId: MathBranchId;
+  readonly coveredBranchIds?: readonly MathBranchId[];
+  readonly branchHeaderLabelAr?: string;
   readonly notationLanguage?: MathNotationLanguage;
   readonly lessonTitleArabic?: string;
   readonly unitTitleArabic?: string;
@@ -44,6 +46,8 @@ export function buildSharedMathInvariantsPromptBlock(params: {
   readonly sourcePriorityOverrideAr?: string;
 }): string {
   const branchSpec = MATH_BRANCHES_SSOT[params.branchId];
+  const isMultiBranch = (params.coveredBranchIds?.length ?? 0) >= 2;
+  const effectiveBranchLabel = params.branchHeaderLabelAr?.trim() || (isMultiBranch ? "الرياضيات الشاملة" : branchSpec.nameArabic);
   const effectiveNotation: MathNotationLanguage = params.notationLanguage ?? "english";
   const notationRule =
     effectiveNotation === "english"
@@ -52,6 +56,7 @@ export function buildSharedMathInvariantsPromptBlock(params: {
 
   const geometryDirective = buildSmartGeometryPromptGuidance({
     branchId: params.branchId,
+    coveredBranchIds: params.coveredBranchIds,
     notationLanguage: effectiveNotation,
     lessonTitleArabic: params.lessonTitleArabic,
     unitTitleArabic: params.unitTitleArabic,
@@ -60,7 +65,7 @@ export function buildSharedMathInvariantsPromptBlock(params: {
   });
 
   const trigDirective =
-    params.branchId === "trigonometry"
+    params.branchId === "trigonometry" || params.coveredBranchIds?.includes("trigonometry")
       ? "📐 حساب المثلثات: لقوانين الزوايا الخاصة (30°، 60°، 45°)، رتّب النسب في جدول مقارنة منظم (الزاوية | جا | جتا | ظا)، واجعل كل خطوة حل واضحة ومؤطرة لتجنب تداخل الكسور."
       : undefined;
 
@@ -72,7 +77,7 @@ export function buildSharedMathInvariantsPromptBlock(params: {
   return [
     params.sourcePriorityOverrideAr ?? SOURCE_PRIORITY_HIERARCHY_RULE_AR,
     EXHAUSTIVE_IDEA_SPECTRUM_RULE_AR,
-    `📌 الفرع (${branchSpec.nameArabic}) | الرموز: ${notationRule}.`,
+    `📌 الفرع (${effectiveBranchLabel}) | الرموز: ${notationRule}.`,
     ...(geometryDirective ? [geometryDirective] : []),
     ...(trigDirective ? [trigDirective] : []),
     ...compactRules,

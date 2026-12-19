@@ -6,7 +6,6 @@
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
-import { MATH_BRANCHES_SSOT } from "../ssot/math-branches-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import type { CurriculumUnitNode } from "../ssot/curriculum-hierarchy-ssot";
 import type {
@@ -16,6 +15,7 @@ import type {
 } from "./exam-forms-prompt-types";
 import type { UnitFocusWeightItem } from "./unit-focus-weights-prompt-formatter";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
+import { resolveMultiUnitPromptContext } from "./multi-unit-scope-prompt-resolver";
 import { getArabicFormLetter } from "../pdf-layout-engine/printable-exam-forms-model";
 import {
   buildExamFormsDemographicAndDifficultyBlueprint,
@@ -50,10 +50,17 @@ export interface ExamFormsPromptBuilderConfig {
 export function buildExamFormsNotebookLMPrompt(
   config: ExamFormsPromptBuilderConfig
 ): string {
-  const branchSpec = MATH_BRANCHES_SSOT[config.branchId];
   const termLabel = config.termNumber === 1 ? "ترم ١" : "ترم ٢";
   const totalQPerForm = config.mcqQuestionsCount + config.essayAndProofQuestionsCount;
   const totalAllQuestions = config.formsCount * totalQPerForm;
+  const multiUnitCtx = resolveMultiUnitPromptContext({
+    units: config.units,
+    selectedUnitIds: config.selectedUnitIds,
+    selectedLessonIds: config.selectedLessonIds,
+    fallbackBranchId: config.branchId,
+    targetedScopeArabic: config.scopeDescriptionArabic,
+    totalQuestionsCount: totalQPerForm,
+  });
   const formLettersList =
     config.formsCount <= 8
       ? Array.from({ length: config.formsCount }, (_, i) => `النموذج (${getArabicFormLetter(i)})`).join(" ، ")
@@ -66,11 +73,13 @@ export function buildExamFormsNotebookLMPrompt(
         ? "اختبار شهر"
         : "مراجعة بالنماذج";
 
-  const scopeLabel = config.scopeDescriptionArabic?.trim()
-    ? `${scopeKindText}: [${config.scopeDescriptionArabic.trim()}]`
-    : config.scopeKind === "end_of_term"
-      ? "اختبارات نهاية الترم (كامل المنهج)"
-      : `${scopeKindText} على الدروس المقررة`;
+  const scopeLabel = multiUnitCtx.explicitScopeArabic
+    ? `${scopeKindText}: [${multiUnitCtx.explicitScopeArabic}]`
+    : config.scopeDescriptionArabic?.trim()
+      ? `${scopeKindText}: [${config.scopeDescriptionArabic.trim()}]`
+      : config.scopeKind === "end_of_term"
+        ? "اختبارات نهاية الترم (كامل المنهج)"
+        : `${scopeKindText} على الدروس المقررة`;
 
   const blueprintParams = {
     units: config.units,
@@ -99,13 +108,16 @@ export function buildExamFormsNotebookLMPrompt(
     : undefined;
 
   return [
-    `مطلوب (${config.formsCount}) نماذج امتحانية رسمية بصيغة الاختبارات: [${formLettersList}] | ${branchSpec.nameArabic} | ${config.gradeNameArabic} (${termLabel}) | ${config.durationTextArabic} | ${config.totalMarksPerForm} درجة.`,
+    `مطلوب (${config.formsCount}) نماذج امتحانية رسمية بصيغة الاختبارات: [${formLettersList}] | ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic} (${termLabel}) | ${config.durationTextArabic} | ${config.totalMarksPerForm} درجة.`,
     `🎯 النطاق: ${scopeLabel} | بكل نموذج ${totalQPerForm}س بالضبط: (${config.mcqQuestionsCount}) اختر [MCQ] + (${config.essayAndProofQuestionsCount}) مقالي/برهان [PROOF/ESSAY] (إجمالي ${totalAllQuestions}س) بصياغة موجزة لصفحتين A4.`,
     blueprintBlock,
+    ...(!config.unitFocusWeights?.length && multiUnitCtx.mandatoryQuotaLineAr ? [multiUnitCtx.mandatoryQuotaLineAr] : []),
     `⚠️ ضوابط الأفكار: غطِّ الدروس بأكبر تنوع؛ امنع تكرار الفكرة عبر النماذج إلا للأفكار المهمة بالامتحانات (بأرقام وصياغة جديدة) | يُمنع المستثنى | التطابق التام مع المصادر.`,
     ...(customRule ? [customRule] : []),
     buildSharedMathInvariantsPromptBlock({
       branchId: config.branchId,
+      coveredBranchIds: multiUnitCtx.coveredBranchIds,
+      branchHeaderLabelAr: multiUnitCtx.isMultiBranch ? multiUnitCtx.effectiveBranchHeaderAr : undefined,
       notationLanguage: config.notationLanguage,
       lessonTitleArabic: combinedLessonsContext,
       gradeId: config.gradeId,

@@ -18,6 +18,7 @@ export const MODULE_ID_SMART_GEOMETRY_PROMPT_DIRECTOR =
 
 export interface GeometryPromptDetectionParams {
   readonly branchId?: MathBranchId;
+  readonly coveredBranchIds?: readonly MathBranchId[];
   readonly notationLanguage?: MathNotationLanguage;
   readonly lessonTitleArabic?: string;
   readonly unitTitleArabic?: string;
@@ -73,6 +74,24 @@ export function buildSmartGeometryPromptGuidance(
   const combined = `${params.unitTitleArabic || ""} ${params.lessonTitleArabic || ""}`.trim();
   const notation: MathNotationLanguage = params.notationLanguage || "english";
 
+  const coveredSet = new Set<MathBranchId>(
+    params.coveredBranchIds && params.coveredBranchIds.length > 0
+      ? params.coveredBranchIds
+      : params.branchId
+        ? [params.branchId]
+        : []
+  );
+  const hasCoveredGeo =
+    coveredSet.has("plane_geometry") ||
+    coveredSet.has("solid_geometry") ||
+    coveredSet.has("analytic_geometry") ||
+    coveredSet.has("trigonometry") ||
+    coveredSet.has("statics") ||
+    coveredSet.has("dynamics");
+  const hasCoveredStats = coveredSet.has("statistics_probability");
+  const hasCoveredFunctions = coveredSet.has("functions") || coveredSet.has("algebra");
+  const isMultiBranchCovered = coveredSet.size >= 2;
+
   const isGeoBranch =
     params.branchId === "plane_geometry" ||
     params.branchId === "solid_geometry" ||
@@ -81,23 +100,31 @@ export function buildSmartGeometryPromptGuidance(
     params.branchId === "statics" ||
     params.branchId === "dynamics";
 
-  const hasGeoCue = isGeoBranch || EXPLICIT_GEOMETRY_SHAPE_CUES_REGEX.test(combined);
-  const hasStatsCue = params.branchId === "statistics_probability" || STATS_CUES_REGEX.test(combined);
-  const hasFunctionsCue = params.branchId === "functions" || FUNCTIONS_CUES_REGEX.test(combined);
+  const hasGeoCue = hasCoveredGeo || isGeoBranch || EXPLICIT_GEOMETRY_SHAPE_CUES_REGEX.test(combined);
+  const hasStatsCue = hasCoveredStats || params.branchId === "statistics_probability" || STATS_CUES_REGEX.test(combined);
+  const hasFunctionsCue = hasCoveredFunctions || params.branchId === "functions" || FUNCTIONS_CUES_REGEX.test(combined);
 
-  const isComprehensiveExam = /نهاية\s*الترم|كامل\s*(?:وحدات|المنهج)/i.test(combined);
+  const unitMentionsCount = Array.from(combined.matchAll(/الوحدة\s+/g)).length;
+  const isComprehensiveExam =
+    isMultiBranchCovered ||
+    unitMentionsCount >= 2 ||
+    /نهاية\s*الترم|كامل\s*(?:وحدات|المنهج)|جميع\s+وحدات|وحدات\s+ودروس/i.test(combined);
 
-  // 1. فرع الإحصاء والاحتمالات (ما لم يكن اختبار نهاية ترم شامل) يتوجه مباشرة لتوجيهات الإحصاء حتى لو ذكر "دائرية/زوايا"
-  if ((params.branchId === "statistics_probability" || (hasStatsCue && !hasGeoCue)) && !isComprehensiveExam) {
+  // 1. فرع الإحصاء والاحتمالات (ما لم يكن اختبار نهاية ترم شامل أو متعدد الفروع) يتوجه مباشرة لتوجيهات الإحصاء
+  if (
+    !isComprehensiveExam &&
+    ((params.branchId === "statistics_probability" && !isMultiBranchCovered) ||
+      (hasStatsCue && !hasGeoCue))
+  ) {
     return buildStatisticsFigurePromptGuidance();
   }
 
   // 2. دروس/فرع الدوال البحت بدون هندسة أو شمول نهاية الترم
-  if (hasFunctionsCue && !hasGeoCue) {
+  if (!isComprehensiveExam && hasFunctionsCue && !hasGeoCue) {
     return buildCartesianFunctionsPromptGuidance(notation);
   }
 
-  // 3. المرحلة الابتدائية أو الإعدادية للهندسة (مع إرفاق توجيه مختصر للإحصاء/الدوال في الاختبارات الشاملة)
+  // 3. المرحلة الابتدائية أو الإعدادية للهندسة (مع إرفاق توجيه الإحصاء/الدوال في الاختبارات الشاملة)
   const isPrimary = isPrimaryStageContext(params);
 
   const primaryOrPrepGeo = isPrimary
@@ -105,7 +132,7 @@ export function buildSmartGeometryPromptGuidance(
     : buildPrepStageFigurePromptGuidance(notation);
 
   if (hasStatsCue) {
-    return `${primaryOrPrepGeo}\n📊📈 وللدوال/الإحصاء: \`[شكل: {...}]\` (cartesian_graph/box_plot/dot_plot/stem_and_leaf/bar_chart/pie_chart|null)، والقوائم نصاً \`"values":"1,2,3"\` \`"leaves":"0,1,4"\`.`;
+    return `${primaryOrPrepGeo}\n📊📈 وللدوال/الإحصاء: \`[شكل: {...}]\` (cartesian_graph/box_plot/dot_plot/stem_and_leaf/bar_chart/pie_chart/histogram/frequency_table|null)، والقوائم نصاً \`"values":"1,2,3"\` \`"leaves":"0,1,4"\`.`;
   }
 
   if (hasFunctionsCue || isComprehensiveExam) {

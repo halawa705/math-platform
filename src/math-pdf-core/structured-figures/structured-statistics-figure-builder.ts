@@ -15,6 +15,7 @@ import { buildPieChartSvgMarkup } from "../statistics-engine/pie-chart-svg-build
 import { buildFrequencyPolygonOrCurveSvgMarkup } from "../statistics-engine/frequency-polygon-curve-svg-builder";
 import { buildStemAndLeafPlotSvgMarkup } from "../statistics-engine/stem-and-leaf-plot-svg-builder";
 import { buildFrequencyTableSvgMarkup } from "../statistics-engine/frequency-table-svg-builder";
+import { computeCleanStatAxisBoundsAndStep } from "../statistics-engine/clean-stat-axis-step-solver";
 import type { ParsedStatisticsSpec } from "../statistics-engine/statistics-tag-parser";
 import type { StructuredFigureSpec } from "./structured-figure-spec-ssot";
 import { normalizeFrequencyTableFields } from "./structured-stats-spec-normalizer";
@@ -50,8 +51,14 @@ export function buildStructuredStatisticsFigure(
 ): CanonicalGeometryFigureIR | undefined {
   switch (spec.template) {
     case "box_plot": {
-      const span = Math.max(1, spec.max - spec.min);
-      const axisStep = span > 25 ? 5 : span > 14 ? 2 : 1;
+      const allVals = [
+        spec.min, spec.q1, spec.median, spec.q3, spec.max,
+        ...(spec.series2 ? [spec.series2.min, spec.series2.q1, spec.series2.median, spec.series2.q3, spec.series2.max] : []),
+      ];
+      const { axisMin, axisMax, step: axisStep } = computeCleanStatAxisBoundsAndStep(allVals, {
+        maxTicks: 12,
+        alignBounds: true,
+      });
       const svg = buildGrade6BoxPlotSvgMarkup(
         {
           titleArabic: spec.title || "مخطط الصندوق والطرفين",
@@ -60,8 +67,31 @@ export function buildStructuredStatisticsFigure(
           medianVal: spec.median,
           q3Val: spec.q3,
           maxVal: spec.max,
-          axisMin: Math.floor(spec.min / axisStep) * axisStep,
-          axisMax: Math.ceil(spec.max / axisStep) * axisStep,
+          ...(spec.minLabel ? { minLabel: spec.minLabel } : {}),
+          ...(spec.q1Label ? { q1Label: spec.q1Label } : {}),
+          ...(spec.medianLabel ? { medianLabel: spec.medianLabel } : {}),
+          ...(spec.q3Label ? { q3Label: spec.q3Label } : {}),
+          ...(spec.maxLabel ? { maxLabel: spec.maxLabel } : {}),
+          ...(spec.label ? { primarySeriesLabelArabic: spec.label } : {}),
+          ...(spec.series2
+            ? {
+                secondarySeries: {
+                  labelArabic: spec.series2.label || "المجموعة 2",
+                  minVal: spec.series2.min,
+                  q1Val: spec.series2.q1,
+                  medianVal: spec.series2.median,
+                  q3Val: spec.series2.q3,
+                  maxVal: spec.series2.max,
+                  ...(spec.series2.minLabel ? { minLabel: spec.series2.minLabel } : {}),
+                  ...(spec.series2.q1Label ? { q1Label: spec.series2.q1Label } : {}),
+                  ...(spec.series2.medianLabel ? { medianLabel: spec.series2.medianLabel } : {}),
+                  ...(spec.series2.q3Label ? { q3Label: spec.series2.q3Label } : {}),
+                  ...(spec.series2.maxLabel ? { maxLabel: spec.series2.maxLabel } : {}),
+                },
+              }
+            : {}),
+          axisMin,
+          axisMax,
           axisStep,
           xLabelArabic: spec.xLabel || "القيم",
         },
@@ -79,15 +109,17 @@ export function buildStructuredStatisticsFigure(
       }
       const points = [...freq.entries()].sort((a, b) => a[0] - b[0]).map(([value, count]) => ({ value, count }));
       if (points.length === 0) return undefined;
-      const minVal = points[0].value;
-      const maxVal = points[points.length - 1].value;
+      const { axisMin, axisMax, step } = computeCleanStatAxisBoundsAndStep(
+        points.map((p) => p.value),
+        { maxTicks: 13, alignBounds: false }
+      );
       const svg = buildGrade6DotPlotSvgMarkup(
         {
           titleArabic: spec.title || "مخطط التمثيل بالنقاط",
           xLabelArabic: spec.xLabel || "القيم",
-          minVal,
-          maxVal,
-          step: maxVal - minVal > 14 ? Math.ceil((maxVal - minVal) / 10) : 1,
+          minVal: axisMin,
+          maxVal: axisMax,
+          step,
           points,
         },
         { numeralMode }
@@ -205,29 +237,63 @@ export function buildStructuredStatisticsFigure(
 
     case "frequency_table": {
       const normalizedTable = normalizeFrequencyTableFields(spec.headers, spec.rows);
-      const hasThirdCol = normalizedTable.rows.some((r) => r.length >= 3 && String(r[2] ?? "").trim() !== "");
+      const totalCols = Math.max(
+        normalizedTable.headers.length,
+        ...normalizedTable.rows.map((r) => r.length),
+        2
+      );
       const cats = normalizedTable.rows.map((r) => {
         const rawVal = String(r[1] ?? "").trim();
         const parsedNum = Number(rawVal);
+        const extraDisplayValues: string[] = [];
+        for (let colIdx = 2; colIdx < totalCols; colIdx++) {
+          extraDisplayValues.push(String(r[colIdx] ?? "").trim());
+        }
         return {
           label: String(r[0] ?? "").trim(),
           value: rawVal !== "" && Number.isFinite(parsedNum) ? parsedNum : 0,
           displayValue: rawVal,
-          ...(hasThirdCol ? { extraDisplayValues: [String(r[2] ?? "").trim()] } : {}),
+          ...(extraDisplayValues.length > 0 ? { extraDisplayValues } : {}),
         };
       });
-      const row0Hdr = String(normalizedTable.headers[0] || "المجموعات").trim();
-      const row1Hdr = String(normalizedTable.headers[1] || "التكرار").trim();
-      const row2Hdr = String(normalizedTable.headers[2] || "التكرار 2").trim();
+      const rowHeaders: string[] = [];
+      for (let colIdx = 0; colIdx < totalCols; colIdx++) {
+        const fallback = colIdx === 0 ? "المجموعات" : colIdx === 1 ? "التكرار" : `التكرار ${colIdx}`;
+        rowHeaders.push(String(normalizedTable.headers[colIdx] || fallback).trim());
+      }
       const hasTotalRow = cats.some((c) => /^المجموع/i.test(c.label));
       const isCumulative =
         cats.some((c) => /أقل\s*من|فأكثر|أكثر\s*من/i.test(c.label)) ||
-        /متجمع|صاعد|هابط|حدود\s*عليا/i.test(`${row0Hdr} ${row1Hdr}`);
+        /متجمع|صاعد|هابط|حدود\s*عليا/i.test(`${rowHeaders[0]} ${rowHeaders[1]}`);
+      const hasBlankStudentCells = normalizedTable.rows.some((r) => {
+        for (let colIdx = 1; colIdx < totalCols; colIdx++) {
+          if (String(r[colIdx] ?? "").trim() === "") return true;
+        }
+        return false;
+      });
+      const isNonFrequencyTable =
+        hasBlankStudentCells ||
+        /x\s*[-−–]\s*x|x̄|الأسبوع|اليوم|السبت|الأحد|المادة/i.test(rowHeaders.join(" "));
+      const explicitTotalValue =
+        spec.total !== undefined && String(spec.total).trim() !== ""
+          ? String(spec.total).trim()
+          : undefined;
       const parsedSpec: ParsedStatisticsSpec = {
         chartType: "frequency_table",
-        titleArabic: spec.title || (isCumulative ? "الجدول التكراري المتجمع الصاعد" : "جدول التوزيع التكراري"),
-        rowHeaders: hasThirdCol ? [row0Hdr, row1Hdr, row2Hdr] : [row0Hdr, row1Hdr],
-        hideTotalColumn: hasTotalRow || isCumulative,
+        titleArabic:
+          spec.title ||
+          (isCumulative
+            ? "الجدول التكراري المتجمع الصاعد"
+            : isNonFrequencyTable
+              ? "جدول البيانات"
+              : "جدول التوزيع التكراري"),
+        rowHeaders,
+        hideTotalColumn:
+          Boolean(spec.hideTotal) ||
+          hasTotalRow ||
+          isCumulative ||
+          (isNonFrequencyTable && !explicitTotalValue),
+        ...(explicitTotalValue ? { explicitTotalValue } : {}),
         categories: cats,
         rawText: "",
       };

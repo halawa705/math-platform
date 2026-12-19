@@ -9,13 +9,14 @@
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
-import { MATH_BRANCHES_SSOT } from "../ssot/math-branches-ssot";
+import type { CurriculumUnitNode } from "../ssot/curriculum-hierarchy-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import {
   buildMathDifficultyPriorityPromptLineSSOT,
   type MathDifficultyLevel,
 } from "../ssot/math-difficulty-level-ssot";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
+import { resolveMultiUnitPromptContext } from "./multi-unit-scope-prompt-resolver";
 import { buildHarmonizedTeacherDirectiveBlock } from "./teacher-directive-structure-harmonizer";
 
 export const MODULE_ID_WORKSHEET_DRILL_PROMPT_BUILDER =
@@ -25,6 +26,9 @@ export interface WorksheetDrillPromptConfig {
   readonly gradeId?: string;
   readonly gradeNameArabic: string;
   readonly branchId: MathBranchId;
+  readonly units?: readonly CurriculumUnitNode[];
+  readonly selectedUnitIds?: readonly string[];
+  readonly selectedLessonIds?: readonly string[];
   readonly lessonTitleArabic: string;
   readonly targetedScopeArabic?: string;
   readonly quickMcqCount: number;
@@ -40,9 +44,16 @@ export interface WorksheetDrillPromptConfig {
 export function buildWorksheetDrillNotebookLMPrompt(
   config: WorksheetDrillPromptConfig
 ): string {
-  const branchSpec = MATH_BRANCHES_SSOT[config.branchId];
   const notationLang = config.notationLanguage ?? "english";
-  const scopeText = config.targetedScopeArabic?.trim() || config.lessonTitleArabic;
+  const multiUnitCtx = resolveMultiUnitPromptContext({
+    units: config.units,
+    selectedUnitIds: config.selectedUnitIds,
+    selectedLessonIds: config.selectedLessonIds,
+    fallbackBranchId: config.branchId,
+    targetedScopeArabic: config.targetedScopeArabic,
+    totalQuestionsCount: config.quickMcqCount + config.quickEssayCount,
+  });
+  const scopeText = multiUnitCtx.explicitScopeArabic || config.targetedScopeArabic?.trim() || config.lessonTitleArabic;
   const pages = Math.max(2, config.targetPagesCount ?? 6);
   const sheetsCount = pages % 2 === 0 ? String(pages / 2) : (pages / 2).toFixed(1);
   const directiveBlock = buildHarmonizedTeacherDirectiveBlock(config.customDirectivesArabic);
@@ -51,14 +62,17 @@ export function buildWorksheetDrillNotebookLMPrompt(
   );
 
   return [
-    `ورقة عمل (${config.durationMinutes} د): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,
+    `ورقة عمل (${config.durationMinutes} د): ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic}.`,
     `🎯 النطاق: [${scopeText}] | التدريبات: (${config.quickMcqCount}) اختر + (${config.quickEssayCount}) مقالي.`,
+    ...(multiUnitCtx.mandatoryQuotaLineAr ? [multiUnitCtx.mandatoryQuotaLineAr] : []),
     difficultyPriorityLine,
     ...(directiveBlock ? [directiveBlock] : []),
     buildSharedMathInvariantsPromptBlock({
       branchId: config.branchId,
+      coveredBranchIds: multiUnitCtx.coveredBranchIds,
+      branchHeaderLabelAr: multiUnitCtx.isMultiBranch ? multiUnitCtx.effectiveBranchHeaderAr : undefined,
       notationLanguage: notationLang,
-      lessonTitleArabic: config.lessonTitleArabic,
+      lessonTitleArabic: scopeText,
       gradeId: config.gradeId,
     }),
     `📄 الطول: نحو (${pages}) ص A4 (${sheetsCount} ورقات وجه وظهر).`,

@@ -115,42 +115,40 @@ export function normalizeFrequencyTableFields(
         .map((r) => r.map((c) => (typeof c === "number" ? c : String(c ?? "").trim())))
     : [];
 
-  // الشكل B: جدول أفقي وضع صف العناوين في headers وباقي الصفوف في rows
-  if (headers.length >= 4 && rows.length >= 1 && rows.length <= 2 && rows[0].length >= headers.length - 1) {
+  // الشكل B: جدول أفقي وضع صف العناوين في headers وباقي الصفوف في rows (يدعم أي عدد صفوف >= 1)
+  if (headers.length >= 4 && rows.length >= 1 && rows[0].length >= headers.length - 1) {
     const firstRowHasHeader = rows[0].length === headers.length;
     const normHeaders = [
       headers[0] || "المجموعات",
-      firstRowHasHeader ? String(rows[0][0] || "التكرار") : "التكرار",
-      ...(rows[1] ? [rows[1].length === headers.length ? String(rows[1][0] || "التكرار 2") : "التكرار 2"] : []),
+      ...rows.map((r, rIdx) => {
+        const hasHdr = r.length === headers.length;
+        return hasHdr ? String(r[0] || `الصف ${rIdx + 1}`) : (rIdx === 0 ? "التكرار" : `التكرار ${rIdx + 1}`);
+      }),
     ];
-    const startOffset = firstRowHasHeader ? 1 : 0;
     const normRows = headers.slice(1).map((lbl, idx) => [
       lbl,
-      rows[0][idx + startOffset] ?? "",
-      ...(rows[1] ? [rows[1][idx + (rows[1].length === headers.length ? 1 : 0)] ?? ""] : []),
+      ...rows.map((r) => {
+        const offset = r.length === headers.length ? 1 : 0;
+        return r[idx + offset] ?? "";
+      }),
     ]);
     return { headers: normHeaders, rows: normRows };
   }
 
-  // الشكل C: جدول أفقي من صفّين أو ثلاثة صفوف متتالية داخل rows
-  if (rows.length >= 2 && rows.length <= 3 && rows[0].length >= 4 && headers.length <= 3) {
+  // الشكل C: جدول أفقي من صفّين أو أكثر داخل rows (يدعم أي عدد صفوف)
+  if (rows.length >= 2 && rows.length <= 6 && rows[0].length >= 4 && headers.length <= 3) {
     const firstCell0 = String(rows[0][0] ?? "").trim();
-    const firstCell1 = String(rows[1][0] ?? "").trim();
     const row0StartsWithHeader =
       (headers[0] && firstCell0 === headers[0]) ||
       (/^[A-Za-z\u0600-\u06FF\s()]+$/.test(firstCell0) && !/^\d/.test(firstCell0) && !/^[-–]/.test(firstCell0) && /\d/.test(String(rows[0][1] ?? "")));
     const startCol = row0StartsWithHeader ? 1 : 0;
     const normHeaders = row0StartsWithHeader
-      ? [firstCell0 || headers[0] || "المجموعات", firstCell1 || headers[1] || "التكرار", ...(rows[2] ? [String(rows[2][0] ?? headers[2] ?? "التكرار 2")] : [])]
-      : [headers[0] || "المجموعات", headers[1] || "التكرار", ...(rows[2] ? [headers[2] || "التكرار 2"] : [])];
+      ? rows.map((r, rIdx) => String(r[0] ?? headers[rIdx] ?? (rIdx === 0 ? "المجموعات" : rIdx === 1 ? "التكرار" : `التكرار ${rIdx}`)))
+      : rows.map((_, rIdx) => headers[rIdx] || (rIdx === 0 ? "المجموعات" : rIdx === 1 ? "التكرار" : `التكرار ${rIdx}`));
     const colCount = rows[0].length;
     const normRows: Array<Array<string | number>> = [];
     for (let c = startCol; c < colCount; c++) {
-      normRows.push([
-        rows[0][c] ?? "",
-        rows[1][c] ?? "",
-        ...(rows[2] ? [rows[2][c] ?? ""] : []),
-      ]);
+      normRows.push(rows.map((r) => r[c] ?? ""));
     }
     return { headers: normHeaders, rows: normRows };
   }
@@ -162,6 +160,29 @@ export function normalizeRawStructuredStatsSpec(record: Record<string, unknown>)
   if (record.template === "frequency_table") {
     const { headers, rows } = normalizeFrequencyTableFields(record.headers, record.rows);
     return { ...record, headers, rows };
+  }
+
+  if (record.template === "box_plot") {
+    const primaryLabel = typeof record.label === "string" ? record.label : typeof record.primaryLabel === "string" ? record.primaryLabel : undefined;
+    const rawS2 = (record.series2 ?? record.secondarySeries) as Record<string, unknown> | undefined;
+    const numOrSame = (v: unknown): number => (typeof v === "number" ? v : Number(toWesternNumeralsSSOT(String(v ?? ""))));
+    const series2 =
+      rawS2 && typeof rawS2 === "object" && !Array.isArray(rawS2)
+        ? {
+            ...rawS2,
+            min: numOrSame(rawS2.min ?? rawS2.minVal),
+            q1: numOrSame(rawS2.q1 ?? rawS2.q1Val),
+            median: numOrSame(rawS2.median ?? rawS2.medianVal),
+            q3: numOrSame(rawS2.q3 ?? rawS2.q3Val),
+            max: numOrSame(rawS2.max ?? rawS2.maxVal),
+            ...(typeof rawS2.label === "string" ? { label: rawS2.label } : typeof rawS2.labelArabic === "string" ? { label: rawS2.labelArabic } : {}),
+          }
+        : undefined;
+    return {
+      ...record,
+      ...(primaryLabel !== undefined ? { label: primaryLabel } : {}),
+      ...(series2 ? { series2 } : {}),
+    };
   }
 
   if (record.template === "pie_chart" && (!Array.isArray(record.slices) || record.slices.length === 0)) {

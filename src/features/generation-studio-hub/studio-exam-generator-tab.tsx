@@ -121,6 +121,7 @@ export default function StudioExamGeneratorTab({
   useEffect(() => {
     const baseCfg = {
       gradeId, gradeNameArabic: gradeNameAr, termNumber: activeTermNumber, branchId,
+      units: allCurriculumUnits, selectedUnitIds, selectedLessonIds,
       targetedLessonTitlesArabic: [lessonTitle], targetedScopeArabic: targetedScopeText,
       unitFocusWeights: focusWeightItems, mcqQuestionsCount: effectiveMcq,
       totalMarks: Math.max(1, effectiveMcq + effectiveProof * 3), durationTextArabic: "ساعة ونصف",
@@ -131,7 +132,7 @@ export default function StudioExamGeneratorTab({
         ? buildOnlineExamNotebookLMPrompt({ ...baseCfg, shortAnswerQuestionsCount: effectiveProof })
         : buildOfficialExamNotebookLMPrompt({ ...baseCfg, essayAndProofQuestionsCount: effectiveProof })
     );
-  }, [gradeId, gradeNameAr, activeTermNumber, branchId, lessonTitle, targetedScopeText, focusWeightItems, effectiveMcq, effectiveProof, difficulty, isOnlineMode, notationLanguage, customDirectives]);
+  }, [gradeId, gradeNameAr, activeTermNumber, branchId, allCurriculumUnits, selectedUnitIds, selectedLessonIds, lessonTitle, targetedScopeText, focusWeightItems, effectiveMcq, effectiveProof, difficulty, isOnlineMode, notationLanguage, customDirectives]);
 
   const parseExamReply = (raw: string): readonly QuestionAssessmentIR[] => {
     if (!raw.trim()) return [];

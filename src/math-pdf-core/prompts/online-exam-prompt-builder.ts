@@ -5,13 +5,14 @@
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
-import { MATH_BRANCHES_SSOT } from "../ssot/math-branches-ssot";
+import type { CurriculumUnitNode } from "../ssot/curriculum-hierarchy-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import {
   buildMathDifficultyPriorityPromptLineSSOT,
   type MathDifficultyLevel,
 } from "../ssot/math-difficulty-level-ssot";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
+import { resolveMultiUnitPromptContext } from "./multi-unit-scope-prompt-resolver";
 import {
   formatUnitFocusWeightsForPrompt,
   type UnitFocusWeightItem,
@@ -25,6 +26,9 @@ export interface OnlineExamPromptBuilderConfig {
   readonly gradeNameArabic: string;
   readonly termNumber: 1 | 2;
   readonly branchId: MathBranchId;
+  readonly units?: readonly CurriculumUnitNode[];
+  readonly selectedUnitIds?: readonly string[];
+  readonly selectedLessonIds?: readonly string[];
   readonly targetedLessonTitlesArabic: readonly string[];
   readonly targetedScopeArabic?: string;
   readonly unitFocusWeights?: readonly UnitFocusWeightItem[];
@@ -45,7 +49,6 @@ export interface OnlineExamPromptBuilderConfig {
 export function buildOnlineExamNotebookLMPrompt(
   config: OnlineExamPromptBuilderConfig
 ): string {
-  const branchSpec = MATH_BRANCHES_SSOT[config.branchId];
   const termLabel = config.termNumber === 1 ? "ترم ١" : "ترم ٢";
   const totalQ = config.mcqQuestionsCount + config.shortAnswerQuestionsCount;
 
@@ -53,7 +56,17 @@ export function buildOnlineExamNotebookLMPrompt(
     config.difficultyProfile
   );
 
+  const multiUnitCtx = resolveMultiUnitPromptContext({
+    units: config.units,
+    selectedUnitIds: config.selectedUnitIds,
+    selectedLessonIds: config.selectedLessonIds,
+    fallbackBranchId: config.branchId,
+    targetedScopeArabic: config.targetedScopeArabic,
+    totalQuestionsCount: totalQ,
+  });
+
   const lessonsText =
+    multiUnitCtx.explicitScopeArabic ||
     config.targetedScopeArabic?.trim() ||
     (config.targetedLessonTitlesArabic.length > 0
       ? config.targetedLessonTitlesArabic.join(" ، ")
@@ -62,14 +75,14 @@ export function buildOnlineExamNotebookLMPrompt(
   const focusBlock =
     config.unitFocusWeights && config.unitFocusWeights.length > 1
       ? formatUnitFocusWeightsForPrompt(config.unitFocusWeights)
-      : undefined;
+      : multiUnitCtx.mandatoryQuotaLineAr || undefined;
 
   const customRule = config.customDirectivesArabic?.trim()
     ? `💡 توجيهات المعلم الخاصة: ${config.customDirectivesArabic.trim()}`
     : undefined;
 
   return [
-    `اختبار إلكتروني (تصحيح آلي): ${branchSpec.nameArabic} | ${config.gradeNameArabic} (${termLabel}) | الدرجة: ${config.totalMarks}.`,
+    `اختبار إلكتروني (تصحيح آلي): ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic} (${termLabel}) | الدرجة: ${config.totalMarks}.`,
     `🎯 النطاق الحصري (ممنوع الخروج عنه): [${lessonsText}].`,
     difficultyPriorityLine,
     ...(focusBlock ? [focusBlock] : []),
@@ -77,6 +90,8 @@ export function buildOnlineExamNotebookLMPrompt(
     ...(customRule ? [customRule] : []),
     buildSharedMathInvariantsPromptBlock({
       branchId: config.branchId,
+      coveredBranchIds: multiUnitCtx.coveredBranchIds,
+      branchHeaderLabelAr: multiUnitCtx.isMultiBranch ? multiUnitCtx.effectiveBranchHeaderAr : undefined,
       notationLanguage: config.notationLanguage,
       lessonTitleArabic: lessonsText,
       gradeId: config.gradeId,

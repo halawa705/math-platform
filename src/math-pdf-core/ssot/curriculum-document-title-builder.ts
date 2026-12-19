@@ -82,14 +82,15 @@ export function buildStandardDocumentTitleSSOT(params: {
   }
 
   const isMultiUnitScope =
-    /الوحدات|شاملة/.test(resolvedLessonTitle) ||
-    Array.from(resolvedLessonTitle.matchAll(/الوحدة\s+/g)).length >= 2;
+    /(?:كامل\s+(?:وحدات|المنهج)|جميع\s+وحدات|وحدات\s+ودروس|الوحدات|شاملة)/.test(resolvedLessonTitle) ||
+    Array.from(resolvedLessonTitle.matchAll(/الوحدة\s+/g)).length >= 2 ||
+    resolvedLessonTitle.includes(" + ");
 
   const explicitUnitMatch = resolvedLessonTitle.match(
     /الوحدة\s+(?:الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|[0-9٠-٩]+)(?:\s*\([^()]+\))?/i
   )?.[0]?.trim();
   const isSelfContainedUnitScope = Boolean(
-    explicitUnitMatch || /مراجعة|كاملة|شاملة/.test(resolvedLessonTitle)
+    explicitUnitMatch || /مراجعة|كامل|كاملة|شاملة/.test(resolvedLessonTitle)
   );
 
   if (units.length > 0 && !isMultiUnitScope && !isSelfContainedUnitScope) {

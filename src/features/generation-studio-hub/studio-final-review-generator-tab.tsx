@@ -13,7 +13,7 @@ import {
   normalizeMathDifficultyLevelSSOT,
   type MathDifficultyLevel,
 } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
-import { buildStandardDocumentTitleSSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
+import { buildStandardDocumentTitleSSOT, type CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import { getDefaultNumeralAndNotationForGradeSSOT } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import { loadPersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import {
@@ -51,6 +51,9 @@ export interface StudioFinalReviewGeneratorTabProps {
   readonly branchId?: MathBranchId;
   readonly unitTitleAr?: string;
   readonly branchNameAr: string;
+  readonly units?: readonly CurriculumUnitNode[];
+  readonly selectedUnitIds?: readonly string[];
+  readonly selectedLessonIds?: readonly string[];
   readonly targetedScopeText?: string;
   readonly essayAnswerLinesCount?: number;
   readonly onChangeEssayAnswerLinesCount?: (cnt: number) => void;
@@ -68,6 +71,7 @@ const STAGE_COPY = {
 export default function StudioFinalReviewGeneratorTab({
   gradeId = "prep-3", gradeNameAr = "الصف الثالث الإعدادي", branchId = "plane_geometry",
   unitTitleAr = "جميع وحدات المنهج", branchNameAr,
+  units = [], selectedUnitIds = [], selectedLessonIds = [],
   targetedScopeText,
   essayAnswerLinesCount, onChangeEssayAnswerLinesCount,
   onChangeReviewScope,
@@ -125,6 +129,7 @@ export default function StudioFinalReviewGeneratorTab({
     setPrompt(
       buildFinalReviewNotebookLMPrompt({
         reviewScope: scope, stageNumber: activeStage, gradeId, gradeNameArabic: gradeNameAr, termNumber: 1, branchId,
+        units, selectedUnitIds, selectedLessonIds,
         coveredUnitsTitlesArabic: unitTitleAr ? [unitTitleAr] : [],
         targetedScopeArabic: targetedScopeText,
         totalReviewQuestionsCount: Math.max(1, effectiveMcq + effectiveEssay),
@@ -132,7 +137,7 @@ export default function StudioFinalReviewGeneratorTab({
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [scope, activeStage, gradeId, gradeNameAr, branchId, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, essays, customDirectives]);
+  }, [scope, activeStage, gradeId, gradeNameAr, branchId, units, selectedUnitIds, selectedLessonIds, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, essays, customDirectives]);
 
   const buildPdf = (withStage3: boolean) => {
     const defaultScope = scope === "final_exam_night_capsule" ? "مراجعة ليلة الامتحان" : "مراجعة اختبار الشهر";

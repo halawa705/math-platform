@@ -287,6 +287,14 @@ export function ModernEditorialPairedSolutionStrip({
                 </div>
               ) : (
                 <div className="space-y-1 w-full">
+                  {slots.length >= 2 && (
+                    <div
+                      style={{ color: palette.solutionStripTextHex }}
+                      className="text-[0.72em] font-black leading-none pb-0.5 opacity-85"
+                    >
+                      حل ({formatNumeralsByModeSSOT(slot.displayNumber, settings.numeralMode)})
+                    </div>
+                  )}
                   {Array.from({ length: maxLinesCount }).map((_, lIdx) => (
                     <div key={lIdx} className={`w-full h-[18px] ${lineBorderClass}`} />
                   ))}

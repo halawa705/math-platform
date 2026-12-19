@@ -183,11 +183,21 @@ export function classifyEditorialSlotTier(
   }
 
   if (qHasFig) {
+    if (q.geometryFigure?.familyId === "statistics_family" && (qLen > 75 || arabicWords > 10)) {
+      return 1;
+    }
     return qLen <= 168 && arabicWords <= 22 ? 2 : 1;
   }
 
   if (isLongDivisionEssayPrompt(q.promptAr) || isStudentAreaModelDrawingPrompt(q.promptAr, qHasFig)) {
     return qLen > 110 ? 1 : 2;
+  }
+
+  if (
+    arabicWords >= 14 &&
+    /(?:ثم\s+(?:أوجد|احسب|أثبت|برهن|رتب|قارن|فسر|حدد|استنتج|تحقق)|موضحاً|مع\s+التعليل|برهن\s+على)/i.test(cleanText)
+  ) {
+    return 1;
   }
 
   if (qLen > 142 || arabicWords >= 18) {

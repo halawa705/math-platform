@@ -95,8 +95,8 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
   - المضلع والمنحنى التكراري والمتجمع الصاعد (\`frequency_polygon\`): \`[شكل: {"template":"frequency_polygon","mode":"ogive_asc","medianLookup":true,"labels":"10-,20-,30-,40-","values":"4,10,16,10"}]\`
   - النقاط (\`dot_plot\`): \`[شكل: {"template":"dot_plot","counts":"10:2,11:4,12:1"}]\`
   - الساق والأوراق (\`stem_and_leaf\`): \`[شكل: {"template":"stem_and_leaf","stems":"1|2,5;2|0,4,4;3|1","key":"2|4 = 24"}]\`
-  - الصندوق والطرفين (\`box_plot\`): \`[شكل: {"template":"box_plot","min":10,"q1":15,"median":25,"q3":32,"max":40}]\`
-  - الجدول التكراري (\`frequency_table\`): \`[شكل: {"template":"frequency_table","headers":["الفئة","التكرار"],"rows":[["10-",5],["20-",8]]}]\`
+  - الصندوق والطرفين (\`box_plot\`): \`[شكل: {"template":"box_plot","min":10,"q1":15,"median":25,"q3":32,"max":40}]\` (وللمجهول أضف \`"q3Label":"k"\`، ولمقارنة مجموعتين أضف \`"label":"العلوم","series2":{"label":"الرياضيات","min":4,"q1":8,"median":14,"q3":22,"max":28}\`)
+  - الجدول التكراري (\`frequency_table\`): \`[شكل: {"template":"frequency_table","headers":["الفئة","التكرار"],"rows":[["10-",5],["20-",8]],"total":25}]\` (\`"total"\` اختيارية عند وجود تكرار مجهول مثل \`k\` أو \`a,b\`)
 
 ## 6. قوالب المرحلة الابتدائية (24 قالباً معتمداً)
 - \`bar_model\` | \`balance_scale\` | \`value_table\` | \`fraction_model\` | \`decimal_grid\` | \`area_model\` | \`partial_quotients\` | \`factor_tree\` | \`number_sets_venn\` | \`place_value_table\` | \`dot_array\` | \`midpoint_rounding\` | \`analog_clock\` | \`stopwatch_timer\` | \`elapsed_time_line\` | \`area_grid\` | \`protractor_angle\` | \`ruler_measurement\` | \`meter_tape_measure\` | \`distance_route_map\` | \`tally_chart\` | \`blank_bar_chart_grid\` | \`large_number_line_arrows\` | \`solid_net\`.

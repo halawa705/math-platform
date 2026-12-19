@@ -5,13 +5,14 @@
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
-import { MATH_BRANCHES_SSOT } from "../ssot/math-branches-ssot";
+import type { CurriculumUnitNode } from "../ssot/curriculum-hierarchy-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import {
   buildMathDifficultyPriorityPromptLineSSOT,
   type MathDifficultyLevel,
 } from "../ssot/math-difficulty-level-ssot";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
+import { resolveMultiUnitPromptContext } from "./multi-unit-scope-prompt-resolver";
 
 export const MODULE_ID_FINAL_REVIEW_PROMPT_BUILDER =
   "final_review_prompt_builder" as const;
@@ -29,6 +30,10 @@ export interface FinalReviewPromptConfig {
   readonly gradeNameArabic: string;
   readonly termNumber: 1 | 2;
   readonly branchId: MathBranchId;
+  readonly units?: readonly CurriculumUnitNode[];
+  readonly selectedUnitIds?: readonly string[];
+  readonly selectedLessonIds?: readonly string[];
+  readonly coveredBranchIds?: readonly MathBranchId[];
   readonly coveredUnitsTitlesArabic: readonly string[];
   readonly targetedScopeArabic?: string;
   readonly totalReviewQuestionsCount: number;
@@ -67,13 +72,26 @@ export function extractEssayQuestionsFromReviewStage2Reply(
 export function buildFinalReviewNotebookLMPrompt(
   config: FinalReviewPromptConfig
 ): string {
-  const branchSpec = MATH_BRANCHES_SSOT[config.branchId];
   const stage = config.stageNumber ?? 1;
   const mcqCount = config.mcqCount ?? Math.ceil(config.totalReviewQuestionsCount * 0.6);
   const essayCount = config.essayCount ?? Math.floor(config.totalReviewQuestionsCount * 0.4);
+  const stageQuestionsCount = stage === 1 ? mcqCount : essayCount;
   const scopeLabel =
     config.reviewScope === "final_exam_night_capsule" ? "مراجعة ليلة الامتحان الشاملة" : "مراجعة مقرر الشهر";
+  const multiUnitCtx = resolveMultiUnitPromptContext({
+    units: config.units,
+    selectedUnitIds: config.selectedUnitIds,
+    selectedLessonIds: config.selectedLessonIds,
+    fallbackBranchId: config.branchId,
+    targetedScopeArabic: config.targetedScopeArabic,
+    totalQuestionsCount: stageQuestionsCount,
+  });
+  const effectiveCoveredBranches =
+    config.coveredBranchIds && config.coveredBranchIds.length > 0
+      ? config.coveredBranchIds
+      : multiUnitCtx.coveredBranchIds;
   const unitsList =
+    multiUnitCtx.explicitScopeArabic ||
     config.targetedScopeArabic?.trim() ||
     (config.coveredUnitsTitlesArabic.length > 0
       ? config.coveredUnitsTitlesArabic.join(" ، ")
@@ -88,6 +106,8 @@ export function buildFinalReviewNotebookLMPrompt(
 
   const sharedRules = buildSharedMathInvariantsPromptBlock({
     branchId: config.branchId,
+    coveredBranchIds: effectiveCoveredBranches,
+    branchHeaderLabelAr: multiUnitCtx.isMultiBranch ? multiUnitCtx.effectiveBranchHeaderAr : undefined,
     notationLanguage: config.notationLanguage,
     unitTitleArabic: unitsList,
     gradeId: config.gradeId,
@@ -98,15 +118,23 @@ export function buildFinalReviewNotebookLMPrompt(
     config.branchId === "plane_geometry" ||
     config.branchId === "solid_geometry" ||
     config.branchId === "analytic_geometry" ||
-    config.branchId === "trigonometry";
+    config.branchId === "trigonometry" ||
+    effectiveCoveredBranches.some(
+      (b) =>
+        b === "plane_geometry" ||
+        b === "solid_geometry" ||
+        b === "analytic_geometry" ||
+        b === "trigonometry"
+    );
   const lessonCoverageRule = isGeoBranch
     ? "⚖️ شمول الدروس والأشكال: غطِّ كل درس بلا تجاهل (بأكثر أفكار التقييمات والمدرسي والمحافظات)، وأرفق [شكل: {...}] كاملاً بكل معطياته."
     : "⚖️ شمول الدروس: غطِّ كل درس بلا تجاهل؛ وإن ضاق العدد فانتقِ أكثر أفكار التقييمات والمدرسي والمحافظات تكراراً.";
 
   if (stage === 1) {
     return [
-      `${scopeLabel} (المرحلة ١: اختر وإجابتها): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,
+      `${scopeLabel} (المرحلة ١: اختر وإجابتها): ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic}.`,
       `🎯 النطاق: [${unitsList}] | العدد الإلزامي: (${mcqCount}) سؤال [اختر] بلا تكرار.`,
+      ...(multiUnitCtx.mandatoryQuotaLineAr ? [multiUnitCtx.mandatoryQuotaLineAr] : []),
       difficultyPriorityLine,
       lessonCoverageRule,
       `🎲 التوزيع: وزّع الإجابة الصحيحة عشوائياً بين (أ، ب، جـ، د) ~25% لكل حرف؛ يُمنع حصر (أ) أو التكرار > سؤالين.`,
@@ -125,8 +153,9 @@ export function buildFinalReviewNotebookLMPrompt(
 
   if (stage === 2) {
     return [
-      `${scopeLabel} (المرحلة ٢: المقالي والبرهان بلا حلول): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,
+      `${scopeLabel} (المرحلة ٢: المقالي والبرهان بلا حلول): ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic}.`,
       `🎯 النطاق: [${unitsList}] | العدد الإلزامي: (${essayCount}) مسائل مقالية وبراهين (الحلول في المرحلة ٣ فقط).`,
+      ...(multiUnitCtx.mandatoryQuotaLineAr ? [multiUnitCtx.mandatoryQuotaLineAr] : []),
       difficultyPriorityLine,
       lessonCoverageRule,
       `🔢 الترقيم والترتيب: #1 ثم #2 ... حتى #${essayCount} (يُمنع [1] ويُمنع وضع عناوين #### بين الأسئلة)، مرتبةً بتسلسل الوحدات وتدرج الصعوبة.`,
@@ -147,7 +176,7 @@ export function buildFinalReviewNotebookLMPrompt(
         : `📌 اكتب الحل النموذجي للمسائل المقالية الـ (${essayCount}) الصادرة في المرحلة ٢ بالترتيب من #1 حتى #${essayCount}.`;
 
   return [
-    `${scopeLabel} (المرحلة ٣: إجابات مقالي المرحلة ٢): ${branchSpec.nameArabic} | ${config.gradeNameArabic}.`,
+    `${scopeLabel} (المرحلة ٣: إجابات مقالي المرحلة ٢): ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic}.`,
     stage2Summary,
     `🔢 الترقيم الإلزامي: اكتب رقم المسألة بعلامة # في ترويسة كل حل بوضوح: حل السؤال #1: ثم حل السؤال #2: ... حتى #${essayCount} (يُمنع [1]).`,
     sharedRules,

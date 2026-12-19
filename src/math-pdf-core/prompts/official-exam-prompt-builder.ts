@@ -5,13 +5,14 @@
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
-import { MATH_BRANCHES_SSOT } from "../ssot/math-branches-ssot";
+import type { CurriculumUnitNode } from "../ssot/curriculum-hierarchy-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import {
   buildMathDifficultyPriorityPromptLineSSOT,
   type MathDifficultyLevel,
 } from "../ssot/math-difficulty-level-ssot";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
+import { resolveMultiUnitPromptContext } from "./multi-unit-scope-prompt-resolver";
 import {
   formatUnitFocusWeightsForPrompt,
   type UnitFocusWeightItem,
@@ -25,6 +26,9 @@ export interface OfficialExamPromptBuilderConfig {
   readonly gradeNameArabic: string;
   readonly termNumber: 1 | 2;
   readonly branchId: MathBranchId;
+  readonly units?: readonly CurriculumUnitNode[];
+  readonly selectedUnitIds?: readonly string[];
+  readonly selectedLessonIds?: readonly string[];
   readonly targetedLessonTitlesArabic: readonly string[];
   readonly targetedScopeArabic?: string;
   readonly unitFocusWeights?: readonly UnitFocusWeightItem[];
@@ -45,7 +49,6 @@ export interface OfficialExamPromptBuilderConfig {
 export function buildOfficialExamNotebookLMPrompt(
   config: OfficialExamPromptBuilderConfig
 ): string {
-  const branchSpec = MATH_BRANCHES_SSOT[config.branchId];
   const termLabel = config.termNumber === 1 ? "ترم ١" : "ترم ٢";
   const completionCount = config.completionQuestionsCount ?? 0;
   const totalQ = config.mcqQuestionsCount + completionCount + config.essayAndProofQuestionsCount;
@@ -54,7 +57,17 @@ export function buildOfficialExamNotebookLMPrompt(
     config.difficultyProfile
   );
 
+  const multiUnitCtx = resolveMultiUnitPromptContext({
+    units: config.units,
+    selectedUnitIds: config.selectedUnitIds,
+    selectedLessonIds: config.selectedLessonIds,
+    fallbackBranchId: config.branchId,
+    targetedScopeArabic: config.targetedScopeArabic,
+    totalQuestionsCount: totalQ,
+  });
+
   const lessonsText =
+    multiUnitCtx.explicitScopeArabic ||
     config.targetedScopeArabic?.trim() ||
     (config.targetedLessonTitlesArabic.length > 0
       ? config.targetedLessonTitlesArabic.join(" ، ")
@@ -63,14 +76,14 @@ export function buildOfficialExamNotebookLMPrompt(
   const focusBlock =
     config.unitFocusWeights && config.unitFocusWeights.length > 1
       ? formatUnitFocusWeightsForPrompt(config.unitFocusWeights)
-      : undefined;
+      : multiUnitCtx.mandatoryQuotaLineAr || undefined;
 
   const customRule = config.customDirectivesArabic?.trim()
     ? `💡 توجيهات المعلم الخاصة: ${config.customDirectivesArabic.trim()}`
     : undefined;
 
   return [
-    `اختبار رسمي: ${branchSpec.nameArabic} | ${config.gradeNameArabic} (${termLabel}) | الدرجة: ${config.totalMarks}.`,
+    `اختبار رسمي: ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic} (${termLabel}) | الدرجة: ${config.totalMarks}.`,
     `🎯 النطاق الحصري (ممنوع الخروج عنه): [${lessonsText}].`,
     difficultyPriorityLine,
     `📌 توزيع الدروس ومنع التكرار: وزّع الأسئلة بالتساوي على الدروس المحددة بلا تكرار لأي فكرة.`,
@@ -79,6 +92,8 @@ export function buildOfficialExamNotebookLMPrompt(
     ...(customRule ? [customRule] : []),
     buildSharedMathInvariantsPromptBlock({
       branchId: config.branchId,
+      coveredBranchIds: multiUnitCtx.coveredBranchIds,
+      branchHeaderLabelAr: multiUnitCtx.isMultiBranch ? multiUnitCtx.effectiveBranchHeaderAr : undefined,
       notationLanguage: config.notationLanguage,
       lessonTitleArabic: lessonsText,
       gradeId: config.gradeId,

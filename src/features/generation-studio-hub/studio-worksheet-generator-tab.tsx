@@ -114,6 +114,9 @@ export default function StudioWorksheetGeneratorTab({
         gradeId,
         gradeNameArabic: gradeNameAr,
         branchId,
+        units: loadActiveCurriculumUnitsSSOT(gradeId),
+        selectedUnitIds,
+        selectedLessonIds,
         lessonTitleArabic: lessonTitle,
         targetedScopeArabic: targetedScopeText,
         quickMcqCount: effectiveMcq,
@@ -126,7 +129,7 @@ export default function StudioWorksheetGeneratorTab({
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [gradeId, gradeNameAr, branchId, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount, includeAnswerLines, difficulty, notationLanguage, customDirectives]);
+  }, [gradeId, gradeNameAr, branchId, selectedUnitIds, selectedLessonIds, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount, includeAnswerLines, difficulty, notationLanguage, customDirectives]);
 
   const handleRender = () => {
     const parsed = parseNotebookLMWorksheetResponse({

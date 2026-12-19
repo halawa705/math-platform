@@ -133,6 +133,11 @@ export default function TeacherGenerationStudioView() {
     if (selectedTitles.length > 0) return selectedTitles.slice(0, 3).join(" + ");
     return unitTitle.trim();
   }, [gradeUnits, selectedUnitIds, unitTitle]);
+  const effectiveBranchDisplayAr = useMemo(() => {
+    const active = gradeUnits.filter((u) => selectedUnitIds.includes(u.id) || u.lessons.some((l) => selectedLessonIds.includes(l.id)));
+    const distinct = new Set(active.map((u) => u.branchId));
+    return distinct.size >= 2 ? "الرياضيات الشاملة" : branch.nameArabic;
+  }, [gradeUnits, selectedUnitIds, selectedLessonIds, branch.nameArabic]);
 
   // مزامنة الحالة المحفوظة فوراً عند تحميل الصفحة في المتصفح (لتفادي ضياع التبويب والشاشة بعد SSR أو Refresh)
   useEffect(() => {
@@ -244,7 +249,7 @@ export default function TeacherGenerationStudioView() {
           {activeTabId === "exam" && (
             <StudioExamGeneratorTab
               gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "الوحدة الأولى"}
-              lessonTitle={lessonTitle} branchNameAr={branch.nameArabic} selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
+              lessonTitle={lessonTitle} branchNameAr={effectiveBranchDisplayAr} selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
               targetedScopeText={targetedScopeText} notationLanguage={notationLanguage} essayAnswerLinesCount={essayAnswerLinesCount}
               hasManualLinesLock={hasManualLinesLock} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
               onResetAutoEssayLines={resetEssayLinesToAuto} onApplyExamTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions} onSyncQuestionsToSheet={syncQuestions}
@@ -253,7 +258,7 @@ export default function TeacherGenerationStudioView() {
           {activeTabId === "forms" && (
             <StudioExamFormsGeneratorTab
               gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "الوحدة الأولى"}
-              lessonTitle={lessonTitle} branchNameAr={branch.nameArabic} selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
+              lessonTitle={lessonTitle} branchNameAr={effectiveBranchDisplayAr} selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
               targetedScopeText={targetedScopeText} notationLanguage={notationLanguage} essayAnswerLinesCount={essayAnswerLinesCount}
               hasManualLinesLock={hasManualLinesLock} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
               onResetAutoEssayLines={resetEssayLinesToAuto} onSelectAllCurriculum={selectAllScopeUnitsAndLessons}
@@ -270,7 +275,8 @@ export default function TeacherGenerationStudioView() {
           {activeTabId === "review" && (
             <StudioFinalReviewGeneratorTab
               gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "جميع وحدات المنهج"}
-              branchNameAr={branch.nameArabic} targetedScopeText={targetedScopeText} essayAnswerLinesCount={essayAnswerLinesCount}
+              branchNameAr={effectiveBranchDisplayAr} units={gradeUnits} selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
+              targetedScopeText={targetedScopeText} essayAnswerLinesCount={essayAnswerLinesCount}
               onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
               onChangeReviewScope={(nextScope) => { setReviewScope(nextScope); syncTitleIfDraftExists({ rs: nextScope }); }}
               onApplyReviewTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
@@ -278,7 +284,7 @@ export default function TeacherGenerationStudioView() {
           )}
           {activeTabId === "worksheet" && (
             <StudioWorksheetGeneratorTab
-              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} branchNameAr={branch.nameArabic}
+              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} branchNameAr={effectiveBranchDisplayAr}
               unitTitleAr={unitTitle || "الوحدة الأولى"} lessonTitle={lessonTitle} notationLanguage={notationLanguage}
               selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds} targetedScopeText={targetedScopeText}
               essayAnswerLinesCount={essayAnswerLinesCount} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount} onApplyWorksheetTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
@@ -298,7 +304,7 @@ export default function TeacherGenerationStudioView() {
         {pane === "preview" && (
           <PDFPreviewOrchestrator
             key={sheetTitle} customTitle={sheetTitle} customQuestions={sheetQuestions} customForms={sheetForms}
-            gradeNameAr={grade.nameArabic} branchNameAr={branch.nameArabic} unitNameAr={activeUnitDisplayAr} branchId={branchId} gradeId={gradeId}
+            gradeNameAr={grade.nameArabic} branchNameAr={effectiveBranchDisplayAr} unitNameAr={activeUnitDisplayAr} branchId={branchId} gradeId={gradeId}
             sourceTabId={activeTabId} reviewScope={reviewScope} difficultyLevel={activeTabDifficultyLevel} essayAnswerLinesCount={essayAnswerLinesCount} hasManualEssayLinesLock={hasManualLinesLock}
             onAutoFitResolvedLines={handleAutoFitResolvedLines} questionsCount={totalEditableQuestions}
             onOpenQuestionsEditor={() => updatePane("inspect")} onClosePreview={() => updatePane("builder")}

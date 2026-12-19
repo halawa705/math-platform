@@ -112,7 +112,8 @@ export function ModernEditorialPairedGroupRow({
             isWideFrequencyTableSvgMarkup(question.geometryFigure?.rawSvgMarkup);
           const cleanPrompt = hasFigure ? stripLeadingFigurePrefix(question.promptAr) : question.promptAr;
           const showOppositeFigureBadge =
-            hasFigure && !/(?:المقابل|المقابلة|المجاور|التالي|نموذج)/i.test(cleanPrompt);
+            hasFigure &&
+            !/(?:المقابل|المقابلة|المجاور|التالي|نموذج|المخطط|مخطط|المدرج|الجدول|الرسم|المنحنى)/i.test(cleanPrompt);
 
           return (
             <div

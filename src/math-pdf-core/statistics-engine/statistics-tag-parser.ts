@@ -49,6 +49,7 @@ export interface ParsedStatisticsSpec {
   readonly medianLookup?: boolean;
   readonly rowHeaders?: readonly string[];
   readonly hideTotalColumn?: boolean;
+  readonly explicitTotalValue?: string;
   readonly categories: readonly ParsedStatisticsCategoryItem[];
   readonly rawText: string;
 }

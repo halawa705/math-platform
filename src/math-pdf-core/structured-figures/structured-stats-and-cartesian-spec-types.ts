@@ -35,15 +35,25 @@ export interface NumberLineFigureSpec {
   readonly title?: string;
 }
 
-export interface BoxPlotFigureSpec {
-  readonly template: "box_plot";
+export interface BoxPlotSeriesSpec {
   readonly min: number;
   readonly q1: number;
   readonly median: number;
   readonly q3: number;
   readonly max: number;
+  readonly label?: string;
+  readonly minLabel?: string;
+  readonly q1Label?: string;
+  readonly medianLabel?: string;
+  readonly q3Label?: string;
+  readonly maxLabel?: string;
+}
+
+export interface BoxPlotFigureSpec extends BoxPlotSeriesSpec {
+  readonly template: "box_plot";
   readonly title?: string;
   readonly xLabel?: string;
+  readonly series2?: BoxPlotSeriesSpec;
 }
 
 export interface DotPlotFigureSpec {
@@ -101,4 +111,6 @@ export interface FrequencyTableFigureSpec {
   readonly headers: readonly string[];
   readonly rows: ReadonlyArray<readonly (string | number)[]>;
   readonly title?: string;
+  readonly total?: number | string;
+  readonly hideTotal?: boolean;
 }
