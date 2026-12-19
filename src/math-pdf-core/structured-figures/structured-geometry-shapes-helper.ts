@@ -33,6 +33,10 @@ import {
   solveQuadrilateralCoordinates,
 } from "./structured-quadrilateral-details-helper";
 import { solveAdvancedQuadrilateralCoordinates } from "./structured-quadrilateral-constructions-builder";
+import {
+  collectTrapezoidRightVertices,
+  detectTrapezoidParallelBasePair,
+} from "./structured-trapezoid-coordinates-solver";
 import { resolveSideDefaultUnit } from "./structured-geometry-segment-splitter-helper";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SHAPES_HELPER =
@@ -173,6 +177,7 @@ export function buildStructuredTriangleIR(
     vertices,
     segments,
     angles,
+    sides: spec.sides,
     altitudeFrom: spec.altitudeFrom,
     midsegment: spec.midsegment,
     parallelCut: spec.parallelCut,
@@ -250,6 +255,24 @@ export function buildStructuredQuadrilateralIR(
   const aB = parseAngleDeg(spec.angles?.[vB]);
   const aC = parseAngleDeg(spec.angles?.[vC]);
   const aD = parseAngleDeg(spec.angles?.[vD]);
+  const trapBasePair =
+    spec.subtype === "trapezoid"
+      ? detectTrapezoidParallelBasePair({
+          vertices: [vA, vB, vC, vD],
+          parallelGroups: spec.parallelGroups,
+          contextPromptArabic: contextPromptArabic ?? spec.contextHintAr,
+          sides: spec.sides,
+        })
+      : "AB_CD";
+  const trapRightVerts =
+    spec.subtype === "trapezoid"
+      ? collectTrapezoidRightVertices({
+          vertices: [vA, vB, vC, vD],
+          rightAngles: spec.rightAngles,
+          angles: spec.angles,
+          contextPromptArabic: contextPromptArabic ?? spec.contextHintAr,
+        })
+      : undefined;
   const coords =
     solveAdvancedQuadrilateralCoordinates(spec) ??
     solveQuadrilateralCoordinates({
@@ -264,6 +287,9 @@ export function buildStructuredQuadrilateralIR(
       aBDeg: aB.deg,
       aCDeg: aC.deg,
       aDDeg: aD.deg,
+      parallelBasePair: trapBasePair,
+      rightVerts: trapRightVerts,
+      vertices: [vA, vB, vC, vD],
     });
 
   const vertices: CanonicalVertexNode[] = [
@@ -290,11 +316,13 @@ export function buildStructuredQuadrilateralIR(
     };
   };
 
+  const isTrapADBC = spec.subtype === "trapezoid" && trapBasePair === "AD_BC";
+  const isTrapABCD = spec.subtype === "trapezoid" && trapBasePair === "AB_CD";
   const segments: CanonicalSegmentNode[] = [
-    edge(vA, vB, sAB, isParallel || spec.subtype === "trapezoid" ? 1 : undefined),
-    edge(vB, vC, sBC, isParallel ? 2 : undefined),
-    edge(vC, vD, sCD, isParallel || spec.subtype === "trapezoid" ? 1 : undefined),
-    edge(vD, vA, sDA, isParallel ? 2 : undefined),
+    edge(vA, vB, sAB, isParallel || isTrapABCD ? 1 : undefined),
+    edge(vB, vC, sBC, isParallel ? 2 : isTrapADBC ? 1 : undefined),
+    edge(vC, vD, sCD, isParallel || isTrapABCD ? 1 : undefined),
+    edge(vD, vA, sDA, isParallel ? 2 : isTrapADBC ? 1 : undefined),
   ];
 
   const angles: CanonicalAngleNode[] = isRectOrSquare

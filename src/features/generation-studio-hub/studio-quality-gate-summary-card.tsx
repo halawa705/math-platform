@@ -171,6 +171,7 @@ export default function StudioQualityGateSummaryCard({
                   <span>
                     {item.status === "red" ? "🔴" : "🟡"}{" "}
                     {item.formTitleAr ? `${item.formTitleAr} — ` : ""}
+                    {item.sectionLabelAr ? `${item.sectionLabelAr} ` : ""}
                     سؤال {item.questionNumber}
                   </span>
                   {item.category && (

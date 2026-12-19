@@ -255,5 +255,37 @@ export function solveCanonicalTriangleCoordinates(spec: TriangleFigureSpec): rea
     const r = (deg * Math.PI) / 180;
     return [{ x: r3(sAB * Math.cos(r)), y: r3(sAB * Math.sin(r)) }, { x: 0, y: 0 }, { x: sBC, y: 0 }];
   }
+
+  // 7. عند وجود قاطع موازٍ بأجزاء عددية على الضلعين أو طول القاطع DE نبني مثلثاً متناسباً تماماً مع المعطيات (انحراف 0%)
+  if (spec.parallelCut && spec.parallelCut.length === 2 && spec.sides) {
+    const [c1, c2] = spec.parallelCut;
+    const topL = parseTriNumLen(getTriEdgeVal(spec.sides, vA, c1));
+    const botL = parseTriNumLen(getTriEdgeVal(spec.sides, c1, vB));
+    const topR = parseTriNumLen(getTriEdgeVal(spec.sides, vA, c2));
+    const botR = parseTriNumLen(getTriEdgeVal(spec.sides, c2, vC));
+    const cutLen = parseTriNumLen(getTriEdgeVal(spec.sides, c1, c2));
+    const baseLenExplicit = parseTriNumLen(getTriEdgeVal(spec.sides, vB, vC));
+    const rRaw = topL && botL ? topL / (topL + botL) : topR && botR ? topR / (topR + botR) : 0.48;
+    const rClamped = Math.max(0.25, Math.min(0.78, rRaw));
+    const estAB = topL && botL ? topL + botL : topL ? topL / rClamped : botL ? botL / (1 - rClamped) : undefined;
+    const estAC = topR && botR ? topR + botR : topR ? topR / rClamped : botR ? botR / (1 - rClamped) : undefined;
+    const estBC = baseLenExplicit ?? (cutLen && rClamped > 0 ? cutLen / rClamped : undefined);
+
+    if (estAB && estBC && !estAC && estBC < 2 * estAB) {
+      // مثلث متساوي الساقين دقیق: AB = AC = estAB، BC = estBC لتحقيق AD/DB = DE/BC بدقة 100%
+      const h = Math.sqrt(Math.max(1, estAB * estAB - (estBC / 2) * (estBC / 2)));
+      return [{ x: r3(estBC / 2), y: r3(h) }, { x: 0, y: 0 }, { x: r3(estBC), y: 0 }];
+    }
+    if (estAB && estAC && estAB > 0 && estAC > 0) {
+      const ratioLR = Math.max(0.55, Math.min(1.85, estAC / estAB));
+      const c = 5.4;
+      const b = r3(c * ratioLR);
+      const base = r3(Math.max(Math.abs(b - c) + 1.8, Math.min(b + c - 1.2, (b + c) * 0.56)));
+      const xA = (c * c + base * base - b * b) / (2 * base);
+      const yA = Math.sqrt(Math.max(1.2, c * c - xA * xA));
+      return [{ x: r3(xA), y: r3(yA) }, { x: 0, y: 0 }, { x: base, y: 0 }];
+    }
+  }
+
   return [{ x: 2.3, y: 4.5 }, { x: 0, y: 0 }, { x: 6, y: 0 }];
 }

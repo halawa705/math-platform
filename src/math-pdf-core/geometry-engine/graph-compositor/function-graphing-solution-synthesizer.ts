@@ -28,7 +28,10 @@ export const MODULE_ID_FUNCTION_GRAPHING_SOLUTION_SYNTHESIZER =
   "function_graphing_solution_synthesizer" as const;
 
 const FUNCTION_GRAPHING_CUE_RE =
-  /(?:^|[\s،.:؛\-])(?:مثل|مثّل)\s+(?:الدالة|العلاقة|المستقيم|منحنى|بيانياً|بيانيا)|(?:مثل|مثّل)[^.؟\n]{0,45}بياني(?:اً|ا)?|ارسم\s+(?:منحنى\s+الدالة|الشكل\s+البياني\s+للدالة|بيان\s+الدالة|المستقيم\s+الممثل)/i;
+  /(?:^|[\s،.:؛\-و])(?:مثل|مثّل)\s+(?:الدالة|العلاقة|المستقيم|منحنى|بيانياً|بيانيا)|(?:^|[\s،.:؛\-و])(?:مثل|مثّل)(?![أ-ي])[^.؟\n]{0,45}بياني(?:اً|ا)?|ارسم\s+(?:منحنى\s+الدالة|الشكل\s+البياني\s+للدالة|بيان\s+الدالة|المستقيم\s+الممثل)/i;
+
+const EXPLICIT_GIVEN_GRAPH_CUE_RE =
+  /(?:في|من)\s+الشكل\s+(?:المقابل|المجاور|المرسوم|الموضح)|المنحنى\s+المقابل|الرسم\s+(?:البياني\s+)?المقابل/i;
 
 const STATS_CHART_EXCLUSION_RE =
   /(?:مدرج|أعمدة\s*بيانية|(?:ال)?قطاعات?\s*(?:ال)?دائرية|مخطط\s*(?:ال)?(?:صندوق|نقاط|ساق)|(?:ال)?ساق\s*و(?:ال)?أوراق|مضلع\s*تكراري|منحنى\s*(?:ال)?(?:تكراري|متجمع)|(?:ال)?جدول\s*(?:ال)?(?:تكراري|متجمع)|(?:ال)?توزيع\s*(?:ال)?تكراري|متجمع\s*(?:صاعد|هابط|نازل)|الحدود\s*العليا|البيانات\s*الآتية\s*(?:بمدرج|بالأعمدة|بمخطط))/i;
@@ -37,6 +40,7 @@ export function isFunctionGraphingQuestionPrompt(promptText: string): boolean {
   if (!promptText) return false;
   if (STATS_CHART_EXCLUSION_RE.test(promptText)) return false;
   if (isStudentAskedToPlotCoordinateTask(promptText)) return false;
+  if (EXPLICIT_GIVEN_GRAPH_CUE_RE.test(promptText) && !/(?:^|[\s،.:؛\-و])(?:مثل|مثّل)\s+بياني/i.test(promptText)) return false;
   return FUNCTION_GRAPHING_CUE_RE.test(promptText) || isSystemGraphingQuestionPrompt(promptText);
 }
 

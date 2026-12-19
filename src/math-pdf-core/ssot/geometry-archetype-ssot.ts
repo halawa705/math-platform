@@ -195,6 +195,7 @@ export interface CanonicalVertexNode {
   readonly label: string;
   readonly position: Point2DCoordinate;
   readonly hideVertexDot?: boolean;
+  readonly isHighlightCenter?: boolean;
   readonly labelKind?: FigureLabelSemanticKind;
 }
 

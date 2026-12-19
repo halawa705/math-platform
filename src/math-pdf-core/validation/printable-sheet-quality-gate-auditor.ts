@@ -35,6 +35,7 @@ export type QualityGateIssueCategory =
 export interface QualityGateFlaggedItem {
   readonly questionId: string;
   readonly questionNumber: number;
+  readonly sectionLabelAr?: string;
   readonly formIdx?: number;
   readonly formTitleAr?: string;
   readonly status: "yellow" | "red";
@@ -82,6 +83,18 @@ function normalizeChoiceForComparison(raw: string): string {
     .replace(/[$\\\s]+/g, "")
     .trim()
     .toLowerCase();
+}
+
+function resolveQuestionSectionLabelAr(q: PrintableMathQuestionItem): string | undefined {
+  if (/^rev-mcq-/i.test(q.id || "")) {
+    const num = (q.id || "").match(/(\d+)$/)?.[1];
+    return num ? `اختياري #${num}` : "اختياري";
+  }
+  if (/^rev-essay-/i.test(q.id || "")) {
+    const num = (q.id || "").match(/(\d+)$/)?.[1];
+    return num ? `مقالي #${num}` : "مقالي";
+  }
+  return undefined;
 }
 
 function auditSinglePrintableQuestion(
@@ -216,10 +229,12 @@ function auditSinglePrintableQuestion(
     category = category ?? "math_integrity";
   }
 
+  const sectionLabelAr = resolveQuestionSectionLabelAr(q);
   if (redReasons.length > 0) {
     return {
       questionId: q.id,
       questionNumber: displayNum,
+      ...(sectionLabelAr ? { sectionLabelAr } : {}),
       formIdx,
       formTitleAr,
       status: "red",
@@ -233,6 +248,7 @@ function auditSinglePrintableQuestion(
     return {
       questionId: q.id,
       questionNumber: displayNum,
+      ...(sectionLabelAr ? { sectionLabelAr } : {}),
       formIdx,
       formTitleAr,
       status: "yellow",

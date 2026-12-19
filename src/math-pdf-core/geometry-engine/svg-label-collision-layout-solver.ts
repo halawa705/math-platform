@@ -173,16 +173,16 @@ export function solveSegmentPillOrBracketPlacement(params: {
   const pillH = 11.5;
 
   if (seg.isCompositeSpan && !seg.isInteriorSpan) {
-    const offsets = [24, 30, -24, -30, 36];
-    const ts = [0.5, 0.35, 0.65];
+    const offsets = [22, 28, 34, 40, -22, -28, -34];
+    const ts = [0.5, 0.42, 0.58];
     let best = { lx: midX + nx * 24, ly: midY + ny * 24 + 2.8, offset: 24, cost: Infinity, box: createCenteredBox(midX, midY, pillW, pillH) };
     for (const off of offsets) {
       for (const t of ts) {
         const bx = seg.x1 + dx * t + nx * off;
         const by = seg.y1 + dy * t + ny * off;
         const box = createCenteredBox(bx, by, pillW, pillH);
-        const signPenalty = off < 0 ? 40 : 0;
-        const cost = scoreCandidateBox(box, occupiedBoxes, allSegments, bounds) + Math.abs(off) * 0.8 + signPenalty + Math.abs(t - 0.5) * 18;
+        const signPenalty = off < 0 ? 45 : 0;
+        const cost = scoreCandidateBox(box, occupiedBoxes, allSegments, bounds) + Math.abs(off) * 0.65 + signPenalty + Math.abs(t - 0.5) * 260;
         if (cost < best.cost) {
           best = { lx: bx, ly: by + 2.8, offset: off, cost, box };
         }

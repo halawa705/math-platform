@@ -68,7 +68,7 @@ export function buildStructuredGeometryFigure(
   else if (spec.template === "circle") figure = buildStructuredSingleCircleIR(spec, figureId, notationLanguage);
   else if (spec.template === "two_circles") figure = buildStructuredTwoCirclesIR(spec, figureId, notationLanguage);
   else if (spec.template === "paired_polygons") figure = buildStructuredPairedPolygonsIR(spec, figureId, notationLanguage);
-  else if (spec.template === "dilation_figure") figure = buildStructuredDilationIR(spec, figureId, notationLanguage);
+  else if (spec.template === "dilation_figure") figure = buildStructuredDilationIR(spec, figureId, notationLanguage, contextPromptArabic);
   else if (spec.template === "parallel_transversal") figure = buildStructuredParallelTransversalIR(spec, figureId, notationLanguage);
   else if (spec.template === "parallel_zigzag") figure = buildStructuredParallelZigzagIR(spec, figureId, notationLanguage);
   else if (spec.template === "pythagoras_squares") figure = buildStructuredPythagorasSquaresIR(spec, figureId, notationLanguage);

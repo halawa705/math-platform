@@ -40,6 +40,7 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
   \`[شكل: {"template":"pythagoras_squares","vertices":["A","B","C"],"areaLabels":{"AB":"9 سم²","BC":"16 سم²","AC":"؟"}}]\`
 - **رباعي بأنواعه (\`quadrilateral\`: \`rectangle\` | \`square\` | \`rhombus\` | \`parallelogram\` | \`trapezoid\` | \`general\`):**
   \`[شكل: {"template":"quadrilateral","subtype":"parallelogram","vertices":["A","B","C","D"],"diagonals":true,"intersection":"M","angles":{"A":"70°"},"sides":{"AB":"5 سم"},"asked":"∠C"}]\`
+  لشبه المنحرف القائم حدّد القاعدتين المتوازيتين والزاوية القائمة: \`[شكل: {"template":"quadrilateral","subtype":"trapezoid","vertices":["A","B","C","D"],"parallel":[["AD","BC"]],"sides":{"AB":"3 سم","AD":"6 سم","BC":"10 سم"},"angles":{"B":"90°"}}]\`
 
 ## 2. التوازي والتطابق والتشابه والتمدد والمضلعات
 - **مستقيمان متوازيان وقاطع أو 3–4 متوازيات وقاطعان (\`parallel_transversal\`):**
@@ -52,6 +53,7 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
   \`[شكل: {"template":"paired_polygons","mode":"similar","shape":"quadrilateral","quadSubtype":"trapezoid","leftVertices":["A","B","C","D"],"rightVertices":["E","F","G","H"],"leftSides":{"AB":"6 سم","BC":"12 سم"},"rightSides":{"EF":"4 سم","FG":"؟"}}]\`
 - **التمدد الهندسي من مركز (\`dilation_figure\`):**
   \`[شكل: {"template":"dilation_figure","center":"C","centerMode":"external","scaleFactor":2,"originalVertices":["A","B","D"],"originalSides":{"AB":"4 سم"},"imageSides":{"A'B'":"؟"},"rayLabels":{"CA":"3 سم","CA'":"6 سم"}}]\`
+  (إذا كان مركز التمدد أحد رؤوس المضلع نفسه، اجعل \`"centerMode":"shared_vertex"\` وأدرج المركز داخل \`originalVertices\` و\`imageVertices\` مثل \`["C","D","A","B"]\` و\`["C","D'","A'","B'"]\`).
 - **مضلع منتظم وزواياه أو امتداداته (\`polygon_regular\`):**
   \`[شكل: {"template":"polygon_regular","sidesCount":6,"vertices":["A","B","C","D","E","F"],"sideLength":"5 سم","asked":"قياس الزاوية الداخلة"}]\`
 
@@ -72,7 +74,7 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
 
 ## 4. الأشكال المركبة والمجسمات (\`geometry_scene\` بلا إحداثيات + \`constructions\` + \`solid_3d\`)
 - **أشكال مركبة بالأساس الهندسي والإنشاءات الحتمية (\`base\` / \`polygons\` + \`constructions\` — بدون أي \`points\`):**
-  الأوامر المعتمدة: \`midpoint\` | \`point_on_segment\` | \`foot_perpendicular\` | \`perp_offset\` | \`parallel_point\` | \`intersect_lines\` | \`tangent_points\` | \`bisector_point\` | \`extend_ray\`.
+  الأوامر المعتمدة: \`midpoint\` | \`point_on_segment\` | \`foot_perpendicular\` | \`perp_offset\` | \`parallel_point\` (\`origin\`, \`vecFrom\`, \`vecTo\`, \`scale\`) | \`intersect_lines\` | \`tangent_points\` | \`bisector_point\` | \`extend_ray\` (\`from\`, \`through\`, \`scale\` أو \`distance\`).
   - مثال إقليدس (مثلث قائم مع مسقط عمود ومنتصف — بدون إحداثيات):
     \`[شكل: {"template":"geometry_scene","base":{"shape":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"6 سم","BC":"8 سم"}},"constructions":[{"op":"foot_perpendicular","id":"D","from":"B","line":["A","C"]},{"op":"midpoint","id":"E","from":"B","to":"C"}],"segments":[{"from":"B","to":"D","label":"؟"}],"angles":[{"vertex":"D","arm1":"B","arm2":"C","right":true}]}]\`
   - مثال مضلعين ملتصقين أو مثلثين متطابقين (بدون إحداثيات):

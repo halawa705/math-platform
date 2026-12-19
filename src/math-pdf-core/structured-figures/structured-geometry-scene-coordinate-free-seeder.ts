@@ -15,6 +15,7 @@ import type {
 import { parseLabelsMapToSidesAnglesMeta, inferQuadSubtypeFromContext } from "./structured-geometry-aliases-normalizer";
 import { parseTriNumLen, solveCanonicalTriangleCoordinates } from "./structured-triangle-coordinates-solver";
 import { solveQuadrilateralCoordinates } from "./structured-quadrilateral-details-helper";
+import { intersectTwoCirclesOutward } from "../geometry-engine/euclidean-flatten-primitives-kernel";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_COORDINATE_FREE_SEEDER =
   "structured_geometry_scene_coordinate_free_seeder" as const;
@@ -162,6 +163,23 @@ function attachSharedEdgePolygon(
   if (poly.length === 3 && unplaced.length === 1) {
     const wId = unplaced[0];
     const uId = poly[uIdx], vId = poly[vIdx];
+    const { sides } = mergeSidesAndAnglesFromSpec(spec);
+    const getS = (a: string, b: string) => parseTriNumLen(sides[`${a}${b}`] ?? sides[`${b}${a}`]);
+    const lenUW = getS(uId, wId);
+    const lenVW = getS(vId, wId);
+    if (lenUW && lenVW && lenUW > 0 && lenVW > 0) {
+      const hit = intersectTwoCirclesOutward(
+        { x: pu[0], y: pu[1] },
+        { x: pv[0], y: pv[1] },
+        lenUW,
+        lenVW,
+        { x: cx, y: cy }
+      );
+      if (hit) {
+        pts[wId] = [hit.x, hit.y];
+        return true;
+      }
+    }
     const wIsRight = rightVerts.has(wId) || (spec.angles ?? []).some((a) => a.vertex === wId && a.right);
     if (wIsRight) {
       pts[wId] = [r3(mx + nx * (edgeLen * 0.5)), r3(my + ny * (edgeLen * 0.5))];

@@ -11,9 +11,11 @@
     "verify": "tsc --noEmit && vitest run"
   },
   "dependencies": {
+    "@flatten-js/core": "^1.7.1",
     "katex": "^0.16.11",
     "lucide-react": "^0.460.0",
     "next": "^16.4.6",
+    "polylabel": "^2.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -21,6 +23,7 @@
     "@tailwindcss/postcss": "^4.0.0",
     "@types/katex": "^0.16.7",
     "@types/node": "^22.0.0",
+    "@types/polylabel": "^2.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "tailwindcss": "^4.0.0",

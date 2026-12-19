@@ -204,6 +204,39 @@ export function renderExplicitFunctionLineLabelsSvg(params: {
         height,
         fill,
       }));
+    } else if (fn.kind === "linear") {
+      const sMin = fn.domain?.min !== undefined ? Math.max(spec.xMin, fn.domain.min) : spec.xMin;
+      const sMax = fn.domain?.max !== undefined ? Math.min(spec.xMax, fn.domain.max) : spec.xMax;
+      const visPts: Array<{ x: number; y: number }> = [];
+      for (let i = 0; i <= 40; i++) {
+        const vx = sMin + (i / 40) * Math.max(0.01, sMax - sMin);
+        const vy = fn.a * vx + fn.b;
+        if (vy >= spec.yMin + 0.35 && vy <= spec.yMax - 0.35) {
+          visPts.push({ x: vx, y: vy });
+        }
+      }
+      if (visPts.length >= 2) {
+        const chosen = visPts[Math.min(visPts.length - 1, Math.floor(visPts.length * 0.72))];
+        const alt = visPts[Math.floor(visPts.length * 0.28)];
+        const ax = sx(chosen.x);
+        const ay = sy(chosen.y);
+        out.push(placeLabelWithCollisionAvoidance({
+          anchorX: ax,
+          anchorY: ay,
+          text: displayText,
+          offsets: [
+            { dx: 9, dy: -8 },
+            { dx: -9, dy: -8 },
+            { dx: 9, dy: 12 },
+            { dx: -9, dy: 12 },
+            { dx: sx(alt.x) - ax, dy: sy(alt.y) - ay - 8 },
+          ],
+          placedBoxes,
+          width,
+          height,
+          fill,
+        }));
+      }
     }
   });
   return out.join("");

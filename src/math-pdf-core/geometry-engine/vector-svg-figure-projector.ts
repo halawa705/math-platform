@@ -40,6 +40,11 @@ import {
   type ScreenBox,
   type ScreenSegmentObstacle,
 } from "./svg-label-collision-layout-solver";
+import {
+  buildCleanDimensionBracketSvg,
+  isSegmentOnPolygonOuterBoundary,
+  resolveBestInteriorBadgePoint,
+} from "./svg-topology-boundary-and-polylabel-helper";
 
 export const MODULE_ID_VECTOR_SVG_FIGURE_PROJECTOR =
   "vector_svg_figure_projector" as const;
@@ -127,12 +132,7 @@ export function projectGeometryFigureToSVGMarkup(
   }
 
   const isPolygonBoundaryEdge = (aId: string, bId: string): boolean =>
-    (figure.polygons ?? []).some((poly) => {
-      const idx = poly.indexOf(aId);
-      if (idx === -1) return false;
-      const len = poly.length;
-      return poly[(idx + 1) % len] === bId || poly[(idx - 1 + len) % len] === bId;
-    });
+    isSegmentOnPolygonOuterBoundary(aId, bId, figure.polygons, vertexMap);
 
   const isCoordGrid = Boolean(figure.coordinateGrid?.enabled);
   const occupiedBoxes: ScreenBox[] = [];
@@ -227,11 +227,13 @@ export function projectGeometryFigureToSVGMarkup(
     if (v.hideVertexDot && !cleanLabel) return "";
     const dotsSvg = isRayTip
       ? ""
-      : isCoordGrid
-        ? `<circle cx="${v.screen.sx}" cy="${v.screen.sy}" r="2.7" fill="${v.labelKind === "unknown" ? "#FFFFFF" : accentColor}" stroke="${v.labelKind === "unknown" ? "#D97706" : "#FFFFFF"}" stroke-width="${v.labelKind === "unknown" ? "1.35" : "1.0"}" />`
-        : isEd
-          ? `<circle cx="${v.screen.sx}" cy="${v.screen.sy}" r="1.8" fill="#0F172A" />`
-          : `<circle cx="${v.screen.sx}" cy="${v.screen.sy}" r="4" fill="#6366F1" fill-opacity="0.16" /><circle cx="${v.screen.sx}" cy="${v.screen.sy}" r="2" fill="${strokeColor}" />`;
+      : v.isHighlightCenter
+        ? `<circle cx="${v.screen.sx}" cy="${v.screen.sy}" r="4.6" fill="${accentColor}" fill-opacity="0.22" stroke="${accentColor}" stroke-width="1.35" /><circle cx="${v.screen.sx}" cy="${v.screen.sy}" r="2.2" fill="#0F172A" />`
+        : isCoordGrid
+          ? `<circle cx="${v.screen.sx}" cy="${v.screen.sy}" r="2.7" fill="${v.labelKind === "unknown" ? "#FFFFFF" : accentColor}" stroke="${v.labelKind === "unknown" ? "#D97706" : "#FFFFFF"}" stroke-width="${v.labelKind === "unknown" ? "1.35" : "1.0"}" />`
+          : isEd
+            ? `<circle cx="${v.screen.sx}" cy="${v.screen.sy}" r="1.8" fill="#0F172A" />`
+            : `<circle cx="${v.screen.sx}" cy="${v.screen.sy}" r="4" fill="#6366F1" fill-opacity="0.16" /><circle cx="${v.screen.sx}" cy="${v.screen.sy}" r="2" fill="${strokeColor}" />`;
     if (!cleanLabel) return dotsSvg;
     const localized = localizeGeometricVertexLabelSSOT(cleanLabel, notation);
     const coordFontSz = localized.includes("(") ? 8.2 : 9.4;
@@ -276,23 +278,15 @@ export function projectGeometryFigureToSVGMarkup(
     const pillTextCol = isEd ? accentColor : isUnknown ? "#D97706" : accentColor;
     let bracketSvg = "";
     if (placement.mode === "bracket" && placement.bracket) {
-      const { x1, y1, x2, y2, nx, ny, offset } = placement.bracket;
-      const sx1 = x1 + nx * 4;
-      const sy1 = y1 + ny * 4;
-      const sx2 = x2 + nx * 4;
-      const sy2 = y2 + ny * 4;
-      const bx1 = x1 + nx * offset;
-      const by1 = y1 + ny * offset;
-      const bx2 = x2 + nx * offset;
-      const by2 = y2 + ny * offset;
-      extraPointsForBounds.push({ sx: bx1, sy: by1 }, { sx: bx2, sy: by2 });
-      bracketSvg = `<path d="M ${sx1.toFixed(1)} ${sy1.toFixed(1)} L ${bx1.toFixed(1)} ${by1.toFixed(1)} L ${bx2.toFixed(1)} ${by2.toFixed(1)} L ${sx2.toFixed(1)} ${sy2.toFixed(1)}" fill="none" stroke="${lineDecorColor}" stroke-width="1" stroke-dasharray="3,2" opacity="0.85" />`;
+      const built = buildCleanDimensionBracketSvg({ ...placement.bracket, strokeColor: lineDecorColor });
+      extraPointsForBounds.push(...built.extraPoints);
+      bracketSvg = built.svgMarkup;
     }
     const labelBoxSvg =
       !isEd && isUnknown
         ? `<rect x="${(placement.lx - placement.pillW / 2).toFixed(1)}" y="${(placement.ly - 8).toFixed(1)}" width="${placement.pillW.toFixed(1)}" height="11" rx="3" fill="${GIVEN_LABEL_BACKGROUND_FILL}" stroke="${UNKNOWN_LABEL_BORDER}" stroke-width="0.8" stroke-dasharray="${UNKNOWN_LABEL_DASHARRAY}" />`
         : "";
-    const haloStrokeW = obs.isInteriorSpan && !isUnknown ? "5.2" : isEd ? "2.6" : GIVEN_LABEL_HALO_WIDTH;
+    const haloStrokeW = placement.mode === "bracket" ? "4.6" : obs.isInteriorSpan && !isUnknown ? "5.2" : isEd ? "2.6" : GIVEN_LABEL_HALO_WIDTH;
     if (isCoordGrid) {
       return `${bracketSvg}${buildRoundedLabelPillSvg({
         x: placement.lx, y: placement.ly, text: textStr, fontSize: 7.8, fill: pillTextCol, fontWeight: 800, bgOpacity: 0.92,
@@ -304,7 +298,10 @@ export function projectGeometryFigureToSVGMarkup(
   }).join("");
 
   const interiorBadgesSvg = (figure.interiorBadges ?? []).map((b) => {
-    const { sx, sy } = toScreen(b.position.x, b.position.y);
+    const rawSc = toScreen(b.position.x, b.position.y);
+    const { sx, sy } = b.badgeType === "perimeter" || b.badgeType === "area"
+      ? resolveBestInteriorBadgePoint(figure.polygons, vertexMap, rawSc, toScreen)
+      : rawSc;
     const localizedText = localizeFigureLabelText(b.text, notation, numeralMode);
     const badgeW = Math.max(localizedText.length * 6.0 + 14, 48);
     const badgeH = 16.5;

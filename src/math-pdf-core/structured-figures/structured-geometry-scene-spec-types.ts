@@ -11,12 +11,24 @@ export const MODULE_ID_STRUCTURED_GEOMETRY_SCENE_SPEC_TYPES =
 export type GeometrySceneConstructionNode =
   | { readonly op: "midpoint"; readonly id: string; readonly from: string; readonly to: string }
   | { readonly op: "point_on_segment" | "ratio_on_segment"; readonly id: string; readonly from: string; readonly to: string; readonly ratio?: number }
-  | { readonly op: "extend_ray"; readonly id: string; readonly from: string; readonly through: string; readonly distance?: number }
+  | { readonly op: "extend_ray"; readonly id: string; readonly from: string; readonly through: string; readonly distance?: number; readonly scale?: number; readonly ratio?: number }
   | { readonly op: "foot_perpendicular"; readonly id: string; readonly from: string; readonly lineA?: string; readonly lineB?: string; readonly line?: readonly [string, string] }
   | { readonly op: "perp_offset"; readonly id: string; readonly from: string; readonly alongA?: string; readonly alongB?: string; readonly line?: readonly [string, string]; readonly distance?: number; readonly side?: 1 | -1 }
   | { readonly op: "point_on_circle"; readonly id: string; readonly center: string; readonly radius: number; readonly angleDeg: number }
   | { readonly op: "intersect_lines"; readonly id: string; readonly a1: string; readonly a2: string; readonly b1: string; readonly b2: string }
-  | { readonly op: "parallel_point"; readonly id: string; readonly origin: string; readonly vecFrom: string; readonly vecTo: string; readonly scale?: number }
+  | {
+      readonly op: "parallel_point";
+      readonly id: string;
+      readonly origin?: string;
+      readonly from?: string;
+      readonly vecFrom?: string;
+      readonly vecTo?: string;
+      readonly parallelTo?: readonly [string, string];
+      readonly along?: readonly [string, string];
+      readonly scale?: number;
+      readonly dist?: number;
+      readonly distance?: number;
+    }
   | { readonly op: "tangent_points"; readonly ids: readonly [string, string]; readonly from: string; readonly center: string; readonly radius: number }
   | { readonly op: "bisector_point"; readonly id: string; readonly vertex: string; readonly arm1: string; readonly arm2: string; readonly distance?: number; readonly toOppositeSegment?: boolean }
   | { readonly op: "equilateral_apex"; readonly id: string; readonly baseA: string; readonly baseB: string; readonly flip?: boolean }

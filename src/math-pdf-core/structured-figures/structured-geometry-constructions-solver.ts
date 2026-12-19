@@ -7,6 +7,7 @@
 
 import type { Point2DCoordinate } from "../ssot/geometry-archetype-ssot";
 import type { GeometrySceneConstructionNode } from "./structured-geometry-scene-spec-types";
+import { intersectTwoInfiniteLinesFlatten } from "../geometry-engine/euclidean-flatten-primitives-kernel";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_CONSTRUCTIONS_SOLVER =
   "structured_geometry_constructions_solver" as const;
@@ -20,16 +21,7 @@ function intersectInfiniteLines(
   b1: Point2DCoordinate,
   b2: Point2DCoordinate
 ): Point2DCoordinate | null {
-  const dx1 = a2.x - a1.x;
-  const dy1 = a2.y - a1.y;
-  const dx2 = b2.x - b1.x;
-  const dy2 = b2.y - b1.y;
-  const det = dx1 * dy2 - dy1 * dx2;
-  if (Math.abs(det) < 1e-6) return null;
-  const rx = b1.x - a1.x;
-  const ry = b1.y - a1.y;
-  const t = (rx * dy2 - ry * dx2) / det;
-  return pt(a1.x + t * dx1, a1.y + t * dy1);
+  return intersectTwoInfiniteLinesFlatten(a1, a2, b1, b2);
 }
 
 export function solveGeometryConstructions(
@@ -46,9 +38,14 @@ export function solveGeometryConstructions(
   }
 
   const getPt = (id: string, ctx: string): Point2DCoordinate | null => {
-    const found = pointsMap.get(id);
+    const cleanId = (id ?? "").trim();
+    if (!cleanId) {
+      errorsAr.push(`نقطة مرجعية ناقصة قبل استخدامها في (${ctx}).`);
+      return null;
+    }
+    const found = pointsMap.get(cleanId);
     if (!found) {
-      errorsAr.push(`النقطة «${id}» غير معرّفة قبل استخدامها في (${ctx}).`);
+      errorsAr.push(`النقطة «${cleanId}» غير معرّفة قبل استخدامها في (${ctx}).`);
       return null;
     }
     return found;
@@ -78,8 +75,14 @@ export function solveGeometryConstructions(
           if (len < 1e-6) {
             errorsAr.push(`طول الشعاع لإنشاء «${node.id}» يساوي صفراً.`);
           } else {
-            const dist = node.distance ?? 3;
-            pointsMap.set(node.id, pt(b.x + ((b.x - a.x) / len) * dist, b.y + ((b.y - a.y) / len) * dist));
+            const explicitFactor = node.scale ?? node.ratio;
+            const extDist =
+              node.distance !== undefined && Number.isFinite(node.distance) && node.distance > 0
+                ? node.distance
+                : explicitFactor !== undefined && Number.isFinite(explicitFactor) && explicitFactor > 0
+                  ? len * explicitFactor
+                  : Math.max(2.2, Math.min(6, len * 0.65));
+            pointsMap.set(node.id, pt(b.x + ((b.x - a.x) / len) * extDist, b.y + ((b.y - a.y) / len) * extDist));
           }
         }
         break;
@@ -147,12 +150,27 @@ export function solveGeometryConstructions(
         break;
       }
       case "parallel_point": {
-        const o = getPt(node.origin, node.id);
-        const vf = getPt(node.vecFrom, node.id);
-        const vt = getPt(node.vecTo, node.id);
-        const s = node.scale ?? 1;
+        const originId = node.origin ?? node.from ?? "";
+        const vfId = node.vecFrom ?? node.parallelTo?.[0] ?? node.along?.[0] ?? "";
+        const vtId = node.vecTo ?? node.parallelTo?.[1] ?? node.along?.[1] ?? "";
+        const o = getPt(originId, node.id);
+        const vf = getPt(vfId, node.id);
+        const vt = getPt(vtId, node.id);
         if (o && vf && vt) {
-          pointsMap.set(node.id, pt(o.x + s * (vt.x - vf.x), o.y + s * (vt.y - vf.y)));
+          const vx = vt.x - vf.x;
+          const vy = vt.y - vf.y;
+          const vLen = Math.hypot(vx, vy);
+          if (vLen < 1e-6) {
+            errorsAr.push(`طول المتجه الموازي لإنشاء «${node.id}» يساوي صفراً.`);
+          } else {
+            const explicitDist = node.dist ?? node.distance;
+            if (node.scale === undefined && explicitDist !== undefined && Number.isFinite(explicitDist)) {
+              pointsMap.set(node.id, pt(o.x + (vx / vLen) * explicitDist, o.y + (vy / vLen) * explicitDist));
+            } else {
+              const s = node.scale ?? 1;
+              pointsMap.set(node.id, pt(o.x + s * vx, o.y + s * vy));
+            }
+          }
         }
         break;
       }

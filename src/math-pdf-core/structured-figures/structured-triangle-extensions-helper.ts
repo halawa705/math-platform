@@ -14,6 +14,7 @@ import type {
 } from "../ssot/geometry-archetype-ssot";
 import { solveGeometryConstructions } from "./structured-geometry-constructions-solver";
 import { resolveSideDefaultUnit } from "./structured-geometry-segment-splitter-helper";
+import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
 import type {
   GeometrySceneAngleSpec,
   GeometrySceneConstructionNode,
@@ -35,12 +36,45 @@ const nextFreeLabel = (used: Set<string>, candidates: readonly string[]): string
   return fallback;
 };
 
+function parseParallelCutRatioFromSides(
+  vA: string,
+  vB: string,
+  vC: string,
+  c1: string,
+  c2: string,
+  sides?: Readonly<Record<string, number | string>>
+): number {
+  if (!sides) return 0.48;
+  const numOf = (a: string, b: string): number | undefined => {
+    const raw = sides[`${a}${b}`] ?? sides[`${b}${a}`];
+    if (raw === undefined) return undefined;
+    const clean = toWesternNumeralsSSOT(String(raw)).replace(/(سم²|سم|م|مم|كم)/g, "").trim();
+    return /^\d+(?:\.\d+)?$/.test(clean) ? Number(clean) : undefined;
+  };
+  const clampR = (r: number) => Math.max(0.25, Math.min(0.78, Number(r.toFixed(3))));
+  const topL = numOf(vA, c1);
+  const botL = numOf(c1, vB);
+  const fullL = numOf(vA, vB);
+  if (topL && botL && topL + botL > 0) return clampR(topL / (topL + botL));
+  if (topL && fullL && fullL > topL) return clampR(topL / fullL);
+  const topR = numOf(vA, c2);
+  const botR = numOf(c2, vC);
+  const fullR = numOf(vA, vC);
+  if (topR && botR && topR + botR > 0) return clampR(topR / (topR + botR));
+  if (topR && fullR && fullR > topR) return clampR(topR / fullR);
+  const cutLen = numOf(c1, c2);
+  const baseLen = numOf(vB, vC);
+  if (cutLen && baseLen && baseLen > cutLen) return clampR(cutLen / baseLen);
+  return 0.48;
+}
+
 export function applyTriangleCompositeExtensions(params: {
   readonly figureId: string;
   readonly triVerts: readonly [string, string, string];
   readonly vertices: CanonicalVertexNode[];
   readonly segments: CanonicalSegmentNode[];
   readonly angles: CanonicalAngleNode[];
+  readonly sides?: Readonly<Record<string, number | string>>;
   readonly altitudeFrom?: string;
   readonly midsegment?: readonly [string, string];
   readonly parallelCut?: readonly [string, string];
@@ -83,9 +117,10 @@ export function applyTriangleCompositeExtensions(params: {
 
   if (params.parallelCut) {
     const [c1, c2] = params.parallelCut;
+    const cutRatio = parseParallelCutRatioFromSides(vA, vB, vC, c1, c2, params.sides);
     extraConstructions.push(
-      { op: "point_on_segment", id: c1, from: vA, to: vB, ratio: 0.48 },
-      { op: "point_on_segment", id: c2, from: vA, to: vC, ratio: 0.48 }
+      { op: "point_on_segment", id: c1, from: vA, to: vB, ratio: cutRatio },
+      { op: "point_on_segment", id: c2, from: vA, to: vC, ratio: cutRatio }
     );
     used.add(c1);
     used.add(c2);

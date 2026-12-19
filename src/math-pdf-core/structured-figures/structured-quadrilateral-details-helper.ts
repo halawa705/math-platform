@@ -17,6 +17,10 @@ import {
   applyRichQuadrilateralConstructions,
   solveAdvancedQuadrilateralCoordinates,
 } from "./structured-quadrilateral-constructions-builder";
+import {
+  solveCanonicalTrapezoidCoordinates,
+  type TrapezoidParallelBasePair,
+} from "./structured-trapezoid-coordinates-solver";
 
 export const MODULE_ID_STRUCTURED_QUADRILATERAL_DETAILS_HELPER =
   "structured_quadrilateral_details_helper" as const;
@@ -35,8 +39,11 @@ export function solveQuadrilateralCoordinates(params: {
   readonly aBDeg?: number;
   readonly aCDeg?: number;
   readonly aDDeg?: number;
+  readonly parallelBasePair?: TrapezoidParallelBasePair;
+  readonly rightVerts?: ReadonlySet<string>;
+  readonly vertices?: readonly [string, string, string, string];
 }): readonly [Pt2D, Pt2D, Pt2D, Pt2D] {
-  const { subtype, w, h, sAB, sBC, sCD, sDA, aADeg, aBDeg, aCDeg, aDDeg } = params;
+  const { subtype, w, h, sAB, sBC, sCD, sDA, aADeg, aBDeg, aCDeg, aDDeg, parallelBasePair, rightVerts, vertices } = params;
   const resolvedParaDeg =
     aADeg && aADeg > 15 && aADeg < 165 ? aADeg
       : aCDeg && aCDeg > 15 && aCDeg < 165 ? aCDeg
@@ -58,9 +65,25 @@ export function solveQuadrilateralCoordinates(params: {
     return [{ x: 0, y: 0 }, { x: s, y: 0 }, { x: s + dx, y: dy }, { x: dx, y: dy }];
   }
   if (subtype === "trapezoid") {
-    const topW = sCD ?? w * 0.6;
-    const inset = (w - topW) / 2;
-    return [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w - inset, y: h }, { x: inset, y: h }];
+    const inferredRightVerts = rightVerts ?? new Set<string>(
+      [
+        aADeg === 90 ? (vertices?.[0] ?? "A") : "",
+        aBDeg === 90 ? (vertices?.[1] ?? "B") : "",
+        aCDeg === 90 ? (vertices?.[2] ?? "C") : "",
+        aDDeg === 90 ? (vertices?.[3] ?? "D") : "",
+      ].filter(Boolean)
+    );
+    return solveCanonicalTrapezoidCoordinates({
+      parallelBasePair: parallelBasePair ?? "AB_CD",
+      w,
+      h,
+      sAB,
+      sBC,
+      sCD,
+      sDA,
+      rightVerts: inferredRightVerts,
+      vertices,
+    });
   }
   if (subtype === "general") {
     const raw = [aADeg, aBDeg, aCDeg, aDDeg].map((v) =>
@@ -273,24 +296,30 @@ export function applyQuadrilateralDetailsAndAngles(params: {
         if (isRectA) {
           angles.length = 0; // استبدال مربع الزاوية القائمة الافتراضي عند وجود تسمية صريحة على A
         }
+        const isExactRight = deg === 90 && !isUnknown;
+        if (isExactRight && angles.some((a) => a.vertexId === k && a.isRightAngle)) continue;
         angles.push({
           id: `${figureId}_qa_${k}`,
           vertexId: k,
           arm1VertexId: nb[0],
           arm2VertexId: nb[1],
           degrees: deg,
-          degreesLabel: label.includes("°") || isUnknown ? label : deg !== undefined ? `${deg}°` : label,
+          isRightAngle: isExactRight || undefined,
+          degreesLabel: isExactRight ? undefined : (label.includes("°") || isUnknown ? label : deg !== undefined ? `${deg}°` : label),
           labelKind: isUnknown ? "unknown" : "given",
         });
       }
     } else if (k.length === 3 && posMap.has(k[0]) && posMap.has(k[1]) && posMap.has(k[2])) {
+      const isExactRight = deg === 90 && !isUnknown;
+      if (isExactRight && angles.some((a) => a.vertexId === k[1] && a.isRightAngle)) continue;
       angles.push({
         id: `${figureId}_qa_${k}`,
         vertexId: k[1],
         arm1VertexId: k[0],
         arm2VertexId: k[2],
         degrees: deg,
-        degreesLabel: label.includes("°") || isUnknown ? label : deg !== undefined ? `${deg}°` : label,
+        isRightAngle: isExactRight || undefined,
+        degreesLabel: isExactRight ? undefined : (label.includes("°") || isUnknown ? label : deg !== undefined ? `${deg}°` : label),
         labelKind: isUnknown ? "unknown" : "given",
       });
     }

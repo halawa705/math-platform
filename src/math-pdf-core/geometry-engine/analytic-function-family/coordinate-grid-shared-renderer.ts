@@ -227,10 +227,13 @@ export function buildCoordinateAxesAndTicksSvg(params: SharedAxesBuildParams): {
           const tickLbl = formatCoordinateTickLabelShared(ry, tickFormat, numeralMode);
           const lblW = Math.max(7, tickLbl.length * 4.4 + 2);
           const tx = originScreen.sx - 4.8;
+          const isAtTopArrow = Math.abs(p1.sy - yEndScreen.sy) < 6;
+          const isAtBotArrow = !isFirstQuadrant && Math.abs(p1.sy - yStartScreen.sy) < 6;
+          const lblCenterY = isAtTopArrow ? p1.sy + 5.2 : isAtBotArrow ? p1.sy - 3.6 : p1.sy;
           parts.push(
             `<line data-coord-grid="1" x1="${(originScreen.sx - 2.2).toFixed(1)}" y1="${p1.sy}" x2="${(originScreen.sx + 2.2).toFixed(1)}" y2="${p1.sy}" stroke="${axisStroke}" stroke-width="0.9" />` +
-            `<rect x="${(tx - lblW).toFixed(1)}" y="${(p1.sy - 4.2).toFixed(1)}" width="${lblW.toFixed(1)}" height="7.8" rx="1.5" fill="#FFFFFF" fill-opacity="0.82" />` +
-            `<text data-furniture="1" x="${tx.toFixed(1)}" y="${(p1.sy + 2.2).toFixed(1)}" text-anchor="end" direction="ltr" unicode-bidi="isolate" font-size="6.4" font-weight="700" fill="#475569">${tickLbl}</text>`
+            `<rect x="${(tx - lblW).toFixed(1)}" y="${(lblCenterY - 4.2).toFixed(1)}" width="${lblW.toFixed(1)}" height="7.8" rx="1.5" fill="#FFFFFF" fill-opacity="0.88" />` +
+            `<text data-furniture="1" x="${tx.toFixed(1)}" y="${(lblCenterY + 2.2).toFixed(1)}" text-anchor="end" direction="ltr" unicode-bidi="isolate" font-size="6.4" font-weight="700" fill="#475569">${tickLbl}</text>`
           );
         }
       }
@@ -270,9 +273,11 @@ export function buildCoordinateAxesAndTicksSvg(params: SharedAxesBuildParams): {
   if (!isFirstQuadrant) {
     const xNegLbl = notation === "arabic" ? "سَ" : "x'";
     const yNegLbl = notation === "arabic" ? "صَ" : "y'";
+    const yNegCloseToOrigin = Math.abs(yStartScreen.sy - originScreen.sy) < 16;
+    const yNegY = yNegCloseToOrigin ? yStartScreen.sy + 4.2 : yStartScreen.sy - 2.5;
     parts.push(
       buildRoundedLabelPillSvg({ x: xStartScreen.sx - 2, y: xStartScreen.sy - 4.5, text: xNegLbl, fontSize: 7.8, fill: "#475569", anchor: "start", bgOpacity: 0.88 }),
-      buildRoundedLabelPillSvg({ x: yStartScreen.sx + 7.5, y: yStartScreen.sy - 2.5, text: yNegLbl, fontSize: 7.8, fill: "#475569", anchor: "start", bgOpacity: 0.88 })
+      buildRoundedLabelPillSvg({ x: yStartScreen.sx + 7.5, y: yNegY, text: yNegLbl, fontSize: 7.8, fill: "#475569", anchor: "start", bgOpacity: 0.88 })
     );
   }
 
