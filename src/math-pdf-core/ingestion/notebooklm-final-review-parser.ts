@@ -146,6 +146,7 @@ function extractStage3EssaySolutionsByNumber(
       digitMatch?.[7] || digitMatch?.[8] || digitMatch?.[9] ||
       digitMatch?.[10] || digitMatch?.[11];
     const stripStepBullet = (s: string) => s.trim().replace(/^(?:[-•*–—]\s+)+/, "").trim();
+    const isMeaningfulStep = (s: string) => s.length > 0 && !/^[-–—•*|:،.,\s]+$/.test(s);
     const steps: string[] = [];
     if (pendingLeadingTableForNext) {
       steps.push(pendingLeadingTableForNext);
@@ -194,14 +195,14 @@ function extractStage3EssaySolutionsByNumber(
         const afterColon = lineWithoutTags.replace(/^خطوات[_\s]الحل\s*:\s*/i, "").trim();
         if (afterColon) {
           steps.push(
-            ...splitRawSolutionStepsMathSafe(afterColon).map(stripStepBullet).filter(Boolean)
+            ...splitRawSolutionStepsMathSafe(afterColon).map(stripStepBullet).filter(isMeaningfulStep)
           );
         }
       } else if (/^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)/i.test(lineWithoutTags)) {
         sawFinalAnswer = true;
         steps.push(lineWithoutTags);
       } else if (lineWithoutTags) {
-        const parts = splitRawSolutionStepsMathSafe(lineWithoutTags).map(stripStepBullet).filter(Boolean);
+        const parts = splitRawSolutionStepsMathSafe(lineWithoutTags).map(stripStepBullet).filter(isMeaningfulStep);
         steps.push(...parts);
       }
       if (lineTag) steps.push(lineTag);

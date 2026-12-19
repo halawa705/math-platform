@@ -23,6 +23,21 @@ function extractSlotSteps(slot: EditorialGroupFlowItem["slots"][number]): readon
   return [];
 }
 
+function isStandaloneTableStep(raw: string): boolean {
+  const cleaned = raw
+    .replace(/^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)\s*[:：]\s*/i, "")
+    .replace(/^(?:خطوات\s*الحل(?:\s*والشرح(?:\s*بالتفصيل)?)?|الحل|البرهان)\s*[:：]\s*/i, "")
+    .replace(/^(?:ال)?خطوة\s*[0-9٠-٩]+\s*[:：\-–]?\s*/i, "")
+    .replace(/^[0-9٠-٩]+[\.\-–)]\s*/, "")
+    .replace(/^(?:[-•*–—]\s+)+/, "")
+    .trim();
+  return /^\s*\|.*\|/m.test(cleaned) && cleaned.search(/^\s*\|/m) <= 0;
+}
+
+function countNumberedSteps(steps: readonly string[]): number {
+  return steps.reduce((acc, s) => acc + (isStandaloneTableStep(s) ? 0 : 1), 0);
+}
+
 export function buildEditorialGroupSplitVariants(
   item: EditorialGroupFlowItem
 ): readonly SolutionSplitVariant[] {
@@ -30,6 +45,7 @@ export function buildEditorialGroupSplitVariants(
   if (!item.slots.some((s) => s.isSolved)) return [];
 
   const slotStepsList = item.slots.map(extractSlotSteps);
+  const slotNumberedTotals = slotStepsList.map(countNumberedSteps);
   const maxSteps = Math.max(...slotStepsList.map((steps) => steps.length));
   if (maxSteps < 2) return [];
 
@@ -50,7 +66,7 @@ export function buildEditorialGroupSplitVariants(
       ...slot,
       isContinuedOnNextPage: slotStepsList[idx].length > k,
       stepOffset: 0,
-      totalStepsCount: slotStepsList[idx].length,
+      totalStepsCount: slotNumberedTotals[idx],
       question: {
         ...slot.question,
         solutionStepsAr: k === 0 ? [] : slotStepsList[idx].slice(0, k),
@@ -60,8 +76,8 @@ export function buildEditorialGroupSplitVariants(
     const tailSlots = item.slots.map((slot, idx) => ({
       ...slot,
       isContinuedOnNextPage: false,
-      stepOffset: k,
-      totalStepsCount: slotStepsList[idx].length,
+      stepOffset: countNumberedSteps(slotStepsList[idx].slice(0, k)),
+      totalStepsCount: slotNumberedTotals[idx],
       question: {
         ...slot.question,
         solutionStepsAr: slotStepsList[idx].slice(k),

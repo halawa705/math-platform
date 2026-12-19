@@ -62,11 +62,15 @@ export function ModernEditorialSolutionStepsList({
 }: ModernEditorialSolutionStepsListProps) {
   const total = totalStepsCount ?? stepOffset + steps.length;
   const isCompactBullets = displayStyle === "compact_bullets";
-  let lastNonTableIdx = -1;
-  steps.forEach((raw, idx) => {
+  let lastNonTableNumber = -1;
+  let countScan = stepOffset;
+  steps.forEach((raw) => {
     const c = cleanStepPrefix(raw);
     const isTbl = /^\s*\|.*\|/m.test(c) && c.search(/^\s*\|/m) <= 0;
-    if (!isTbl) lastNonTableIdx = stepOffset + idx;
+    if (!isTbl) {
+      countScan++;
+      lastNonTableNumber = countScan;
+    }
   });
   let displayedStepCounter = stepOffset;
 
@@ -75,7 +79,6 @@ export function ModernEditorialSolutionStepsList({
       className={`flex-1 min-w-0 ${isCompactBullets ? "space-y-0.5" : "space-y-1"} text-[0.86em] font-bold text-slate-900 leading-[1.45]`}
     >
       {steps.map((st, sIdx) => {
-        const absIdx = stepOffset + sIdx;
         const isExplicitFinal = /^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)\s*[:：]/i.test(st.trim());
         const cleanStep = cleanStepPrefix(st);
         const isTableStep = /^\s*\|.*\|/m.test(cleanStep);
@@ -84,7 +87,8 @@ export function ModernEditorialSolutionStepsList({
         const isFinalAnswerStep =
           !isContinuedOnNextPage &&
           !isStandaloneTable &&
-          (((absIdx === lastNonTableIdx || absIdx === total - 1) && total > 1) || isExplicitFinal);
+          (((displayedStepCounter + 1 === lastNonTableNumber || displayedStepCounter + 1 === total) && total > 1) ||
+            isExplicitFinal);
 
         if (isStandaloneTable) {
           if (isSpecialAnglesTrigRule(cleanStep)) {

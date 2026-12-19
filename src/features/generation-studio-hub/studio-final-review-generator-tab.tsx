@@ -36,6 +36,7 @@ import {
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioNumberStepperField from "./studio-number-stepper-field";
 import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
+import StudioMcqExplanationCheckboxControl from "./studio-mcq-explanation-checkbox-control";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
 import StudioStageStepperPills from "./studio-stage-stepper-pills";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
@@ -89,6 +90,9 @@ export default function StudioFinalReviewGeneratorTab({
     normalizeMathDifficultyLevelSSOT(initial.difficulty)
   );
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
+  const [includeMcqExplanations, setIncludeMcqExplanations] = useState<boolean>(
+    () => loadStudioGlobalContextSSOT().includeMcqExplanations ?? false
+  );
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
   const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
   const [prompt, setPrompt] = useState("");
@@ -136,11 +140,12 @@ export default function StudioFinalReviewGeneratorTab({
         targetedScopeArabic: targetedScopeText,
         totalReviewQuestionsCount: Math.max(1, effectiveMcq + effectiveEssay),
         mcqCount: effectiveMcq, essayCount: effectiveEssay, difficultyLevel: difficulty,
+        includeMcqExplanations,
         extractedStage1McqFingerprints: stage1Fingerprints, extractedStage2EssayQuestions: essays,
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [scope, activeStage, gradeId, gradeNameAr, branchId, units, selectedUnitIds, selectedLessonIds, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, stage1Fingerprints, essays, customDirectives]);
+  }, [scope, activeStage, gradeId, gradeNameAr, branchId, units, selectedUnitIds, selectedLessonIds, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, includeMcqExplanations, stage1Fingerprints, essays, customDirectives]);
 
   const buildPdf = (withStage3: boolean) => {
     const defaultScope = scope === "final_exam_night_capsule" ? "مراجعة ليلة الامتحان" : "مراجعة اختبار الشهر";
@@ -217,13 +222,21 @@ export default function StudioFinalReviewGeneratorTab({
           />
         </div>
 
-        <div className="pt-2">
+        <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 items-stretch">
           <StudioEssayAnswerLinesStepper
             value={essayAnswerLines}
             onChange={(cnt) => {
               setLocalLines(cnt);
               onChangeEssayAnswerLinesCount?.(cnt);
               saveStudioGlobalContextSSOT({ essayAnswerLinesCount: cnt });
+            }}
+            compact
+          />
+          <StudioMcqExplanationCheckboxControl
+            checked={includeMcqExplanations}
+            onChange={(checked) => {
+              setIncludeMcqExplanations(checked);
+              saveStudioGlobalContextSSOT({ includeMcqExplanations: checked });
             }}
             compact
           />

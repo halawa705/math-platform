@@ -19,6 +19,7 @@ import { buildOnlineExamNotebookLMPrompt } from "@math-pdf-core/prompts/online-e
 import StudioExamUnitFocusWeightsCard from "./studio-exam-unit-focus-weights-card";
 import { useStudioExamUnitFocusWeights } from "./use-studio-exam-unit-focus-weights";
 import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
+import StudioMcqExplanationCheckboxControl from "./studio-mcq-explanation-checkbox-control";
 import { parseNotebookLMExamQuestionsToIR } from "@math-pdf-core/ingestion/notebooklm-exam-questions-parser";
 import { convertQuestionAssessmentIRToPrintableItem, type PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { copyPromptAndOpenGradeNotebookLmSSOT, loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
@@ -86,6 +87,9 @@ export default function StudioExamGeneratorTab({
 
   // سطور إجابة المقالي الموحدة عالمياً
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
+  const [includeMcqExplanations, setIncludeMcqExplanations] = useState<boolean>(
+    () => loadStudioGlobalContextSSOT().includeMcqExplanations ?? false
+  );
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
 
   const persist = (p: Partial<ReturnType<typeof loadStudioExamSettingsSSOT>>) => saveStudioExamSettingsSSOT(p);
@@ -125,14 +129,14 @@ export default function StudioExamGeneratorTab({
       targetedLessonTitlesArabic: [lessonTitle], targetedScopeArabic: targetedScopeText,
       unitFocusWeights: focusWeightItems, mcqQuestionsCount: effectiveMcq,
       totalMarks: Math.max(1, effectiveMcq + effectiveProof * 3), durationTextArabic: "ساعة ونصف",
-      difficultyProfile: difficulty, notationLanguage, customDirectivesArabic: customDirectives,
+      difficultyProfile: difficulty, notationLanguage, includeMcqExplanations, customDirectivesArabic: customDirectives,
     };
     setPrompt(
       isOnlineMode
         ? buildOnlineExamNotebookLMPrompt({ ...baseCfg, shortAnswerQuestionsCount: effectiveProof })
         : buildOfficialExamNotebookLMPrompt({ ...baseCfg, essayAndProofQuestionsCount: effectiveProof })
     );
-  }, [gradeId, gradeNameAr, activeTermNumber, branchId, allCurriculumUnits, selectedUnitIds, selectedLessonIds, lessonTitle, targetedScopeText, focusWeightItems, effectiveMcq, effectiveProof, difficulty, isOnlineMode, notationLanguage, customDirectives]);
+  }, [gradeId, gradeNameAr, activeTermNumber, branchId, allCurriculumUnits, selectedUnitIds, selectedLessonIds, lessonTitle, targetedScopeText, focusWeightItems, effectiveMcq, effectiveProof, difficulty, isOnlineMode, notationLanguage, includeMcqExplanations, customDirectives]);
 
   const parseExamReply = (raw: string): readonly QuestionAssessmentIR[] => {
     if (!raw.trim()) return [];
@@ -261,9 +265,19 @@ export default function StudioExamGeneratorTab({
             <StudioNumberStepperField labelAr="أسئلة اختر" value={mcqCount} min={0} max={40} enabled={mcqEnabled} onToggleEnabled={(v) => { setMcqEnabled(v); persist({ mcqEnabled: v }); }} onChange={(v) => { setMcqCount(v); persist({ mcqCount: v }); }} />
             <StudioNumberStepperField labelAr={isOnlineMode ? "أسئلة إجابة قصيرة" : "مقالي وبرهان"} value={proofCount} min={0} max={25} enabled={proofEnabled} onToggleEnabled={(v) => { setProofEnabled(v); persist({ proofEnabled: v }); }} onChange={(v) => { setProofCount(v); persist({ proofCount: v }); }} />
           </div>
-          {!isOnlineMode && (
-            <StudioEssayAnswerLinesStepper value={essayAnswerLines} isAutoMode={!hasManualLinesLock} onResetAuto={onResetAutoEssayLines} onChange={handleEssayLinesChange} compact />
-          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-stretch">
+            {!isOnlineMode && (
+              <StudioEssayAnswerLinesStepper value={essayAnswerLines} isAutoMode={!hasManualLinesLock} onResetAuto={onResetAutoEssayLines} onChange={handleEssayLinesChange} compact />
+            )}
+            <StudioMcqExplanationCheckboxControl
+              checked={includeMcqExplanations}
+              onChange={(checked) => {
+                setIncludeMcqExplanations(checked);
+                saveStudioGlobalContextSSOT({ includeMcqExplanations: checked });
+              }}
+              compact
+            />
+          </div>
           <div className="pt-1 border-t border-[var(--border-hairline)]">
             <StudioDifficultyLevelScaleSelector value={difficulty} onChange={(d) => { setDifficulty(d); persist({ difficulty: d }); }} />
           </div>

@@ -63,6 +63,7 @@ export interface StudioGlobalContextState {
   readonly targetedScopeText?: string;
   readonly essayAnswerLinesCount?: number;
   readonly hasManualEssayLinesLock?: boolean;
+  readonly includeMcqExplanations?: boolean;
 }
 
 export const DEFAULT_STUDIO_GLOBAL_CONTEXT: StudioGlobalContextState = {
@@ -71,6 +72,7 @@ export const DEFAULT_STUDIO_GLOBAL_CONTEXT: StudioGlobalContextState = {
   sheetTitle: "15 - 3ع - الوحدة الثالثة - تشابه المضلعات",
   selectedUnitIds: [], selectedLessonIds: [], targetedScopeText: "",
   essayAnswerLinesCount: 3,
+  includeMcqExplanations: false,
 };
 
 export const loadStudioGlobalContextSSOT = (): StudioGlobalContextState => safeGet(KEYS.GLOBAL, DEFAULT_STUDIO_GLOBAL_CONTEXT);

@@ -85,6 +85,9 @@ export default function StudioWorksheetGeneratorTab({
   const [includeAnswerLines, setIncludeAnswerLines] = useState(initial.includeAnswerLines ?? true);
   const [difficulty, setDifficulty] = useState<MathDifficultyLevel>(() => normalizeMathDifficultyLevelSSOT(initial.difficulty));
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
+  const [includeMcqExplanations, setIncludeMcqExplanations] = useState<boolean>(
+    () => loadStudioGlobalContextSSOT().includeMcqExplanations ?? false
+  );
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
   const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
 
@@ -124,12 +127,13 @@ export default function StudioWorksheetGeneratorTab({
         durationMinutes,
         targetPagesCount,
         includeAnswerLines,
+        includeMcqExplanations,
         difficultyLevel: difficulty,
         notationLanguage,
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [gradeId, gradeNameAr, branchId, selectedUnitIds, selectedLessonIds, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount, includeAnswerLines, difficulty, notationLanguage, customDirectives]);
+  }, [gradeId, gradeNameAr, branchId, selectedUnitIds, selectedLessonIds, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount, includeAnswerLines, includeMcqExplanations, difficulty, notationLanguage, customDirectives]);
 
   const handleRender = () => {
     const parsed = parseNotebookLMWorksheetResponse({
@@ -197,10 +201,15 @@ export default function StudioWorksheetGeneratorTab({
         essayEnabled={essayEnabled}
         durationMinutes={durationMinutes}
         includeAnswerLines={includeAnswerLines}
+        includeMcqExplanations={includeMcqExplanations}
         essayAnswerLinesCount={essayAnswerLines}
         difficulty={difficulty}
         onChangeDifficulty={(d) => { setDifficulty(d); persist({ difficulty: d }); }}
         onChangeEssayAnswerLinesCount={handleEssayLinesChange}
+        onToggleMcqExplanations={(checked) => {
+          setIncludeMcqExplanations(checked);
+          saveStudioGlobalContextSSOT({ includeMcqExplanations: checked });
+        }}
         onToggleMcq={(v) => {
           setMcqEnabled(v);
           persist({ mcqEnabled: v });

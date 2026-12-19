@@ -213,7 +213,7 @@ export function solveSegmentPillOrBracketPlacement(params: {
   const baseDist = Math.max(12, Math.ceil(normalHalfExtent + 5));
   const distList = seg.isInteriorSpan
     ? [0, 6, -6, 10, -10]
-    : [baseDist, baseDist + 5, baseDist + 10, -baseDist, -(baseDist + 5)];
+    : [baseDist, baseDist + 5, baseDist + 10, baseDist + 16, baseDist + 22, -baseDist, -(baseDist + 5)];
   const initialDist = seg.isInteriorSpan ? 0 : baseDist;
   let best = { lx: midX + nx * initialDist, ly: midY + ny * initialDist + 2.8, cost: Infinity, box: createCenteredBox(midX + nx * initialDist, midY + ny * initialDist, pillW, pillH) };
   const ignoreOwn = seg.isInteriorSpan ? seg : undefined;
@@ -225,7 +225,7 @@ export function solveSegmentPillOrBracketPlacement(params: {
       const cx = seg.x1 + dx * t + nx * dist;
       const cy = seg.y1 + dy * t + ny * dist;
       const box = createCenteredBox(cx, cy, pillW, pillH);
-      const prefPenalty = (dist < 0 ? (seg.isInteriorSpan ? 8 : 45) : 0) + di * (seg.isInteriorSpan ? 22 : 6) + ti * 3;
+      const prefPenalty = (dist < 0 ? (seg.isInteriorSpan ? 8 : 115) : 0) + di * (seg.isInteriorSpan ? 22 : 6) + ti * 3;
       const cost = scoreCandidateBox(box, occupiedBoxes, allSegments, bounds, ignoreOwn) + prefPenalty;
       if (cost < best.cost) {
         best = { lx: cx, ly: cy + 2.8, cost, box };

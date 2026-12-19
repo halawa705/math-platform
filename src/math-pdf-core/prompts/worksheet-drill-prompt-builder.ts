@@ -36,6 +36,7 @@ export interface WorksheetDrillPromptConfig {
   readonly durationMinutes: number;
   readonly targetPagesCount?: number;
   readonly includeAnswerLines?: boolean;
+  readonly includeMcqExplanations?: boolean;
   readonly difficultyLevel?: MathDifficultyLevel;
   readonly notationLanguage?: MathNotationLanguage;
   readonly customDirectivesArabic?: string;
@@ -91,5 +92,8 @@ export function buildWorksheetDrillNotebookLMPrompt(
     "النص: ... | الرسم: [[شكل: {...}] بطاقة هوية الشكل كاملة إن لزم؛ ممنوع «في الشكل المقابل» بدونها]",
     "البدائل: (أ) ... | (ب) ... | (جـ) ... | (د) ... (لـ MCQ)",
     "الإجابة_الصحيحة: ... | البرهان_والخطوات: [بـ |]",
+    ...(config.includeMcqExplanations
+      ? ["📝 شرح الاختياري: اكتب خطوات الحل بوضوح داخل «البرهان_والخطوات:» لكل سؤال اختر أيضاً."]
+      : []),
   ].join("\n");
 }

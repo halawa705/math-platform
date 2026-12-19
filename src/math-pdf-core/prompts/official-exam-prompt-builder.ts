@@ -44,6 +44,7 @@ export interface OfficialExamPromptBuilderConfig {
     | "comprehensive_rigorous"
     | "olympiad_challenge";
   readonly notationLanguage?: MathNotationLanguage;
+  readonly includeMcqExplanations?: boolean;
   readonly customDirectivesArabic?: string;
 }
 
@@ -106,6 +107,8 @@ export function buildOfficialExamNotebookLMPrompt(
     "الرسم: [[شكل: {...}] بطاقة هوية الشكل كاملة إن لزم أو اتركه فارغاً؛ ممنوع «في الشكل المقابل» بدونها]",
     "البدائل: (أ) ... | (ب) ... | (جـ) ... | (د) ... (ممنوع حصر الإجابة في أ؛ وزّع الإجابات الصحيحة عشوائياً بين أ، ب، جـ، د)",
     "الإجابة_الصحيحة: [البديل الصحيح أو الناتج النهائي بالوحدة]",
-    "البرهان_والخطوات: [خطوات الحل مفصولة بـ |]",
+    config.includeMcqExplanations
+      ? "البرهان_والخطوات: [خطوات الحل مفصولة بـ | (إلزامي لأسئلة اختر والمقالي معاً)]"
+      : "البرهان_والخطوات: [خطوات الحل مفصولة بـ |]",
   ].join("\n");
 }

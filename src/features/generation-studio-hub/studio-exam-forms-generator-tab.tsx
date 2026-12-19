@@ -28,6 +28,7 @@ import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioExamFormsScopeCard from "./studio-exam-forms-scope-card";
 import StudioNumberStepperField from "./studio-number-stepper-field";
 import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
+import StudioMcqExplanationCheckboxControl from "./studio-mcq-explanation-checkbox-control";
 import StudioExamUnitFocusWeightsCard from "./studio-exam-unit-focus-weights-card";
 import { useStudioExamUnitFocusWeights } from "./use-studio-exam-unit-focus-weights";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
@@ -93,6 +94,9 @@ export default function StudioExamFormsGeneratorTab({
   const [progressionMode, setProgressionMode] = useState<ExamFormsProgressionMode>(initial.progressionMode ?? "uniform_equivalent");
   const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 2);
+  const [includeMcqExplanations, setIncludeMcqExplanations] = useState<boolean>(
+    () => loadStudioGlobalContextSSOT().includeMcqExplanations ?? false
+  );
   const effectiveEssayLines = essayAnswerLinesCount ?? localLines;
 
   const persist = (p: Partial<ReturnType<typeof loadStudioExamFormsSettingsSSOT>>) => saveStudioExamFormsSettingsSSOT(p);
@@ -135,10 +139,10 @@ export default function StudioExamFormsGeneratorTab({
         selectedUnitIds, selectedLessonIds, unitFocusWeights: focusWeightItems,
         formsCount, mcqQuestionsCount: effectiveMcq, essayAndProofQuestionsCount: effectiveProof,
         totalMarksPerForm, durationTextArabic: "ساعة ونصف", difficultyProfile: difficulty,
-        progressionMode, notationLanguage, customDirectivesArabic: customDirectives,
+        progressionMode, notationLanguage, includeMcqExplanations, customDirectivesArabic: customDirectives,
       })
     );
-  }, [gradeId, gradeNameAr, activeTermNumber, branchId, scopeKind, activeScopeDesc, allCurriculumUnits, selectedUnitIds, selectedLessonIds, focusWeightItems, formsCount, effectiveMcq, effectiveProof, totalMarksPerForm, difficulty, progressionMode, notationLanguage, customDirectives]);
+  }, [gradeId, gradeNameAr, activeTermNumber, branchId, scopeKind, activeScopeDesc, allCurriculumUnits, selectedUnitIds, selectedLessonIds, focusWeightItems, formsCount, effectiveMcq, effectiveProof, totalMarksPerForm, difficulty, progressionMode, notationLanguage, includeMcqExplanations, customDirectives]);
 
   const refreshDiagnostics = (forms: readonly ParsedExamFormBlock[]) => {
     const rows: FigureDiagnosticRow[] = [];
@@ -263,7 +267,17 @@ export default function StudioExamFormsGeneratorTab({
             <StudioNumberStepperField labelAr="اختر لكل نموذج" value={mcqCount} min={0} max={999} enabled={mcqEnabled} onToggleEnabled={(v) => { setMcqEnabled(v); persist({ mcqEnabled: v }); }} onChange={(v) => { setMcqCount(v); persist({ mcqCount: v }); }} />
             <StudioNumberStepperField labelAr="مقالي لكل نموذج" value={proofCount} min={0} max={999} enabled={proofEnabled} onToggleEnabled={(v) => { setProofEnabled(v); persist({ proofEnabled: v }); }} onChange={(v) => { setProofCount(v); persist({ proofCount: v }); }} />
           </div>
-          <StudioEssayAnswerLinesStepper value={effectiveEssayLines} isAutoMode={!hasManualLinesLock} onResetAuto={onResetAutoEssayLines} onChange={(cnt) => { setLocalLines(cnt); onChangeEssayAnswerLinesCount?.(cnt); saveStudioGlobalContextSSOT({ essayAnswerLinesCount: cnt }); }} compact />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-stretch">
+            <StudioEssayAnswerLinesStepper value={effectiveEssayLines} isAutoMode={!hasManualLinesLock} onResetAuto={onResetAutoEssayLines} onChange={(cnt) => { setLocalLines(cnt); onChangeEssayAnswerLinesCount?.(cnt); saveStudioGlobalContextSSOT({ essayAnswerLinesCount: cnt }); }} compact />
+            <StudioMcqExplanationCheckboxControl
+              checked={includeMcqExplanations}
+              onChange={(checked) => {
+                setIncludeMcqExplanations(checked);
+                saveStudioGlobalContextSSOT({ includeMcqExplanations: checked });
+              }}
+              compact
+            />
+          </div>
           <StudioExamFormsDifficultyAndProgressionSelector formsCount={formsCount} difficulty={difficulty} progressionMode={progressionMode} onChangeDifficulty={(d) => { setDifficulty(d); persist({ difficulty: d }); }} onChangeProgressionMode={(m) => { setProgressionMode(m); persist({ progressionMode: m }); }} />
         </div>
       </StudioCollapsibleSectionCard>

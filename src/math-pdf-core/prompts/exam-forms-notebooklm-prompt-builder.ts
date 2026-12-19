@@ -45,6 +45,7 @@ export interface ExamFormsPromptBuilderConfig {
   readonly difficultyProfile: ExamFormsDifficultyProfile;
   readonly progressionMode?: ExamFormsProgressionMode;
   readonly notationLanguage?: MathNotationLanguage;
+  readonly includeMcqExplanations?: boolean;
   readonly customDirectivesArabic?: string;
 }
 
@@ -131,6 +132,8 @@ export function buildExamFormsNotebookLMPrompt(
     `الرسم: [شكل: {...}] (إن لزم؛ ممنوع «في الشكل المقابل» بدونه)`,
     `البدائل: (أ) ... | (ب) ... | (جـ) ... | (د) ... (وزّع الإجابة الصحيحة عشوائياً بين أ، ب، جـ، د بالتساوي)`,
     `الإجابة_الصحيحة: [البديل/الناتج بالوحدة]`,
-    `البرهان_والخطوات: [الخطوات بـ |]`,
+    config.includeMcqExplanations
+      ? `البرهان_والخطوات: [الخطوات بـ | (إلزامي لأسئلة اختر والمقالي معاً)]`
+      : `البرهان_والخطوات: [الخطوات بـ |]`,
   ].join("\n");
 }

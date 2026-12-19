@@ -12,6 +12,7 @@ import {
 } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
+import StudioMcqExplanationCheckboxControl from "./studio-mcq-explanation-checkbox-control";
 import StudioDifficultyLevelScaleSelector from "./studio-difficulty-level-scale-selector";
 
 export const MODULE_ID_STUDIO_WORKSHEET_QUESTIONS_COUNT_CARD =
@@ -25,6 +26,7 @@ export interface StudioWorksheetQuestionsCountCardProps {
   readonly durationMinutes: number;
   readonly includeAnswerLines: boolean;
   readonly essayAnswerLinesCount?: number;
+  readonly includeMcqExplanations?: boolean;
   readonly difficulty: MathDifficultyLevel;
   readonly onChangeDifficulty: (difficulty: MathDifficultyLevel) => void;
   readonly onToggleMcq: (enabled: boolean) => void;
@@ -34,6 +36,7 @@ export interface StudioWorksheetQuestionsCountCardProps {
   readonly onChangeDuration: (duration: number) => void;
   readonly onToggleAnswerLines: (include: boolean) => void;
   readonly onChangeEssayAnswerLinesCount?: (count: number) => void;
+  readonly onToggleMcqExplanations?: (include: boolean) => void;
 }
 
 export default function StudioWorksheetQuestionsCountCard({
@@ -44,6 +47,7 @@ export default function StudioWorksheetQuestionsCountCard({
   durationMinutes,
   includeAnswerLines,
   essayAnswerLinesCount = 3,
+  includeMcqExplanations = false,
   difficulty,
   onChangeDifficulty,
   onToggleMcq,
@@ -53,6 +57,7 @@ export default function StudioWorksheetQuestionsCountCard({
   onChangeDuration,
   onToggleAnswerLines,
   onChangeEssayAnswerLinesCount,
+  onToggleMcqExplanations,
 }: StudioWorksheetQuestionsCountCardProps) {
   const effectiveMcq = mcqEnabled ? mcqCount : 0;
   const effectiveEssay = essayEnabled ? essayCount : 0;
@@ -127,13 +132,20 @@ export default function StudioWorksheetQuestionsCountCard({
             <span>✍️ تضمين مساحات أسطر منقطة للحل داخل الورقة المطبوعة (Answer Lines)</span>
           </label>
 
-          {includeAnswerLines && (
-            <StudioEssayAnswerLinesStepper
-              value={essayAnswerLinesCount}
-              onChange={(cnt) => onChangeEssayAnswerLinesCount?.(cnt)}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-stretch">
+            {includeAnswerLines && (
+              <StudioEssayAnswerLinesStepper
+                value={essayAnswerLinesCount}
+                onChange={(cnt) => onChangeEssayAnswerLinesCount?.(cnt)}
+                compact
+              />
+            )}
+            <StudioMcqExplanationCheckboxControl
+              checked={includeMcqExplanations}
+              onChange={(checked) => onToggleMcqExplanations?.(checked)}
               compact
             />
-          )}
+          </div>
         </div>
 
         <div className="pt-2 border-t border-[var(--border-hairline)]">

@@ -42,6 +42,7 @@ export interface FinalReviewPromptConfig {
   readonly essayCount?: number;
   readonly difficultyLevel?: MathDifficultyLevel;
   readonly notationLanguage?: MathNotationLanguage;
+  readonly includeMcqExplanations?: boolean;
   readonly extractedStage1McqFingerprints?: readonly string[];
   readonly extractedStage2EssayQuestions?: readonly string[];
   readonly customDirectivesArabic?: string;
@@ -174,6 +175,9 @@ export function buildFinalReviewNotebookLMPrompt(
       `🎯 النطاق: [${unitsList}] | العدد الإلزامي: (${mcqCount}) سؤال [اختر] بلا تكرار.`,
       ...(multiUnitCtx.mandatoryQuotaLineAr ? [multiUnitCtx.mandatoryQuotaLineAr] : []),
       difficultyPriorityLine,
+      ...(config.includeMcqExplanations
+        ? ["📝 شرح الاختياري: اكتب سطر «خطوات الحل:» مختصراً وواضحاً تحت كل سؤال اختر."]
+        : []),
       lessonCoverageRule,
       `🎲 التوزيع: وزّع الإجابة الصحيحة عشوائياً بين (أ، ب، جـ، د) ~25% لكل حرف؛ يُمنع حصر (أ) أو التكرار > سؤالين.`,
       `🔢 الترقيم والترتيب: ابدأ بـ #1 ثم #2 ... حتى #${mcqCount} (يُمنع [1])، مرتبةً بتسلسل الوحدات وتدرج الصعوبة.`,
@@ -186,6 +190,9 @@ export function buildFinalReviewNotebookLMPrompt(
       "(جـ) [الخيار ٣]",
       "(د) [الخيار ٤]",
       "الإجابة الصحيحة: ([أ/ب/جـ/د عشوائياً]) [الإجابة المعتمدة]",
+      ...(config.includeMcqExplanations
+        ? ["خطوات الحل: - [الخطوة ١] | - [الخطوة ٢]"]
+        : []),
     ].join("\n");
   }
 

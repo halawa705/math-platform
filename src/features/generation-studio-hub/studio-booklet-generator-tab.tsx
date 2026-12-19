@@ -27,6 +27,7 @@ import {
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioNumberStepperField from "./studio-number-stepper-field";
 import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
+import StudioMcqExplanationCheckboxControl from "./studio-mcq-explanation-checkbox-control";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
 import StudioStageStepperPills from "./studio-stage-stepper-pills";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
@@ -74,6 +75,9 @@ export default function StudioBookletGeneratorTab({
   const [hwEssay, setHwEssay] = useState(initial.hwEssay);
   const [hwEssayEnabled, setHwEssayEnabled] = useState(initial.hwEssayEnabled);
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 3);
+  const [includeMcqExplanations, setIncludeMcqExplanations] = useState<boolean>(
+    () => loadStudioGlobalContextSSOT().includeMcqExplanations ?? false
+  );
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
   const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
   const [prompt, setPrompt] = useState("");
@@ -102,11 +106,12 @@ export default function StudioBookletGeneratorTab({
         targetedScopeArabic: targetedScopeText,
         solvedExamplesPerIdea: effectiveExamples, drillsPerIdea: effectiveDrills,
         homeworkMcqCount: effectiveHwMcq, homeworkEssayCount: effectiveHwEssay,
+        includeMcqExplanations,
         extractedStage1Ideas: ideas, extractedStage2Questions: questions,
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [activeStage, gradeId, gradeNameAr, branchId, unitTitleAr, lessonTitle, targetedScopeText, effectiveExamples, effectiveDrills, effectiveHwMcq, effectiveHwEssay, ideas, questions, customDirectives]);
+  }, [activeStage, gradeId, gradeNameAr, branchId, unitTitleAr, lessonTitle, targetedScopeText, effectiveExamples, effectiveDrills, effectiveHwMcq, effectiveHwEssay, includeMcqExplanations, ideas, questions, customDirectives]);
 
   const persist = (p: Partial<ReturnType<typeof loadStudioBookletSettingsSSOT>>) => saveStudioBookletSettingsSSOT(p);
 
@@ -172,13 +177,21 @@ export default function StudioBookletGeneratorTab({
           />
         </div>
 
-        <div className="pt-2">
+        <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 items-stretch">
           <StudioEssayAnswerLinesStepper
             value={essayAnswerLines}
             onChange={(cnt) => {
               setLocalLines(cnt);
               onChangeEssayAnswerLinesCount?.(cnt);
               saveStudioGlobalContextSSOT({ essayAnswerLinesCount: cnt });
+            }}
+            compact
+          />
+          <StudioMcqExplanationCheckboxControl
+            checked={includeMcqExplanations}
+            onChange={(checked) => {
+              setIncludeMcqExplanations(checked);
+              saveStudioGlobalContextSSOT({ includeMcqExplanations: checked });
             }}
             compact
           />

@@ -17,6 +17,7 @@ import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-s
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
 import { buildOfficialExamBookletFlowItems } from "./official-exam-booklet-flow-builder";
 import type { FlowItem } from "./flow-item-model";
+import { hasMeaningfulMcqExplanation } from "./mcq-explanation-extractor-helper";
 
 export const MODULE_ID_FLOW_ITEMS_BUILDER = "flow_items_builder" as const;
 
@@ -187,7 +188,37 @@ export function buildFlowItems(params: {
       mcqs.forEach((q, idx) => { examMcqMap[q.id] = idx + 1; });
       if (hasMcqs) items.push({ id: "flow-mcq-answer-key", kind: "mcq_answer_key", span: "full", displayNumberByQuestionId: examMcqMap });
 
-      for (const q of answerableQuestions) {
+      const explainedExamMcqs = mcqs.filter((q) => hasMeaningfulMcqExplanation(q));
+      const essayExamAnswerables = answerableQuestions.filter((q) => !isMcqQuestion(q));
+      if (explainedExamMcqs.length > 0) {
+        items.push({
+          id: "flow-exam-ans-mcq-exp-header",
+          kind: "official_practice_header",
+          span: "full",
+          titleArabic: "أولاً: شرح وخطوات حل أسئلة الاختيار من متعدد",
+          countBadgeArabic: `${explainedExamMcqs.length} سؤالاً`,
+          isHomework: false,
+        });
+        for (let i = 0; i < explainedExamMcqs.length; i += 2) {
+          items.push({
+            id: `flow-exam-ans-mcq-exp-${i}`,
+            kind: "mcq_explanation_pair",
+            span: "full",
+            entries: explainedExamMcqs.slice(i, i + 2).map((q) => ({ question: q, displayNumber: examMcqMap[q.id] ?? q.questionNumber })),
+          });
+        }
+      }
+      if (essayExamAnswerables.length > 0) {
+        items.push({
+          id: "flow-exam-ans-essay-header",
+          kind: "official_practice_header",
+          span: "full",
+          titleArabic: hasMcqs ? "ثانياً: شرح وإجابات الأسئلة المقالية والبرهان" : "شرح وإجابات الأسئلة المقالية والبرهان",
+          countBadgeArabic: `${essayExamAnswerables.length} مسألة`,
+          isHomework: false,
+        });
+      }
+      for (const q of essayExamAnswerables) {
         items.push({ id: `flow-exam-ans-card-${q.id || q.questionNumber}`, kind: "question", span: "full", question: q, isAnswerCard: true, forceHideSolution: false });
       }
     } else if (isLegacyMode && includeAnswerKey && hasMcqs) {
@@ -248,7 +279,37 @@ export function buildFlowItems(params: {
   if (showAnswersSection && (hasMcqs || answerableQuestions.length > 0)) {
     items.push({ id: "flow-answer-section-banner", kind: "answer_section_banner", span: "full", titleArabic: "كراسة الإجابة ونماذج الحل الرسمية", subtitleArabic: "مراجعة وتدقيق معتمد لولي الأمر والمعلم" });
     if (hasMcqs) items.push({ id: "flow-mcq-answer-key", kind: "mcq_answer_key", span: "full", displayNumberByQuestionId: classicMcqMap });
-    for (const q of answerableQuestions) {
+    const explainedClassicMcqs = nonExampleQuestions.filter((q) => isMcqQuestion(q) && hasMeaningfulMcqExplanation(q));
+    const essayClassicAnswerables = answerableQuestions.filter((q) => !isMcqQuestion(q));
+    if (explainedClassicMcqs.length > 0) {
+      items.push({
+        id: "flow-classic-ans-mcq-exp-header",
+        kind: "official_practice_header",
+        span: "full",
+        titleArabic: "أولاً: شرح وخطوات حل أسئلة الاختيار من متعدد",
+        countBadgeArabic: `${explainedClassicMcqs.length} سؤالاً`,
+        isHomework: false,
+      });
+      for (let i = 0; i < explainedClassicMcqs.length; i += 2) {
+        items.push({
+          id: `flow-classic-ans-mcq-exp-${i}`,
+          kind: "mcq_explanation_pair",
+          span: "full",
+          entries: explainedClassicMcqs.slice(i, i + 2).map((q) => ({ question: q, displayNumber: classicMcqMap[q.id] ?? q.questionNumber })),
+        });
+      }
+    }
+    if (essayClassicAnswerables.length > 0) {
+      items.push({
+        id: "flow-classic-ans-essay-header",
+        kind: "official_practice_header",
+        span: "full",
+        titleArabic: hasMcqs ? "ثانياً: شرح وإجابات الأسئلة المقالية والبرهان" : "شرح وإجابات الأسئلة المقالية والبرهان",
+        countBadgeArabic: `${essayClassicAnswerables.length} مسألة`,
+        isHomework: false,
+      });
+    }
+    for (const q of essayClassicAnswerables) {
       items.push({ id: `flow-ans-card-${q.id || q.questionNumber}`, kind: "question", span: questionSpan, question: q, isAnswerCard: true, forceHideSolution: false });
     }
   } else if (isLegacyMode && includeAnswerKey && hasMcqs) {

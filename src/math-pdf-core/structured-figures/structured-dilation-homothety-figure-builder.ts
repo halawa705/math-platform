@@ -100,7 +100,7 @@ function computeRayAnglesDeg(
   }
   // external: زوايا واسعة مريحة (>= 30° بين كل شعاعين لمنع التراكب نهائياً)
   if (nonCenterCount === 2) return [54, 14];
-  if (nonCenterCount === 3) return [66, 35, 4];
+  if (nonCenterCount === 3) return [70, 36, 2];
   if (nonCenterCount === 4) return [74, 49, 25, 2];
   return Array.from({ length: nonCenterCount }, (_, i) => 72 - (i * 68) / Math.max(1, nonCenterCount - 1));
 }

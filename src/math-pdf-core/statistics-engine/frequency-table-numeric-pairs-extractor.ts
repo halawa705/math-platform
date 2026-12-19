@@ -50,10 +50,11 @@ export function extractFrequencyPairsFromStructuredTag(
       if (/^المجموع/i.test(String(rawX ?? "").trim())) continue;
       const x = toNumStrict(rawX);
       const f = toNumStrict(rawF);
-      if (x !== null && f !== null && f >= 0) {
-        xs.push(x);
-        fs.push(f);
+      if (x === null || f === null || f < 0) {
+        return null;
       }
+      xs.push(x);
+      fs.push(f);
     }
     return xs.length >= 2 ? { xs, fs } : null;
   } catch {

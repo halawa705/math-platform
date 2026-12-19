@@ -52,7 +52,19 @@ function fmtNum(val: number): string {
 function isInverseOrConceptualStdDevQuestion(prompt: string): boolean {
   const clean = normalizeMathDigits(prompt);
   if (!/(?:انحراف\s*معياري|الانحراف\s*المعياري|\\sigma)/i.test(clean)) return true;
-  return /(?:إذا\s*كان\s*(?:ال)?انحراف\s*(?:ال)?معياري|مجموع\s*مربعات\s*انحرافات)/i.test(clean);
+  if (/(?:مجموع\s*مربعات\s*انحرافات)/i.test(clean)) return true;
+  if (
+    /(?:إذا\s*كان|وكان|حيث\s*كان|علماً\s*بأن)[^\n.؟]{0,40}(?:ال)?انحراف\s*(?:ال)?معياري/i.test(clean) ||
+    /(?:ال)?انحراف\s*(?:ال)?معياري[^\n.؟]{0,30}(?:يساوي|=)/i.test(clean)
+  ) {
+    return true;
+  }
+  const isConceptualImpact = /(?:أثر|تأثير|تغير|يتغير|تتغير|أيهما\s*يتغير|قارن|لماذا)[^\n.؟]{0,60}(?:ال)?انحراف\s*(?:ال)?معياري/i.test(clean);
+  const explicitlyAsksCalculation = /(?:احسب|أوجد|أوجد\s*قيمة)\s*(?:الوسط\s*الحسابي\s*و)?(?:ال)?انحراف\s*(?:ال)?معياري/i.test(clean);
+  if (isConceptualImpact && !explicitlyAsksCalculation) {
+    return true;
+  }
+  return false;
 }
 
 function buildFormulaLine(sumSq: number, countN: number, isArabic: boolean): string {
@@ -208,8 +220,11 @@ function extractUngroupedNumericValues(promptText: string, rawDrawingTagArabic?:
     .replace(/مقرباً[\s\S]*$/i, "")
     .replace(/لأقرب[\s\S]*$/i, "");
 
-  // تجاهل المسائل الرمزية مثل (a+3), (a+8) أو (س+2)
-  if (/\([a-zA-Zسصع]\s*[+\-]|\b[a-zA-Zسصع]\s*[+\-]\s*\d+/i.test(cleanedPrompt)) {
+  // تجاهل المسائل الرمزية مثل (a+3), (a+8) أو (س+2) أو القيم المجهولة المفردة مثل 4, 7, 10, a, b
+  if (
+    /\([a-zA-Zسصع]\s*[+\-]|\b[a-zA-Zسصع]\s*[+\-]\s*\d+/i.test(cleanedPrompt) ||
+    /(?:-?\d+(?:\.\d+)?\s*[،,]\s*){2,}[a-zA-Zسصعك]\b|\b[a-zA-Zسصعك]\s*[،,]\s*-?\d+/i.test(cleanedPrompt)
+  ) {
     return null;
   }
 

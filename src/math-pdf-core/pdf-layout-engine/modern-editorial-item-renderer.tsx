@@ -24,6 +24,7 @@ import { ModernEditorialMcqRow } from "./modern-editorial-mcq-row";
 import { ModernEditorialPairedGroupRow } from "./modern-editorial-paired-group-row";
 import { SovereignDocumentAccreditationBox } from "./sovereign-a4-page-chrome-elements";
 import { resolveLiveQuestionById } from "./preview-figure-live-mutation-helpers";
+import { McqExplanationsClassifiedGridCard } from "./mcq-explanations-classified-grid-card";
 
 export const MODULE_ID_MODERN_EDITORIAL_ITEM_RENDERER =
   "modern_editorial_item_renderer" as const;
@@ -161,6 +162,18 @@ export function ModernEditorialItemRenderer({
           numeralMode={settings.numeralMode}
           notationLanguage={settings.notationLanguage}
           displayNumberByQuestionId={item.displayNumberByQuestionId}
+        />
+      );
+
+    case "mcq_explanation_pair":
+      return (
+        <McqExplanationsClassifiedGridCard
+          entries={item.entries.map((e) => ({
+            ...e,
+            question: resolveLiveQuestionById(e.question, questions),
+          }))}
+          settings={settings}
+          palette={palette}
         />
       );
 

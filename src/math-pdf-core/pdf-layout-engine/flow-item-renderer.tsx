@@ -29,6 +29,7 @@ import { PdfBookIcon, PdfTargetIcon } from "./pdf-inline-vector-badge-icons";
 import { AnswerSectionBanner } from "./answer-section-banner";
 import { CompactTextbookMcqRow, isCompactTextbookMcqQuestion } from "./compact-textbook-mcq-row";
 import { resolveLiveQuestionById } from "./preview-figure-live-mutation-helpers";
+import { McqExplanationsClassifiedGridCard } from "./mcq-explanations-classified-grid-card";
 
 export const MODULE_ID_FLOW_ITEM_RENDERER = "flow_item_renderer" as const;
 
@@ -251,6 +252,17 @@ export function FlowItemRenderer({
           numeralMode={settings.numeralMode}
           notationLanguage={settings.notationLanguage}
           displayNumberByQuestionId={item.displayNumberByQuestionId}
+        />
+      );
+    case "mcq_explanation_pair":
+      return (
+        <McqExplanationsClassifiedGridCard
+          entries={item.entries.map((e) => ({
+            ...e,
+            question: resolveLiveQuestionById(e.question, questions),
+          }))}
+          settings={settings}
+          palette={palette}
         />
       );
     default:

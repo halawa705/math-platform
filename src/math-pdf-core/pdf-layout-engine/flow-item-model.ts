@@ -83,6 +83,15 @@ export type FlowItem =
       readonly span: "full";
       readonly displayNumberByQuestionId?: Readonly<Record<string, number>>;
     }
+  | {
+      readonly id: string;
+      readonly kind: "mcq_explanation_pair";
+      readonly span: "full";
+      readonly entries: readonly {
+        readonly question: PrintableMathQuestionItem;
+        readonly displayNumber: number;
+      }[];
+    }
   | { readonly id: string; readonly kind: "accreditation_footer"; readonly span: "full" }
   | {
       readonly id: string;
@@ -173,6 +182,7 @@ export function fallbackFlowItemHeightPx(item: FlowItem): number {
     case "exam_wish_banner": return 32;
     case "answer_section_banner": return 48;
     case "mcq_answer_key": return 260;
+    case "mcq_explanation_pair": return 115;
     case "accreditation_footer": return 95;
     case "editorial_ribbon_banner": return 34;
     case "editorial_sub_banner": return 30;

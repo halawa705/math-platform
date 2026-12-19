@@ -19,6 +19,7 @@ import {
   packEditorialQuestionsAdaptive,
 } from "./modern-editorial-adaptive-columns-solver";
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
+import { hasMeaningfulMcqExplanation } from "./mcq-explanation-extractor-helper";
 
 export const MODULE_ID_MODERN_EDITORIAL_FLOW_BUILDER = "modern_editorial_flow_builder" as const;
 
@@ -285,8 +286,8 @@ export function buildModernEditorialFlowItems(params: {
       (q) => (q.solutionStepsAr?.length ?? 0) > 0 || Boolean(q.modelAnswerAr?.trim())
     );
     items.push({ id: "ed-ans-banner", kind: "answer_section_banner", span: "full", titleArabic: "كراسة الإجابة ونماذج الحل المعتمدة", subtitleArabic: "مراجعة وتدقيق نموذجي لولي الأمر والمعلم" });
+    const mcqDisplayNumberMap: Record<string, number> = {};
     if (hasMcqs) {
-      const mcqDisplayNumberMap: Record<string, number> = {};
       for (const it of items) {
         if (it.kind === "question" && isMcqItem(it.question) && !it.isWorkedExample) {
           mcqDisplayNumberMap[it.question.id] = it.sectionLocalNumber ?? it.question.questionNumber;
@@ -298,7 +299,24 @@ export function buildModernEditorialFlowItems(params: {
       }
       items.push({ id: "ed-mcq-key", kind: "mcq_answer_key", span: "full", displayNumberByQuestionId: mcqDisplayNumberMap });
     }
+    const explainedMcqs = nonExampleQs.filter((q) => isMcqItem(q) && hasMeaningfulMcqExplanation(q));
+    if (explainedMcqs.length > 0) {
+      items.push({ id: "ed-ans-mcq-exp-ribbon", kind: "editorial_ribbon_banner", span: "full", titleArabic: "أولاً: شرح وخطوات حل أسئلة الاختيار من متعدد" });
+      for (let i = 0; i < explainedMcqs.length; i += 2) {
+        const pair = explainedMcqs.slice(i, i + 2).map((q) => ({
+          question: q,
+          displayNumber: mcqDisplayNumberMap[q.id] ?? q.questionNumber,
+        }));
+        items.push({ id: `ed-ans-mcq-exp-${i}`, kind: "mcq_explanation_pair", span: "full", entries: pair });
+      }
+    }
     if (nonMcqAnswerables.length > 0) {
+      items.push({
+        id: "ed-ans-essay-ribbon",
+        kind: "editorial_ribbon_banner",
+        span: "full",
+        titleArabic: hasMcqs ? "ثانياً: شرح وإجابات الأسئلة المقالية والبرهان" : "شرح وإجابات الأسئلة المقالية والبرهان",
+      });
       const bookletPracticeNumById = new Map<string, number>();
       if (hasPedagogicalBooklet && showQuestionsFlow) {
         for (const it of items) {

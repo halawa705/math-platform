@@ -14,6 +14,7 @@ import type { FlowItem } from "./flow-item-model";
 import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-slicer";
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
 import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
+import { hasMeaningfulMcqExplanation } from "./mcq-explanation-extractor-helper";
 
 export const MODULE_ID_OFFICIAL_EXAM_BOOKLET_FLOW_BUILDER =
   "official_exam_booklet_flow_builder" as const;
@@ -184,7 +185,37 @@ export function buildOfficialExamBookletFlowItems(params: {
         displayNumberByQuestionId: mcqNumMap,
       });
     }
-    answerableQuestions.forEach((q) => {
+    const explainedOfficialMcqs = nonExampleQuestions.filter((q) => isMcqQuestion(q) && hasMeaningfulMcqExplanation(q));
+    const essayOfficialAnswerables = answerableQuestions.filter((q) => !isMcqQuestion(q));
+    if (explainedOfficialMcqs.length > 0) {
+      items.push({
+        id: "flow-official-ans-mcq-exp-header",
+        kind: "official_practice_header",
+        span: "full",
+        titleArabic: "أولاً: شرح وخطوات حل أسئلة الاختيار من متعدد",
+        countBadgeArabic: `${formatNumeralsByModeSSOT(explainedOfficialMcqs.length, "western")} سؤالاً`,
+        isHomework: false,
+      });
+      for (let i = 0; i < explainedOfficialMcqs.length; i += 2) {
+        items.push({
+          id: `flow-official-ans-mcq-exp-${i}`,
+          kind: "mcq_explanation_pair",
+          span: "full",
+          entries: explainedOfficialMcqs.slice(i, i + 2).map((q) => ({ question: q, displayNumber: mcqNumMap[q.id] ?? q.questionNumber })),
+        });
+      }
+    }
+    if (essayOfficialAnswerables.length > 0) {
+      items.push({
+        id: "flow-official-ans-essay-header",
+        kind: "official_practice_header",
+        span: "full",
+        titleArabic: hasMcqs ? "ثانياً: شرح وإجابات الأسئلة المقالية والبرهان" : "شرح وإجابات الأسئلة المقالية والبرهان",
+        countBadgeArabic: `${formatNumeralsByModeSSOT(essayOfficialAnswerables.length, "western")} مسألة`,
+        isHomework: false,
+      });
+    }
+    essayOfficialAnswerables.forEach((q) => {
       items.push({
         id: `flow-official-ans-${q.id || q.questionNumber}`,
         kind: "question",

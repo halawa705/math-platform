@@ -28,6 +28,7 @@ export interface BookletStagePromptConfig {
   readonly homeworkMcqCount?: number;
   readonly homeworkEssayCount?: number;
   readonly notationLanguage?: MathNotationLanguage;
+  readonly includeMcqExplanations?: boolean;
   readonly extractedStage1Ideas?: readonly string[];
   readonly extractedStage2Questions?: readonly string[];
   readonly customDirectivesArabic?: string;
@@ -172,6 +173,9 @@ export function buildBookletStageNotebookLMPrompt(
     `مذكرة نموذج الإجابة (المرحلة ٣): ${branchSpec.nameArabic} | ${config.gradeNameArabic} | [${scopeText}].`,
     ideasLine,
     qListLine,
+    ...(config.includeMcqExplanations
+      ? ["📝 شرح الاختياري: اكتب خطوات الحل التفصيلية لأسئلة الواجب [اختر] أيضاً وليس المقالي فقط."]
+      : []),
     sharedRules,
     "📐 قالب الإخراج الإلزامي للمرحلة ٣ (بدون إعادة نص السؤال):",
     "نموذج إجابة | معرف الفكرة: idea-01",
