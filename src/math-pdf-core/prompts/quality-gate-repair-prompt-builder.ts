@@ -50,6 +50,12 @@ function describeCategoryFixAction(
     notationLanguage === "arabic"
       ? "استخدم الحروف العربية إلا في الدوائر فالتزم بالإنجليزية M, N, A, B, C, D, P."
       : "استخدم الحروف الإنجليزية (A, B, C, M, N, P...).";
+  if (item.reasonsAr.some((r) => r.startsWith("تكرار عبر النماذج:"))) {
+    return (
+      `هذا السؤال مكرر من نموذج امتحاني آخر — استبدله بسؤال جديد تماماً أو أعد صياغته بأرقام ومعطيات وإجابة مختلفة كلياً بنفس المستوى ` +
+      `مع الالتزام ببطاقة \`[شكل: {...}]\` إن كان هندسياً.`
+    );
+  }
   if (
     item.category === "duplicate_question" ||
     item.reasonsAr.some((r) => r.startsWith("تكرار سؤال:"))

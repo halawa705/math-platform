@@ -7,6 +7,7 @@
  */
 
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
+import type { PrintableExamFormGroup } from "../pdf-layout-engine/printable-exam-forms-model";
 import { toWesternNumeralsSSOT } from "../ssot/numeral-and-unit-ssot";
 
 export const MODULE_ID_SHEET_DUPLICATE_QUESTIONS_AUDITOR =
@@ -187,6 +188,72 @@ export function detectSheetDuplicateQuestions(
         duplicates.set(
           cur.q.id,
           `تكرار سؤال: هذا السؤال مكرر من (${origin}) — يُفضّل استبداله بفكرة جديدة غير مكررة.`
+        );
+        break;
+      }
+    }
+  }
+
+  return duplicates;
+}
+
+function extractNumericTokens(norm: string): Set<string> {
+  const nums = new Set<string>();
+  for (const m of norm.matchAll(/\d+(?:\.\d+)?/g)) {
+    nums.add(m[0]);
+  }
+  return nums;
+}
+
+export function detectCrossFormDuplicateQuestions(
+  forms: readonly PrintableExamFormGroup[]
+): Map<string, string> {
+  const duplicates = new Map<string, string>();
+  if (forms.length < 2) return duplicates;
+
+  const entries = forms.flatMap((form, formIdx) =>
+    form.questions.map((q, qIdx) => {
+      const norm = normalizeTextForDup(q.promptAr || "");
+      return {
+        formIdx,
+        formTitleAr: form.formTitleAr || `النموذج ${formIdx + 1}`,
+        qIdx,
+        q,
+        norm,
+        sig: extractMathSignatureTokens(norm),
+        nums: extractNumericTokens(norm),
+      };
+    })
+  );
+
+  for (let i = 0; i < entries.length; i++) {
+    const cur = entries[i];
+    if (cur.norm.length < 10) continue;
+    const allCur = new Set([...cur.sig.mathTokens, ...cur.sig.wordTokens]);
+
+    for (let j = 0; j < i; j++) {
+      const prev = entries[j];
+      if (prev.formIdx === cur.formIdx || prev.norm.length < 10) continue;
+
+      const sharedLongEq = Array.from(cur.sig.equations).some(
+        (eq) => eq.length >= 10 && prev.sig.equations.has(eq)
+      );
+      const mathJac = jaccard(cur.sig.mathTokens, prev.sig.mathTokens);
+      const allPrev = new Set([...prev.sig.mathTokens, ...prev.sig.wordTokens]);
+      const fullJac = jaccard(allCur, allPrev);
+
+      let isDup = false;
+      if (cur.nums.size >= 1 && prev.nums.size >= 1) {
+        const numJac = jaccard(cur.nums, prev.nums);
+        isDup = numJac >= 0.85 && (sharedLongEq || mathJac >= 0.78 || fullJac >= 0.75);
+      } else if (cur.nums.size === 0 && prev.nums.size === 0) {
+        isDup = allCur.size >= 4 && allPrev.size >= 4 && fullJac >= 0.8;
+      }
+
+      if (isDup) {
+        duplicates.set(
+          `${cur.formIdx}::${cur.q.id}`,
+          `تكرار عبر النماذج: هذا السؤال مكرر بنفس أرقامه من (${prev.formTitleAr} — سؤال #${prev.qIdx + 1}) — يُفضّل تغيير أرقامه أو استبداله بفكرة جديدة.`
         );
         break;
       }

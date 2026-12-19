@@ -22,7 +22,10 @@ import {
 } from "./printable-sheet-topic-coverage-analyzer";
 import { detectStrippedRootsOrIntervalsIssues } from "../ingestion/notebooklm-stripped-roots-and-intervals-healer";
 import { detectPromptMathContradictions } from "./prompt-math-contradiction-auditor";
-import { detectSheetDuplicateQuestions } from "./sheet-duplicate-questions-auditor";
+import {
+  detectCrossFormDuplicateQuestions,
+  detectSheetDuplicateQuestions,
+} from "./sheet-duplicate-questions-auditor";
 
 export const MODULE_ID_PRINTABLE_SHEET_QUALITY_GATE_AUDITOR =
   "printable_sheet_quality_gate_auditor" as const;
@@ -335,6 +338,39 @@ export function auditPrintableSheetQualityGate(params: {
       });
       mergeDuplicatesIntoFlags(form.questions, formIdx, form.formTitleAr);
     });
+    if (params.forms.length >= 2) {
+      const crossDupMap = detectCrossFormDuplicateQuestions(params.forms);
+      params.forms.forEach((form, formIdx) => {
+        form.questions.forEach((q, qIdx) => {
+          const reason = crossDupMap.get(`${formIdx}::${q.id}`);
+          if (!reason) return;
+          const existingIdx = flaggedItems.findIndex(
+            (f) => f.questionId === q.id && f.formIdx === formIdx
+          );
+          if (existingIdx !== -1) {
+            const cur = flaggedItems[existingIdx];
+            if (!cur.reasonsAr.includes(reason)) {
+              flaggedItems[existingIdx] = {
+                ...cur,
+                reasonsAr: [...cur.reasonsAr, reason],
+              };
+            }
+          } else {
+            const sectionLabelAr = resolveQuestionSectionLabelAr(q);
+            flaggedItems.push({
+              questionId: q.id,
+              questionNumber: qIdx + 1,
+              ...(sectionLabelAr ? { sectionLabelAr } : {}),
+              formIdx,
+              formTitleAr: form.formTitleAr,
+              status: "yellow",
+              category: "duplicate_question",
+              reasonsAr: [reason],
+            });
+          }
+        });
+      });
+    }
   } else {
     const list = params.questions ?? [];
     list.forEach((q, qIdx) => {

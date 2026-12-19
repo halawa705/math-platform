@@ -12,7 +12,11 @@ import { describe, expect, it } from "vitest";
 import { resolveStructuredFigureFromInput } from "./structured-figure-registry-orchestrator";
 import { projectGeometryFigureToSVGMarkup } from "../geometry-engine/vector-svg-figure-projector";
 import { detectPromptMathContradictions } from "../validation/prompt-math-contradiction-auditor";
-import { detectSheetDuplicateQuestions } from "../validation/sheet-duplicate-questions-auditor";
+import {
+  detectCrossFormDuplicateQuestions,
+  detectSheetDuplicateQuestions,
+} from "../validation/sheet-duplicate-questions-auditor";
+import type { PrintableExamFormGroup } from "../pdf-layout-engine/printable-exam-forms-model";
 import { auditPrintableSheetQualityGate } from "../validation/printable-sheet-quality-gate-auditor";
 import { buildQualityGateTargetedRepairPrompt } from "../prompts/quality-gate-repair-prompt-builder";
 import {
@@ -122,6 +126,61 @@ describe("PDF Bugs, Quality Gate Contradictions & Duplicate Detection", () => {
     const repair = buildQualityGateTargetedRepairPrompt({ report, questions: items });
     expect(repair.promptText).toContain("استبدله بسؤال جديد كلياً غير مكرر");
     expect(repair.promptText).toContain("أصلح التناقض الرياضي أو الهندسي");
+  });
+
+  it("detects same-number duplicates across Exam Forms (أ، ب، جـ) without flagging equivalent different-number variants", () => {
+    const forms: PrintableExamFormGroup[] = [
+      {
+        formId: "form-a",
+        formIndex: 0,
+        fullDocumentTitleAr: "اختبار — النموذج (أ)",
+        formLetterAr: "أ",
+        formTitleAr: "النموذج (أ)",
+        questions: [
+          mkQ("f1-q1", "إذا كان \\(\\triangle ABC\\) قائم الزاوية في \\(B\\)، فيه \\(AB = 6\\) سم، \\(BC = 8\\) سم، فأوجد طول \\(\\overline{AC}\\)."),
+          mkQ("f1-q2", "ما عدد محاور تماثل الدائرة الواحدة في المستوى الإقليدي؟", "mcq"),
+        ],
+      },
+      {
+        formId: "form-b",
+        formIndex: 1,
+        fullDocumentTitleAr: "اختبار — النموذج (ب)",
+        formLetterAr: "ب",
+        formTitleAr: "النموذج (ب)",
+        questions: [
+          // Same idea & template, DIFFERENT numbers -> MUST NOT be flagged!
+          mkQ("f2-q1", "إذا كان \\(\\triangle ABC\\) قائم الزاوية في \\(B\\)، فيه \\(AB = 9\\) سم، \\(BC = 12\\) سم، فأوجد طول \\(\\overline{AC}\\)."),
+          // Verbatim duplicate of Form A Q1 -> MUST be flagged!
+          mkQ("f2-q2", "إذا كان \\(\\triangle ABC\\) قائم الزاوية في \\(B\\)، فيه \\(AB = 6\\) سم، \\(BC = 8\\) سم، فأوجد طول \\(\\overline{AC}\\)."),
+        ],
+      },
+      {
+        formId: "form-c",
+        formIndex: 2,
+        fullDocumentTitleAr: "اختبار — النموذج (جـ)",
+        formLetterAr: "جـ",
+        formTitleAr: "النموذج (جـ)",
+        questions: [
+          // Pure verbal duplicate of Form A Q2 -> MUST be flagged!
+          mkQ("f3-q1", "ما عدد محاور تماثل الدائرة الواحدة في المستوى الإقليدي؟", "mcq"),
+        ],
+      },
+    ];
+
+    const crossDups = detectCrossFormDuplicateQuestions(forms);
+    expect(crossDups.has("1::f2-q1")).toBe(false);
+    expect(crossDups.get("1::f2-q2")).toContain("النموذج (أ) — سؤال #1");
+    expect(crossDups.get("2::f3-q1")).toContain("النموذج (أ) — سؤال #2");
+
+    const report = auditPrintableSheetQualityGate({ forms });
+    expect(report.flaggedItems.some((f) => f.formIdx === 1 && f.questionId === "f2-q2" && f.category === "duplicate_question")).toBe(true);
+    expect(report.flaggedItems.some((f) => f.formIdx === 2 && f.questionId === "f3-q1" && f.category === "duplicate_question")).toBe(true);
+    expect(report.flaggedItems.some((f) => f.formIdx === 1 && f.questionId === "f2-q1")).toBe(false);
+
+    const repair = buildQualityGateTargetedRepairPrompt({ report, forms });
+    expect(repair.promptText).toContain("=== [REPAIR_TARGET: F2_Q2] ===");
+    expect(repair.promptText).toContain("=== [REPAIR_TARGET: F3_Q1] ===");
+    expect(repair.promptText).toContain("هذا السؤال مكرر من نموذج امتحاني آخر");
   });
 });
 
