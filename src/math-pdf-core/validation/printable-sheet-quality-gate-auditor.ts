@@ -21,6 +21,7 @@ import {
   type TopicCoverageBucket,
 } from "./printable-sheet-topic-coverage-analyzer";
 import { detectStrippedRootsOrIntervalsIssues } from "../ingestion/notebooklm-stripped-roots-and-intervals-healer";
+import { detectPromptMathContradictions } from "./prompt-math-contradiction-auditor";
 
 export const MODULE_ID_PRINTABLE_SHEET_QUALITY_GATE_AUDITOR =
   "printable_sheet_quality_gate_auditor" as const;
@@ -226,6 +227,13 @@ function auditSinglePrintableQuestion(
   const strippedWarnings = detectStrippedRootsOrIntervalsIssues(q);
   if (strippedWarnings.length > 0) {
     yellowReasons.push(...strippedWarnings);
+    category = category ?? "math_integrity";
+  }
+
+  // 7. فحص التناقضات الرياضية في معطيات نص السؤال الصادر من NotebookLM
+  const contradictionWarnings = detectPromptMathContradictions(q);
+  if (contradictionWarnings.length > 0) {
+    yellowReasons.push(...contradictionWarnings);
     category = category ?? "math_integrity";
   }
 

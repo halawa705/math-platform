@@ -134,7 +134,7 @@ export function resolveStructuredFigureFromInput(params: {
     };
   }
 
-  const geom = buildStructuredGeometryFigure(spec, figureId, notationLanguage, contextPromptArabic);
+  const geom = buildStructuredGeometryFigure(spec, figureId, notationLanguage, contextPromptArabic, numeralMode);
   const combinedDiag = [...validation.warningsAr, ...(geom.diagnosticsAr ?? [])];
   return {
     handled: true,

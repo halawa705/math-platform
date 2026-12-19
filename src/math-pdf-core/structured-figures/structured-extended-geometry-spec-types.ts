@@ -50,6 +50,12 @@ export interface CircleInscribedPolygonSpec {
   readonly angles?: Readonly<Record<string, string | number>>;
   readonly sides?: Readonly<Record<string, string | number>>;
   readonly diagonals?: boolean;
+  readonly exteriorRay?: {
+    readonly from: string;
+    readonly through: string;
+    readonly tip?: string;
+    readonly angleLabel?: string;
+  };
 }
 
 export interface CircleFigureSpec {
@@ -60,6 +66,7 @@ export interface CircleFigureSpec {
   readonly pointsOnCircle?: ReadonlyArray<CirclePointOnRimSpec | string>;
   readonly diameters?: ReadonlyArray<readonly [string, string, (string | number)?]>;
   readonly chords?: ReadonlyArray<readonly [string, string, (string | number)?]>;
+  readonly chordIntersectionLabel?: string;
   readonly perpToChords?: readonly CirclePerpToChordSpec[];
   readonly tangents?: ReadonlyArray<{
     readonly from: string;

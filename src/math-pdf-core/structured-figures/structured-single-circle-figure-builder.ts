@@ -1,9 +1,9 @@
 /**
  * @file structured-single-circle-figure-builder.ts
- * @description الباني الحتمي الشامل لقالب الدائرة الواحدة (`circle`): يدعم الأقطار، الأوتار،
- * العمود من المركز على الوتر (مع زاوية قائمة وعلامات تنصيف)، المماسين من نقطة خارجية، القواطع،
- * الرباعي الدائري والمثلث المرسوم داخل الدائرة، والدوائر متحدة المركز بالرموز الإنجليزية.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 270 سطراً).
+ * @description الباني الحتمي الشامل لقالب الدائرة الواحدة (`circle`):
+ * يجمع الرباعي الدائري المضبوط بالزوايا الحقيقية، العمود من المركز على الوتر بدقة فيثاغورس،
+ * المماسات والقواطع الدقيقة عبر `@flatten-js/core`، وتقاطع الأوتار داخل الدائرة.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 175 سطراً).
  */
 
 import type {
@@ -18,6 +18,12 @@ import type { CircleFigureSpec } from "./structured-extended-geometry-spec-types
 import { parseEdgeLengthLabel } from "./structured-geometry-segment-splitter-helper";
 import { applyCircleTangentsAndSecants } from "./structured-circle-tangents-secants-helper";
 import {
+  applyCirclePerpToChordsExact,
+  applyInscribedPolygonAndExteriorRay,
+  detectAndSplitIntersectingChords,
+  parsePureCircleNum,
+} from "./structured-circle-inscribed-and-chords-helper";
+import {
   appendExtraSceneSegmentsAndAngles,
   applySolvedConstructionsToVertices,
 } from "./structured-triangle-extensions-helper";
@@ -30,11 +36,12 @@ const DEFAULT_RIM_ANGLES = [135, 45, -45, -135, 90, 0, 180, -90] as const;
 export function buildStructuredSingleCircleIR(
   spec: CircleFigureSpec,
   figureId: string,
-  notationLanguage: MathNotationLanguage
+  notationLanguage: MathNotationLanguage,
+  contextPromptArabic?: string
 ): CanonicalGeometryFigureIR {
   const centerId = (spec.center ?? "M").trim() || "M";
   const r = 4;
-  const vertices: CanonicalVertexNode[] = [{ id: centerId, label: centerId, position: { x: 0, y: 0 } }];
+  const vertices: CanonicalVertexNode[] = [{ id: centerId, label: centerId, position: { x: 0, y: 0 }, isHighlightCenter: true }];
   const posMap = new Map<string, { x: number; y: number }>([[centerId, { x: 0, y: 0 }]]);
   const segments: CanonicalSegmentNode[] = [];
   const angles: CanonicalAngleNode[] = [];
@@ -62,48 +69,24 @@ export function buildStructuredSingleCircleIR(
     }
   });
 
-  if (spec.inscribedPolygon && spec.inscribedPolygon.vertices.length >= 3) {
-    const polyVerts = spec.inscribedPolygon.vertices;
-    const presetAngles = polyVerts.length === 4 ? [132, 42, -38, -142] : [92, -145, -35];
-    polyVerts.forEach((v, idx) => {
-      const baseDeg = idx < presetAngles.length ? presetAngles[idx] : 90 - (idx * 360) / polyVerts.length;
-      addRimPoint(v, baseDeg);
-    });
-    for (let i = 0; i < polyVerts.length; i++) {
-      const a = polyVerts[i];
-      const b = polyVerts[(i + 1) % polyVerts.length];
-      const rawSide = spec.inscribedPolygon.sides?.[`${a}${b}`] ?? spec.inscribedPolygon.sides?.[`${b}${a}`];
-      segments.push({
-        id: `${figureId}_poly_${a}${b}`,
-        fromVertexId: a,
-        toVertexId: b,
-        lengthLabel: rawSide !== undefined ? parseEdgeLengthLabel(rawSide) : undefined,
-      });
-    }
-    if (spec.inscribedPolygon.diagonals && polyVerts.length === 4) {
-      segments.push(
-        { id: `${figureId}_diag1`, fromVertexId: polyVerts[0], toVertexId: polyVerts[2] },
-        { id: `${figureId}_diag2`, fromVertexId: polyVerts[1], toVertexId: polyVerts[3] }
-      );
-    }
-    for (const [k, rawAng] of Object.entries(spec.inscribedPolygon.angles ?? {})) {
-      const vIdx = polyVerts.indexOf(k.trim());
-      if (vIdx >= 0) {
-        const prev = polyVerts[(vIdx - 1 + polyVerts.length) % polyVerts.length];
-        const next = polyVerts[(vIdx + 1) % polyVerts.length];
-        const lbl = String(rawAng).trim();
-        angles.push({
-          id: `${figureId}_poly_ang_${k}`,
-          vertexId: k.trim(),
-          arm1VertexId: prev,
-          arm2VertexId: next,
-          degreesLabel: lbl,
-          isRightAngle: lbl === "90" || lbl === "90°",
-          labelKind: lbl.includes("؟") || lbl.includes("?") ? "unknown" : "given",
-        });
-      }
-    }
+  // احترام الزاوية المركزية أو المحيطية المعطاة رقمياً عند وضع أول نقطتين على المحيط
+  const givenCentral = (spec.angles ?? []).find((a) => a.vertex === centerId && parsePureCircleNum(a.label));
+  if (givenCentral && !posMap.has(givenCentral.arm1) && !posMap.has(givenCentral.arm2)) {
+    const deg = Math.max(24, Math.min(165, parsePureCircleNum(givenCentral.label)!));
+    addRimPoint(givenCentral.arm1, 90 + deg / 2);
+    addRimPoint(givenCentral.arm2, 90 - deg / 2);
   }
+
+  const inscribedPoly = applyInscribedPolygonAndExteriorRay({
+    spec,
+    figureId,
+    r,
+    vertices,
+    segments,
+    angles,
+    posMap,
+    addRimPoint,
+  });
 
   for (const [a, b, lbl] of spec.diameters ?? []) {
     if (!posMap.has(a) && !posMap.has(b)) {
@@ -111,12 +94,10 @@ export function buildStructuredSingleCircleIR(
       addRimPoint(b, 0);
     } else if (posMap.has(a) && !posMap.has(b)) {
       const pA = posMap.get(a)!;
-      const deg = (Math.atan2(pA.y, pA.x) * 180) / Math.PI;
-      addRimPoint(b, deg + 180);
+      addRimPoint(b, (Math.atan2(pA.y, pA.x) * 180) / Math.PI + 180);
     } else if (!posMap.has(a) && posMap.has(b)) {
       const pB = posMap.get(b)!;
-      const deg = (Math.atan2(pB.y, pB.x) * 180) / Math.PI;
-      addRimPoint(a, deg + 180);
+      addRimPoint(a, (Math.atan2(pB.y, pB.x) * 180) / Math.PI + 180);
     }
     segments.push({
       id: `${figureId}_diam_${a}${b}`,
@@ -126,80 +107,64 @@ export function buildStructuredSingleCircleIR(
     });
   }
 
-  for (const [a, b, lbl] of spec.chords ?? []) {
-    if (!posMap.has(a)) addRimPoint(a, 150);
-    if (!posMap.has(b)) addRimPoint(b, 30);
+  const perpChordKeys = new Set(
+    (spec.perpToChords ?? []).map((p) => [p.chord[0], p.chord[1]].sort().join("|"))
+  );
+  const wantsChordIntersection = Boolean(
+    spec.chordIntersectionLabel ||
+      /(?:∩|\\cap)\s*(?:\\overline\{)?[A-Z]{2}(?:\})?\s*=|يتقاطعان?\s+في/i.test(contextPromptArabic ?? "")
+  );
+  const defaultChordArcs: ReadonlyArray<readonly [number, number]> = wantsChordIntersection
+    ? [[142, -28], [46, -142], [190, 20], [100, -90]]
+    : [[150, 30], [-150, -30], [210, 120], [60, -60]];
+  (spec.chords ?? []).forEach(([a, b, lbl], idx) => {
+    const ck = [a, b].sort().join("|");
+    if (!perpChordKeys.has(ck)) {
+      const [d1, d2] = defaultChordArcs[idx % defaultChordArcs.length];
+      if (!posMap.has(a)) addRimPoint(a, d1);
+      if (!posMap.has(b)) addRimPoint(b, d2);
+    }
     segments.push({
       id: `${figureId}_ch_${a}${b}`,
       fromVertexId: a,
       toVertexId: b,
       lengthLabel: lbl !== undefined ? parseEdgeLengthLabel(lbl) : undefined,
     });
-  }
-
-  for (const perp of spec.perpToChords ?? []) {
-    const [a, b] = perp.chord;
-    const pA = posMap.get(a) ?? addRimPoint(a, 210);
-    const pB = posMap.get(b) ?? addRimPoint(b, -30);
-    const footId = (perp.foot ?? "D").trim() || "D";
-    const mid = { x: Number(((pA.x + pB.x) / 2).toFixed(3)), y: Number(((pA.y + pB.y) / 2).toFixed(3)) };
-    if (!posMap.has(footId)) {
-      vertices.push({ id: footId, label: footId, position: mid });
-      posMap.set(footId, mid);
-    }
-    const existingChordIdx = segments.findIndex(
-      (s) => (s.fromVertexId === a && s.toVertexId === b) || (s.fromVertexId === b && s.toVertexId === a)
-    );
-    if (existingChordIdx >= 0) segments.splice(existingChordIdx, 1);
-    const tick = perp.equalHalfTicks === false ? undefined : (1 as const);
-    segments.push(
-      { id: `${figureId}_ch_h1_${a}${footId}`, fromVertexId: a, toVertexId: footId, tickMarks: tick },
-      { id: `${figureId}_ch_h2_${footId}${b}`, fromVertexId: footId, toVertexId: b, tickMarks: tick },
-      {
-        id: `${figureId}_perp_${centerId}${footId}`,
-        fromVertexId: centerId,
-        toVertexId: footId,
-        lengthLabel: perp.lengthLabel !== undefined ? parseEdgeLengthLabel(perp.lengthLabel) : undefined,
-      }
-    );
-    angles.push({ id: `${figureId}_perp_rt_${footId}`, vertexId: footId, arm1VertexId: centerId, arm2VertexId: b, degrees: 90, isRightAngle: true });
-  }
-
-  applyCircleTangentsAndSecants({
-    spec,
-    figureId,
-    centerId,
-    r,
-    vertices,
-    segments,
-    angles,
-    circles,
-    posMap,
-    addRimPoint,
   });
 
+  applyCirclePerpToChordsExact({ spec, figureId, centerId, r, vertices, segments, angles, posMap, addRimPoint });
+  detectAndSplitIntersectingChords({ spec, figureId, vertices, segments, posMap, contextPromptArabic });
+  applyCircleTangentsAndSecants({ spec, figureId, centerId, r, vertices, segments, angles, circles, posMap, addRimPoint });
+
+  // اختيار نقطة تقع فعلاً على محيط الدائرة (وليس مسقط العمود D أو نقطة خارجية P) لرسم نصف القطر
   if (spec.radiusLabel || spec.radius !== undefined) {
-    const firstRim = vertices.find((v) => v.id !== centerId)?.id ?? "A";
+    const rimVert = vertices.find(
+      (v) => v.id !== centerId && Math.abs(Math.hypot(v.position.x, v.position.y) - r) < 0.2
+    );
+    const firstRim = rimVert?.id ?? "A";
     if (!posMap.has(firstRim)) addRimPoint(firstRim, 0);
-    segments.push({
-      id: `${figureId}_rad`,
-      fromVertexId: centerId,
-      toVertexId: firstRim,
-      lengthLabel: parseEdgeLengthLabel(spec.radiusLabel ?? spec.radius) ?? { value: String(spec.radius ?? ""), unit: "سم", labelKind: "given" },
-    });
+    const alreadyDrawn = segments.some(
+      (s) => (s.fromVertexId === centerId && s.toVertexId === firstRim) || (s.fromVertexId === firstRim && s.toVertexId === centerId)
+    );
+    const rLbl = parseEdgeLengthLabel(spec.radiusLabel ?? spec.radius) ?? { value: String(spec.radius ?? ""), unit: "سم", labelKind: "given" as const };
+    if (!alreadyDrawn) {
+      segments.push({ id: `${figureId}_rad`, fromVertexId: centerId, toVertexId: firstRim, lengthLabel: rLbl });
+    }
   }
 
   for (const a of spec.angles ?? []) {
     if (posMap.has(a.vertex) && posMap.has(a.arm1) && posMap.has(a.arm2)) {
+      const degNum = parsePureCircleNum(a.label);
+      const isRight = Boolean(a.right) || (degNum === 90 && !a.label?.includes("؟"));
       angles.push({
         id: `${figureId}_ang_${angles.length}`,
         vertexId: a.vertex,
         arm1VertexId: a.arm1,
         arm2VertexId: a.arm2,
-        degreesLabel: a.label,
-        isRightAngle: a.right,
-        degrees: a.right ? 90 : undefined,
-        labelKind: a.label === "؟" ? "unknown" : "given",
+        degrees: isRight ? 90 : degNum,
+        degreesLabel: isRight ? undefined : a.label,
+        isRightAngle: isRight,
+        labelKind: a.label?.includes("؟") || a.label?.includes("?") ? "unknown" : "given",
       });
     }
   }
@@ -210,12 +175,13 @@ export function buildStructuredSingleCircleIR(
   return {
     figureId,
     familyId: "circle_family",
-    branchId: spec.externalTangents ? "circle_two_tangents_from_external_point" : spec.perpToChords?.length ? "circle_perpendicular_from_center_to_chord" : "circle_base_radius_chord",
+    branchId: spec.externalTangents ? "circle_two_tangents_from_external_point" : spec.perpToChords?.length ? "circle_perpendicular_from_center_to_chord" : inscribedPoly ? "circle_inscribed_cyclic_quadrilateral" : "circle_base_radius_chord",
     titleArabic: spec.title || `الدائرة ${centerId}`,
     notationLanguage,
     vertices,
     segments,
     angles,
     circles,
+    ...(inscribedPoly ? { polygons: [inscribedPoly] } : {}),
   };
 }

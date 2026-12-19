@@ -1,26 +1,56 @@
 /**
  * @file structured-pythagoras-squares-figure-builder.ts
- * @description الباني الحتمي لشكل المربعات الثلاثة المنشأة على أضلاع المثلث القائم (`pythagoras_squares` — 2ع).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 150 سطراً).
+ * @description الباني الحتمي لشكل المربعات الثلاثة المنشأة على أضلاع المثلث القائم (`pythagoras_squares` — 2ع):
+ * يستنتج أطوال الساقين تلقائياً من المساحات أو الأضلاع المعطاة، ويحترم `rightAt` ونظام الأرقام العربية/الغربية.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 145 سطراً).
  */
 
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
-import { toWesternNumeralsSSOT, type MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
+import {
+  formatNumeralsByModeSSOT,
+  toWesternNumeralsSSOT,
+  type MathNotationLanguage,
+  type NumeralDisplayMode,
+} from "../ssot/numeral-and-unit-ssot";
 import type { PythagorasSquaresFigureSpec } from "./structured-extended-geometry-spec-types";
 
 export const MODULE_ID_STRUCTURED_PYTHAGORAS_SQUARES_FIGURE_BUILDER =
   "structured_pythagoras_squares_figure_builder" as const;
 
+function parsePurePositive(raw: string | number | undefined): number | undefined {
+  if (raw === undefined) return undefined;
+  const s = toWesternNumeralsSSOT(String(raw)).replace(/(سم²|سم|م²|م|مم|كم|وحدة)/g, "").trim();
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
 export function buildStructuredPythagorasSquaresIR(
   spec: PythagorasSquaresFigureSpec,
   figureId: string,
-  notationLanguage: MathNotationLanguage
+  notationLanguage: MathNotationLanguage,
+  numeralMode: NumeralDisplayMode = "western"
 ): CanonicalGeometryFigureIR {
-  const [vTop, vRight, vBot] = spec.vertices ?? ["A", "B", "C"];
-  const legY = spec.leg1 && spec.leg1 > 0 ? Math.max(2, Math.min(6, spec.leg1)) : 3;
-  const legX = spec.leg2 && spec.leg2 > 0 ? Math.max(2.5, Math.min(8, spec.leg2)) : 4;
+  const rawVerts = spec.vertices ?? ["A", "B", "C"];
+  const rightV = spec.rightAt && rawVerts.includes(spec.rightAt) ? spec.rightAt : rawVerts[1];
+  const others = rawVerts.filter((v) => v !== rightV);
+  const vTop = others[0] ?? "A";
+  const vRight = rightV;
+  const vBot = others[1] ?? "C";
 
-  // تحويل المثلث والمربعات الثلاثة إلى SVG متجهي حتمي مضبوط الحواف
+  const lookupMap = (map: Readonly<Record<string, string | number>> | undefined, u: string, v: string) =>
+    map ? (map[`${u}${v}`] ?? map[`${v}${u}`]) : undefined;
+
+  const side1 = parsePurePositive(lookupMap(spec.sideLabels, vTop, vRight));
+  const side2 = parsePurePositive(lookupMap(spec.sideLabels, vRight, vBot));
+  const area1 = parsePurePositive(lookupMap(spec.areaLabels, vTop, vRight));
+  const area2 = parsePurePositive(lookupMap(spec.areaLabels, vRight, vBot));
+
+  const rawLegY = spec.leg1 && spec.leg1 > 0 ? spec.leg1 : side1 ?? (area1 ? Math.sqrt(area1) : 3);
+  const rawLegX = spec.leg2 && spec.leg2 > 0 ? spec.leg2 : side2 ?? (area2 ? Math.sqrt(area2) : 4);
+  const legScale = 4.2 / Math.max(rawLegX, rawLegY, 1);
+  const legY = Math.max(1.9, rawLegY * legScale);
+  const legX = Math.max(1.9, rawLegX * legScale);
+
   const B = { x: 0, y: 0 };
   const A = { x: 0, y: -legY };
   const C = { x: legX, y: 0 };
@@ -29,7 +59,6 @@ export function buildStructuredPythagorasSquaresIR(
   const sqBot = [{ x: 0, y: 0 }, { x: legX, y: 0 }, { x: legX, y: legX }, { x: 0, y: legX }];
   const dx = C.x - A.x;
   const dy = C.y - A.y;
-  // متجه عمودي للخارج على الوتر AC (فوق/يمين)
   const nx = dy;
   const ny = -dx;
   const sqHyp = [A, C, { x: C.x + nx, y: C.y + ny }, { x: A.x + nx, y: A.y + ny }];
@@ -48,14 +77,9 @@ export function buildStructuredPythagorasSquaresIR(
   const sx = (x: number) => (x - minX) * scale + pad;
   const sy = (y: number) => (y - minY) * scale + pad;
 
-  const getAreaLbl = (u: string, v: string, fallback: string) => {
-    const raw = spec.areaLabels?.[`${u}${v}`] ?? spec.areaLabels?.[`${v}${u}`];
-    if (raw === undefined) return fallback;
-    return toWesternNumeralsSSOT(String(raw)).trim();
-  };
-  const getSideLbl = (u: string, v: string) => {
-    const raw = spec.sideLabels?.[`${u}${v}`] ?? spec.sideLabels?.[`${v}${u}`];
-    return raw !== undefined ? toWesternNumeralsSSOT(String(raw)).trim() : "";
+  const fmtLbl = (raw: string | number | undefined, fallback = ""): string => {
+    const val = raw !== undefined ? String(raw).trim() : fallback;
+    return val ? formatNumeralsByModeSSOT(val, numeralMode) : "";
   };
 
   const centerOf = (pts: readonly { x: number; y: number }[]) => ({
@@ -67,9 +91,9 @@ export function buildStructuredPythagorasSquaresIR(
   const cB = centerOf(sqBot);
   const cH = centerOf(sqHyp);
 
-  const lLbl = getAreaLbl(vTop, vRight, getSideLbl(vTop, vRight));
-  const bLbl = getAreaLbl(vRight, vBot, getSideLbl(vRight, vBot));
-  const hLbl = getAreaLbl(vTop, vBot, getSideLbl(vTop, vBot) || "؟");
+  const lLbl = fmtLbl(lookupMap(spec.areaLabels, vTop, vRight) ?? lookupMap(spec.sideLabels, vTop, vRight));
+  const bLbl = fmtLbl(lookupMap(spec.areaLabels, vRight, vBot) ?? lookupMap(spec.sideLabels, vRight, vBot));
+  const hLbl = fmtLbl(lookupMap(spec.areaLabels, vTop, vBot) ?? lookupMap(spec.sideLabels, vTop, vBot), "؟");
 
   const rtSz = Math.min(12, Math.min(legX, legY) * scale * 0.28);
   const bx = sx(B.x);

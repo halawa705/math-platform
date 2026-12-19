@@ -6,7 +6,7 @@
  */
 
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
-import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
 import { verifyGeometryFigure } from "../geometry-engine/verification/geometry-figure-verification-orchestrator";
 import type { StructuredFigureSpec } from "./structured-figure-spec-ssot";
 import {
@@ -51,7 +51,8 @@ export function buildStructuredGeometryFigure(
   spec: StructuredFigureSpec,
   figureId: string,
   notationLanguage: MathNotationLanguage,
-  contextPromptArabic?: string
+  contextPromptArabic?: string,
+  numeralMode: NumeralDisplayMode = "western"
 ): { readonly figure?: CanonicalGeometryFigureIR; readonly diagnosticsAr?: readonly string[] } {
   let figure: CanonicalGeometryFigureIR | undefined;
 
@@ -62,16 +63,16 @@ export function buildStructuredGeometryFigure(
     }
     figure = scene.figure;
   } else if (spec.template === "solid_3d") {
-    figure = buildStructuredSolid3DFigureIR(spec, figureId, notationLanguage);
+    figure = buildStructuredSolid3DFigureIR(spec, figureId, notationLanguage, numeralMode);
   } else if (spec.template === "triangle") figure = buildStructuredTriangleIR(spec, figureId, notationLanguage, contextPromptArabic);
   else if (spec.template === "quadrilateral") figure = buildStructuredQuadrilateralIR(spec, figureId, notationLanguage, contextPromptArabic);
-  else if (spec.template === "circle") figure = buildStructuredSingleCircleIR(spec, figureId, notationLanguage);
-  else if (spec.template === "two_circles") figure = buildStructuredTwoCirclesIR(spec, figureId, notationLanguage);
+  else if (spec.template === "circle") figure = buildStructuredSingleCircleIR(spec, figureId, notationLanguage, contextPromptArabic);
+  else if (spec.template === "two_circles") figure = buildStructuredTwoCirclesIR(spec, figureId, notationLanguage, numeralMode);
   else if (spec.template === "paired_polygons") figure = buildStructuredPairedPolygonsIR(spec, figureId, notationLanguage);
   else if (spec.template === "dilation_figure") figure = buildStructuredDilationIR(spec, figureId, notationLanguage, contextPromptArabic);
   else if (spec.template === "parallel_transversal") figure = buildStructuredParallelTransversalIR(spec, figureId, notationLanguage);
   else if (spec.template === "parallel_zigzag") figure = buildStructuredParallelZigzagIR(spec, figureId, notationLanguage);
-  else if (spec.template === "pythagoras_squares") figure = buildStructuredPythagorasSquaresIR(spec, figureId, notationLanguage);
+  else if (spec.template === "pythagoras_squares") figure = buildStructuredPythagorasSquaresIR(spec, figureId, notationLanguage, numeralMode);
   else if (spec.template === "polygon_regular") figure = buildStructuredPolygonRegularIR(spec, figureId, notationLanguage, contextPromptArabic);
   else if (spec.template === "venn_diagram") figure = buildStructuredVennDiagramIR(spec, figureId, notationLanguage);
 

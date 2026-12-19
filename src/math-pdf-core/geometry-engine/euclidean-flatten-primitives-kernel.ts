@@ -187,3 +187,85 @@ export function hasSelfIntersectingSegmentsFlatten(
   }
   return false;
 }
+
+/**
+ * يحسب نقاط تقاطع مستقيم لانهائي (يمر بـ lineA و lineB) مع دائرة باستخدام `@flatten-js/core`،
+ * مرتبة تصاعدياً حسب البعد عن النقطة lineA (مثال: القريب ثم البعيد في القاطع من نقطة خارجية).
+ */
+export function intersectLineWithCircleFlatten(
+  lineA: Point2DCoordinate,
+  lineB: Point2DCoordinate,
+  center: Point2DCoordinate,
+  radius: number
+): readonly Point2DCoordinate[] {
+  if (!Number.isFinite(radius) || radius <= 0) return [];
+  if (Math.hypot(lineB.x - lineA.x, lineB.y - lineA.y) < 1e-6) return [];
+
+  const line = new Line(new Point(lineA.x, lineA.y), new Point(lineB.x, lineB.y));
+  const circle = new Circle(new Point(center.x, center.y), radius);
+  const hits = line.intersect(circle);
+  if (hits.length === 0) return [];
+
+  return hits
+    .map((h) => ({ x: r3(h.x), y: r3(h.y) }))
+    .sort(
+      (p1, p2) =>
+        Math.hypot(p1.x - lineA.x, p1.y - lineA.y) -
+        Math.hypot(p2.x - lineA.x, p2.y - lineA.y)
+    );
+}
+
+/**
+ * يحسب نقطتي التماس الحقيقيتين من نقطة خارجية إلى دائرة عبر دائرة طاليس (`Circle.intersect`)
+ * بحيث تكون زاوية نصف القطر مع المماس 90.0° بدقة مطلقة.
+ */
+export function computeCircleTangentsFromExternalPointFlatten(
+  extPt: Point2DCoordinate,
+  center: Point2DCoordinate,
+  radius: number
+): readonly [Point2DCoordinate, Point2DCoordinate] | null {
+  if (!Number.isFinite(radius) || radius <= 0) return null;
+  const dist = Math.hypot(extPt.x - center.x, extPt.y - center.y);
+  if (dist <= radius + 1e-3) return null;
+
+  const mid = new Point((extPt.x + center.x) / 2, (extPt.y + center.y) / 2);
+  const thales = new Circle(mid, dist / 2);
+  const target = new Circle(new Point(center.x, center.y), radius);
+  const hits = target.intersect(thales);
+  if (hits.length < 2) return null;
+
+  const baseAng = Math.atan2(extPt.y - center.y, extPt.x - center.x);
+  const relAng = (p: Point): number => {
+    let diff = Math.atan2(p.y - center.y, p.x - center.x) - baseAng;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    return diff;
+  };
+  const sorted = [...hits].sort((a, b) => relAng(b) - relAng(a));
+  return [
+    { x: r3(sorted[0].x), y: r3(sorted[0].y) },
+    { x: r3(sorted[1].x), y: r3(sorted[1].y) },
+  ];
+}
+
+/**
+ * يحسب نقطة التقاطع الداخلية الفعلية لقطعتين مستقيمتين (يتجاهل التلامس عند الأطراف المشتركة).
+ */
+export function intersectTwoSegmentsFlatten(
+  a1: Point2DCoordinate,
+  a2: Point2DCoordinate,
+  b1: Point2DCoordinate,
+  b2: Point2DCoordinate
+): Point2DCoordinate | null {
+  const s1 = new Segment(new Point(a1.x, a1.y), new Point(a2.x, a2.y));
+  const s2 = new Segment(new Point(b1.x, b1.y), new Point(b2.x, b2.y));
+  const hits = s1.intersect(s2);
+  if (hits.length === 0) return null;
+
+  const h = hits[0];
+  const eps = 1e-3;
+  const nearEnd = [a1, a2, b1, b2].some((p) => Math.hypot(p.x - h.x, p.y - h.y) < eps);
+  if (nearEnd) return null;
+  return { x: r3(h.x), y: r3(h.y) };
+}
+

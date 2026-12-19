@@ -11,6 +11,7 @@
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
 import { localizeFigureLabelText } from "./figure-label-symbol-localizer";
+import { computePolygonVisualCenterPolylabel } from "./euclidean-flatten-primitives-kernel";
 import {
   GIVEN_LABEL_BACKGROUND_FILL,
   GIVEN_LABEL_HALO_STROKE,
@@ -93,8 +94,12 @@ export function projectCirclesArcsAndRegionsSVGMarkup(
       );
 
       if (reg.regionLabel) {
-        const cx = screenPts.reduce((acc, p) => acc + p.sx, 0) / screenPts.length;
-        const cy = screenPts.reduce((acc, p) => acc + p.sy, 0) / screenPts.length;
+        const visualCenter = computePolygonVisualCenterPolylabel(
+          screenPts.map((p) => ({ x: p.sx, y: p.sy })),
+          1
+        );
+        const cx = visualCenter ? visualCenter.x : screenPts.reduce((acc, p) => acc + p.sx, 0) / screenPts.length;
+        const cy = visualCenter ? visualCenter.y : screenPts.reduce((acc, p) => acc + p.sy, 0) / screenPts.length;
         const isUnknown = reg.labelKind === "unknown" || reg.regionLabel.includes("؟") || reg.regionLabel.includes("?");
         const badgeColor = isUnknown ? "#D97706" : accentColor;
         const formatted = localizeFigureLabelText(reg.regionLabel, notation, numeralMode);

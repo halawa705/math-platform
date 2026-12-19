@@ -1,11 +1,12 @@
 /**
  * @file structured-two-circles-figure-builder.ts
- * @description الباني الحتمي الشامل لقالب الدائرتين (`two_circles`): يغطي الحالات الـ 6 الكلاسيكية
- * (متباعدتان، متماستان من الخارج، متقاطعتان مع الوتر المشترك وخط المركزين، متماستان من الداخل،
- * متداخلتان، متحدتا المركز) + المماسات المشتركة + تظليل التقاطع والاتحاد والفرق بالرموز الإنجليزية.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 265 سطراً).
+ * @description الباني الحتمي الشامل لقالب الدائرتين (`two_circles`):
+ * يطبق تحجيماً نسبياً موحّداً يحفظ النسبة الدقيقة بين `r1 : r2 : MN`، ويحسب تقاطع الدائرتين
+ * عبر `@flatten-js/core` (`Circle.intersect`) مع تمييز المركزين وتظليل التقاطع والاتحاد والفرق.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 255 سطراً).
  */
 
+import { Circle, Point } from "@flatten-js/core";
 import type {
   CanonicalAngleNode,
   CanonicalCircleNode,
@@ -13,12 +14,25 @@ import type {
   CanonicalSegmentNode,
   CanonicalVertexNode,
 } from "../ssot/geometry-archetype-ssot";
-import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
+import {
+  formatNumeralsByModeSSOT,
+  toWesternNumeralsSSOT,
+  type MathNotationLanguage,
+  type NumeralDisplayMode,
+} from "../ssot/numeral-and-unit-ssot";
 import type { TwoCirclesFigureSpec } from "./structured-extended-geometry-spec-types";
 import { parseEdgeLengthLabel } from "./structured-geometry-segment-splitter-helper";
 
 export const MODULE_ID_STRUCTURED_TWO_CIRCLES_FIGURE_BUILDER =
   "structured_two_circles_figure_builder" as const;
+
+const r3 = (n: number): number => Number(n.toFixed(3));
+
+function parsePureDist(raw: string | number | undefined): number | undefined {
+  if (raw === undefined) return undefined;
+  const s = toWesternNumeralsSSOT(String(raw)).replace(/(سم²|سم|م|مم|كم)/g, "").trim();
+  return /^\d+(?:\.\d+)?$/.test(s) ? Number(s) : undefined;
+}
 
 function buildShadedTwoCirclesSvg(params: {
   readonly figureId: string;
@@ -30,9 +44,13 @@ function buildShadedTwoCirclesSvg(params: {
   readonly c1Lbl: string;
   readonly c2Lbl: string;
   readonly shade: NonNullable<TwoCirclesFigureSpec["shade"]>;
+  readonly numeralMode: NumeralDisplayMode;
+  readonly centersDistanceLabel?: string | number;
+  readonly radius1Label?: string | number;
+  readonly radius2Label?: string | number;
   readonly commonChord?: readonly [{ x: number; y: number; lbl: string }, { x: number; y: number; lbl: string }];
 }): string {
-  const { figureId, cx1, cy, r1, cx2, r2, c1Lbl, c2Lbl, shade, commonChord } = params;
+  const { figureId, cx1, cy, r1, cx2, r2, c1Lbl, c2Lbl, shade, numeralMode, centersDistanceLabel, radius1Label, radius2Label, commonChord } = params;
   const maxR = Math.max(r1, r2);
   const scale = 22;
   const x1 = 150 + cx1 * scale;
@@ -47,8 +65,9 @@ function buildShadedTwoCirclesSvg(params: {
   const sx1 = x1 + shiftX;
   const sx2 = x2 + shiftX;
   const sy = Math.max(maxR * scale + 26, yc);
-  const vbH = sy + maxR * scale + 28;
+  const vbH = sy + maxR * scale + 30;
   const fillCol = "#BFDBFE";
+  const fmt = (v: string | number) => formatNumeralsByModeSSOT(String(v).trim(), numeralMode);
 
   let defs = `<clipPath id="${figureId}_c1"><circle cx="${sx1.toFixed(1)}" cy="${sy.toFixed(1)}" r="${sr1.toFixed(1)}" /></clipPath>`;
   let shadeLayer = "";
@@ -71,33 +90,62 @@ function buildShadedTwoCirclesSvg(params: {
     : "";
 
   const centerLine = Math.abs(sx1 - sx2) > 2
-    ? `<line x1="${sx1.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${sx2.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="#475569" stroke-width="1.3" stroke-dasharray="4,3" />`
+    ? `<line x1="${sx1.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${sx2.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="#475569" stroke-width="1.3" stroke-dasharray="4,3" />` +
+      (centersDistanceLabel !== undefined
+        ? `<rect x="${((sx1 + sx2) / 2 - 22).toFixed(1)}" y="${(sy + 5).toFixed(1)}" width="44" height="14" rx="3" fill="#FFFFFF" fill-opacity="0.9"/><text x="${((sx1 + sx2) / 2).toFixed(1)}" y="${(sy + 15).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">${fmt(centersDistanceLabel)}</text>`
+        : "")
     : "";
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW.toFixed(0)} ${vbH.toFixed(0)}" class="w-full h-auto select-none" style="background:#ffffff"><defs>${defs}</defs>${shadeLayer}${centerLine}<circle cx="${sx1.toFixed(1)}" cy="${sy.toFixed(1)}" r="${sr1.toFixed(1)}" fill="none" stroke="#0F172A" stroke-width="1.8" /><circle cx="${sx2.toFixed(1)}" cy="${sy.toFixed(1)}" r="${sr2.toFixed(1)}" fill="none" stroke="#1D4ED8" stroke-width="1.8" />${chordSvg}<circle cx="${sx1.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.6" fill="#0F172A" /><text x="${(sx1 - 10).toFixed(1)}" y="${(sy + 4).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">${c1Lbl}</text>${Math.abs(sx1 - sx2) > 4 ? `<circle cx="${sx2.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.6" fill="#1D4ED8" /><text x="${(sx2 + 10).toFixed(1)}" y="${(sy + 4).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1D4ED8">${c2Lbl}</text>` : ""}</svg>`;
+  const radLabels =
+    (radius1Label !== undefined ? `<text x="${(sx1 - sr1 * 0.52).toFixed(1)}" y="${(sy - sr1 * 0.55).toFixed(1)}" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">${fmt(radius1Label)}</text>` : "") +
+    (radius2Label !== undefined && Math.abs(sx1 - sx2) > 4 ? `<text x="${(sx2 + sr2 * 0.52).toFixed(1)}" y="${(sy - sr2 * 0.55).toFixed(1)}" text-anchor="middle" font-size="9.2" font-weight="800" fill="#1D4ED8">${fmt(radius2Label)}</text>` : "");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW.toFixed(0)} ${vbH.toFixed(0)}" class="w-full h-auto select-none" style="background:#ffffff"><defs>${defs}</defs>${shadeLayer}${centerLine}<circle cx="${sx1.toFixed(1)}" cy="${sy.toFixed(1)}" r="${sr1.toFixed(1)}" fill="none" stroke="#0F172A" stroke-width="1.8" /><circle cx="${sx2.toFixed(1)}" cy="${sy.toFixed(1)}" r="${sr2.toFixed(1)}" fill="none" stroke="#1D4ED8" stroke-width="1.8" />${chordSvg}${radLabels}<circle cx="${sx1.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.8" fill="#0D9488" fill-opacity="0.2" stroke="#0D9488" stroke-width="1.2" /><circle cx="${sx1.toFixed(1)}" cy="${sy.toFixed(1)}" r="2" fill="#0F172A" /><text x="${(sx1 - 11).toFixed(1)}" y="${(sy + 4).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">${c1Lbl}</text>${Math.abs(sx1 - sx2) > 4 ? `<circle cx="${sx2.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.8" fill="#1D4ED8" fill-opacity="0.18" stroke="#1D4ED8" stroke-width="1.2" /><circle cx="${sx2.toFixed(1)}" cy="${sy.toFixed(1)}" r="2" fill="#1D4ED8" /><text x="${(sx2 + 11).toFixed(1)}" y="${(sy + 4).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1D4ED8">${c2Lbl}</text>` : ""}</svg>`;
 }
 
 export function buildStructuredTwoCirclesIR(
   spec: TwoCirclesFigureSpec,
   figureId: string,
-  notationLanguage: MathNotationLanguage
+  notationLanguage: MathNotationLanguage,
+  numeralMode: NumeralDisplayMode = "western"
 ): CanonicalGeometryFigureIR {
   const c1 = (spec.center1 ?? "M").trim() || "M";
   const c2 = (spec.center2 ?? "N").trim() || "N";
-  const r1 = spec.radius1 && spec.radius1 > 0 ? Math.max(2.2, Math.min(5, spec.radius1)) : 3.6;
-  const r2 = spec.radius2 && spec.radius2 > 0 ? Math.max(1.6, Math.min(4.6, spec.radius2)) : 2.6;
+  const rawR1 = spec.radius1 && spec.radius1 > 0 ? spec.radius1 : parsePureDist(spec.radius1Label) ?? 3.6;
+  const rawR2 = spec.radius2 && spec.radius2 > 0 ? spec.radius2 : parsePureDist(spec.radius2Label) ?? 2.6;
+  const rawD = parsePureDist(spec.centersDistanceLabel);
 
-  let d = r1 + r2 - 1.6;
-  if (spec.relation === "disjoint_external") d = r1 + r2 + 2.0;
-  else if (spec.relation === "tangent_external") d = r1 + r2;
-  else if (spec.relation === "tangent_internal") d = Math.max(0.85, Math.abs(r1 - r2));
-  else if (spec.relation === "disjoint_internal") d = Math.max(0.6, Math.abs(r1 - r2) * 0.45);
-  else if (spec.relation === "concentric") d = 0;
-  else d = Math.max(Math.abs(r1 - r2) + 0.85, Math.min(r1 + r2 - 0.7, r1 + r2 - 1.6));
+  // تحجيم نسبي موحّد يحفظ النسبة الدقيقة بين r1 : r2 : MN دون تشويه
+  const uniScale = 3.8 / Math.max(rawR1, rawR2, 1);
+  const r1 = r3(Math.max(1.2, rawR1 * uniScale));
+  const r2 = r3(Math.max(0.95, rawR2 * uniScale));
+  const scaledD = rawD !== undefined ? rawD * uniScale : undefined;
 
-  const vertices: CanonicalVertexNode[] = [{ id: c1, label: c1, position: { x: 0, y: 0 } }];
+  let d: number;
+  if (spec.relation === "disjoint_external") {
+    d = scaledD !== undefined && scaledD > r1 + r2 + 0.15 ? scaledD : r1 + r2 + 1.8;
+  } else if (spec.relation === "tangent_external") {
+    d = r1 + r2;
+  } else if (spec.relation === "tangent_internal") {
+    d = Math.max(0.75, Math.abs(r1 - r2));
+  } else if (spec.relation === "disjoint_internal") {
+    d =
+      scaledD !== undefined && scaledD > 0.25 && scaledD < Math.abs(r1 - r2) - 0.1
+        ? scaledD
+        : Math.max(0.55, Math.abs(r1 - r2) * 0.45);
+  } else if (spec.relation === "concentric") {
+    d = 0;
+  } else {
+    d =
+      scaledD !== undefined && scaledD > Math.abs(r1 - r2) + 0.2 && scaledD < r1 + r2 - 0.2
+        ? scaledD
+        : Math.max(Math.abs(r1 - r2) + 0.7, Math.min(r1 + r2 - 0.55, (r1 + r2) * 0.72));
+  }
+  d = r3(d);
+
+  const vertices: CanonicalVertexNode[] = [{ id: c1, label: c1, position: { x: 0, y: 0 }, isHighlightCenter: true }];
   if (d > 0.05) {
-    vertices.push({ id: c2, label: c2, position: { x: Number(d.toFixed(3)), y: 0 } });
+    vertices.push({ id: c2, label: c2, position: { x: d, y: 0 }, isHighlightCenter: true });
   }
   const segments: CanonicalSegmentNode[] = [];
   const angles: CanonicalAngleNode[] = [];
@@ -108,35 +156,37 @@ export function buildStructuredTwoCirclesIR(
 
   let commonChord: readonly [{ x: number; y: number; lbl: string }, { x: number; y: number; lbl: string }] | undefined;
   if (spec.relation === "intersecting" && d > Math.abs(r1 - r2) && d < r1 + r2) {
-    const ix = (d * d + r1 * r1 - r2 * r2) / (2 * d);
-    const iy = Math.sqrt(Math.max(0.25, r1 * r1 - ix * ix));
-    const [pTop, pBot] = spec.intersectionPoints ?? ["A", "B"];
-    const topPos = { x: Number(ix.toFixed(3)), y: Number(iy.toFixed(3)) };
-    const botPos = { x: Number(ix.toFixed(3)), y: Number((-iy).toFixed(3)) };
-    commonChord = [{ ...topPos, lbl: pTop }, { ...botPos, lbl: pBot }];
-    vertices.push({ id: pTop, label: pTop, position: topPos }, { id: pBot, label: pBot, position: botPos });
-    if (spec.drawCommonChord !== false) {
-      if (spec.chordMidpointLabel) {
-        const midId = spec.chordMidpointLabel.trim();
-        vertices.push({ id: midId, label: midId, position: { x: Number(ix.toFixed(3)), y: 0 } });
-        segments.push(
-          { id: `${figureId}_cc1`, fromVertexId: pTop, toVertexId: midId, tickMarks: 1 },
-          { id: `${figureId}_cc2`, fromVertexId: midId, toVertexId: pBot, tickMarks: 1 }
-        );
-        angles.push({ id: `${figureId}_cc_rt`, vertexId: midId, arm1VertexId: pTop, arm2VertexId: c2, degrees: 90, isRightAngle: true });
-      } else {
-        segments.push({
-          id: `${figureId}_cc`,
-          fromVertexId: pTop,
-          toVertexId: pBot,
-          lengthLabel: spec.commonChordLabel !== undefined ? parseEdgeLengthLabel(spec.commonChordLabel) : undefined,
-        });
+    const hits = new Circle(new Point(0, 0), r1).intersect(new Circle(new Point(d, 0), r2));
+    if (hits.length >= 2) {
+      const sorted = [...hits].sort((a, b) => b.y - a.y);
+      const topPos = { x: r3(sorted[0].x), y: r3(sorted[0].y) };
+      const botPos = { x: r3(sorted[1].x), y: r3(sorted[1].y) };
+      const [pTop, pBot] = spec.intersectionPoints ?? ["A", "B"];
+      commonChord = [{ ...topPos, lbl: pTop }, { ...botPos, lbl: pBot }];
+      vertices.push({ id: pTop, label: pTop, position: topPos }, { id: pBot, label: pBot, position: botPos });
+      if (spec.drawCommonChord !== false) {
+        if (spec.chordMidpointLabel) {
+          const midId = spec.chordMidpointLabel.trim();
+          vertices.push({ id: midId, label: midId, position: { x: topPos.x, y: 0 } });
+          segments.push(
+            { id: `${figureId}_cc1`, fromVertexId: pTop, toVertexId: midId, tickMarks: 1 },
+            { id: `${figureId}_cc2`, fromVertexId: midId, toVertexId: pBot, tickMarks: 1 }
+          );
+          angles.push({ id: `${figureId}_cc_rt`, vertexId: midId, arm1VertexId: pTop, arm2VertexId: c2, degrees: 90, isRightAngle: true });
+        } else {
+          segments.push({
+            id: `${figureId}_cc`,
+            fromVertexId: pTop,
+            toVertexId: pBot,
+            lengthLabel: spec.commonChordLabel !== undefined ? parseEdgeLengthLabel(spec.commonChordLabel) : undefined,
+          });
+        }
       }
     }
   } else if ((spec.relation === "tangent_external" || spec.relation === "tangent_internal") && d > 0.05) {
     const tPt = (spec.tangencyPoint ?? "A").trim() || "A";
     const tx = spec.relation === "tangent_external" ? r1 : r1 >= r2 ? r1 : -r1;
-    vertices.push({ id: tPt, label: tPt, position: { x: Number(tx.toFixed(3)), y: 0 } });
+    vertices.push({ id: tPt, label: tPt, position: { x: r3(tx), y: 0 } });
     if (spec.commonTangents?.some((t) => t.kind === "at_tangency")) {
       const topY = Math.max(r1, r2) * 1.1;
       vertices.push(
@@ -171,8 +221,8 @@ export function buildStructuredTwoCirclesIR(
     const yB = isExt ? r2 * Math.sin(phi) : -r2 * Math.sin(phi);
     const [lA, lB] = tan.points ?? [`T${idx * 2 + 1}`, `T${idx * 2 + 2}`];
     vertices.push(
-      { id: lA, label: lA, position: { x: Number(xA.toFixed(3)), y: Number(yA.toFixed(3)) } },
-      { id: lB, label: lB, position: { x: Number(xB.toFixed(3)), y: Number(yB.toFixed(3)) } }
+      { id: lA, label: lA, position: { x: r3(xA), y: r3(yA) } },
+      { id: lB, label: lB, position: { x: r3(xB), y: r3(yB) } }
     );
     segments.push({
       id: `${figureId}_ctan_${idx}`,
@@ -184,18 +234,25 @@ export function buildStructuredTwoCirclesIR(
 
   if (spec.radius1Label !== undefined) {
     const rPt = `${c1}_r`;
-    vertices.push({ id: rPt, label: "", position: { x: Number((-r1 * 0.85).toFixed(3)), y: Number((r1 * 0.52).toFixed(3)) }, hideVertexDot: true });
+    vertices.push({ id: rPt, label: "", position: { x: r3(-r1 * 0.85), y: r3(r1 * 0.52) }, hideVertexDot: true });
     segments.push({ id: `${figureId}_r1_seg`, fromVertexId: c1, toVertexId: rPt, lengthLabel: parseEdgeLengthLabel(spec.radius1Label) });
   }
   if (spec.radius2Label !== undefined && d > 0.05) {
     const rPt2 = `${c2}_r`;
-    vertices.push({ id: rPt2, label: "", position: { x: Number((d + r2 * 0.85).toFixed(3)), y: Number((r2 * 0.52).toFixed(3)) }, hideVertexDot: true });
+    vertices.push({ id: rPt2, label: "", position: { x: r3(d + r2 * 0.85), y: r3(r2 * 0.52) }, hideVertexDot: true });
     segments.push({ id: `${figureId}_r2_seg`, fromVertexId: c2, toVertexId: rPt2, lengthLabel: parseEdgeLengthLabel(spec.radius2Label) });
   }
 
   const rawSvgMarkup =
     spec.shade && spec.shade !== "none"
-      ? buildShadedTwoCirclesSvg({ figureId, cx1: 0, cy: 0, r1, cx2: d, r2, c1Lbl: c1, c2Lbl: c2, shade: spec.shade, commonChord })
+      ? buildShadedTwoCirclesSvg({
+          figureId, cx1: 0, cy: 0, r1, cx2: d, r2, c1Lbl: c1, c2Lbl: c2,
+          shade: spec.shade, numeralMode,
+          centersDistanceLabel: spec.centersDistanceLabel,
+          radius1Label: spec.radius1Label,
+          radius2Label: spec.radius2Label,
+          commonChord,
+        })
       : undefined;
 
   return {

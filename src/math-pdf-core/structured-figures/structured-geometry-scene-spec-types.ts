@@ -149,13 +149,16 @@ export type Solid3DKind =
   | "cylinder"
   | "cone"
   | "pyramid"
+  | "triangular_pyramid"
   | "prism"
-  | "sphere";
+  | "sphere"
+  | "hemisphere";
 
 export interface Solid3DFigureSpec {
   readonly template: "solid_3d";
   readonly solid: Solid3DKind;
   readonly dimensions?: Readonly<Record<string, number | string>>;
+  readonly vertices?: readonly string[];
   readonly asked?: string;
   readonly title?: string;
 }

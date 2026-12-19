@@ -200,7 +200,7 @@ export function validateStructuredFigureMath(
     }
 
     case "solid_3d": {
-      const validSolids = new Set(["cube", "cuboid", "cylinder", "cone", "pyramid", "prism", "sphere"]);
+      const validSolids = new Set(["cube", "cuboid", "cylinder", "cone", "pyramid", "triangular_pyramid", "prism", "sphere", "hemisphere"]);
       if (!validSolids.has(spec.solid)) {
         errorsAr.push(`نوع المجسم ثلاثي الأبعاد «${String(spec.solid)}» غير معتمد.`);
       }
