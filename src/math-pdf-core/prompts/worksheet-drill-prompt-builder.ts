@@ -74,6 +74,7 @@ export function buildWorksheetDrillNotebookLMPrompt(
       notationLanguage: notationLang,
       lessonTitleArabic: scopeText,
       gradeId: config.gradeId,
+      difficultyLevel: config.difficultyLevel,
     }),
     `📄 الطول: نحو (${pages}) ص A4 (${sheetsCount} ورقات وجه وظهر).`,
     "🧭 المنهجية: احصر الأفكار، اجمع القوانين بجدول واحد مرتب حسب الأفكار (أو جدول ثانٍ فقط لاختلاف الأعمدة جذرياً)، ورتب الأسئلة متتالية (الفكرة ١ ثم ٢…) بالتساوي تقريباً. بلا \\color أو HTML عدا <br>.",

@@ -26,6 +26,8 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
 >    - ممنوع كتابة \`[شكل: null]\` بسبب صعوبة الإحداثيات؛ لا يُكتب إلا إذا كان الشكل خارج جميع القوالب التالية تماماً.
 >    - لخط الأعداد (\`number_line\`) في الفترات غير المنتهية ($\\infty$ أو $-\\infty$): **احذف** \`"to"\` عند $+\\infty$ واحذف \`"from"\` عند $-\\infty$ (أو ضع القيمة \`null\`) ليرسم المحرك سهماً ممتداً للما لا نهاية بدلاً من دائرة مغلقة.
 >    - في أسئلة المتوسطات والتطابق: لا تكتب تصحيحات ذاتية أو عبارة «؟ لا، بل...» داخل نص السؤال، ولا تضع \`[شكل: {...}]\` داخل \`خطوات الحل\` إلا عند طلب تمثيل بياني أو جدول تكراري في الحل.
+>    - **حظر التناقض الهندسي:** يُمنع وضع نقاط على استقامة واحدة (مثل \`D, A, E, C\`) مع إعلان توازي ضلع يمر بإحداها (\`AB // DE\`) لأن ذلك ينهي المثلث.
+>    - **حظر التكرار بين الاختر والمقالي:** يُمنع تماماً تكرار نفس المسألة أو المعادلة أو الرسم بين قسم «اختر» وقسم «المقالي».
 
 ---
 
@@ -61,8 +63,13 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
 - **دائرة واحدة — عمود من المركز على وتر، أقطار، مماسان من نقطة خارجية، قاطعان، رباعي دائري:**
   \`[شكل: {"template":"circle","center":"M","radius":"5 سم","chords":[["A","B","8 سم"]],"perpToChords":[{"chord":["A","B"],"foot":"D","lengthLabel":"3 سم","equalHalfTicks":true}],"asked":"AB"}]\`
   \`[شكل: {"template":"circle","center":"M","externalTangents":{"point":"P","touchPoints":["A","B"],"tangentLengthLabel":"12 سم","drawRadii":true,"drawCenterLine":true,"apexAngleLabel":"50°"}}]\`
-  \`[شكل: {"template":"circle","center":"M","inscribedPolygon":{"vertices":["A","B","C","D"],"angles":{"A":"75°","C":"؟"},"diagonals":true}}]\`
+  \`[شكل: {"template":"circle","center":"M","inscribedPolygon":{"vertices":["A","B","C","D"],"angles":{"A":"75°","C":"؟"},"diagonals":true,"exteriorRay":{"from":"A","through":"D","tip":"E","angleLabel":"105°"}}}]\`
+  \`[شكل: {"template":"circle","center":"M","chords":[["A","B","8 سم"],["C","D","6 سم"]],"chordIntersectionLabel":"E"}]\`
   \`[شكل: {"template":"circle","center":"M","secants":[{"externalPoint":"P","nearPoint":"A","farPoint":"B","externalLength":"4 سم","chordLength":"5 سم"}],"tangents":[{"from":"P","to":"C","length":"؟"}]}]\`
+- **القطاع الدائري والقطعة الدائرية والحلقة الدائرية (\`circular_sector\`: \`sector\` | \`segment\` | \`annulus\`):**
+  \`[شكل: {"template":"circular_sector","mode":"sector","radius":7,"radiusLabel":"7 سم","angleDeg":120,"angleLabel":"120°","arcLabel":"؟"}]\`
+  \`[شكل: {"template":"circular_sector","mode":"segment","radius":10,"angleDeg":90,"chordLabel":"AB"}]\`
+  \`[شكل: {"template":"circular_sector","mode":"annulus","radius":10,"innerRadius":6,"radiusLabel":"10 سم","innerRadiusLabel":"6 سم"}]\`
 - **دائرتان (\`two_circles\` — جميع الحالات الـ 6 + التماس والوتر المشترك والاتحاد والتقاطع):**
   - متباعدتان (\`disjoint_external\`): \`[شكل: {"template":"two_circles","relation":"disjoint_external","center1":"M","center2":"N","radius1":3,"radius2":2,"centersDistanceLabel":"8 سم"}]\`
   - متماستان من الخارج (\`tangent_external\`): \`[شكل: {"template":"two_circles","relation":"tangent_external","center1":"M","center2":"N","radius1":3.5,"radius2":2.5,"tangencyPoint":"A","commonTangents":[{"kind":"at_tangency"}]}]\`
@@ -79,8 +86,15 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
     \`[شكل: {"template":"geometry_scene","base":{"shape":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"6 سم","BC":"8 سم"}},"constructions":[{"op":"foot_perpendicular","id":"D","from":"B","line":["A","C"]},{"op":"midpoint","id":"E","from":"B","to":"C"}],"segments":[{"from":"B","to":"D","label":"؟"}],"angles":[{"vertex":"D","arm1":"B","arm2":"C","right":true}]}]\`
   - مثال مضلعين ملتصقين أو مثلثين متطابقين (بدون إحداثيات):
     \`[شكل: {"template":"geometry_scene","polygons":[["A","B","C"],["A","C","D"]],"equal_sides":[["AB","AD"],["BC","DC"]],"angles":[{"vertex":"B","arm1":"A","arm2":"C","label":"70°"}]}]\`
-- **مجسم ثلاثي الأبعاد (\`solid_3d\`: \`cube\` | \`cuboid\` | \`cylinder\` | \`cone\` | \`pyramid\` | \`prism\` | \`sphere\`):**
+- **مجسم ثلاثي الأبعاد (\`solid_3d\`: \`cube\` | \`cuboid\` | \`cylinder\` | \`cone\` | \`pyramid\` | \`triangular_pyramid\` | \`prism\` | \`sphere\` | \`hemisphere\`):**
   \`[شكل: {"template":"solid_3d","solid":"cylinder","dimensions":{"radius":"7 سم","height":"10 سم"}}]\`
+  \`[شكل: {"template":"solid_3d","solid":"hemisphere","dimensions":{"radius":"6 سم"}}]\`
+- **الأشكال المستطيلة المركبة للابتدائي و1ع (\`composite_rectilinear\`: \`L\` | \`T\` | \`U\` | \`stepped\` | \`frame\`):**
+  \`[شكل: {"template":"composite_rectilinear","shapeKind":"L","outerWidth":10,"outerHeight":8,"cutWidth":4,"cutHeight":3,"showCutLine":true}]\`
+- **المتجهات والقطعة الموجهة لـ1ث (\`vector_diagram\`):**
+  \`[شكل: {"template":"vector_diagram","showGrid":true,"vectors":[{"from":[0,0],"to":[3,4],"label":"A","color":"accent"}],"polarAngle":{"deg":53,"label":"θ"}}]\`
+- **مناطق حل المتباينات والبرمجة الخطية لـ1ث (\`linear_programming_region\`):**
+  \`[شكل: {"template":"linear_programming_region","nonNegativeOnly":true,"inequalities":[{"a":1,"b":1,"op":"<=","c":6,"label":"x+y≤6"},{"a":2,"b":1,"op":"<=","c":8,"label":"2x+y≤8"}]}]\`
 
 ## 5. الدوال، خط الأعداد والفترات، المجموعات (فن)، والإحصاء
 - **المستوى الإحداثي والدوال وميل المستقيم وزاوية الميل (\`cartesian_graph\`):**

@@ -203,6 +203,35 @@ function checkTriangleAndCyclicQuadAndCircles(
   return warnings;
 }
 
+function checkCollinearParallelImpossibility(norm: string): string[] {
+  const warnings: string[] = [];
+  const colMatch = norm.match(/(?:النقط|النقاط)\s*([A-Z](?:\s*[,،و]\s*[A-Z]){2,5})\s*على\s*استقامة\s*واحدة/i);
+  if (!colMatch) return warnings;
+  const colPtsList = colMatch[1]
+    .split(/\s*[,،و]\s*/)
+    .map((x) => x.trim().toUpperCase())
+    .filter((x) => /^[A-Z]$/.test(x));
+  if (colPtsList.length < 3) return warnings;
+  const colSet = new Set(colPtsList);
+
+  const parMatches = norm.matchAll(/\b([A-Z]{2})\s*(?:\/\/|∥|يوازي)\s*([A-Z]{2})\b/g);
+  for (const pm of parMatches) {
+    const e1 = pm[1].toUpperCase();
+    const e2 = pm[2].toUpperCase();
+    const e1In = colSet.has(e1[0]) && colSet.has(e1[1]);
+    const e2In = colSet.has(e2[0]) && colSet.has(e2[1]);
+    const e1Any = colSet.has(e1[0]) || colSet.has(e1[1]);
+    const e2Any = colSet.has(e2[0]) || colSet.has(e2[1]);
+    if ((e1In && e2Any) || (e2In && e1Any)) {
+      const shared = (e1In ? [e2[0], e2[1]] : [e1[0], e1[1]]).find((v) => colSet.has(v)) ?? "";
+      warnings.push(
+        `تنبيه صياغة (NotebookLM): تناقض هندسي مستحيل — النقط ${iso(colPtsList.join(", "))} على استقامة واحدة بينما ${iso(`${e1} // ${e2}`)} وتشترك النقطة ${iso(shared)} على نفس الخط مما ينهار معه المثلث.`
+      );
+    }
+  }
+  return warnings;
+}
+
 export function detectPromptMathContradictions(q: PrintableMathQuestionItem): readonly string[] {
   const norm = normalizeMathPrompt(q.promptAr || "");
   if (!norm) return [];
@@ -211,5 +240,6 @@ export function detectPromptMathContradictions(q: PrintableMathQuestionItem): re
   return [
     ...checkCollinearSegmentSums(norm, edges),
     ...checkTriangleAndCyclicQuadAndCircles(norm, edges, angles),
+    ...checkCollinearParallelImpossibility(norm),
   ];
 }

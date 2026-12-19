@@ -22,6 +22,7 @@ const CATEGORY_BADGES: Readonly<Record<QualityGateIssueCategory, string>> = {
   figure_warning: "⚠️ مراجعة رسم",
   mcq_or_text: "📝 نص أو اختيارات",
   math_integrity: "🧮 تدقيق رياضي",
+  duplicate_question: "🔁 سؤال مكرر",
 };
 
 export const MODULE_ID_STUDIO_QUALITY_GATE_SUMMARY_CARD =

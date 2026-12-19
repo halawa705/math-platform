@@ -247,8 +247,10 @@ export function enrichMissingConstructionsFromPrompt(
     );
   };
   for (const m of cleanGivens.matchAll(/\b([A-Z]{2})\s*=\s*(\d+(?:\.\d+)?)\s*(سم|مم|م|وحدة|قدماً?)?/g)) {
-    const before = m.index && m.index > 0 ? cleanGivens.slice(Math.max(0, m.index - 3), m.index) : "";
-    if (/[+\-−]/.test(before)) continue;
+    const before = m.index && m.index > 0 ? cleanGivens.slice(Math.max(0, m.index - 6), m.index) : "";
+    const afterIdx = (m.index ?? 0) + m[0].length;
+    const after = cleanGivens.slice(afterIdx, afterIdx + 6);
+    if (/[+\-−:/]/.test(before) || /^\s*[:/]/.test(after)) continue;
     const numVal = Number(m[2]);
     if (!Number.isFinite(numVal) || numVal <= 0) continue;
     const u = labelToId.get(m[1][0]), v = labelToId.get(m[1][1]);

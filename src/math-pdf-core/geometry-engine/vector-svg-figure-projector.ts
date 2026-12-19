@@ -167,15 +167,43 @@ export function projectGeometryFigureToSVGMarkup(
 
   const segmentLinesSvg = segmentMeta.map(({ seg, obs }) => {
     if (obs.isCompositeSpan) {
-      const hasSubSegments = segmentMeta.some(
-        (other) =>
-          other.obs !== obs &&
-          !other.obs.isCompositeSpan &&
-          (other.obs.fromId === obs.fromId || other.obs.toId === obs.fromId || other.obs.fromId === obs.toId || other.obs.toId === obs.toId) &&
-          Math.abs((obs.x2 - obs.x1) * (other.obs.y2 - other.obs.y1) - (obs.y2 - obs.y1) * (other.obs.x2 - other.obs.x1)) /
-            (Math.hypot(obs.x2 - obs.x1, obs.y2 - obs.y1) * Math.hypot(other.obs.x2 - other.obs.x1, other.obs.y2 - other.obs.y1) || 1) < 0.03
-      );
-      if (hasSubSegments) return "";
+      const obsLen = Math.hypot(obs.x2 - obs.x1, obs.y2 - obs.y1) || 1;
+      const obsLenSq = obsLen * obsLen;
+      const intervals: Array<[number, number]> = [];
+      for (const other of segmentMeta) {
+        if (other.obs === obs || other.obs.isCompositeSpan) continue;
+        const odx = other.obs.x2 - other.obs.x1;
+        const ody = other.obs.y2 - other.obs.y1;
+        const oLen = Math.hypot(odx, ody);
+        if (oLen < 1e-3) continue;
+        const sinCross = Math.abs((obs.x2 - obs.x1) * ody - (obs.y2 - obs.y1) * odx) / (obsLen * oLen);
+        if (sinCross >= 0.03) continue;
+        const distFromLine = Math.abs((other.obs.x1 - obs.x1) * (obs.y2 - obs.y1) - (other.obs.y1 - obs.y1) * (obs.x2 - obs.x1)) / obsLen;
+        if (distFromLine > 2.5) continue;
+        const t1 = ((other.obs.x1 - obs.x1) * (obs.x2 - obs.x1) + (other.obs.y1 - obs.y1) * (obs.y2 - obs.y1)) / obsLenSq;
+        const t2 = ((other.obs.x2 - obs.x1) * (obs.x2 - obs.x1) + (other.obs.y2 - obs.y1) * (obs.y2 - obs.y1)) / obsLenSq;
+        const a = Math.max(0, Math.min(t1, t2));
+        const b = Math.min(1, Math.max(t1, t2));
+        if (b > a + 0.01) intervals.push([a, b]);
+      }
+      if (intervals.length > 0) {
+        intervals.sort((p, q) => p[0] - q[0]);
+        const merged: Array<[number, number]> = [intervals[0]];
+        for (let i = 1; i < intervals.length; i++) {
+          const last = merged[merged.length - 1];
+          if (intervals[i][0] <= last[1] + 0.04) {
+            last[1] = Math.max(last[1], intervals[i][1]);
+          } else {
+            merged.push(intervals[i]);
+          }
+        }
+        const coveredStart = merged[0][0];
+        const coveredEnd = merged[merged.length - 1][1];
+        const totalCovered = merged.reduce((sum, [a, b]) => sum + (b - a), 0);
+        if (merged.length === 1 && coveredStart <= 0.02 && coveredEnd >= 0.98 && totalCovered >= 0.96) {
+          return "";
+        }
+      }
     }
     const { x1, y1, x2, y2 } = obs;
     const mx = (x1 + x2) / 2;

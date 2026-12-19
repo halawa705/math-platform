@@ -62,6 +62,32 @@ export function buildStructuredGeometrySceneIR(
     return { errorsAr };
   }
 
+  if (effectiveSpec.template === "geometry_scene" && effectiveSpec.parallelGroups && effectiveSpec.parallelGroups.length >= 2) {
+    const groups = effectiveSpec.parallelGroups;
+    for (let gi = 0; gi + 1 < groups.length; gi += 2) {
+      const [e1a, e1b] = groups[gi];
+      const [e2a, e2b] = groups[gi + 1];
+      const p1a = e1a && e1b ? pointsMap.get(e1a) : undefined;
+      const p1b = e1a && e1b ? pointsMap.get(e1b) : undefined;
+      const p2a = e2a && e2b ? pointsMap.get(e2a) : undefined;
+      const p2b = e2a && e2b ? pointsMap.get(e2b) : undefined;
+      if (!p1a || !p1b || !p2a || !p2b) continue;
+      const dx1 = p1b.x - p1a.x, dy1 = p1b.y - p1a.y;
+      const dx2 = p2b.x - p2a.x, dy2 = p2b.y - p2a.y;
+      const l1 = Math.hypot(dx1, dy1), l2 = Math.hypot(dx2, dy2);
+      if (l1 < 1e-4 || l2 < 1e-4) continue;
+      const sinTheta = Math.min(1, Math.abs(dx1 * dy2 - dy1 * dx2) / (l1 * l2));
+      const angDeg = (Math.asin(sinTheta) * 180) / Math.PI;
+      if (angDeg > 20) {
+        return {
+          errorsAr: [
+            `تعذر تحقيق التوازي المعلن بين \u2066${e1a}${e1b}\u2069 و\u2066${e2a}${e2b}\u2069 بسبب تناقض إنشاءات بطاقة الشكل من NotebookLM — اضغط إصلاح ذكي لإعادة صياغتها.`,
+          ],
+        };
+      }
+    }
+  }
+
   const hiddenSet = new Set("hidePoints" in effectiveSpec ? (effectiveSpec.hidePoints ?? []) : []);
   const vertices: CanonicalVertexNode[] = Array.from(pointsMap.entries()).map(([id, position]) => ({
     id,

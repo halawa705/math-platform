@@ -230,7 +230,7 @@ export function extractStructuredFigurePayload(
     const hasMissingPts = geomNormalized.missingGeometryPoints.length > 0 || pointRepair.strippedPointsDetected;
     const hasConstraintHint = Boolean(contextPromptArabic && /\/\/|∥|\\parallel|⊥|على\s+استقامة/.test(contextPromptArabic));
     if (isGeoScene) {
-      if (hasMissingPts || (existingPtCount === 0 && !hasSeedBase && !hasPolygons) || hasConstraintHint) {
+      if (hasMissingPts || (existingPtCount === 0 && !hasSeedBase && !hasPolygons) || (hasConstraintHint && !hasSeedBase)) {
         const missingList = geomNormalized.missingGeometryPoints.length > 0
           ? geomNormalized.missingGeometryPoints
           : pointRepair.strippedPointsDetected

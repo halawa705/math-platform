@@ -18,6 +18,7 @@ import { getDefaultNumeralAndNotationForGradeSSOT } from "@math-pdf-core/ssot/nu
 import { loadPersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import {
   buildFinalReviewNotebookLMPrompt,
+  extractCompactMcqFingerprintsFromReviewStage1Reply,
   extractEssayQuestionsFromReviewStage2Reply,
   type FinalReviewScopeKind,
   type FinalReviewStageNumber,
@@ -100,6 +101,7 @@ export default function StudioFinalReviewGeneratorTab({
   const [notice, setNotice] = useState<string | null>(null);
   const [diagRows, setDiagRows] = useState<readonly FigureDiagnosticRow[]>([]);
 
+  const stage1Fingerprints = useMemo(() => extractCompactMcqFingerprintsFromReviewStage1Reply(replies[1]), [replies]);
   const essays = useMemo(() => extractEssayQuestionsFromReviewStage2Reply(replies[2]), [replies]);
   const persist = (p: Partial<ReturnType<typeof loadStudioReviewSettingsSSOT>>) => saveStudioReviewSettingsSSOT(p);
 
@@ -133,11 +135,12 @@ export default function StudioFinalReviewGeneratorTab({
         coveredUnitsTitlesArabic: unitTitleAr ? [unitTitleAr] : [],
         targetedScopeArabic: targetedScopeText,
         totalReviewQuestionsCount: Math.max(1, effectiveMcq + effectiveEssay),
-        mcqCount: effectiveMcq, essayCount: effectiveEssay, difficultyLevel: difficulty, extractedStage2EssayQuestions: essays,
+        mcqCount: effectiveMcq, essayCount: effectiveEssay, difficultyLevel: difficulty,
+        extractedStage1McqFingerprints: stage1Fingerprints, extractedStage2EssayQuestions: essays,
         customDirectivesArabic: customDirectives,
       })
     );
-  }, [scope, activeStage, gradeId, gradeNameAr, branchId, units, selectedUnitIds, selectedLessonIds, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, essays, customDirectives]);
+  }, [scope, activeStage, gradeId, gradeNameAr, branchId, units, selectedUnitIds, selectedLessonIds, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, stage1Fingerprints, essays, customDirectives]);
 
   const buildPdf = (withStage3: boolean) => {
     const defaultScope = scope === "final_exam_night_capsule" ? "مراجعة ليلة الامتحان" : "مراجعة اختبار الشهر";

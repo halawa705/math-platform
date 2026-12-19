@@ -6,6 +6,11 @@
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
 import { MATH_BRANCHES_SSOT } from "../ssot/math-branches-ssot";
+import {
+  buildDifficultyAwareSourcePriorityRuleSSOT,
+  normalizeMathDifficultyLevelSSOT,
+  type MathDifficultyLevel,
+} from "../ssot/math-difficulty-level-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import { buildSmartGeometryPromptGuidance } from "./smart-geometry-prompt-director";
 
@@ -18,8 +23,26 @@ export const SOURCE_PRIORITY_HIERARCHY_RULE_AR =
 export const EXHAUSTIVE_IDEA_SPECTRUM_RULE_AR =
   "🔬 الحصر والترتيب المنهجي: غطِّ أفكار الشرح والتمارين وفق تسلسل الدروس وتدرج المستوى (تأسيسي ← تطبيقي ← متفوقين) بلا اختلاق.";
 
+function resolveSpectrumRuleForDifficulty(difficultyLevel?: MathDifficultyLevel): string {
+  if (!difficultyLevel) return EXHAUSTIVE_IDEA_SPECTRUM_RULE_AR;
+  const level = normalizeMathDifficultyLevelSSOT(difficultyLevel);
+  if (level === "gifted") {
+    return "🔬 النطاق للفائقين: أصعب الأفكار والبراهين (فائقين+صعب؛ بلا تأسيسي أو سهل أو متوسط).";
+  }
+  if (level === "hard") {
+    return "🔬 النطاق للصعب: أفكار مركبة وبراهين بسقف (صعب) بلا فائقين أو سهل.";
+  }
+  if (level === "easy") {
+    return "🔬 النطاق للسهل: أفكار مباشرة فقط بسقف (سهل) بلا صعود لمتوسط أو أعلى.";
+  }
+  if (level === "above_medium") {
+    return "🔬 النطاق: تطبيق وربط بسقف (فوق المتوسط) بلا صعود لصعب أو فائقين.";
+  }
+  return "🔬 النطاق: بسقف (متوسط) بلا صعود لفوق المتوسط أو أعلى.";
+}
+
 const COMPACT_MATH_PROMPT_INVARIANTS_EN: readonly string[] = [
-  "1. منع التكرار: كل سؤال يختبر فكرة رياضية مستقلة ومختلفة.",
+  "1. منع التكرار: فكرة مستقلة لكل سؤال؛ يُمنع تكرار أي سؤال بين اختر والمقالي.",
   "2. MCQ: 4 بدائل (أ، ب، جـ، د) بإجابة واحدة فقط صحيحة + 3 مشتتات ذكية موزعة بالتساوي.",
   "3. الصياغة: #1، `$...$`، الوحدات عربية (`$5$ سم`)، البرهان ($\\because$/$\\therefore$)، بلا `【...】`/`[1]`.",
   "4. الفترات بـ `\\lbrack`/`\\rbrack` (`$\\lbrack 1,5\\rbrack$`) لا `[..]`، والجذور `\\cbrt{x}`/`\\nroot{n}{x}`.",
@@ -27,7 +50,7 @@ const COMPACT_MATH_PROMPT_INVARIANTS_EN: readonly string[] = [
 ] as const;
 
 const COMPACT_MATH_PROMPT_INVARIANTS_AR: readonly string[] = [
-  "1. منع التكرار: كل سؤال يختبر فكرة رياضية مستقلة ومختلفة.",
+  "1. منع التكرار: فكرة مستقلة لكل سؤال؛ يُمنع تكرار أي سؤال بين اختر والمقالي.",
   "2. MCQ: ٤ بدائل (أ، ب، جـ، د) بإجابة واحدة فقط صحيحة + ٣ مشتتات ذكية موزعة بالتساوي.",
   "3. الصياغة: #1، `$...$`، الوحدات عربية (`$5$ سم`)، البرهان ($\\because$/$\\therefore$)، بلا `【...】`/`[1]`.",
   "4. الفترات بـ `\\lbrack`/`\\rbrack` (`$\\lbrack 1,5\\rbrack$`) لا `[..]`، والجذور `\\cbrt{س}`/`\\nroot{ن}{س}`.",
@@ -44,6 +67,7 @@ export function buildSharedMathInvariantsPromptBlock(params: {
   readonly gradeId?: string;
   readonly stage?: "primary" | "preparatory" | "secondary";
   readonly sourcePriorityOverrideAr?: string;
+  readonly difficultyLevel?: MathDifficultyLevel;
 }): string {
   const branchSpec = MATH_BRANCHES_SSOT[params.branchId];
   const isMultiBranch = (params.coveredBranchIds?.length ?? 0) >= 2;
@@ -74,9 +98,16 @@ export function buildSharedMathInvariantsPromptBlock(params: {
       ? COMPACT_MATH_PROMPT_INVARIANTS_EN
       : COMPACT_MATH_PROMPT_INVARIANTS_AR;
 
+  const sourceRule =
+    params.sourcePriorityOverrideAr ??
+    (params.difficultyLevel
+      ? buildDifficultyAwareSourcePriorityRuleSSOT(params.difficultyLevel)
+      : SOURCE_PRIORITY_HIERARCHY_RULE_AR);
+  const spectrumRule = resolveSpectrumRuleForDifficulty(params.difficultyLevel);
+
   return [
-    params.sourcePriorityOverrideAr ?? SOURCE_PRIORITY_HIERARCHY_RULE_AR,
-    EXHAUSTIVE_IDEA_SPECTRUM_RULE_AR,
+    sourceRule,
+    spectrumRule,
     `📌 الفرع (${effectiveBranchLabel}) | الرموز: ${notationRule}.`,
     ...(geometryDirective ? [geometryDirective] : []),
     ...(trigDirective ? [trigDirective] : []),

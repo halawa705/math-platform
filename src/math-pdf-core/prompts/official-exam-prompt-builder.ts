@@ -9,6 +9,7 @@ import type { CurriculumUnitNode } from "../ssot/curriculum-hierarchy-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import {
   buildMathDifficultyPriorityPromptLineSSOT,
+  normalizeMathDifficultyLevelSSOT,
   type MathDifficultyLevel,
 } from "../ssot/math-difficulty-level-ssot";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
@@ -97,6 +98,7 @@ export function buildOfficialExamNotebookLMPrompt(
       notationLanguage: config.notationLanguage,
       lessonTitleArabic: lessonsText,
       gradeId: config.gradeId,
+      difficultyLevel: normalizeMathDifficultyLevelSSOT(config.difficultyProfile),
     }),
     "📐 قالب الإخراج الإلزامي لكل سؤال:",
     "=== [QUESTION: رقم_السؤال] | النوع: [MCQ أو PROOF أو ESSAY] | الدرس: [اسم_الدرس] | الدرجة: [الدرجة] ===",

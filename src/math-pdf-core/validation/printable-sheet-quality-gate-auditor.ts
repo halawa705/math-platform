@@ -22,6 +22,7 @@ import {
 } from "./printable-sheet-topic-coverage-analyzer";
 import { detectStrippedRootsOrIntervalsIssues } from "../ingestion/notebooklm-stripped-roots-and-intervals-healer";
 import { detectPromptMathContradictions } from "./prompt-math-contradiction-auditor";
+import { detectSheetDuplicateQuestions } from "./sheet-duplicate-questions-auditor";
 
 export const MODULE_ID_PRINTABLE_SHEET_QUALITY_GATE_AUDITOR =
   "printable_sheet_quality_gate_auditor" as const;
@@ -31,7 +32,8 @@ export type QualityGateIssueCategory =
   | "missing_figure"
   | "figure_warning"
   | "mcq_or_text"
-  | "math_integrity";
+  | "math_integrity"
+  | "duplicate_question";
 
 export interface QualityGateFlaggedItem {
   readonly questionId: string;
@@ -288,6 +290,41 @@ export function auditPrintableSheetQualityGate(params: {
   let totalQuestions = 0;
   let protectedTheoryCount = 0;
 
+  const mergeDuplicatesIntoFlags = (
+    list: readonly PrintableMathQuestionItem[],
+    formIdx?: number,
+    formTitleAr?: string
+  ) => {
+    const dupMap = detectSheetDuplicateQuestions(list);
+    if (dupMap.size === 0) return;
+    list.forEach((q, qIdx) => {
+      const reason = dupMap.get(q.id);
+      if (!reason) return;
+      const existingIdx = flaggedItems.findIndex(
+        (f) => f.questionId === q.id && f.formIdx === formIdx
+      );
+      if (existingIdx !== -1) {
+        const cur = flaggedItems[existingIdx];
+        flaggedItems[existingIdx] = {
+          ...cur,
+          reasonsAr: [...cur.reasonsAr, reason],
+        };
+      } else {
+        const sectionLabelAr = resolveQuestionSectionLabelAr(q);
+        flaggedItems.push({
+          questionId: q.id,
+          questionNumber: qIdx + 1,
+          ...(sectionLabelAr ? { sectionLabelAr } : {}),
+          formIdx,
+          formTitleAr,
+          status: "yellow",
+          category: "duplicate_question",
+          reasonsAr: [reason],
+        });
+      }
+    });
+  };
+
   if (params.forms && params.forms.length > 0) {
     params.forms.forEach((form, formIdx) => {
       form.questions.forEach((q, qIdx) => {
@@ -296,14 +333,17 @@ export function auditPrintableSheetQualityGate(params: {
         const flagged = auditSinglePrintableQuestion(q, qIdx + 1, auditMode, formIdx, form.formTitleAr);
         if (flagged) flaggedItems.push(flagged);
       });
+      mergeDuplicatesIntoFlags(form.questions, formIdx, form.formTitleAr);
     });
   } else {
-    (params.questions ?? []).forEach((q, qIdx) => {
+    const list = params.questions ?? [];
+    list.forEach((q, qIdx) => {
       totalQuestions += 1;
       if (isProtectedTheoryOrManualDrawQuestion(q)) protectedTheoryCount += 1;
       const flagged = auditSinglePrintableQuestion(q, qIdx + 1, auditMode);
       if (flagged) flaggedItems.push(flagged);
     });
+    mergeDuplicatesIntoFlags(list);
   }
 
   const redCount = flaggedItems.filter((f) => f.status === "red").length;

@@ -81,10 +81,14 @@ function tryRecoverSharedVertexQuadFromPrompt(params: {
   return { orig: origVerts, img: imgVerts, recovered: false };
 }
 
-function computeRayAnglesDeg(mode: "external" | "shared_vertex" | "interior", nonCenterCount: number): number[] {
+function computeRayAnglesDeg(
+  mode: "external" | "shared_vertex" | "interior",
+  nonCenterCount: number,
+  scaleFactor = 1
+): number[] {
   if (mode === "shared_vertex") {
     if (nonCenterCount === 1) return [32];
-    if (nonCenterCount === 2) return [60, 8];
+    if (nonCenterCount === 2) return scaleFactor >= 2.2 ? [68, 4] : [60, 8];
     if (nonCenterCount === 3) return [72, 39, 6];
     return Array.from({ length: nonCenterCount }, (_, i) => 78 - (i * 72) / Math.max(1, nonCenterCount - 1));
   }
@@ -142,7 +146,7 @@ export function buildStructuredDilationIR(
   const nonCenterIndices = origVerts
     .map((_, i) => i)
     .filter((i) => !(isShared && i === 0));
-  const rayAngles = computeRayAnglesDeg(centerMode, nonCenterIndices.length);
+  const rayAngles = computeRayAnglesDeg(centerMode, nonCenterIndices.length, k);
 
   // 2. حساب أنصاف الأقطار المتناسبة لكل شعاع انطلاقاً من rayLabels والأطوال المعطاة
   const baseRadii = new Array<number>(origVerts.length).fill(0);

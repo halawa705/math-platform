@@ -57,7 +57,21 @@ import {
   type ValueTableFigureSpec,
 } from "./structured-primary-spec-types";
 
+import {
+  APPROVED_CURRICULUM_EXPANSION_TEMPLATE_IDS,
+  type CircularSectorFigureSpec,
+  type CompositeRectilinearFigureSpec,
+  type CurriculumExpansionFigureSpec,
+  type LinearProgrammingRegionFigureSpec,
+  type VectorDiagramFigureSpec,
+} from "./structured-curriculum-expansion-spec-types";
+
 export type {
+  CircularSectorFigureSpec,
+  CompositeRectilinearFigureSpec,
+  CurriculumExpansionFigureSpec,
+  LinearProgrammingRegionFigureSpec,
+  VectorDiagramFigureSpec,
   GeometrySceneAngleSpec, GeometrySceneConstructionNode, GeometrySceneFigureSpec, GeometrySceneSegmentSpec, Solid3DFigureSpec,
   CircleFigureSpec, DilationFigureSpec, PairedPolygonsFigureSpec, ParallelZigzagFigureSpec, PythagorasSquaresFigureSpec, TwoCirclesFigureSpec, VennDiagramFigureSpec,
   BarChartFigureSpec, BoxPlotFigureSpec, CartesianGraphFigureSpec, DotPlotFigureSpec, FrequencyPolygonFigureSpec,
@@ -96,6 +110,7 @@ export const APPROVED_STRUCTURED_TEMPLATE_IDS = [
   "frequency_polygon",
   "stem_and_leaf",
   "frequency_table",
+  ...APPROVED_CURRICULUM_EXPANSION_TEMPLATE_IDS,
   ...APPROVED_PRIMARY_STRUCTURED_TEMPLATE_IDS,
 ] as const;
 
@@ -238,4 +253,5 @@ export type StructuredFigureSpec =
   | StemAndLeafFigureSpec
   | FrequencyTableFigureSpec
   | PrimaryStructuredFigureSpec
+  | CurriculumExpansionFigureSpec
   | NullStructuredFigureSpec;

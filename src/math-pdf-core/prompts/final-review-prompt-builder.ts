@@ -8,6 +8,7 @@ import type { MathBranchId } from "../ssot/math-branches-ssot";
 import type { CurriculumUnitNode } from "../ssot/curriculum-hierarchy-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import {
+  buildDifficultyAwareSourcePriorityRuleSSOT,
   buildMathDifficultyPriorityPromptLineSSOT,
   type MathDifficultyLevel,
 } from "../ssot/math-difficulty-level-ssot";
@@ -41,8 +42,39 @@ export interface FinalReviewPromptConfig {
   readonly essayCount?: number;
   readonly difficultyLevel?: MathDifficultyLevel;
   readonly notationLanguage?: MathNotationLanguage;
+  readonly extractedStage1McqFingerprints?: readonly string[];
   readonly extractedStage2EssayQuestions?: readonly string[];
   readonly customDirectivesArabic?: string;
+}
+
+export function extractCompactMcqFingerprintsFromReviewStage1Reply(
+  stage1Raw: string
+): readonly string[] {
+  if (!stage1Raw || !stage1Raw.trim()) return [];
+  const fps: string[] = [];
+  const seen = new Set<string>();
+  for (const line of stage1Raw.split(/\r?\n/)) {
+    const clean = line.replace(/\*\*/g, "").trim();
+    const m = clean.match(/^(?:#\d+|\[?\d+\]?[.)-])\s*(.+)$/);
+    if (!m) continue;
+    const body = m[1]
+      .replace(/\[شكل:[\s\S]*$/g, "")
+      .replace(/\\\(|\\\)|\$|\\(?:overline|overleftrightarrow|triangle|Delta|angle|mathbb)\{?|\}/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (body.length < 8) continue;
+    // Extract concise math/idea snippet (up to 26 chars)
+    const snippet = body
+      .replace(/^(?:في الشكل المقابل[،,\s]*|إذا كان(?:ت)?\s+|ما\s+|أي\s+مما\s+يأتي\s+)/, "")
+      .slice(0, 26)
+      .trim();
+    const key = snippet.toLowerCase();
+    if (snippet && !seen.has(key)) {
+      seen.add(key);
+      fps.push(snippet);
+    }
+  }
+  return fps.slice(0, 45);
 }
 
 export function extractEssayQuestionsFromReviewStage2Reply(
@@ -111,7 +143,13 @@ export function buildFinalReviewNotebookLMPrompt(
     notationLanguage: config.notationLanguage,
     unitTitleArabic: unitsList,
     gradeId: config.gradeId,
-    sourcePriorityOverrideAr: FINAL_REVIEW_STRICT_SOURCE_PRIORITY_RULE_AR,
+    difficultyLevel: stage === 3 ? undefined : config.difficultyLevel,
+    sourcePriorityOverrideAr:
+      stage === 3
+        ? FINAL_REVIEW_STRICT_SOURCE_PRIORITY_RULE_AR
+        : config.difficultyLevel
+          ? buildDifficultyAwareSourcePriorityRuleSSOT(config.difficultyLevel)
+          : FINAL_REVIEW_STRICT_SOURCE_PRIORITY_RULE_AR,
   });
 
   const isGeoBranch =
@@ -152,11 +190,14 @@ export function buildFinalReviewNotebookLMPrompt(
   }
 
   if (stage === 2) {
-    return [
+    const antiDupRule =
+      "🚫 منع التكرار مع المرحلة ١ (اختر): يُمنع إعادة أي فكرة أو معادلة أو شكل ورد في أسئلة اختر المرحلة ١؛ المقالي يختبر أفكاراً وبراهين جديدة ١٠٠٪.";
+    const baseLines = [
       `${scopeLabel} (المرحلة ٢: المقالي والبرهان بلا حلول): ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic}.`,
       `🎯 النطاق: [${unitsList}] | العدد الإلزامي: (${essayCount}) مسائل مقالية وبراهين (الحلول في المرحلة ٣ فقط).`,
       ...(multiUnitCtx.mandatoryQuotaLineAr ? [multiUnitCtx.mandatoryQuotaLineAr] : []),
       difficultyPriorityLine,
+      antiDupRule,
       lessonCoverageRule,
       `🔢 الترقيم والترتيب: #1 ثم #2 ... حتى #${essayCount} (يُمنع [1] ويُمنع وضع عناوين #### بين الأسئلة)، مرتبةً بتسلسل الوحدات وتدرج الصعوبة.`,
       ...(customRule ? [customRule] : []),
@@ -164,7 +205,27 @@ export function buildFinalReviewNotebookLMPrompt(
       `📐 قالب الإخراج (من #1 حتى #${essayCount}):`,
       "#1 [نص المسألة بالمعطيات والمطلوب، ومعه [شكل: {...}] للرباعيات والمضلعات والهندسة]",
       "#2 [نص المسألة الثانية بالمعطيات والمطلوب]",
-    ].join("\n");
+    ];
+    const baseText = baseLines.join("\n");
+    const fps = config.extractedStage1McqFingerprints ?? [];
+    if (fps.length > 0) {
+      const prefix = "📌 أفكار اختر السابقة (ممنوع تكرارها بالمقالي): ";
+      const remaining = 2640 - baseText.length - prefix.length - 1;
+      if (remaining > 40) {
+        const picked: string[] = [];
+        let used = 0;
+        for (const fp of fps) {
+          const addLen = fp.length + (picked.length > 0 ? 3 : 0);
+          if (used + addLen > remaining) break;
+          picked.push(fp);
+          used += addLen;
+        }
+        if (picked.length > 0) {
+          baseLines.splice(5, 0, `${prefix}${picked.join(" | ")}`);
+        }
+      }
+    }
+    return baseLines.join("\n");
   }
 
   const extractedEssays = config.extractedStage2EssayQuestions ?? [];

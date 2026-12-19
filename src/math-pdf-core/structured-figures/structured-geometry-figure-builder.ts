@@ -26,6 +26,10 @@ import { buildStructuredDilationIR } from "./structured-dilation-homothety-figur
 import { buildStructuredParallelZigzagIR } from "./structured-parallel-zigzag-figure-builder";
 import { buildStructuredPythagorasSquaresIR } from "./structured-pythagoras-squares-figure-builder";
 import { buildStructuredVennDiagramIR } from "./structured-venn-sets-figure-builder";
+import { buildStructuredCircularSectorIR } from "./structured-circular-sector-figure-builder";
+import { buildStructuredCompositeRectilinearIR } from "./structured-composite-rectilinear-figure-builder";
+import { buildStructuredVectorDiagramIR } from "./structured-vector-diagram-figure-builder";
+import { buildStructuredLinearProgrammingIR } from "./structured-linear-programming-figure-builder";
 import { enrichMissingConstructionsFromPrompt } from "./geometry-prompt-constructions-auto-enricher";
 import { enrichGeometryFigureMarkingsFromPrompt } from "./geometry-prompt-markings-auto-enricher";
 
@@ -75,6 +79,10 @@ export function buildStructuredGeometryFigure(
   else if (spec.template === "pythagoras_squares") figure = buildStructuredPythagorasSquaresIR(spec, figureId, notationLanguage, numeralMode);
   else if (spec.template === "polygon_regular") figure = buildStructuredPolygonRegularIR(spec, figureId, notationLanguage, contextPromptArabic);
   else if (spec.template === "venn_diagram") figure = buildStructuredVennDiagramIR(spec, figureId, notationLanguage);
+  else if (spec.template === "circular_sector") figure = buildStructuredCircularSectorIR(spec, figureId, notationLanguage, numeralMode);
+  else if (spec.template === "composite_rectilinear") figure = buildStructuredCompositeRectilinearIR(spec, figureId, notationLanguage, numeralMode);
+  else if (spec.template === "vector_diagram") figure = buildStructuredVectorDiagramIR(spec, figureId, notationLanguage, numeralMode);
+  else if (spec.template === "linear_programming_region") figure = buildStructuredLinearProgrammingIR(spec, figureId, notationLanguage, numeralMode);
 
   if (!figure) return {};
   if (figure.rawSvgMarkup) {

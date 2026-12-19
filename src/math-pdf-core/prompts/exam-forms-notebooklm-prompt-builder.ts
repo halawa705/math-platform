@@ -14,6 +14,7 @@ import type {
   ExamFormsScopeKind,
 } from "./exam-forms-prompt-types";
 import type { UnitFocusWeightItem } from "./unit-focus-weights-prompt-formatter";
+import { normalizeMathDifficultyLevelSSOT } from "../ssot/math-difficulty-level-ssot";
 import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
 import { resolveMultiUnitPromptContext } from "./multi-unit-scope-prompt-resolver";
 import { getArabicFormLetter } from "../pdf-layout-engine/printable-exam-forms-model";
@@ -121,6 +122,7 @@ export function buildExamFormsNotebookLMPrompt(
       notationLanguage: config.notationLanguage,
       lessonTitleArabic: combinedLessonsContext,
       gradeId: config.gradeId,
+      difficultyLevel: normalizeMathDifficultyLevelSSOT(config.difficultyProfile),
     }),
     `📐 قالب الإخراج حرفياً:`,
     `=== [FORM: رقم] | النموذج: [أ، ب...] ===`,
