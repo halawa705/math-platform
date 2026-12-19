@@ -74,6 +74,7 @@ const BOILERPLATE_WORDS = new Set<string>([
 
 function normalizeTextForDup(raw: string): string {
   return toWesternNumeralsSSOT(raw || "")
+    .replace(/\(\s*(?:[1-9]|أولاً|ثانياً|ثالثاً|رابعاً|خامساً)\s*\)/g, " ")
     .replace(/\\\(|\\\)|\\\[|\\\]|\$/g, " ")
     .replace(/\\(?:overline|overleftrightarrow|overrightarrow|text|mathrm|mathbb)\{?([^{}]*)\}?/g, "$1")
     .replace(/\\(?:triangle|Delta)/g, "△")
@@ -173,9 +174,15 @@ export function detectSheetDuplicateQuestions(
       const allPrev = new Set([...prev.sig.mathTokens, ...prev.sig.wordTokens]);
       const fullJac = jaccard(allCur, allPrev);
 
+      const distinctiveMathCount = Array.from(cur.sig.mathTokens).filter(
+        (t) => t.length >= 2 || /[^\d]/.test(t)
+      ).length;
       const isStrongMathDup =
         sharedLongEq ||
-        (cur.sig.mathTokens.size >= 4 && prev.sig.mathTokens.size >= 4 && mathJac >= 0.78);
+        (cur.sig.mathTokens.size >= 4 &&
+          prev.sig.mathTokens.size >= 4 &&
+          mathJac >= 0.78 &&
+          (distinctiveMathCount >= 2 || wordJac >= 0.35));
       const isStrongTextDup = allCur.size >= 4 && allPrev.size >= 4 && fullJac >= 0.72;
       const isCombinedDup =
         cur.sig.mathTokens.size >= 3 &&

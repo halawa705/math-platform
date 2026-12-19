@@ -15,6 +15,7 @@ import type {
 import { toWesternNumeralsSSOT, type MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
 import type { DilationFigureSpec } from "./structured-extended-geometry-spec-types";
 import { parseEdgeLengthLabel } from "./structured-geometry-segment-splitter-helper";
+import { inferDilationImageVerticesFromPromptAndSpec } from "./structured-dilation-vertex-inferrer-helper";
 
 export const MODULE_ID_STRUCTURED_DILATION_HOMOTHETY_FIGURE_BUILDER =
   "structured_dilation_homothety_figure_builder" as const;
@@ -117,13 +118,22 @@ export function buildStructuredDilationIR(
   let origVerts = spec.originalVertices && spec.originalVertices.length >= 2
     ? [...spec.originalVertices]
     : ["A", "B", "D"];
-  let imgVerts = spec.imageVertices && spec.imageVertices.length === origVerts.length
-    ? [...spec.imageVertices]
-    : origVerts.map((v) => (v === centerId ? centerId : (v.includes("'") ? v : `${v}'`)));
+  let imgVerts = inferDilationImageVerticesFromPromptAndSpec({
+    spec,
+    origVerts,
+    centerId,
+    contextPromptArabic,
+  });
 
   // 1. استعادة الرأس المشترك تلقائياً (لمثلث مثل Essay #35 أو مضلع رباعي مثل Essay #36)
   const rotated = rotateListsToCenterFirst(origVerts, imgVerts, centerId);
-  let centerMode: "external" | "shared_vertex" | "interior" = spec.centerMode ?? "external";
+  const rawCenterMode = spec.centerMode as string | undefined;
+  let centerMode: "external" | "shared_vertex" | "interior" =
+    rawCenterMode === "vertex" || rawCenterMode === "shared_vertex"
+      ? "shared_vertex"
+      : rawCenterMode === "interior"
+        ? "interior"
+        : "external";
   if (rotated.matched) {
     origVerts = rotated.orig;
     imgVerts = rotated.img;
@@ -297,9 +307,13 @@ export function buildStructuredDilationIR(
       isShared && (origIdx === 1 || origIdx === origVerts.length - 1);
     const style: "solid" | "dashed" = isBoundaryRay ? "solid" : "dashed";
 
-    const lblNear = lookupMap(spec.rayLabels, centerId, nearV);
-    const lblGap = lookupMap(spec.rayLabels, nearV, farV);
-    const lblFull = lookupMap(spec.rayLabels, centerId, farV);
+    const lookupAnyRayLbl = (a: string, b: string) =>
+      lookupMap(spec.rayLabels, a, b) ??
+      lookupMap(spec.originalSides, a, b) ??
+      lookupMap(spec.imageSides, a, b);
+    const lblNear = lookupAnyRayLbl(centerId, nearV);
+    const lblGap = lookupAnyRayLbl(nearV, farV);
+    const lblFull = lookupAnyRayLbl(centerId, farV);
 
     pushEdge(centerId, nearV, {
       strokeStyle: style,

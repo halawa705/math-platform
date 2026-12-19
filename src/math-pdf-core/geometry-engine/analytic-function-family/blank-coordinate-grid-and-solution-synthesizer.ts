@@ -135,10 +135,12 @@ export function synthesizeCoordinateTaskSolutionSvg(params: {
     Boolean(params.modelAnswerText && params.modelAnswerText.trim().length > 0);
   if (!hasSolution) return null;
 
+  const solCombined = [...(params.solutionSteps ?? []), params.modelAnswerText ?? ""].filter(Boolean).join(" ");
   const fig =
     tryBuildCoordinateTransformationOrVectorFigure({
       figureId: "coord_sol_trans",
       description: params.promptText,
+      solutionText: solCombined,
       notationLanguage: params.notationLanguage ?? "english",
       includeSolvedImage: true,
     }) ??

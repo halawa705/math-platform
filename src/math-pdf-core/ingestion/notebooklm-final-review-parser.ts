@@ -121,6 +121,9 @@ function extractStage3EssaySolutionsByNumber(
 
   const seqMap = new Map<number, readonly string[]>();
   let seq = 1;
+  let pendingLeadingTableForNext: string | null = null;
+  const isMdTableLine = (s: string) => s.trim().startsWith("|") && (s.match(/\|/g) ?? []).length >= 2;
+
   for (const block of rawBlocks) {
     const hasMathOrSolutionTags =
       /(?:خطوات[_\s]الحل|الناتج[_\s]النهائي|الحل\s*:|[=\-+$\times\div\le\ge])/i.test(block);
@@ -144,6 +147,11 @@ function extractStage3EssaySolutionsByNumber(
       digitMatch?.[10] || digitMatch?.[11];
     const stripStepBullet = (s: string) => s.trim().replace(/^(?:[-•*–—]\s+)+/, "").trim();
     const steps: string[] = [];
+    if (pendingLeadingTableForNext) {
+      steps.push(pendingLeadingTableForNext);
+      pendingLeadingTableForNext = null;
+    }
+    let sawFinalAnswer = false;
 
     for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
       const rawLine = lines[lineIdx].trim();
@@ -151,6 +159,23 @@ function extractStage3EssaySolutionsByNumber(
         continue;
       }
       if (isBareLessonHeaderLine(rawLine)) {
+        continue;
+      }
+      // Group contiguous Markdown table rows into a single multi-line step!
+      if (isMdTableLine(rawLine)) {
+        const tableLines: string[] = [];
+        while (lineIdx < lines.length && isMdTableLine(lines[lineIdx])) {
+          tableLines.push(lines[lineIdx].trim());
+          lineIdx++;
+        }
+        lineIdx--; // compensate for loop increment
+        const tableBlock = tableLines.join("\n");
+        if (sawFinalAnswer) {
+          // Trailing table placed between Question #N final answer and Question #(N+1) -> attach to #(N+1)!
+          pendingLeadingTableForNext = tableBlock;
+        } else {
+          steps.push(tableBlock);
+        }
         continue;
       }
       let line = lines[lineIdx]
@@ -173,6 +198,7 @@ function extractStage3EssaySolutionsByNumber(
           );
         }
       } else if (/^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)/i.test(lineWithoutTags)) {
+        sawFinalAnswer = true;
         steps.push(lineWithoutTags);
       } else if (lineWithoutTags) {
         const parts = splitRawSolutionStepsMathSafe(lineWithoutTags).map(stripStepBullet).filter(Boolean);

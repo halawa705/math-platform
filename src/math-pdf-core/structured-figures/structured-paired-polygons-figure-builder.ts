@@ -150,12 +150,47 @@ function buildPolygonCoords(params: {
       { x: shiftX + dx, y: dy },
     ];
   } else {
-    quadPts = [
-      { x: 0.7, y: 3.2 },
-      { x: 4.1, y: 3.2 },
-      { x: 4.9, y: 0 },
-      { x: 0, y: 0 },
-    ];
+    const s01 = verts.length >= 4 ? getSideNum(sideMap, verts[0], verts[1]) : undefined;
+    const s12 = verts.length >= 4 ? getSideNum(sideMap, verts[1], verts[2]) : undefined;
+    const s23 = verts.length >= 4 ? getSideNum(sideMap, verts[2], verts[3]) : undefined;
+    const s30 = verts.length >= 4 ? getSideNum(sideMap, verts[3], verts[0]) : undefined;
+    const knownVals = [s01, s12, s23, s30].filter((x): x is number => x !== undefined && x > 0);
+    if (knownVals.length >= 2) {
+      const maxS = Math.max(...knownVals);
+      const normScale = 4.2 / maxS;
+      const topLen = s01 ? Math.max(1.4, s01 * normScale) : 3.2;
+      const rightLen = s12 ? Math.max(1.4, s12 * normScale) : 3.0;
+      const botLen = s23 ? Math.max(1.6, s23 * normScale) : Math.max(topLen * 1.15, 3.6);
+      const leftLen = s30 ? Math.max(1.4, s30 * normScale) : rightLen * 0.92;
+      const a0Deg = verts.length >= 4 ? (parseNum(angMap?.[verts[0]]) ?? 102) : 102;
+      const a0Rad = (Math.max(65, Math.min(130, a0Deg)) * Math.PI) / 180;
+      const ax = 0;
+      const ay = 3.2;
+      const bx = topLen;
+      const by = 3.2;
+      const dx = ax - leftLen * Math.cos(a0Rad);
+      const dy = ay - leftLen * Math.sin(a0Rad);
+      const cxRaw = bx + rightLen * 0.28;
+      const cyRaw = by - Math.sqrt(Math.max(1.2, rightLen * rightLen - (cxRaw - bx) ** 2));
+      const baseC = s23
+        ? { x: dx + botLen, y: dy }
+        : { x: cxRaw, y: Math.min(cyRaw, ay - 1.2) };
+      const minPx = Math.min(ax, bx, baseC.x, dx);
+      const minPy = Math.min(ay, by, baseC.y, dy);
+      quadPts = [
+        { x: ax - minPx, y: ay - minPy },
+        { x: bx - minPx, y: by - minPy },
+        { x: baseC.x - minPx, y: baseC.y - minPy },
+        { x: dx - minPx, y: dy - minPy },
+      ];
+    } else {
+      quadPts = [
+        { x: 0.7, y: 3.2 },
+        { x: 4.1, y: 3.2 },
+        { x: 4.9, y: 0 },
+        { x: 0, y: 0 },
+      ];
+    }
   }
 
   return quadPts.map((p) => ({
@@ -194,7 +229,7 @@ export function buildStructuredPairedPolygonsIR(
     scale: 1,
   });
   const leftMaxX = Math.max(...leftCoords.map((p) => p.x));
-  const rightOffsetX = Number((leftMaxX + 2.6).toFixed(3));
+  const rightOffsetX = Number((leftMaxX + 3.4).toFixed(3));
   const hasCompleteRightSides =
     Boolean(spec.rightSides) &&
     rightVerts.length >= 4 &&

@@ -173,16 +173,23 @@ export function solveSegmentPillOrBracketPlacement(params: {
   const pillH = 11.5;
 
   if (seg.isCompositeSpan && !seg.isInteriorSpan) {
-    const offsets = [22, 28, 34, 40, -22, -28, -34];
+    const offsets = [26, 32, 38, 44, 50, -26, -32, -38];
     const ts = [0.5, 0.42, 0.58];
-    let best = { lx: midX + nx * 24, ly: midY + ny * 24 + 2.8, offset: 24, cost: Infinity, box: createCenteredBox(midX, midY, pillW, pillH) };
+    let best = { lx: midX + nx * 28, ly: midY + ny * 28 + 2.8, offset: 28, cost: Infinity, box: createCenteredBox(midX, midY, pillW, pillH) };
     for (const off of offsets) {
+      const rx1 = seg.x1 + nx * off, ry1 = seg.y1 + ny * off;
+      const rx2 = seg.x2 + nx * off, ry2 = seg.y2 + ny * off;
+      const railHitsBox = occupiedBoxes.some((ob) => {
+        const cxOb = (ob.minX + ob.maxX) / 2, cyOb = (ob.minY + ob.maxY) / 2;
+        return pointToSegmentDist(cxOb, cyOb, rx1, ry1, rx2, ry2) < 9.5;
+      });
+      const railPenalty = railHitsBox ? 650 : 0;
       for (const t of ts) {
         const bx = seg.x1 + dx * t + nx * off;
         const by = seg.y1 + dy * t + ny * off;
         const box = createCenteredBox(bx, by, pillW, pillH);
         const signPenalty = off < 0 ? 45 : 0;
-        const cost = scoreCandidateBox(box, occupiedBoxes, allSegments, bounds) + Math.abs(off) * 0.65 + signPenalty + Math.abs(t - 0.5) * 260;
+        const cost = scoreCandidateBox(box, occupiedBoxes, allSegments, bounds) + railPenalty + Math.abs(off) * 0.65 + signPenalty + Math.abs(t - 0.5) * 260;
         if (cost < best.cost) {
           best = { lx: bx, ly: by + 2.8, offset: off, cost, box };
         }

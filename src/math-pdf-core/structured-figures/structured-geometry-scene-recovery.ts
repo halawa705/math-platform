@@ -228,6 +228,9 @@ export function tryRecoverStrippedGeometryScene(
 ): { readonly recovered: boolean; readonly record: Record<string, unknown> } {
   const rawSegs = Array.isArray(specRecord.segments) ? (specRecord.segments as SegLike[]) : [];
   const rawPolys = Array.isArray(specRecord.polygons) ? (specRecord.polygons as readonly (readonly string[])[]) : [];
+  if (rawPolys.length >= 2 && missingPoints.length === 0) {
+    return { recovered: false, record: specRecord };
+  }
   const segs: SegLike[] = rawSegs.length > 0
     ? rawSegs
     : rawPolys.flatMap((poly) =>

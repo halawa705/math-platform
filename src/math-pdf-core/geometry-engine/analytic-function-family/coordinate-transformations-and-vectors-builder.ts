@@ -37,6 +37,37 @@ interface TransformSpec {
   readonly scaleK?: number;
 }
 
+function parseDilationScaleFactor(clean: string): number | null {
+  const afterKw = clean.match(
+    /(?:ومعامله|معامله|معامل(?:\s*التمدد)?|k\s*=)\s*(?:\\\(|\\\[|\$|\\left)*\s*([\s\S]{1,45})/i
+  );
+  const seg = afterKw?.[1] ?? "";
+  if (!seg) return null;
+  const latexFrac = seg.match(/^([+-]?)\s*\\d?frac\s*\{\s*([+-]?\d+(?:\.\d+)?)\s*\}\s*\{\s*(\d+(?:\.\d+)?)\s*\}/);
+  if (latexFrac) {
+    const sign = latexFrac[1] === "-" ? -1 : 1;
+    const num = Number(latexFrac[2]);
+    const den = Number(latexFrac[3]);
+    if (Number.isFinite(num) && Number.isFinite(den) && Math.abs(den) > 1e-6) {
+      return sign * (num / den);
+    }
+  }
+  const slashFrac = seg.match(/^([+-]?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+  if (slashFrac) {
+    const num = Number(slashFrac[1]);
+    const den = Number(slashFrac[2]);
+    if (Number.isFinite(num) && Number.isFinite(den) && Math.abs(den) > 1e-6) {
+      return num / den;
+    }
+  }
+  const dec = seg.match(/^([+-]?\d+(?:\.\d+)?)/);
+  if (dec) {
+    const v = Number(dec[1]);
+    if (Number.isFinite(v) && Math.abs(v) > 1e-6) return v;
+  }
+  return null;
+}
+
 function detectTransformSpec(desc: string): TransformSpec | null {
   const clean = toWesternNumeralsSSOT(desc);
   if (/متجه(?:\s*الموضع)?|معيار\s*المتجه|جمع\s*متجهين|طرح\s*متجهين/i.test(clean)) {
@@ -75,8 +106,8 @@ function detectTransformSpec(desc: string): TransformSpec | null {
     return { kind: "rotation", rotDeg: Number.isFinite(deg) ? deg : 90 };
   }
   if (/تمدد/i.test(clean) && /\(\s*-?\d+(?:\.\d+)?\s*[,،]\s*-?\d+(?:\.\d+)?\s*\)/.test(clean)) {
-    const kM = clean.match(/(?:معامل|تمدد\s*معامله|k\s*=)\s*(\d+(?:\.\d+)?)/i);
-    return { kind: "dilation", scaleK: kM ? Number(kM[1]) : 2 };
+    const parsedK = parseDilationScaleFactor(clean);
+    return { kind: "dilation", scaleK: parsedK !== null ? parsedK : 2 };
   }
   return null;
 }
@@ -121,6 +152,7 @@ function applyTransformPoint(p: ParsedCoordinatePoint, spec: TransformSpec): Par
 export function tryBuildCoordinateTransformationOrVectorFigure(opts: {
   readonly figureId: string;
   readonly description: string;
+  readonly solutionText?: string;
   readonly notationLanguage?: MathNotationLanguage;
   readonly includeSolvedImage?: boolean;
 }): CanonicalGeometryFigureIR | undefined {
@@ -137,13 +169,21 @@ export function tryBuildCoordinateTransformationOrVectorFigure(opts: {
   // استبعاد نقطة الأصل/نقطة المتجه إن وُجدت مع الانتقال
   const basePts = allPts.filter((p) => !/['′]$/.test(p.name));
   const explicitImgPts = allPts.filter((p) => /['′]$/.test(p.name));
+  const solImgPts = opts.solutionText
+    ? extractCoordinatePointsFromText(opts.solutionText).filter((p) => /['′]$/.test(p.name))
+    : [];
   const srcPts = basePts.length > 0 ? basePts : allPts;
 
-  const showImage = Boolean(opts.includeSolvedImage) || explicitImgPts.length >= srcPts.length;
+  const showImage =
+    Boolean(opts.includeSolvedImage) ||
+    explicitImgPts.length >= srcPts.length ||
+    solImgPts.length >= srcPts.length;
   const imgPts: ParsedCoordinatePoint[] = showImage
-    ? explicitImgPts.length >= srcPts.length
-      ? explicitImgPts
-      : srcPts.map((p) => applyTransformPoint(p, spec))
+    ? solImgPts.length === srcPts.length
+      ? solImgPts
+      : explicitImgPts.length >= srcPts.length
+        ? explicitImgPts
+        : srcPts.map((p) => applyTransformPoint(p, spec))
     : [];
 
   const allDisplayPts = [...srcPts, ...imgPts];

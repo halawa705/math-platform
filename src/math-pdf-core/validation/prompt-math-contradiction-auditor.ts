@@ -232,6 +232,20 @@ function checkCollinearParallelImpossibility(norm: string): string[] {
   return warnings;
 }
 
+function checkProofVsAnswerContradiction(q: PrintableMathQuestionItem): string[] {
+  const promptNorm = normalizeMathPrompt(q.promptAr || "");
+  const ansNorm = `${q.modelAnswerAr || ""} ${(q.solutionStepsAr ?? []).join(" ")}`;
+  if (!promptNorm || !ansNorm) return [];
+  const asksProveEqual = /(?:ف?أثبت|ف?برهن)\s+أن\s+[^،.؟\n]{1,40}=/.test(promptNorm);
+  const concludesNotEqual = /(?:غير\s+متساويتين|غير\s+متساويين|≠|\\neq|\\ne\b)/.test(ansNorm);
+  if (asksProveEqual && concludesNotEqual) {
+    return [
+      "تنبيه صياغة (NotebookLM): السؤال يطلب «أثبت أن ... = ...» لكن نموذج الحل يذكر أنهما غير متساويتين (≠) — يرجى تصحيح صياغة السؤال إلى «بيّن هل ...» أو تصحيح الدالتين.",
+    ];
+  }
+  return [];
+}
+
 export function detectPromptMathContradictions(q: PrintableMathQuestionItem): readonly string[] {
   const norm = normalizeMathPrompt(q.promptAr || "");
   if (!norm) return [];
@@ -241,5 +255,6 @@ export function detectPromptMathContradictions(q: PrintableMathQuestionItem): re
     ...checkCollinearSegmentSums(norm, edges),
     ...checkTriangleAndCyclicQuadAndCircles(norm, edges, angles),
     ...checkCollinearParallelImpossibility(norm),
+    ...checkProofVsAnswerContradiction(q),
   ];
 }

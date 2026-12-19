@@ -16,6 +16,10 @@ import {
 } from "../ssot/numeral-and-unit-ssot";
 import type { PrintThemePaletteTokens } from "./a4-vector-html-sheet-renderer";
 import type { SolutionStepsDisplayStyle } from "../ssot/pdf-print-settings-ssot";
+import {
+  isSpecialAnglesTrigRule,
+  TrigSpecialAnglesPedagogicalTable,
+} from "./trig-special-angles-pedagogical-table";
 
 export const MODULE_ID_MODERN_EDITORIAL_SOLUTION_STEPS_LIST =
   "modern_editorial_solution_steps_list" as const;
@@ -58,6 +62,13 @@ export function ModernEditorialSolutionStepsList({
 }: ModernEditorialSolutionStepsListProps) {
   const total = totalStepsCount ?? stepOffset + steps.length;
   const isCompactBullets = displayStyle === "compact_bullets";
+  let lastNonTableIdx = -1;
+  steps.forEach((raw, idx) => {
+    const c = cleanStepPrefix(raw);
+    const isTbl = /^\s*\|.*\|/m.test(c) && c.search(/^\s*\|/m) <= 0;
+    if (!isTbl) lastNonTableIdx = stepOffset + idx;
+  });
+  let displayedStepCounter = stepOffset;
 
   return (
     <div
@@ -66,10 +77,41 @@ export function ModernEditorialSolutionStepsList({
       {steps.map((st, sIdx) => {
         const absIdx = stepOffset + sIdx;
         const isExplicitFinal = /^(?:الناتج[_\s]النهائي|الإجابة[_\s]النهائية)\s*[:：]/i.test(st.trim());
-        const isFinalAnswerStep =
-          !isContinuedOnNextPage && ((absIdx === total - 1 && total > 1) || isExplicitFinal);
         const cleanStep = cleanStepPrefix(st);
         const isTableStep = /^\s*\|.*\|/m.test(cleanStep);
+        const firstPipeIdx = isTableStep ? cleanStep.search(/^\s*\|/m) : -1;
+        const isStandaloneTable = isTableStep && firstPipeIdx <= 0;
+        const isFinalAnswerStep =
+          !isContinuedOnNextPage &&
+          !isStandaloneTable &&
+          (((absIdx === lastNonTableIdx || absIdx === total - 1) && total > 1) || isExplicitFinal);
+
+        if (isStandaloneTable) {
+          if (isSpecialAnglesTrigRule(cleanStep)) {
+            return (
+              <div key={sIdx} className="w-full my-1">
+                <TrigSpecialAnglesPedagogicalTable
+                  palette={palette}
+                  numeralMode={numeralMode}
+                  notationLanguage={notationLanguage}
+                />
+              </div>
+            );
+          }
+          return (
+            <div key={sIdx} className="w-full my-0.5">
+              <SafeKaTeXBiDiMathRenderer
+                text={cleanStep}
+                numeralMode={numeralMode}
+                notationLanguage={notationLanguage}
+                preferVerticalTwoRowTable={preferVerticalTwoRowTable}
+                className="!leading-[1.42] block w-full"
+              />
+            </div>
+          );
+        }
+
+        const currentStepNum = ++displayedStepCounter;
 
         if (isCompactBullets) {
           const showBullet = !isFinalAnswerStep && !isTableStep;
@@ -105,9 +147,8 @@ export function ModernEditorialSolutionStepsList({
 
         const stepBadgeLabel = isFinalAnswerStep
           ? "الناتج النهائي"
-          : `خطوة ${formatNumeralsByModeSSOT(absIdx + 1, numeralMode)}`;
+          : `خطوة ${formatNumeralsByModeSSOT(currentStepNum, numeralMode)}`;
 
-        const firstPipeIdx = isTableStep ? cleanStep.search(/^\s*\|/m) : -1;
         const leadProse = firstPipeIdx > 0 ? cleanStep.slice(0, firstPipeIdx).trim() : "";
         const tablePart = firstPipeIdx > 0 ? cleanStep.slice(firstPipeIdx).trim() : cleanStep;
 

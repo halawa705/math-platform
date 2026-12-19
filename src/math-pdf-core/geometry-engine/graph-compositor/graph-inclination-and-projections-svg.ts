@@ -42,10 +42,11 @@ export function buildGraphInclinationAndProjectionsSvg(params: {
     );
     const midRad = rad / 2;
     const lbl = spec.inclinationAngle.label || (spec.inclinationAngle.degrees !== undefined ? `${toWesternNumeralsSSOT(String(spec.inclinationAngle.degrees))}°` : "θ");
-    const lx = vx + (r + 9) * Math.cos(midRad);
-    const ly = vy - (r + 9) * Math.sin(midRad) + 3;
+    const lx = vx + (r + 12) * Math.cos(midRad);
+    const rawLy = vy - (r + 12) * Math.sin(midRad) + 2;
+    const ly = normDeg < 85 ? Math.min(vy - 9, rawLy) : rawLy;
     parts.push(
-      buildRoundedLabelPillSvg({ x: lx, y: ly, text: lbl, fontSize: 7.4, fill: "#DC2626", bgOpacity: 0.92, isLtr: true })
+      buildRoundedLabelPillSvg({ x: lx, y: ly, text: lbl, fontSize: 7.4, fill: "#DC2626", bgOpacity: 0.96, isLtr: true })
     );
   }
 

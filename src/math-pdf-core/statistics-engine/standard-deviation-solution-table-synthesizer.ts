@@ -286,9 +286,22 @@ export function enrichStandardDeviationSolutionWithTable(
   const tailFormula = hasSqrtCalc ? [] : [payload.formulaLine];
 
   if (steps.length > 0) {
-    const meanIdx = steps.findIndex((s) => /الوسط\s*الحسابي|\\bar\{x\}|س̄/i.test(s));
-    const insertAt = meanIdx >= 0 ? meanIdx + 1 : 0;
-    const enrichedSteps = [...steps.slice(0, insertAt), payload.tableMd, ...steps.slice(insertAt), ...tailFormula];
+    const finalIdx = steps.findIndex((s) => /^(?:الناتج|الإجابة)[_\s]النهائي/i.test(s));
+    const meanIdx = steps.findIndex(
+      (s) =>
+        !/^(?:الناتج|الإجابة)[_\s]النهائي/i.test(s) &&
+        /(?:الوسط\s*الحسابي|\\(?:bar|overline)\{[xX]\}|س̄)/i.test(s)
+    );
+    let insertAt = meanIdx >= 0 ? meanIdx + 1 : 0;
+    if (finalIdx >= 0 && insertAt > finalIdx) {
+      insertAt = finalIdx;
+    }
+    const enrichedSteps = [
+      ...steps.slice(0, insertAt),
+      payload.tableMd,
+      ...steps.slice(insertAt),
+      ...tailFormula,
+    ];
     return { enrichedSteps, enrichedModelAnswer: modelAns };
   }
 

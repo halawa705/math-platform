@@ -239,6 +239,8 @@ function solveParallelTransversalOpenChain(
       }
       const cur: Pt[] = [[0, 0]];
       for (let i = 0; i < dirs.length; i++) cur.push(stepFrom(cur[i], 3.8, dirs[i]));
+      const dySpan = Math.max(...cur.map((p) => p[1])) - Math.min(...cur.map((p) => p[1]));
+      if (dySpan < 0.25) return;
       for (let i = 0; i < cur.length; i++) {
         for (let j = i + 1; j < cur.length; j++) {
           if (Math.hypot(cur[i][0] - cur[j][0], cur[i][1] - cur[j][1]) < 0.9) return;

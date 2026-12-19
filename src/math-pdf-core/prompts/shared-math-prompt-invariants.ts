@@ -90,7 +90,7 @@ export function buildSharedMathInvariantsPromptBlock(params: {
 
   const trigDirective =
     params.branchId === "trigonometry" || params.coveredBranchIds?.includes("trigonometry")
-      ? "📐 حساب المثلثات: لقوانين الزوايا الخاصة (30°، 60°، 45°)، رتّب النسب في جدول مقارنة منظم (الزاوية | جا | جتا | ظا)، واجعل كل خطوة حل واضحة ومؤطرة لتجنب تداخل الكسور."
+      ? "📐 حساب المثلثات: ضع جدول الزوايا الخاصة (30°، 60°، 45°) داخل خطوات أول سؤال زوايا خاصة (لا بعد الناتج النهائي لسؤال سابق)."
       : undefined;
 
   const compactRules =

@@ -205,7 +205,12 @@ function attachSharedEdgePolygon(
   return false;
 }
 
-function attachSharedVertexPolygon(poly: readonly string[], pts: Record<string, PtTuple>): boolean {
+function attachSharedVertexPolygon(
+  poly: readonly string[],
+  pts: Record<string, PtTuple>,
+  spec: GeometrySceneFigureSpec,
+  contextPromptArabic?: string
+): boolean {
   const shared = poly.filter((v) => Boolean(pts[v]));
   if (shared.length !== 1) return false;
   const uId = shared[0], pu = pts[uId];
@@ -214,9 +219,75 @@ function attachSharedVertexPolygon(poly: readonly string[], pts: Record<string, 
 
   const others = Object.entries(pts).filter(([k]) => k !== uId);
   if (others.length < 2) return false;
-  const [p1, p2] = [others[0][1], others[1][1]];
-  pts[unplaced[0]] = [r3(pu[0] + (pu[0] - p1[0]) * 0.9), r3(pu[1] + (pu[1] - p1[1]) * 0.9)];
-  pts[unplaced[1]] = [r3(pu[0] + (pu[0] - p2[0]) * 0.9), r3(pu[1] + (pu[1] - p2[1]) * 0.9)];
+  let [id1, p1] = others[0];
+  let [id2, p2] = others[1];
+  let [u1, u2] = [unplaced[0], unplaced[1]];
+
+  const { sides } = mergeSidesAndAnglesFromSpec(spec);
+  const getS = (a: string, b: string) => parseTriNumLen(sides[`${a}${b}`] ?? sides[`${b}${a}`]);
+
+  // Match collinear opposite pairs from prompt intersection clause (e.g. "AC ∩ BD = {E}")
+  if (contextPromptArabic) {
+    const clean = contextPromptArabic
+      .replace(/\\overline\s*\{([^}]+)\}/g, "$1")
+      .replace(/\\\(|\\\)|\$|\{|\}/g, " ");
+    const interM = clean.match(/([A-Z]{2})\s*(?:∩|\\cap)\s*([A-Z]{2})\s*=\s*([A-Z])/i);
+    if (interM && interM[3].toUpperCase() === uId.toUpperCase()) {
+      const pairA = interM[1].toUpperCase();
+      const pairB = interM[2].toUpperCase();
+      const oppOf = (x: string): string | null => {
+        const up = x.toUpperCase();
+        if (pairA.includes(up)) return pairA[0] === up ? pairA[1] : pairA[0];
+        if (pairB.includes(up)) return pairB[0] === up ? pairB[1] : pairB[0];
+        return null;
+      };
+      const o1 = oppOf(id1);
+      const o2 = oppOf(id2);
+      if (o1 && o2 && unplaced.includes(o1) && unplaced.includes(o2)) {
+        u1 = o1;
+        u2 = o2;
+      }
+    }
+  }
+
+  // Compute exact similarity ratio from parallel opposite sides (e.g. CD/AB = 4/6) or ray lengths
+  const oppSrc = getS(id1, id2);
+  const oppImg = getS(u1, u2);
+  const r1Src = getS(uId, id1);
+  const r1Img = getS(uId, u1);
+  const r2Src = getS(uId, id2);
+  const r2Img = getS(uId, u2);
+  let k = 0.9;
+  if (oppSrc && oppImg && oppSrc > 0 && oppImg > 0) {
+    k = Math.max(0.35, Math.min(2.6, oppImg / oppSrc));
+  } else if (r1Src && r1Img && r1Src > 0 && r1Img > 0) {
+    k = Math.max(0.35, Math.min(2.6, r1Img / r1Src));
+  } else if (r2Src && r2Img && r2Src > 0 && r2Img > 0) {
+    k = Math.max(0.35, Math.min(2.6, r2Img / r2Src));
+  }
+
+  // If composite diagonal length BD = 7 is given (e.g. MCQ #25) and AB, AE are known, rescale first triangle accurately
+  const diag1 = getS(id1, u1);
+  const diag2 = getS(id2, u2);
+  const refAE = r1Src ?? (diag1 ? diag1 / (1 + k) : undefined);
+  const refBE = r2Src ?? (diag2 ? diag2 / (1 + k) : undefined);
+  if (oppSrc && oppSrc > 0 && (refAE || refBE)) {
+    const aLen = refAE ?? Math.max(oppSrc * 0.7, refBE ?? oppSrc);
+    const bLen = refBE ?? Math.max(oppSrc * 0.7, refAE ?? oppSrc);
+    const baseOk = aLen + bLen > oppSrc && Math.abs(aLen - bLen) < oppSrc;
+    if (baseOk) {
+      const cosE = (aLen * aLen + bLen * bLen - oppSrc * oppSrc) / (2 * aLen * bLen);
+      const angE = Math.acos(Math.max(-0.98, Math.min(0.98, cosE)));
+      const a0 = Math.PI + Math.PI / 6;
+      p1 = [r3(pu[0] + aLen * Math.cos(a0)), r3(pu[1] + aLen * Math.sin(a0))];
+      p2 = [r3(pu[0] + bLen * Math.cos(a0 + angE)), r3(pu[1] + bLen * Math.sin(a0 + angE))];
+      pts[id1] = p1;
+      pts[id2] = p2;
+    }
+  }
+
+  pts[u1] = [r3(pu[0] + (pu[0] - p1[0]) * k), r3(pu[1] + (pu[1] - p1[1]) * k)];
+  pts[u2] = [r3(pu[0] + (pu[0] - p2[0]) * k), r3(pu[1] + (pu[1] - p2[1]) * k)];
   return true;
 }
 
@@ -307,7 +378,7 @@ export function seedCoordinateFreeGeometryScene(
         const unplacedNonConstructed = poly.filter((v) => !pts[v] && !constructed.has(v));
         if (unplacedNonConstructed.length === 0) continue;
         if (!attachSharedEdgePolygon(poly, pts, spec, rightVerts)) {
-          attachSharedVertexPolygon(poly, pts);
+          attachSharedVertexPolygon(poly, pts, spec, contextPromptArabic);
         }
       }
     }
