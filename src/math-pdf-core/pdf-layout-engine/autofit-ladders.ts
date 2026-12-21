@@ -35,3 +35,14 @@ const EXAM_MAX_PAGES_LADDER: readonly AutoFitRung[] = [
 export function getLadderForMode(mode: AutoFitModeId): readonly AutoFitRung[] {
   return mode === "exam_max_pages" ? EXAM_MAX_PAGES_LADDER : mode === "booklet_fill" ? BOOKLET_FILL_LADDER : [];
 }
+
+/** بصمة قياس مرتبطة بتوقيع المدخلات الحالي لمنع تداخل قياسات نسخة سابقة (مثل نسخة الطالب) مع نسخة جديدة (مثل بالإجابات). */
+export function buildScopedRungMeasureStamp(signature: string, rungIndex: number | null): string {
+  let hash = 2166136261;
+  for (let i = 0; i < signature.length; i++) {
+    hash ^= signature.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const sigTag = (hash >>> 0).toString(36);
+  return rungIndex === null ? `${sigTag}|off` : `${sigTag}|rung-${rungIndex}`;
+}

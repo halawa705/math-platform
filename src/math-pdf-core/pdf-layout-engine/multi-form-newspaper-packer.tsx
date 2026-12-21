@@ -14,7 +14,7 @@ import {
 import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT, IDENTITY_UPDATED_EVENT_NAME, loadTeacherIdentitySSOT } from "../ssot/pdf-teacher-branding-contract";
 import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
 import { resolvePrintThemePalette, type PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
-import { getLadderForMode } from "./autofit-ladders";
+import { buildScopedRungMeasureStamp, getLadderForMode } from "./autofit-ladders";
 import { decideBestAutoFitRung, type AutoFitProbe } from "./autofit-decision";
 import { buildFlowItems } from "./flow-items-builder";
 import { FlowItemRenderer } from "./flow-item-renderer";
@@ -129,7 +129,7 @@ export default function MultiFormNewspaperPacker({
   );
 
   const allStagingItems = useMemo(() => formFlows.flatMap((ff) => ff.items), [formFlows]);
-  const measureStamp = activeRung ? `rung-${activeRungIdx}` : "off";
+  const measureStamp = buildScopedRungMeasureStamp(inputSignature, activeRung ? activeRungIdx : null);
   const stagingStamp = `${allStagingItems.length}:${effSettings.paperTemplateId}:${effectiveColumnsCount}:${effSettings.pageOrientation ?? "portrait"}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}:${stagingSettings.customDocumentTitle}`;
   const measured = useFlowStagingLiveMeasurer(stagingRef, stagingStamp, measureStamp);
   const pageBudgets = useMemo(
@@ -157,7 +157,7 @@ export default function MultiFormNewspaperPacker({
   );
 
   useEffect(() => {
-    if (!isSweeping || measured.stamp !== measureStamp || currentPackedForms.length === 0) return;
+    if (!isSweeping || sweepState.sig !== inputSignature || measured.stamp !== measureStamp || currentPackedForms.length === 0) return;
     const nextCache: Record<string, readonly CachedFormRungResult[]> = { ...sweepState.cache };
     let allMeetTarget = true;
     for (const fp of currentPackedForms) {
@@ -264,9 +264,9 @@ export default function MultiFormNewspaperPacker({
             return (
               <div key={fp.form.formId} className={`multi-form-block flex flex-col gap-5 print:gap-0 relative ${formIdx < viewForms.length - 1 ? "break-after-page" : ""}`}>
                 {fp.pages.map((page) => isModernEditorial ? (
-                  <ModernEditorialDiscretePageSheet key={`${fp.form.formId}-p-${page.pageNumber}`} page={page} settings={formSpecificSettings} identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode} renderFlowItem={(item, extraStretchPx, trimmedLinesCount) => renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx, undefined, trimmedLinesCount)} />
+                  <ModernEditorialDiscretePageSheet key={`${fp.form.formId}-p-${page.pageNumber}`} page={page} settings={formSpecificSettings} identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={formSpecificSettings.answerVisibilityMode !== "questions_only"} renderFlowItem={(item, extraStretchPx, trimmedLinesCount) => renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx, undefined, trimmedLinesCount)} />
                 ) : (
-                  <SovereignDiscretePageView key={`${fp.form.formId}-p-${page.pageNumber}`} page={page} totalPagesCount={fp.pages.length} settings={formSpecificSettings} identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode} totalIdeasCount={fp.totalIdeasCount} totalQuestionsCount={fp.form.questions.length} totalMarks={fp.totalMarks} renderFlowItem={(item, extraStretchPx, extraAutoFillLines) => renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx, extraAutoFillLines)} />
+                  <SovereignDiscretePageView key={`${fp.form.formId}-p-${page.pageNumber}`} page={page} totalPagesCount={fp.pages.length} settings={formSpecificSettings} identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={formSpecificSettings.answerVisibilityMode !== "questions_only"} totalIdeasCount={fp.totalIdeasCount} totalQuestionsCount={fp.form.questions.length} totalMarks={fp.totalMarks} renderFlowItem={(item, extraStretchPx, extraAutoFillLines) => renderItem(item, formSpecificSettings, fp.form.questions, extraStretchPx, extraAutoFillLines)} />
                 ))}
               </div>
             );

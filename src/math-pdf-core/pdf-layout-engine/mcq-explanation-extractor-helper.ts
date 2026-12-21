@@ -72,21 +72,21 @@ export function hasMeaningfulMcqExplanation(
   return question.kind === "mcq" && getCleanMcqExplanationSteps(question).length > 0;
 }
 
-const PROOF_OR_UPPER_GRADE_RE =
-  /أثبت|اثبت|برهن|البرهان|إثبات|اثبات|مستقيم|منحنى|الدالة\s+التربيعية|دالة\s+تربيعية|معادلة\s+المستقيم|جا\s|جتا\s|ظا\s|\\sin|\\cos|\\tan/;
+const UPPER_GRADE_ONLY_RE =
+  /أثبت\s+أن|اثبت\s+أن|البرهان\s*:|إثبات\s+أن|الدالة\s+التربيعية|دالة\s+تربيعية|معادلة\s+المستقيم|المثلث\s+[أ-ي]{3}|جا\s|جتا\s|ظا\s|\\sin|\\cos|\\tan/;
 const PRIMARY_GRADE_BADGE_RE = /ابتدائي|١ب|٢ب|٣ب|٤ب|٥ب|٦ب|1ب|2ب|3ب|4ب|5ب|6ب/;
 const PRIMARY_TOPIC_CUE_RE =
-  /ساعة الإيقاف|شريط القياس|جدول علامات العد|علامات العد|خريطة المسار|خارج قسمة|المقسوم عليه|بالطريقة الرأسية|عشرات الألوف|مئات الألوف|الألوف|ذهنياً/;
+  /ساعة الإيقاف|شريط القياس|جدول علامات العد|علامات العد|خريطة المسار|خارج قسمة|المقسوم عليه|بالطريقة الرأسية|عشرات الألوف|مئات الألوف|الألوف|ذهنياً|أجزاء من مائة|جزءًا من مائة|جزءًا من ألف|نموذج مساحة المستطيل|القيمة المكانية|الأعداد العشرية|الكسر العشري/;
 
 export function isPrimaryLevelQuestionsList(
   questions: readonly PrintableMathQuestionItem[]
 ): boolean {
   if (questions.length === 0) return false;
-  if (questions.some((q) => PROOF_OR_UPPER_GRADE_RE.test(q.promptAr || ""))) {
-    return false;
-  }
   if (questions.some((q) => PRIMARY_GRADE_BADGE_RE.test(q.branchBadgeAr || ""))) {
     return true;
+  }
+  if (questions.some((q) => UPPER_GRADE_ONLY_RE.test(q.promptAr || ""))) {
+    return false;
   }
   return questions.some((q) => PRIMARY_TOPIC_CUE_RE.test(q.promptAr || ""));
 }

@@ -11,7 +11,7 @@ import { PRINT_FONT_FAMILIES_SSOT, type PDFPrintSettingsStateSSOT } from "../sso
 import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT, IDENTITY_UPDATED_EVENT_NAME, loadTeacherIdentitySSOT } from "../ssot/pdf-teacher-branding-contract";
 import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
 import { resolvePrintThemePalette, type PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
-import { getLadderForMode } from "./autofit-ladders";
+import { buildScopedRungMeasureStamp, getLadderForMode } from "./autofit-ladders";
 import { AutoFitStatusBadge } from "./autofit-status-badge";
 import { buildFlowItems } from "./flow-items-builder";
 import { FlowItemRenderer } from "./flow-item-renderer";
@@ -115,7 +115,7 @@ export default function TwoColumnNewspaperPacker({
     () => resolveEditorialRungSettings(settings, rung, hasManualLines),
     [settings, rung, hasManualLines]
   );
-  const measureStamp = rung ? `rung-${activeRung}` : "off";
+  const measureStamp = buildScopedRungMeasureStamp(inputSignature, rung ? activeRung : null);
 
   const palette = resolvePrintThemePalette(effSettings.colorThemeId);
   const totalMarks = questions.reduce((sum, q) => sum + q.marks, 0);
@@ -216,6 +216,9 @@ export default function TwoColumnNewspaperPacker({
   const viewPages = isSweepingOrPending ? stableRef.current.pages : activePages;
   const viewSettings = isSweepingOrPending ? stableRef.current.settings : effSettings;
   const viewHeights = isSweepingOrPending ? stableRef.current.heights : activeHeights;
+  const viewIsSolvedMode =
+    viewSettings.answerVisibilityMode !== "questions_only" ||
+    questions.some((q) => q.id.startsWith("booklet-s1-"));
 
   const renderStagingItem = (item: FlowItem) => (
     <FlowItemRenderer key={item.id} item={item} settings={effSettings} palette={palette} identity={identity} questions={questions} />
@@ -285,7 +288,7 @@ export default function TwoColumnNewspaperPacker({
             viewPages.map((page) => (
               <SovereignDiscretePageView
                 key={page.pageNumber} page={page} totalPagesCount={viewPages.length} settings={viewSettings}
-                identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={isSolvedMode}
+                identity={identity} palette={palette} activeFont={activeFont} subtitleAr={subtitleAr} isSolvedMode={viewIsSolvedMode}
                 totalIdeasCount={totalIdeasCount} totalQuestionsCount={questions.length} totalMarks={totalMarks}
                 isBookletDocument={isSchoolExamBooklet} renderFlowItem={renderViewItem}
               />

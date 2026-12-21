@@ -46,6 +46,7 @@ export function resolveExamAwarePDFSettings(params: {
   readonly preserveTemplate?: boolean;
   readonly preserveOrientation?: boolean;
   readonly preserveCustomTitle?: boolean;
+  readonly preserveAnswerVisibility?: boolean;
   readonly docHeaderOverride?: {
     readonly customDocumentTitle?: string;
     readonly headerCustomSubtitle?: string;
@@ -62,6 +63,7 @@ export function resolveExamAwarePDFSettings(params: {
     preserveTemplate,
     preserveOrientation,
     preserveCustomTitle,
+    preserveAnswerVisibility,
     docHeaderOverride,
     prevSettings,
   } = params;
@@ -83,11 +85,14 @@ export function resolveExamAwarePDFSettings(params: {
       preserveOrientation && prevSettings?.pageOrientation
         ? prevSettings.pageOrientation
         : "portrait",
-    answerVisibilityMode: isBookletOrReview
-      ? "questions_only"
-      : isExamDoc
-        ? "questions_only"
-        : persisted.answerVisibilityMode,
+    answerVisibilityMode:
+      preserveAnswerVisibility && prevSettings?.answerVisibilityMode
+        ? prevSettings.answerVisibilityMode
+        : isBookletOrReview
+          ? "questions_only"
+          : isExamDoc
+            ? "questions_only"
+            : persisted.answerVisibilityMode,
     autoFitMode:
       preserveAutoFit && prevSettings
         ? prevSettings.autoFitMode

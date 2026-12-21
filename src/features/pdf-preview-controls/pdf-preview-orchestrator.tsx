@@ -67,6 +67,7 @@ export default function PDFPreviewOrchestrator({
   const userChangedTemplateRef = useRef<boolean>(false);
   const userChangedOrientationRef = useRef<boolean>(false);
   const userEditedHeaderTextRef = useRef<boolean>(false);
+  const userChangedAnswerVisibilityRef = useRef<boolean>(false);
   const [pagesCount, setPagesCount] = useState<number>(1);
   const [autoFitResolvedFontPt, setAutoFitResolvedFontPt] = useState<number | null>(null);
   const [selectedFormId, setSelectedFormId] = useState<string>("all");
@@ -92,6 +93,7 @@ export default function PDFPreviewOrchestrator({
       persisted: loadPersistedPDFPrintSettingsSSOT(), customTitle, customQuestions, customForms,
       preserveAutoFit: userChangedAutoFitRef.current, preserveTemplate: userChangedTemplateRef.current,
       preserveOrientation: userChangedOrientationRef.current, preserveCustomTitle: userEditedHeaderTextRef.current,
+      preserveAnswerVisibility: userChangedAnswerVisibilityRef.current,
       docHeaderOverride: loadDocHeaderOverrideSSOT(customTitle), prevSettings: prev,
     }));
   }, [customTitle, customQuestions, customForms]);
@@ -114,6 +116,7 @@ export default function PDFPreviewOrchestrator({
     }
     if (next.paperTemplateId !== settings.paperTemplateId) userChangedTemplateRef.current = true;
     if (next.pageOrientation !== settings.pageOrientation) userChangedOrientationRef.current = true;
+    if (next.answerVisibilityMode !== settings.answerVisibilityMode) userChangedAnswerVisibilityRef.current = true;
     if (next.customDocumentTitle !== settings.customDocumentTitle || next.headerCustomSubtitle !== settings.headerCustomSubtitle || next.customDurationText !== settings.customDurationText) {
       userEditedHeaderTextRef.current = true;
       saveDocHeaderOverrideSSOT(customTitle, {

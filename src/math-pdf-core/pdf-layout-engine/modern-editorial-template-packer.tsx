@@ -17,7 +17,7 @@ import {
 import { DEFAULT_OWNER_TEACHER_IDENTITY_SSOT, IDENTITY_UPDATED_EVENT_NAME, loadTeacherIdentitySSOT } from "../ssot/pdf-teacher-branding-contract";
 import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
 import { resolvePrintThemePalette, type PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
-import { getLadderForMode } from "./autofit-ladders";
+import { buildScopedRungMeasureStamp, getLadderForMode } from "./autofit-ladders";
 import { AutoFitStatusBadge } from "./autofit-status-badge";
 import { buildModernEditorialFlowItems } from "./modern-editorial-flow-builder";
 import { ModernEditorialItemRenderer } from "./modern-editorial-item-renderer";
@@ -103,7 +103,7 @@ export default function ModernEditorialTemplatePacker({
     () => resolveEditorialRungSettings(settings, rung, hasManualLines, "modern_editorial_handout"),
     [settings, rung, hasManualLines]
   );
-  const measureStamp = rung ? `rung-${activeRungIndex}` : "off";
+  const measureStamp = buildScopedRungMeasureStamp(inputSignature, rung ? activeRungIndex : null);
 
   const palette = React.useMemo(
     () => resolvePrintThemePalette(effSettings.colorThemeId),
@@ -126,7 +126,8 @@ export default function ModernEditorialTemplatePacker({
     [questions, includeAnswerKeyInFlow, effSettings.hideAccreditation, effSettings.answerVisibilityMode, baseOrientation]
   );
 
-  const stagingStamp = `${flowItems.length}:modern_editorial:${baseOrientation}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}:${effSettings.solutionStepsStyle ?? "numbered_badges"}:${effSettings.compactHeader ? 1 : 0}:${effSettings.headerShowStudentInfoBar ? 1 : 0}:${effSettings.headerShowFooter !== false ? 1 : 0}:${effSettings.headerShowDuration ? 1 : 0}:${effSettings.headerShowGradeBadge !== false ? 1 : 0}:${effSettings.headerCustomSubtitle ?? ""}`;
+  const shouldMountStaging = !(mode !== "off" && !isSweepingOrPending && phase === "done" && Boolean(selectedCandidate));
+  const stagingStamp = `${shouldMountStaging ? 1 : 0}:${flowItems.length}:modern_editorial:${baseOrientation}:${effSettings.exactFontSizePt}:${effSettings.essayAnswerLinesCount ?? ""}:${effSettings.answerSpaceLines ?? ""}:${measureStamp}:${effSettings.boldProseText ? 1 : 0}:${effSettings.boldMathExpressions !== false ? 1 : 0}:${effSettings.solutionStepsStyle ?? "numbered_badges"}:${effSettings.compactHeader ? 1 : 0}:${effSettings.headerShowStudentInfoBar ? 1 : 0}:${effSettings.headerShowFooter !== false ? 1 : 0}:${effSettings.headerShowDuration ? 1 : 0}:${effSettings.headerShowGradeBadge !== false ? 1 : 0}:${effSettings.headerCustomSubtitle ?? ""}`;
   const measured = useFlowStagingLiveMeasurer(stagingRef, stagingStamp, measureStamp);
   const pageBudgets = React.useMemo(
     () => resolveFlowPageBudgets(measured.chrome, baseOrientation),
@@ -171,7 +172,6 @@ export default function ModernEditorialTemplatePacker({
     submitRungResult(measured.stamp, measured.fontsReady, packed.pages, measured.heights, packed.orderStrategy);
   }, [submitRungResult, measured.stamp, measured.fontsReady, packed, measured.heights]);
 
-  const shouldMountStaging = !(mode !== "off" && phase === "done" && Boolean(selectedCandidate));
   const activePages = phase === "done" && selectedCandidate ? selectedCandidate.pages : packed.pages;
   const activeHeights = phase === "done" && selectedCandidate ? selectedCandidate.heights : measured.heights;
 
@@ -198,6 +198,7 @@ export default function ModernEditorialTemplatePacker({
   const viewPages = isSweepingOrPending ? stableRef.current.pages : activePages;
   const viewSettings = isSweepingOrPending ? stableRef.current.settings : effSettings;
   const viewHeights = isSweepingOrPending ? stableRef.current.heights : activeHeights;
+  const viewIsSolvedMode = viewSettings.answerVisibilityMode !== "questions_only";
 
   const renderStagingItem = (item: FlowItem) => (
     <ModernEditorialItemRenderer key={item.id} item={item} settings={effSettings} palette={palette} identity={identity} questions={questions} />
@@ -316,7 +317,7 @@ export default function ModernEditorialTemplatePacker({
                 palette={palette}
                 activeFont={activeFont}
                 subtitleAr={subtitleAr}
-                isSolvedMode={isAnswerEdition}
+                isSolvedMode={viewIsSolvedMode}
                 renderFlowItem={renderViewItem}
               />
             ))

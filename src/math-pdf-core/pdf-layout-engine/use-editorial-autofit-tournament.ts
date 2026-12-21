@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useReducer } from "react";
 import type { PDFPrintSettingsStateSSOT, PageOrientationMode } from "../ssot/pdf-print-settings-ssot";
 import type { PrintableMathQuestionItem } from "./a4-vector-html-sheet-renderer";
 import type { FlowPage } from "./flow-item-model";
-import type { AutoFitModeId, AutoFitRung } from "./autofit-ladders";
+import { buildScopedRungMeasureStamp, type AutoFitModeId, type AutoFitRung } from "./autofit-ladders";
 import type { AutoFitSweepState } from "./autofit-sweep-reducer";
 import type { EditorialOrderStrategyId } from "./modern-editorial-boundary-pack-optimizer";
 import {
@@ -125,7 +125,7 @@ export function useEditorialAutoFitTournament(params: {
     ) => {
       if (!fontsReady || state.phase !== "sweeping" || pages.length === 0) return;
       if (state.signature !== inputSignature) return;
-      if (measureStamp !== `rung-${state.probeIndex}`) return;
+      if (measureStamp !== buildScopedRungMeasureStamp(inputSignature, state.probeIndex)) return;
       const rung = ladder[state.probeIndex];
       if (!rung) return;
       const metrics = scorePackedPagesOccupancy(pages, rung, heights);
@@ -150,24 +150,28 @@ export function useEditorialAutoFitTournament(params: {
     dispatch({ type: "SELECT_CANDIDATE", id });
   }, []);
 
+  const isSignatureMatched = state.signature === inputSignature;
+
   const selectedCandidate = useMemo(() => {
-    if (state.candidates.length === 0) return null;
+    if (!isSignatureMatched || state.candidates.length === 0) return null;
     return (
       state.candidates.find((c) => c.id === state.selectedCandidateId) ?? state.candidates[0]
     );
-  }, [state.candidates, state.selectedCandidateId]);
+  }, [isSignatureMatched, state.candidates, state.selectedCandidateId]);
 
   const isPendingForSignature =
     mode !== "off" &&
     ladder.length > 0 &&
-    (state.signature !== inputSignature || state.phase === "sweeping");
+    (!isSignatureMatched || state.phase === "sweeping");
 
   const activeRungIndex =
     mode === "off" || ladder.length === 0
       ? 0
-      : state.phase === "done" && selectedCandidate
+      : isSignatureMatched && state.phase === "done" && selectedCandidate
         ? selectedCandidate.rungIndex
-        : state.probeIndex;
+        : isSignatureMatched
+          ? state.probeIndex
+          : 0;
 
   const compatSweep = useMemo<AutoFitSweepState>(() => {
     const probes = state.entries.map((e) => ({
@@ -195,10 +199,10 @@ export function useEditorialAutoFitTournament(params: {
   }, [mode, state.phase, state.entries, activeRungIndex, selectedCandidate]);
 
   return {
-    phase: mode === "off" ? "idle" : state.phase,
+    phase: mode === "off" ? "idle" : isPendingForSignature ? "sweeping" : state.phase,
     isPendingForSignature,
     activeRungIndex,
-    candidates: state.candidates,
+    candidates: isSignatureMatched ? state.candidates : [],
     selectedCandidate,
     selectCandidate,
     submitRungResult,

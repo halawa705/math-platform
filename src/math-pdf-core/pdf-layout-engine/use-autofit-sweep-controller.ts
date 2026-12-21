@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useReducer } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { FlowPage } from "./flow-item-model";
 import { autoFitSweepReducer, INITIAL_AUTOFIT_SWEEP_STATE, type AutoFitSweepState } from "./autofit-sweep-reducer";
-import type { AutoFitModeId } from "./autofit-ladders";
+import { buildScopedRungMeasureStamp, type AutoFitModeId } from "./autofit-ladders";
 
 export const MODULE_ID_USE_AUTOFIT_SWEEP_CONTROLLER = "use_autofit_sweep_controller" as const;
 
@@ -22,15 +22,22 @@ export function useAutoFitSweepPhaseController(params: {
 } {
   const { mode, rungCount, inputSignature } = params;
   const [sweep, dispatch] = useReducer(autoFitSweepReducer, INITIAL_AUTOFIT_SWEEP_STATE);
+  const activeSigRef = useRef<string>("");
 
   useEffect(() => {
+    activeSigRef.current = inputSignature;
     dispatch(mode === "off" || rungCount === 0 ? { type: "STOP" } : { type: "START" });
   }, [mode, rungCount, inputSignature]);
 
   const submitMeasuredPages = useCallback(
     (measureStamp: string, pages: readonly FlowPage[], targetMaxPages?: number, fontsReady = true) => {
       if (!fontsReady || sweep.phase !== "sweeping" || pages.length === 0) return;
-      if (measureStamp !== `rung-${sweep.probeRungIndex}`) return;
+      if (activeSigRef.current !== inputSignature) return;
+      const expectedScoped = buildScopedRungMeasureStamp(inputSignature, sweep.probeRungIndex);
+      const isValidStamp =
+        measureStamp === expectedScoped ||
+        (!measureStamp.includes("|") && measureStamp === `rung-${sweep.probeRungIndex}`);
+      if (!isValidStamp) return;
       const last = pages[pages.length - 1];
       const avgFill =
         pages.reduce(
@@ -48,7 +55,7 @@ export function useAutoFitSweepPhaseController(params: {
         targetMaxPages,
       });
     },
-    [sweep.phase, sweep.probeRungIndex, rungCount]
+    [sweep.phase, sweep.probeRungIndex, rungCount, inputSignature]
   );
 
   return { sweep, submitMeasuredPages };

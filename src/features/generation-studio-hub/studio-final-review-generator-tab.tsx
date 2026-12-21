@@ -155,6 +155,7 @@ export default function StudioFinalReviewGeneratorTab({
   }, [scope, activeStage, gradeId, gradeNameAr, branchId, units, selectedUnitIds, selectedLessonIds, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, includeMcqExplanations, stage1Fingerprints, essays, debouncedDirectives]);
 
   const buildPdf = (withStage3: boolean) => {
+    persist({ savedReplies: replies });
     const defaultScope = scope === "final_exam_night_capsule" ? "مراجعة ليلة الامتحان" : "مراجعة اختبار الشهر";
     const activeScope = targetedScopeText || defaultScope;
     const persistedPrint = loadPersistedPDFPrintSettingsSSOT();
