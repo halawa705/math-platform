@@ -37,12 +37,12 @@ export const MODULE_ID_MULTI_FORM_NEWSPAPER_PACKER = "multi_form_newspaper_packe
 export interface MultiFormNewspaperPackerProps {
   readonly forms: readonly PrintableExamFormGroup[]; readonly settings: PDFPrintSettingsStateSSOT; readonly subtitleAr?: string;
   readonly sheetContainerRef: React.RefObject<HTMLDivElement | null>; readonly onPagesCountChange?: (n: number) => void;
-  readonly onAutoFitResolvedLines?: (lines: number) => void; readonly onAutoFitResolvedFontPt?: (fontPt: number) => void; readonly children?: React.ReactNode;
+  readonly onAutoFitResolvedLines?: (lines: number) => void; readonly onAutoFitResolvedFontPt?: (fontPt: number) => void; readonly onSweepingChange?: (isSweeping: boolean) => void; readonly children?: React.ReactNode;
 }
 interface CachedFormRungResult { readonly effSettings: PDFPrintSettingsStateSSOT; readonly pages: readonly FlowPage[]; readonly probe: AutoFitProbe; }
 
 export default function MultiFormNewspaperPacker({
-  forms, settings, subtitleAr = "", sheetContainerRef, onPagesCountChange, onAutoFitResolvedLines, onAutoFitResolvedFontPt, children,
+  forms, settings, subtitleAr = "", sheetContainerRef, onPagesCountChange, onAutoFitResolvedLines, onAutoFitResolvedFontPt, onSweepingChange, children,
 }: MultiFormNewspaperPackerProps) {
   const [identity, setIdentity] = useState(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT);
   const viewportWrapperRef = useRef<HTMLDivElement>(null);
@@ -205,6 +205,11 @@ export default function MultiFormNewspaperPacker({
   const exceededForms = !isSweeping && !isSolvedMode && effectiveTargetMaxPages !== undefined
     ? viewForms.filter((vf) => vf.pages.length > effectiveTargetMaxPages)
     : [];
+  useEffect(() => {
+    onSweepingChange?.(isSweeping);
+    return () => onSweepingChange?.(false);
+  }, [isSweeping, onSweepingChange]);
+
   useEffect(() => {
     if (isSweeping) return;
     onPagesCountChange?.(totalPagesAllForms);

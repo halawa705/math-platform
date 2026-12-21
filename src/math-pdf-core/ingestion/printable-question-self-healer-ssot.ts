@@ -25,6 +25,7 @@ import {
   synthesizeBlankStudentNumberLineSvg,
   synthesizeStatisticalConstructionSolutionSvg,
 } from "../statistics-engine/statistics-construction-solution-svg-synthesizer";
+import { synthesizeAreaModelSolutionSvg } from "../geometry-engine/arithmetic-area-model/area-model-solution-svg-synthesizer";
 
 export const MODULE_ID_PRINTABLE_QUESTION_SELF_HEALER_SSOT =
   "printable_question_self_healer_ssot" as const;
@@ -246,10 +247,23 @@ export function healPrintableMathQuestionItem(
     });
   }
 
+  const hasPreDrawn = Boolean(item.geometryFigure || item.graphSpec || item.rawSvgMarkup);
+  const synthesizedAreaModelSolSvg =
+    !item.solutionRawSvgMarkup && !item.solutionGraphSpec
+      ? synthesizeAreaModelSolutionSvg({
+          promptText: resolvedPrompt,
+          solutionSteps: cleanSteps,
+          modelAnswerText: cleanModelAnswer,
+          hasPreDrawnFigure: hasPreDrawn,
+          isMcq: item.kind === "mcq" || Boolean(item.mcqChoicesAr && item.mcqChoicesAr.length >= 2),
+        }) ?? undefined
+      : item.solutionRawSvgMarkup;
+
   return healStrippedRootsAndIntervalsInQuestion({
     ...item,
     promptAr: resolvedPrompt,
     modelAnswerAr: cleanModelAnswer,
     solutionStepsAr: cleanSteps && cleanSteps.length > 0 ? cleanSteps : undefined,
+    ...(synthesizedAreaModelSolSvg ? { solutionRawSvgMarkup: synthesizedAreaModelSolSvg } : {}),
   });
 }

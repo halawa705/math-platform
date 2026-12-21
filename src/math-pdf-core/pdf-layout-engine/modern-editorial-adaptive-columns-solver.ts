@@ -193,7 +193,10 @@ export function classifyEditorialSlotTier(
     return qLen <= 168 && arabicWords <= 22 ? 2 : 1;
   }
 
-  if (isLongDivisionEssayPrompt(q.promptAr) || isStudentAreaModelDrawingPrompt(q.promptAr, qHasFig)) {
+  if (isStudentAreaModelDrawingPrompt(q.promptAr, qHasFig)) {
+    return 1;
+  }
+  if (isLongDivisionEssayPrompt(q.promptAr)) {
     return qLen > 110 ? 1 : 2;
   }
 

@@ -46,6 +46,7 @@ export interface TwoColumnNewspaperPackerProps {
   readonly onPagesCountChange?: (n: number) => void;
   readonly onAutoFitResolvedLines?: (lines: number) => void;
   readonly onAutoFitResolvedFontPt?: (fontPt: number) => void;
+  readonly onSweepingChange?: (isSweeping: boolean) => void;
   readonly children?: React.ReactNode;
 }
 
@@ -57,6 +58,7 @@ export default function TwoColumnNewspaperPacker({
   onPagesCountChange,
   onAutoFitResolvedLines,
   onAutoFitResolvedFontPt,
+  onSweepingChange,
   children,
 }: TwoColumnNewspaperPackerProps) {
   const [identity, setIdentity] = useState(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT);
@@ -187,6 +189,7 @@ export default function TwoColumnNewspaperPacker({
   const activeSweep = useTournamentMode ? tournament.compatSweep : sweep;
 
   useEffect(() => { if (!isSweepingOrPending) onPagesCountChange?.(activePages.length); }, [activePages.length, isSweepingOrPending, onPagesCountChange]);
+  useEffect(() => { onSweepingChange?.(isSweepingOrPending); return () => onSweepingChange?.(false); }, [isSweepingOrPending, onSweepingChange]);
   const sweepDoneReportedRef = useRef<string>("");
   useEffect(() => {
     if (useTournamentMode) {

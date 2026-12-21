@@ -30,6 +30,7 @@ export interface PDFTemplateIsolatedRouterProps {
   readonly onPagesCountChange: (n: number) => void;
   readonly onAutoFitResolvedLines: (lines: number) => void;
   readonly onAutoFitResolvedFontPt: (fontPt: number) => void;
+  readonly onSweepingChange?: (isSweeping: boolean) => void;
   readonly children?: React.ReactNode;
 }
 
@@ -43,6 +44,7 @@ export default function PDFTemplateIsolatedRouter({
   onPagesCountChange,
   onAutoFitResolvedLines,
   onAutoFitResolvedFontPt,
+  onSweepingChange,
   children,
 }: PDFTemplateIsolatedRouterProps) {
   if (customForms && customForms.length > 0) {
@@ -56,6 +58,7 @@ export default function PDFTemplateIsolatedRouter({
           onPagesCountChange={onPagesCountChange}
           onAutoFitResolvedLines={onAutoFitResolvedLines}
           onAutoFitResolvedFontPt={onAutoFitResolvedFontPt}
+          onSweepingChange={onSweepingChange}
         >
           {children}
         </MultiFormNewspaperPacker>
@@ -76,6 +79,7 @@ export default function PDFTemplateIsolatedRouter({
           onPagesCountChange={onPagesCountChange}
           onAutoFitResolvedLines={onAutoFitResolvedLines}
           onAutoFitResolvedFontPt={onAutoFitResolvedFontPt}
+          onSweepingChange={onSweepingChange}
         >
           {children}
         </ModernEditorialTemplatePacker>
@@ -90,6 +94,7 @@ export default function PDFTemplateIsolatedRouter({
         onPagesCountChange={onPagesCountChange}
         onAutoFitResolvedLines={onAutoFitResolvedLines}
         onAutoFitResolvedFontPt={onAutoFitResolvedFontPt}
+        onSweepingChange={onSweepingChange}
       >
         {children}
       </TwoColumnNewspaperPacker>
@@ -121,6 +126,7 @@ export default function PDFTemplateIsolatedRouter({
       onPagesCountChange={onPagesCountChange}
       onAutoFitResolvedLines={onAutoFitResolvedLines}
       onAutoFitResolvedFontPt={onAutoFitResolvedFontPt}
+      onSweepingChange={onSweepingChange}
     >
       {children}
     </TwoColumnNewspaperPacker>

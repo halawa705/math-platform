@@ -8,7 +8,11 @@
  */
 
 import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
-import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
+import {
+  formatNumeralsByModeSSOT,
+  type MathNotationLanguage,
+  type NumeralDisplayMode,
+} from "../ssot/numeral-and-unit-ssot";
 import { projectCartesianGraphToSVGMarkup } from "../geometry-engine/graph-compositor/graph-svg-projector";
 
 export const MODULE_ID_SOLUTION_CARTESIAN_GRAPH_BOX =
@@ -43,7 +47,8 @@ export function SolutionCartesianGraphBox({
 }: SolutionCartesianGraphBoxProps) {
   if (!solutionGraphSpec && !solutionRawSvgMarkup) return null;
 
-  const svgMarkup = solutionGraphSpec
+  const isAreaModelSvg = Boolean(solutionRawSvgMarkup?.includes('data-area-model-svg="true"'));
+  const rawSvgMarkup = solutionGraphSpec
     ? projectCartesianGraphToSVGMarkup(solutionGraphSpec, {
         widthPx,
         heightPx,
@@ -54,6 +59,14 @@ export function SolutionCartesianGraphBox({
         notationLanguage,
       })
     : (solutionRawSvgMarkup ?? "");
+  const svgMarkup =
+    !solutionGraphSpec && isAreaModelSvg && numeralMode === "eastern"
+      ? rawSvgMarkup.replace(
+          /(<text\b[^>]*>)([^<]*)(<\/text>)/g,
+          (_m, open: string, inner: string, close: string) =>
+            `${open}${formatNumeralsByModeSSOT(inner, "eastern")}${close}`
+        )
+      : rawSvgMarkup;
 
   const isCoordSvg = Boolean(
     solutionRawSvgMarkup &&
@@ -65,9 +78,11 @@ export function SolutionCartesianGraphBox({
     solutionSvgCaptionAr ??
     (solutionGraphSpec
       ? "التمثيل البياني للدالة"
-      : isCoordSvg
-        ? "التمثيل البياني في المستوى الإحداثي"
-        : "التمثيل الإحصائي النموذجي");
+      : isAreaModelSvg
+        ? "نموذج مساحة المستطيل النموذجي"
+        : isCoordSvg
+          ? "التمثيل البياني في المستوى الإحداثي"
+          : "التمثيل الإحصائي النموذجي");
 
   return (
     <div

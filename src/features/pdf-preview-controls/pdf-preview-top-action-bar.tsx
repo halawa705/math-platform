@@ -22,6 +22,7 @@ export interface PDFPreviewTopActionBarProps {
   readonly isToolsOpen: boolean;
   readonly driveFeedback: string | null;
   readonly isAlreadySaved?: boolean;
+  readonly isLayoutSweeping?: boolean;
   readonly onClosePreview?: () => void;
   readonly questionsCount?: number;
   readonly onOpenQuestionsEditor?: () => void;
@@ -37,6 +38,7 @@ export default function PDFPreviewTopActionBar({
   isToolsOpen,
   driveFeedback,
   isAlreadySaved = false,
+  isLayoutSweeping = false,
   onClosePreview,
   questionsCount = 0,
   onOpenQuestionsEditor,
@@ -123,11 +125,25 @@ export default function PDFPreviewTopActionBar({
 
       <button
         type="button"
+        disabled={isLayoutSweeping}
         onClick={onPrintNow}
-        className="w-full min-h-[50px] rounded-xl bg-gradient-to-l from-purple-800 via-violet-700 to-[var(--hero-bg)] hover:from-purple-700 hover:to-[var(--hero-bg)] text-white text-sm font-black cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+        className="w-full min-h-[50px] rounded-xl bg-gradient-to-l from-purple-800 via-violet-700 to-[var(--hero-bg)] hover:from-purple-700 hover:to-[var(--hero-bg)] text-white text-sm font-black cursor-pointer disabled:opacity-70 disabled:cursor-wait flex items-center justify-center gap-2 shadow-sm"
       >
-        <span>🖨️</span>
-        <span>طباعة / تصدير A4 PDF</span>
+        {isLayoutSweeping ? (
+          <>
+            <span>⏳</span>
+            <span>
+              {settings.answerVisibilityMode !== "questions_only"
+                ? "جارٍ تجهيز الصفحات والإجابات..."
+                : "جارٍ تجهيز الصفحات..."}
+            </span>
+          </>
+        ) : (
+          <>
+            <span>🖨️</span>
+            <span>طباعة / تصدير A4 PDF</span>
+          </>
+        )}
       </button>
 
       <div className="grid grid-cols-3 gap-2">

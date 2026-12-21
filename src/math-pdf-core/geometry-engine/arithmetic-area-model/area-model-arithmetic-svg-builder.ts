@@ -110,7 +110,7 @@ function renderDivisionAreaModelSvg(
     : "";
 
   return `
-    <svg xmlns="http://www.w3.org/2000/svg" direction="ltr" viewBox="0 0 ${totalW} ${totalH}" width="100%" height="100%" style="direction: ltr; unicode-bidi: isolate; max-height: ${hasDetailedCols ? 105 : 85}px; display: block; margin: auto;">
+    <svg data-area-model-svg="true" xmlns="http://www.w3.org/2000/svg" direction="ltr" viewBox="0 0 ${totalW} ${totalH}" width="100%" height="100%" style="direction: ltr; unicode-bidi: isolate; max-height: ${hasDetailedCols ? 105 : 85}px; display: block; margin: auto;">
       ${cellsMarkup}
       <rect x="8" y="${startY}" width="${divisorBoxW}" height="${gridH}" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.2" />
       <text x="${8 + divisorBoxW / 2}" y="${startY + gridH / 2 + 4}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#312E81">${fmt(spec.divisor)}</text>
@@ -180,7 +180,7 @@ function renderMultiplicationAreaModelSvg(
     .join("");
 
   return `
-    <svg xmlns="http://www.w3.org/2000/svg" direction="ltr" viewBox="0 0 ${totalW} ${totalH}" width="100%" height="100%" style="direction: ltr; unicode-bidi: isolate; max-height: 95px; display: block; margin: auto;">
+    <svg data-area-model-svg="true" xmlns="http://www.w3.org/2000/svg" direction="ltr" viewBox="0 0 ${totalW} ${totalH}" width="100%" height="100%" style="direction: ltr; unicode-bidi: isolate; max-height: 95px; display: block; margin: auto;">
       ${cellsMarkup}
       <text x="${startX - 10}" y="${startY - 7}" text-anchor="end" font-size="12" font-weight="900" fill="#6366F1">×</text>
       ${topColsMarkup}

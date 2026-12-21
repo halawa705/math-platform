@@ -81,6 +81,7 @@ export default function PDFPreviewOrchestrator({
   const [driveFeedback, setDriveFeedback] = useState<string | null>(null);
   const [showPrintRedWarning, setShowPrintRedWarning] = useState<boolean>(false);
   const [editingFigureQuestionId, setEditingFigureQuestionId] = useState<string | null>(null);
+  const [isLayoutSweeping, setIsLayoutSweeping] = useState<boolean>(false);
   const sheetContainerRef = useRef<HTMLDivElement>(null);
 
   const editingTarget = useMemo(() => findEditableFigureTargetInPreview(editingFigureQuestionId, customQuestions, customForms), [editingFigureQuestionId, customQuestions, customForms]);
@@ -187,6 +188,7 @@ export default function PDFPreviewOrchestrator({
   };
 
   const handlePrintNow = () => {
+    if (isLayoutSweeping) return;
     if (qualityReport.redCount > 0 && !showPrintRedWarning) {
       setShowPrintRedWarning(true);
       return;
@@ -261,7 +263,7 @@ export default function PDFPreviewOrchestrator({
   return (
     <div className="flex flex-col gap-3 w-full">
       <PDFPreviewTopActionBar
-        settings={settings} effectiveFontSizePt={effectivePreviewFontPt} isToolsOpen={isToolsOpen} driveFeedback={driveFeedback} isAlreadySaved={isAlreadySaved}
+        settings={settings} effectiveFontSizePt={effectivePreviewFontPt} isToolsOpen={isToolsOpen} driveFeedback={driveFeedback} isAlreadySaved={isAlreadySaved} isLayoutSweeping={isLayoutSweeping}
         onClosePreview={onClosePreview} questionsCount={questionsCount ?? (customForms ? customForms.reduce((s, f) => s + f.questions.length, 0) : questions.length)}
         onOpenQuestionsEditor={onOpenQuestionsEditor} onUpdateSettings={handleUpdateSettings} onPrintNow={handlePrintNow}
         onSaveToDrive={handleSaveToDrive} onToggleTools={() => setIsToolsOpen((v) => !v)}
@@ -289,7 +291,7 @@ export default function PDFPreviewOrchestrator({
         <PDFTemplateIsolatedRouter
           settings={settings} questions={questions} customForms={customForms} selectedFormId={selectedFormId}
           gradeNameAr={gradeNameAr} sheetContainerRef={sheetContainerRef} onPagesCountChange={setPagesCount}
-          onAutoFitResolvedLines={handleAutoFitResolvedLines} onAutoFitResolvedFontPt={setAutoFitResolvedFontPt}
+          onAutoFitResolvedLines={handleAutoFitResolvedLines} onAutoFitResolvedFontPt={setAutoFitResolvedFontPt} onSweepingChange={setIsLayoutSweeping}
         >
           {children}
         </PDFTemplateIsolatedRouter>
