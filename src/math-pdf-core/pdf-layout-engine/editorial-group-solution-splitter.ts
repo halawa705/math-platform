@@ -49,10 +49,7 @@ export function buildEditorialGroupSplitVariants(
   const maxSteps = Math.max(...slotStepsList.map((steps) => steps.length));
   if (maxSteps < 2) return [];
 
-  const hasVisualDiagram = item.slots.some((s) =>
-    Boolean(s.question.geometryFigure || s.question.graphSpec || s.question.rawSvgMarkup)
-  );
-  const startK = hasVisualDiagram ? 0 : 1;
+  const startK = 1;
 
   const variants: SolutionSplitVariant[] = [];
   for (let k = startK; k < maxSteps; k++) {

@@ -140,7 +140,7 @@ describe("Grade 3 Complete Visuals & Auto-Synthesis Regression", () => {
     expect(svg).toContain("الفصل ٤");
     expect(svg).not.toContain(">90<");
     expect(svg).toContain(">٩٠<");
-    expect(svg).toContain('y="32"');
+    expect(svg).toContain('y="31"');
 
     const reviewItems = mergeFinalReviewThreeStagesToPrintableItems({
       stage1Raw: `#1 يوضح الرسم التالي:\n[شكل: {"template":"bar_chart","labels":"الفصل 1،الفصل 2","values":"90,70","title":"عدد العلب"}]\n(أ) 10\n(ب) 20\n(جـ) 30\n(د) 40\nالإجابة الصحيحة: (أ) 10`,

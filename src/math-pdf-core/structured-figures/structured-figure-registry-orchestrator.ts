@@ -112,7 +112,7 @@ export function resolveStructuredFigureFromInput(params: {
     };
   }
 
-  const statsFig = buildStructuredStatisticsFigure(spec, figureId, notationLanguage, numeralMode);
+  const statsFig = buildStructuredStatisticsFigure(spec, figureId, notationLanguage, numeralMode, contextPromptArabic);
   if (statsFig) {
     return {
       handled: true,

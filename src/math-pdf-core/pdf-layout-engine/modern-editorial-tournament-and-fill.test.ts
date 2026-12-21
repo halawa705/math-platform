@@ -119,13 +119,12 @@ describe("Modern Editorial Tournament, Granularity, Splitting & Elastic Trim", (
     };
 
     const geoVariants = buildEditorialGroupSplitVariants(diagramGroup);
-    expect(geoVariants.length).toBe(2);
-    expect(geoVariants[0].k).toBe(0);
+    expect(geoVariants.length).toBe(1);
+    expect(geoVariants[0].k).toBe(1);
     if (geoVariants[0].head.kind === "editorial_question_group") {
-      expect(geoVariants[0].head.hideSolutionStrip).toBe(true);
+      expect(geoVariants[0].head.hideSolutionStrip).toBeUndefined();
       expect(geoVariants[0].head.slots[0].isContinuedOnNextPage).toBe(true);
     }
-    expect(geoVariants[1].k).toBe(1);
   });
 
   it("allows substantial capsule at page bottom when fill >= 80% and absorbs overflow via 1-line trim", () => {

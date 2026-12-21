@@ -26,6 +26,7 @@ export type EditorialSlotTier = 3 | 2 | 1;
 export interface ExtractedInlineThreeSubItems {
   readonly stemPromptAr: string;
   readonly subItemsAr: readonly [string, string, string];
+  readonly labelStyle: "arabic_letters" | "numbers";
 }
 
 export interface HoistedQuestionRun {
@@ -56,12 +57,12 @@ export function extractInlineThreeSubItems(
   rawPrompt: string
 ): ExtractedInlineThreeSubItems | null {
   if (!rawPrompt) return null;
-  const patterns: readonly RegExp[] = [
-    /^([\s\S]*?:)\s*(?:\(?[1١]\)?[\)\.\-–])\s*([^\n]+?)\s+(?:\(?[2٢]\)?[\)\.\-–])\s*([^\n]+?)\s+(?:\(?[3٣]\)?[\)\.\-–])\s*([^\n]+?)\s*$/,
-    /^([\s\S]*?:)\s*(?:\(?أ\)?[\)\.\-–])\s*([^\n]+?)\s+(?:\(?ب\)?[\)\.\-–])\s*([^\n]+?)\s+(?:\(?جـ?\)?[\)\.\-–])\s*([^\n]+?)\s*$/,
+  const patterns: ReadonlyArray<{ readonly re: RegExp; readonly labelStyle: "arabic_letters" | "numbers" }> = [
+    { re: /^([\s\S]*?:)\s*(?:\(?[1١]\)?[\)\.\-–])\s*([^\n]+?)\s+(?:\(?[2٢]\)?[\)\.\-–])\s*([^\n]+?)\s+(?:\(?[3٣]\)?[\)\.\-–])\s*([^\n]+?)\s*$/, labelStyle: "numbers" },
+    { re: /^([\s\S]*?:)\s*(?:\(?أ\)?[\)\.\-–])\s*([^\n]+?)\s+(?:\(?ب\)?[\)\.\-–])\s*([^\n]+?)\s+(?:\(?جـ?\)?[\)\.\-–])\s*([^\n]+?)\s*$/, labelStyle: "arabic_letters" },
   ];
 
-  for (const re of patterns) {
+  for (const { re, labelStyle } of patterns) {
     const m = rawPrompt.match(re);
     if (!m) continue;
     const cleanSubItem = (val: string): string => val.replace(/[\s،,.؛:;]+$/g, "").trim();
@@ -75,7 +76,7 @@ export function extractInlineThreeSubItems(
       estimateVisualChoiceLength(s2) <= 46 &&
       estimateVisualChoiceLength(s3) <= 46
     ) {
-      return { stemPromptAr: stem, subItemsAr: [s1, s2, s3] };
+      return { stemPromptAr: stem, subItemsAr: [s1, s2, s3], labelStyle };
     }
   }
   return null;
@@ -159,7 +160,10 @@ export function classifyEditorialSlotTier(
   const qHasWideSvgTable =
     isWideFrequencyTableSvgMarkup(q.rawSvgMarkup) ||
     isWideFrequencyTableSvgMarkup(q.geometryFigure?.rawSvgMarkup);
-  if (qHasPipeTable || qHasWideSvgTable || hasWideInlineFrequencyTable(q.promptAr) || (q.worksheetLawsTables && q.worksheetLawsTables.length > 0)) return 1;
+  const qHasWideNumberLine =
+    (q.rawSvgMarkup?.includes('data-wide-number-line="true"') ?? false) ||
+    (q.geometryFigure?.rawSvgMarkup?.includes('data-wide-number-line="true"') ?? false);
+  if (qHasPipeTable || qHasWideSvgTable || qHasWideNumberLine || hasWideInlineFrequencyTable(q.promptAr) || (q.worksheetLawsTables && q.worksheetLawsTables.length > 0)) return 1;
   if (!isSolved && q.blankStudentAxisSvgMarkup) return 1;
   if (!isSolved && !qHasFig && extractInlineThreeSubItems(q.promptAr) !== null) return 1;
 

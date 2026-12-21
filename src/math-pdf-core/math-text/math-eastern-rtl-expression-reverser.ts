@@ -25,7 +25,7 @@ const RELATION_SYMBOLS_LONGEST_FIRST: readonly string[] = [
 ];
 
 const BLANK_SEPARATOR_TOKENS: readonly string[] = [
-  "\\ldots", "\\cdots", "\\bigcirc", "\\dots", "...", "…",
+  "\\ldots", "\\cdots", "\\bigcirc", "\\square", "\\Box", "\\dots", "...", "…", "□", "○",
 ];
 
 const ARITHMETIC_COMMANDS_LONGEST_FIRST: readonly string[] = [
@@ -146,7 +146,7 @@ function splitTopLevelRelationsAndBlanks(src: string): {
       }
 
       const slice = src.slice(i);
-      const blankMatch = slice.match(/^((?:\\qquad|\\quad|\\;|\\:|\\,|\s)*)(\\(?:ldots|cdots|bigcirc|dots)|\.{3}|…)(?![a-zA-Z])((?:\\qquad|\\quad|\\;|\\:|\\,|\s)*)/);
+      const blankMatch = slice.match(/^((?:\\qquad|\\quad|\\;|\\:|\\,|\s)*)(\\(?:ldots|cdots|bigcirc|square|Box|dots)|\.{3}|…|□|○)(?![a-zA-Z])((?:\\qquad|\\quad|\\;|\\:|\\,|\s)*)/);
       if (blankMatch && BLANK_SEPARATOR_TOKENS.includes(blankMatch[2])) {
         const restAfter = src.slice(i + blankMatch[0].length);
         if (!endsWithBinaryOperator(current) && !startsWithBinaryOperator(restAfter)) {

@@ -134,7 +134,7 @@ export function buildGrade6BarChartSvgMarkup(
     : "";
 
   const yLabelSvg = spec.yLabelArabic
-    ? `<text x="12" y="32" direction="rtl" unicode-bidi="embed" text-anchor="start" font-size="9.5" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${formatNumeralsByModeSSOT(spec.yLabelArabic, numMode)}</text>`
+    ? `<text x="${padLeft}" y="31" direction="rtl" unicode-bidi="embed" text-anchor="middle" font-size="9.5" font-weight="700" font-family="system-ui, sans-serif" fill="#0D9488">${formatNumeralsByModeSSOT(spec.yLabelArabic, numMode)}</text>`
     : "";
 
   return `

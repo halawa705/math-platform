@@ -89,7 +89,9 @@ export function ModernEditorialThreeSubItemsBlock({
               style={{ backgroundColor: palette.primaryHex, color: "#FFFFFF" }}
               className="w-[17px] h-[17px] rounded-[3px] inline-flex items-center justify-center text-[0.74em] font-black shrink-0"
             >
-              {formatNumeralsByModeSSOT(sIdx + 1, numeralMode)}
+              {extracted.labelStyle === "arabic_letters"
+                ? (["أ", "ب", "جـ"] as const)[sIdx] ?? formatNumeralsByModeSSOT(sIdx + 1, numeralMode)
+                : formatNumeralsByModeSSOT(sIdx + 1, numeralMode)}
             </span>
             <div className="flex-1 min-w-0 text-[0.92em] font-bold text-slate-950 break-words">
               {renderEditorialHighlightedPrompt(

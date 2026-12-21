@@ -47,7 +47,8 @@ export function buildStructuredStatisticsFigure(
   spec: StructuredFigureSpec,
   figureId: string,
   notationLanguage: MathNotationLanguage,
-  numeralMode: NumeralDisplayMode = "western"
+  numeralMode: NumeralDisplayMode = "western",
+  contextPromptArabic?: string
 ): CanonicalGeometryFigureIR | undefined {
   switch (spec.template) {
     case "box_plot": {
@@ -271,8 +272,14 @@ export function buildStructuredStatisticsFigure(
         }
         return false;
       });
+      const isTwoWayCrossTable = totalCols >= 3;
+      const promptAsksForSum = Boolean(
+        contextPromptArabic &&
+          /(?:كم|ما|أوجد|اوجد|احسب)\s*(?:مجموع|إجمالي|اجمالي|عدد\s*الكل)/i.test(contextPromptArabic)
+      );
       const isNonFrequencyTable =
         hasBlankStudentCells ||
+        isTwoWayCrossTable ||
         /x\s*[-−–]\s*x|x̄|الأسبوع|اليوم|السبت|الأحد|المادة/i.test(rowHeaders.join(" "));
       const explicitTotalValue =
         spec.total !== undefined && String(spec.total).trim() !== ""
@@ -292,7 +299,7 @@ export function buildStructuredStatisticsFigure(
           Boolean(spec.hideTotal) ||
           hasTotalRow ||
           isCumulative ||
-          (isNonFrequencyTable && !explicitTotalValue),
+          ((isNonFrequencyTable || promptAsksForSum) && !explicitTotalValue),
         ...(explicitTotalValue ? { explicitTotalValue } : {}),
         categories: cats,
         rawText: "",

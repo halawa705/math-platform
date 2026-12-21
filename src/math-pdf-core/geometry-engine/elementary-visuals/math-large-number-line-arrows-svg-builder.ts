@@ -43,33 +43,33 @@ export function renderMathLargeNumberLineArrowsSvg(
   const ticksCount = Math.max(4, Math.min(40, Math.round(input.ticksCount ?? 20)));
 
   const svgW = 340;
-  const svgH = 88;
-  const xStart = 24;
-  const xEnd = 316;
+  const svgH = 94;
+  const xStart = 34;
+  const xEnd = 306;
   const spanW = xEnd - xStart;
-  const lineY = 48;
+  const lineY = 54;
 
   const parts: string[] = [];
   parts.push(
-    `<line x1="${xStart}" y1="${lineY}" x2="${xEnd}" y2="${lineY}" stroke="#0F172A" stroke-width="1.8" />`
+    `<line x1="${xStart}" y1="${lineY}" x2="${xEnd}" y2="${lineY}" stroke="#0F172A" stroke-width="2.2" />`
   );
 
   for (let i = 0; i <= ticksCount; i++) {
     const x = xStart + (i / ticksCount) * spanW;
     const isEnd = i === 0 || i === ticksCount;
     const isQuarter = ticksCount % 4 === 0 && i % (ticksCount / 4) === 0;
-    const up = isEnd ? 9 : isQuarter ? 6.5 : 4;
-    const down = isEnd ? 9 : 4;
+    const up = isEnd ? 11 : isQuarter ? 7.5 : 4.5;
+    const down = isEnd ? 11 : 4.5;
     parts.push(
-      `<line x1="${x.toFixed(1)}" y1="${lineY - up}" x2="${x.toFixed(1)}" y2="${lineY + down}" stroke="#0F172A" stroke-width="${isEnd ? "1.6" : "1.1"}" />`
+      `<line x1="${x.toFixed(1)}" y1="${lineY - up}" x2="${x.toFixed(1)}" y2="${lineY + down}" stroke="#0F172A" stroke-width="${isEnd ? "2.0" : "1.25"}" />`
     );
   }
 
   parts.push(
-    `<text x="${xStart}" y="${lineY + 23}" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="10.5" font-weight="900" fill="#0F172A">${fmt(start)}</text>`
+    `<text x="${xStart}" y="${lineY + 26}" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="13.5" font-weight="900" fill="#0F172A">${fmt(start)}</text>`
   );
   parts.push(
-    `<text x="${xEnd}" y="${lineY + 23}" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="10.5" font-weight="900" fill="#0F172A">${fmt(end)}</text>`
+    `<text x="${xEnd}" y="${lineY + 26}" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="13.5" font-weight="900" fill="#0F172A">${fmt(end)}</text>`
   );
 
   input.pointers.slice(0, 6).forEach((ptr) => {
@@ -82,17 +82,17 @@ export function renderMathLargeNumberLineArrowsSvg(
     }
     const px = xStart + ratio * spanW;
     parts.push(
-      `<text x="${px.toFixed(1)}" y="14" text-anchor="middle" direction="rtl" style="direction: rtl; unicode-bidi: isolate;" font-family="Cairo, Tajawal, sans-serif" font-size="10.5" font-weight="900" fill="#1D4ED8">${fmt(ptr.label)}</text>`
+      `<text x="${px.toFixed(1)}" y="17" text-anchor="middle" direction="rtl" style="direction: rtl; unicode-bidi: isolate;" font-family="Cairo, Tajawal, sans-serif" font-size="13" font-weight="900" fill="#1D4ED8">${fmt(ptr.label)}</text>`
     );
     parts.push(
-      `<line x1="${px.toFixed(1)}" y1="18" x2="${px.toFixed(1)}" y2="${lineY - 9}" stroke="#0284C7" stroke-width="1.8" />`
+      `<line x1="${px.toFixed(1)}" y1="22" x2="${px.toFixed(1)}" y2="${lineY - 10}" stroke="#0284C7" stroke-width="2.1" />`
     );
     parts.push(
-      `<polygon points="${(px - 3.8).toFixed(1)},${lineY - 12} ${(px + 3.8).toFixed(1)},${lineY - 12} ${px.toFixed(1)},${lineY - 5}" fill="#0284C7" />`
+      `<polygon points="${(px - 4.8).toFixed(1)},${lineY - 13} ${(px + 4.8).toFixed(1)},${lineY - 13} ${px.toFixed(1)},${lineY - 5}" fill="#0284C7" />`
     );
   });
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" direction="ltr" viewBox="0 0 ${svgW} ${svgH}" width="100%" height="100%" style="direction: ltr; unicode-bidi: isolate; max-height: 92px; display: block; margin: auto; background: transparent;">${parts.join("")}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" data-wide-number-line="true" direction="ltr" viewBox="0 0 ${svgW} ${svgH}" width="100%" height="100%" style="direction: ltr; unicode-bidi: isolate; max-height: 112px; display: block; margin: auto; background: transparent;">${parts.join("")}</svg>`;
 }
 
 const ORDINAL_AR_MAP: Readonly<Record<string, number>> = {

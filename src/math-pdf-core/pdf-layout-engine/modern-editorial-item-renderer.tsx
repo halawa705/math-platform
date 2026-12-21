@@ -39,7 +39,7 @@ export interface ModernEditorialItemRendererProps {
   readonly trimmedLinesCount?: number;
 }
 
-export function ModernEditorialItemRenderer({
+export const ModernEditorialItemRenderer = React.memo(function ModernEditorialItemRenderer({
   item,
   settings,
   palette,
@@ -186,4 +186,4 @@ export function ModernEditorialItemRenderer({
         />
       );
   }
-}
+});

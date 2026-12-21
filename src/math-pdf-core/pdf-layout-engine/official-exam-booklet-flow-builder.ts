@@ -14,7 +14,11 @@ import type { FlowItem } from "./flow-item-model";
 import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-slicer";
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
 import { formatNumeralsByModeSSOT } from "../ssot/numeral-and-unit-ssot";
-import { hasMeaningfulMcqExplanation } from "./mcq-explanation-extractor-helper";
+import {
+  buildAnswerBookletEssaySectionTitle,
+  hasMeaningfulMcqExplanation,
+  isPrimaryLevelQuestionsList,
+} from "./mcq-explanation-extractor-helper";
 
 export const MODULE_ID_OFFICIAL_EXAM_BOOKLET_FLOW_BUILDER =
   "official_exam_booklet_flow_builder" as const;
@@ -210,7 +214,10 @@ export function buildOfficialExamBookletFlowItems(params: {
         id: "flow-official-ans-essay-header",
         kind: "official_practice_header",
         span: "full",
-        titleArabic: hasMcqs ? "ثانياً: شرح وإجابات الأسئلة المقالية والبرهان" : "شرح وإجابات الأسئلة المقالية والبرهان",
+        titleArabic: buildAnswerBookletEssaySectionTitle({
+          hasMcqExplanationsSection: explainedOfficialMcqs.length > 0,
+          isPrimaryLevel: isPrimaryLevelQuestionsList(questions),
+        }),
         countBadgeArabic: `${formatNumeralsByModeSSOT(essayOfficialAnswerables.length, "western")} مسألة`,
         isHomework: false,
       });

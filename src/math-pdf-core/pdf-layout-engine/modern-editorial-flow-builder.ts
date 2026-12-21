@@ -19,7 +19,11 @@ import {
   packEditorialQuestionsAdaptive,
 } from "./modern-editorial-adaptive-columns-solver";
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
-import { hasMeaningfulMcqExplanation } from "./mcq-explanation-extractor-helper";
+import {
+  buildAnswerBookletEssaySectionTitle,
+  hasMeaningfulMcqExplanation,
+  isPrimaryLevelQuestionsList,
+} from "./mcq-explanation-extractor-helper";
 
 export const MODULE_ID_MODERN_EDITORIAL_FLOW_BUILDER = "modern_editorial_flow_builder" as const;
 
@@ -315,7 +319,10 @@ export function buildModernEditorialFlowItems(params: {
         id: "ed-ans-essay-ribbon",
         kind: "editorial_ribbon_banner",
         span: "full",
-        titleArabic: hasMcqs ? "ثانياً: شرح وإجابات الأسئلة المقالية والبرهان" : "شرح وإجابات الأسئلة المقالية والبرهان",
+        titleArabic: buildAnswerBookletEssaySectionTitle({
+          hasMcqExplanationsSection: explainedMcqs.length > 0,
+          isPrimaryLevel: isPrimaryLevelQuestionsList(nonExampleQs),
+        }),
       });
       const bookletPracticeNumById = new Map<string, number>();
       if (hasPedagogicalBooklet && showQuestionsFlow) {

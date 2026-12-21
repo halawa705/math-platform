@@ -51,7 +51,7 @@ describe("Statistics SVGs (Enlarged Pie Legend & Non-Overlapping Y-Axis) & Draft
     });
     expect(barSvg).toContain('direction="ltr"');
     expect(barSvg).toContain('x="42.0"');
-    expect(barSvg).toContain('<text x="12" y="32" direction="rtl" unicode-bidi="embed" text-anchor="start"');
+    expect(barSvg).toContain('<text x="50" y="31" direction="rtl" unicode-bidi="embed" text-anchor="middle"');
 
     const doubleBarSvg = buildDoubleBarChartSvgMarkup({
       titleArabic: "أعمدة مزدوجة",

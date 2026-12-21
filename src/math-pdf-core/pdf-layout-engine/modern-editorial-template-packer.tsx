@@ -105,7 +105,10 @@ export default function ModernEditorialTemplatePacker({
   );
   const measureStamp = rung ? `rung-${activeRungIndex}` : "off";
 
-  const palette = resolvePrintThemePalette(effSettings.colorThemeId);
+  const palette = React.useMemo(
+    () => resolvePrintThemePalette(effSettings.colorThemeId),
+    [effSettings.colorThemeId]
+  );
   const totalMarks = questions.reduce((sum, q) => sum + q.marks, 0);
   const isAnswerEdition = effSettings.answerVisibilityMode !== "questions_only";
   const includeAnswerKeyInFlow =
@@ -168,6 +171,7 @@ export default function ModernEditorialTemplatePacker({
     submitRungResult(measured.stamp, measured.fontsReady, packed.pages, measured.heights, packed.orderStrategy);
   }, [submitRungResult, measured.stamp, measured.fontsReady, packed, measured.heights]);
 
+  const shouldMountStaging = !(mode !== "off" && phase === "done" && Boolean(selectedCandidate));
   const activePages = phase === "done" && selectedCandidate ? selectedCandidate.pages : packed.pages;
   const activeHeights = phase === "done" && selectedCandidate ? selectedCandidate.heights : measured.heights;
 
@@ -262,24 +266,26 @@ export default function ModernEditorialTemplatePacker({
         <PDFLowOccupancyQuickInspector pages={viewPages} heights={viewHeights} candidates={candidates} selectedCandidateId={selectedCandidate?.id ?? null} onSelectCandidate={selectCandidate} numeralMode={viewSettings.numeralMode} />
       )}
 
-      <FlowMeasurementStagingPlatform
-        stagingRef={stagingRef}
-        flowItems={flowItems}
-        renderFlowItem={renderStagingItem}
-        settings={effSettings}
-        identity={identity}
-        palette={palette}
-        activeFont={activeFont}
-        subtitleAr={subtitleAr}
-        isSolvedMode={isAnswerEdition}
-        totalIdeasCount={totalIdeasCount}
-        totalQuestionsCount={questions.length}
-        totalMarks={totalMarks}
-        skipSplitVariants={false}
-        customFirstHeader={editorialFirstHeader}
-        customRunningHeader={editorialRunningHeader}
-        customFooter={<ModernEditorialPageFooter identity={effectiveIdentity} palette={palette} pageNumber={88} numeralMode={effSettings.numeralMode} showFooter={effSettings.headerShowFooter !== false} />}
-      />
+      {shouldMountStaging && (
+        <FlowMeasurementStagingPlatform
+          stagingRef={stagingRef}
+          flowItems={flowItems}
+          renderFlowItem={renderStagingItem}
+          settings={effSettings}
+          identity={identity}
+          palette={palette}
+          activeFont={activeFont}
+          subtitleAr={subtitleAr}
+          isSolvedMode={isAnswerEdition}
+          totalIdeasCount={totalIdeasCount}
+          totalQuestionsCount={questions.length}
+          totalMarks={totalMarks}
+          skipSplitVariants={false}
+          customFirstHeader={editorialFirstHeader}
+          customRunningHeader={editorialRunningHeader}
+          customFooter={<ModernEditorialPageFooter identity={effectiveIdentity} palette={palette} pageNumber={88} numeralMode={effSettings.numeralMode} showFooter={effSettings.headerShowFooter !== false} />}
+        />
+      )}
 
       {phase === "sweeping" && (
         <div className="print:hidden mb-2 px-3 py-1 rounded-full bg-indigo-900/80 text-white text-xs font-black">⏳ جارٍ تقييم أفضل تنسيق للصفحات…</div>

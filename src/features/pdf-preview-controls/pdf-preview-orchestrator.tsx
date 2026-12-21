@@ -139,7 +139,7 @@ export default function PDFPreviewOrchestrator({
 
   const activeFont = PRINT_FONT_FAMILIES_SSOT[settings.fontFamilyId];
   const questions = customQuestions ?? [];
-  const orientationAdvice = advisePageOrientationForQuestions(questions);
+  const orientationAdvice = useMemo(() => advisePageOrientationForQuestions(questions), [questions]);
   const qualityReport = useMemo(
     () => auditPrintableSheetQualityGate({ questions: customQuestions, forms: customForms }),
     [customQuestions, customForms]

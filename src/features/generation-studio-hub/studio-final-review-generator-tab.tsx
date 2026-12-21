@@ -44,6 +44,7 @@ import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
 import StudioFigureDiagnosticsBanner, { type FigureDiagnosticRow } from "./studio-figure-diagnostics-banner";
 import StudioReviewStagesQualityBanner from "./studio-review-stages-quality-banner";
 import StudioDifficultyLevelScaleSelector from "./studio-difficulty-level-scale-selector";
+import { useDebouncedValue } from "./use-debounced-value";
 
 export const MODULE_ID_STUDIO_FINAL_REVIEW_GENERATOR_TAB = "studio_final_review_generator_tab" as const;
 
@@ -105,9 +106,15 @@ export default function StudioFinalReviewGeneratorTab({
   const [notice, setNotice] = useState<string | null>(null);
   const [diagRows, setDiagRows] = useState<readonly FigureDiagnosticRow[]>([]);
 
-  const stage1Fingerprints = useMemo(() => extractCompactMcqFingerprintsFromReviewStage1Reply(replies[1]), [replies]);
-  const essays = useMemo(() => extractEssayQuestionsFromReviewStage2Reply(replies[2]), [replies]);
+  const debouncedReplies = useDebouncedValue(replies, 450);
+  const debouncedDirectives = useDebouncedValue(customDirectives, 350);
+  const stage1Fingerprints = useMemo(() => extractCompactMcqFingerprintsFromReviewStage1Reply(debouncedReplies[1]), [debouncedReplies]);
+  const essays = useMemo(() => extractEssayQuestionsFromReviewStage2Reply(debouncedReplies[2]), [debouncedReplies]);
   const persist = (p: Partial<ReturnType<typeof loadStudioReviewSettingsSSOT>>) => saveStudioReviewSettingsSSOT(p);
+
+  useEffect(() => {
+    persist({ savedReplies: debouncedReplies });
+  }, [debouncedReplies]);
 
   const effectiveMcq = mcqEnabled ? mcqCount : 0;
   const effectiveEssay = essayEnabled ? essayCount : 0;
@@ -115,9 +122,9 @@ export default function StudioFinalReviewGeneratorTab({
   const qualityReport = useMemo(
     () =>
       auditFinalReviewStagesQuality({
-        stage1Raw: replies[1],
-        stage2Raw: replies[2],
-        stage3Raw: replies[3],
+        stage1Raw: debouncedReplies[1],
+        stage2Raw: debouncedReplies[2],
+        stage3Raw: debouncedReplies[3],
         expectedMcqCount: effectiveMcq,
         expectedEssayCount: effectiveEssay,
         branchId,
@@ -128,7 +135,7 @@ export default function StudioFinalReviewGeneratorTab({
             : "مراجعة اختبار الشهر",
         gradeId,
       }),
-    [replies, effectiveMcq, effectiveEssay, branchId, branchNameAr, scope, gradeId]
+    [debouncedReplies, effectiveMcq, effectiveEssay, branchId, branchNameAr, scope, gradeId]
   );
 
   useEffect(() => {
@@ -142,10 +149,10 @@ export default function StudioFinalReviewGeneratorTab({
         mcqCount: effectiveMcq, essayCount: effectiveEssay, difficultyLevel: difficulty,
         includeMcqExplanations,
         extractedStage1McqFingerprints: stage1Fingerprints, extractedStage2EssayQuestions: essays,
-        customDirectivesArabic: customDirectives,
+        customDirectivesArabic: debouncedDirectives,
       })
     );
-  }, [scope, activeStage, gradeId, gradeNameAr, branchId, units, selectedUnitIds, selectedLessonIds, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, includeMcqExplanations, stage1Fingerprints, essays, customDirectives]);
+  }, [scope, activeStage, gradeId, gradeNameAr, branchId, units, selectedUnitIds, selectedLessonIds, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, includeMcqExplanations, stage1Fingerprints, essays, debouncedDirectives]);
 
   const buildPdf = (withStage3: boolean) => {
     const defaultScope = scope === "final_exam_night_capsule" ? "مراجعة ليلة الامتحان" : "مراجعة اختبار الشهر";
@@ -266,11 +273,7 @@ export default function StudioFinalReviewGeneratorTab({
         isPromptCopied={copied} replyValue={replies[activeStage]}
         onChangeReply={(val) => {
           setNotice(null);
-          setReplies((prev) => {
-            const next = { ...prev, [activeStage]: val };
-            persist({ savedReplies: next });
-            return next;
-          });
+          setReplies((prev) => ({ ...prev, [activeStage]: val }));
         }}
         replyPlaceholderAr={stage.placeholder}
         contextNoteAr={activeStage === 3 && essays.length > 0 ? `تمت قراءة ${essays.length} مسألة مقالية من المرحلة ٢` : undefined}

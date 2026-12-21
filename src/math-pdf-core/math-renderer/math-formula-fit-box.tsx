@@ -2,9 +2,10 @@
 
 /**
  * @file math-formula-fit-box.tsx
- * @description صندوق ملاءمة المعادلة: كائن مرن يقيس عرض معادلته الفعلي مقابل عرض حاويته ويقرّر تلقائياً:
- * (1) يصغّر الخط بدرجات حتى 78% (2) إن لم يكفِ يسمح بكسر المعادلة عند علامات العلاقة والعمليات
- * (3) لا تخرج المعادلة عن حدود العمود أبداً. يُعاد الضبط عند تغيّر العرض أو بعد تحميل الخطوط.
+ * @description صندوق ملاءمة المعادلة عالي الأداء:
+ * (1) يتخطى القياس والمراقبة بالكامل للمعادلات والأرقام القصيرة (`rawLatexLength <= 14`) التي تتسع دائماً في السطر،
+ * (2) يستخدم مراقب `ResizeObserver` مشتركاً واحداً على مستوى الوحدة مع `requestAnimationFrame` لمنع إنشاء مئات المراقبين،
+ * (3) يصغّر الخط بدرجات ثم يسمح بكسر المعادلة الطويلة عند علامات العلاقة حتى لا تخرج عن العمود أبداً.
  */
 
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -12,11 +13,84 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 export const MODULE_ID_MATH_FORMULA_FIT_BOX = "math_formula_fit_box" as const;
 
 const FIT_SCALE_STEPS_DESCENDING: readonly number[] = [0.92, 0.85, 0.78, 0.72, 0.66, 0.60, 0.55];
+const SHORT_FORMULA_SKIP_LEN = 14;
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+// مجمع مشترك لمراقب ResizeObserver واحد + استماع واحد لتحميل الخطوط لتفادي آلاف المراقبين داخل المعاينة
+const observedTargets = new Map<Element, Set<() => void>>();
+let sharedResizeObserver: ResizeObserver | null = null;
+let pendingResizeCallbacks = new Set<() => void>();
+let resizeRafId = 0;
+let fontsHookAttached = false;
+const fontReadyCallbacks = new Set<() => void>();
+
+function scheduleResizeFlush(callbacks: Iterable<() => void>): void {
+  for (const cb of callbacks) pendingResizeCallbacks.add(cb);
+  if (resizeRafId || typeof window === "undefined") return;
+  resizeRafId = window.requestAnimationFrame(() => {
+    resizeRafId = 0;
+    const batch = Array.from(pendingResizeCallbacks);
+    pendingResizeCallbacks = new Set();
+    for (const cb of batch) cb();
+  });
+}
+
+function observeSharedResize(target: Element, callback: () => void): () => void {
+  if (typeof ResizeObserver === "undefined") return () => {};
+  if (!sharedResizeObserver) {
+    sharedResizeObserver = new ResizeObserver((entries) => {
+      const toRun: Array<() => void> = [];
+      for (const entry of entries) {
+        const set = observedTargets.get(entry.target);
+        if (set) for (const cb of set) toRun.push(cb);
+      }
+      if (toRun.length > 0) scheduleResizeFlush(toRun);
+    });
+  }
+  let set = observedTargets.get(target);
+  if (!set) {
+    set = new Set();
+    observedTargets.set(target, set);
+    sharedResizeObserver.observe(target);
+  }
+  set.add(callback);
+  return () => {
+    const existing = observedTargets.get(target);
+    if (!existing) return;
+    existing.delete(callback);
+    if (existing.size === 0) {
+      observedTargets.delete(target);
+      sharedResizeObserver?.unobserve(target);
+    }
+  };
+}
+
+function subscribeSharedFontsReady(callback: () => void): () => void {
+  if (typeof document === "undefined" || !document.fonts?.ready || document.fonts.status === "loaded") {
+    return () => {};
+  }
+  fontReadyCallbacks.add(callback);
+  if (!fontsHookAttached) {
+    fontsHookAttached = true;
+    document.fonts.ready
+      .then(() => {
+        const batch = Array.from(fontReadyCallbacks);
+        fontReadyCallbacks.clear();
+        scheduleResizeFlush(batch);
+      })
+      .catch(() => {
+        fontReadyCallbacks.clear();
+      });
+  }
+  return () => {
+    fontReadyCallbacks.delete(callback);
+  };
+}
 
 export interface MathFormulaFitBoxProps {
   readonly html: string;
   readonly isBlock?: boolean;
+  readonly rawLatexLength?: number;
 }
 
 function fitFormulaIntoContainer(box: HTMLElement): void {
@@ -32,7 +106,6 @@ function fitFormulaIntoContainer(box: HTMLElement): void {
     containerEl && containerEl.clientWidth > 10 ? containerEl.clientWidth - 4 : box.clientWidth;
   if (availableWidth <= 0) return;
 
-  // المسار السريع: أغلب المعادلات تتسع بالحجم الطبيعي دون أي كتابة على DOM أو إعادة تدفق
   if (box.scrollWidth <= availableWidth + 1) return;
 
   for (const scale of FIT_SCALE_STEPS_DESCENDING) {
@@ -51,10 +124,19 @@ function fitFormulaIntoContainer(box: HTMLElement): void {
   box.classList.add("math-fit-wrap");
 }
 
-export default function MathFormulaFitBox({ html, isBlock = false }: MathFormulaFitBoxProps) {
+export default function MathFormulaFitBox({
+  html,
+  isBlock = false,
+  rawLatexLength,
+}: MathFormulaFitBoxProps) {
   const boxRef = useRef<HTMLSpanElement>(null);
+  const skipFitCheck =
+    !isBlock &&
+    ((rawLatexLength !== undefined && rawLatexLength <= SHORT_FORMULA_SKIP_LEN) ||
+      (rawLatexLength === undefined && html.length <= 260));
 
   useIsomorphicLayoutEffect(() => {
+    if (skipFitCheck) return;
     const box = boxRef.current;
     if (!box) return;
     let cancelled = false;
@@ -63,22 +145,19 @@ export default function MathFormulaFitBox({ html, isBlock = false }: MathFormula
       if (!cancelled) fitFormulaIntoContainer(box);
     };
     refit();
+    if (isStaging) return () => { cancelled = true; };
 
-    const targetEl = !isStaging
-      ? (box.closest("button, [data-math-fit-container='true'], div, p, li, td, th") as HTMLElement | null) ||
-        box.parentElement
-      : null;
-    const observer =
-      targetEl && typeof ResizeObserver !== "undefined" ? new ResizeObserver(refit) : null;
-    if (observer && targetEl) observer.observe(targetEl);
-    if (!isStaging) {
-      document.fonts?.ready.then(refit).catch(() => {});
-    }
+    const targetEl =
+      (box.closest("button, [data-math-fit-container='true'], div, p, li, td, th") as HTMLElement | null) ||
+      box.parentElement;
+    const unobserve = targetEl ? observeSharedResize(targetEl, refit) : () => {};
+    const unsubFonts = subscribeSharedFontsReady(refit);
     return () => {
       cancelled = true;
-      observer?.disconnect();
+      unobserve();
+      unsubFonts();
     };
-  }, [html]);
+  }, [html, skipFitCheck]);
 
   return (
     <bdi

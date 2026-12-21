@@ -106,7 +106,7 @@ function hasArabicAdjacentProse(
   );
 }
 
-export default function SafeKaTeXBiDiMathRenderer({
+function SafeKaTeXBiDiMathRenderer({
   text,
   numeralMode = "western",
   notationLanguage = "english",
@@ -119,6 +119,7 @@ export default function SafeKaTeXBiDiMathRenderer({
   const renderFormula = (latex: string) => (
     <MathFormulaFitBox
       html={renderKatexHtmlCached(localizeCanonicalLatex(latex, numeralMode, notationLanguage))}
+      rawLatexLength={latex.length}
     />
   );
 
@@ -281,7 +282,56 @@ export default function SafeKaTeXBiDiMathRenderer({
         continue;
       }
       if (node.kind === "math") {
+        const nextNode = nodes[idx + 1];
+        const punctMatch =
+          nextNode?.kind === "text"
+            ? nextNode.value.match(/^\s*([.؟!،؛:]+)(.*)$/s)
+            : null;
+        if (punctMatch && nextNode?.kind === "text") {
+          const [, gluedPunct, restText] = punctMatch;
+          rendered.push(
+            <span key={`${idx}-mp`} className="whitespace-nowrap">
+              {renderFormula(node.latex)}
+              <span className="math-prose-segment">{gluedPunct}</span>
+            </span>
+          );
+          if (restText) {
+            const localizedRest = localizeGeometricEntitiesInPlainText(restText, notationLanguage);
+            rendered.push(
+              <span key={`${idx}-mpr`} className="math-prose-segment">
+                {formatNumeralsByModeSSOT(localizedRest, numeralMode)}
+              </span>
+            );
+          }
+          idx += 1;
+          continue;
+        }
         rendered.push(<React.Fragment key={idx}>{renderFormula(node.latex)}</React.Fragment>);
+        continue;
+      }
+      const nextAfterQty = nodes[idx + 1];
+      const qtyPunctMatch =
+        nextAfterQty?.kind === "text"
+          ? nextAfterQty.value.match(/^\s*([.؟!،؛:]+)(.*)$/s)
+          : null;
+      if (qtyPunctMatch && nextAfterQty?.kind === "text") {
+        const [, gluedPunct, restText] = qtyPunctMatch;
+        rendered.push(
+          <span key={idx} className="whitespace-nowrap">
+            {renderFormula(node.latex)}
+            {"\u00A0"}
+            <span className="math-prose-segment">{node.unit}{gluedPunct}</span>
+          </span>
+        );
+        if (restText) {
+          const localizedRest = localizeGeometricEntitiesInPlainText(restText, notationLanguage);
+          rendered.push(
+            <span key={`${idx}-qpr`} className="math-prose-segment">
+              {formatNumeralsByModeSSOT(localizedRest, numeralMode)}
+            </span>
+          );
+        }
+        idx += 1;
         continue;
       }
       rendered.push(
@@ -320,3 +370,5 @@ export default function SafeKaTeXBiDiMathRenderer({
     </span>
   );
 }
+
+export default React.memo(SafeKaTeXBiDiMathRenderer);

@@ -17,7 +17,11 @@ import { expandCapsuleIntoFlowReadyAnchors } from "./worksheet-laws-table-flow-s
 import { estimateQuestionMinTableWidthPx } from "./ultra-wide-table-page-detector";
 import { buildOfficialExamBookletFlowItems } from "./official-exam-booklet-flow-builder";
 import type { FlowItem } from "./flow-item-model";
-import { hasMeaningfulMcqExplanation } from "./mcq-explanation-extractor-helper";
+import {
+  buildAnswerBookletEssaySectionTitle,
+  hasMeaningfulMcqExplanation,
+  isPrimaryLevelQuestionsList,
+} from "./mcq-explanation-extractor-helper";
 
 export const MODULE_ID_FLOW_ITEMS_BUILDER = "flow_items_builder" as const;
 
@@ -213,7 +217,10 @@ export function buildFlowItems(params: {
           id: "flow-exam-ans-essay-header",
           kind: "official_practice_header",
           span: "full",
-          titleArabic: hasMcqs ? "ثانياً: شرح وإجابات الأسئلة المقالية والبرهان" : "شرح وإجابات الأسئلة المقالية والبرهان",
+          titleArabic: buildAnswerBookletEssaySectionTitle({
+            hasMcqExplanationsSection: explainedExamMcqs.length > 0,
+            isPrimaryLevel: isPrimaryLevelQuestionsList(questions),
+          }),
           countBadgeArabic: `${essayExamAnswerables.length} مسألة`,
           isHomework: false,
         });
@@ -304,7 +311,10 @@ export function buildFlowItems(params: {
         id: "flow-classic-ans-essay-header",
         kind: "official_practice_header",
         span: "full",
-        titleArabic: hasMcqs ? "ثانياً: شرح وإجابات الأسئلة المقالية والبرهان" : "شرح وإجابات الأسئلة المقالية والبرهان",
+        titleArabic: buildAnswerBookletEssaySectionTitle({
+          hasMcqExplanationsSection: explainedClassicMcqs.length > 0,
+          isPrimaryLevel: isPrimaryLevelQuestionsList(nonExampleQuestions),
+        }),
         countBadgeArabic: `${essayClassicAnswerables.length} مسألة`,
         isHomework: false,
       });
