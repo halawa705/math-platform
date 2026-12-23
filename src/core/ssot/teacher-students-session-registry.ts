@@ -21,6 +21,8 @@ export interface RegisteredStudentRecordSSOT {
   readonly passwordPin: string;
   readonly gradeId: string;
   readonly gradeNameAr: string;
+  readonly avatarUrl?: string;
+  readonly approvalStatus?: "pending" | "approved" | "rejected";
   readonly isSibling?: boolean;
   readonly createdAtIso: string;
 }

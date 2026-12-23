@@ -48,9 +48,11 @@ export default function StudentCodeLoginForm({
   const [regPhone, setRegPhone] = useState("");
   const [regPin, setRegPin] = useState("");
   const [regGradeId, setRegGradeId] = useState("prep-3");
+  const [regInviteCode, setRegInviteCode] = useState("");
   const [isSiblingAccount, setIsSiblingAccount] = useState(false);
   const [highlightSiblingToggle, setHighlightSiblingToggle] = useState(false);
   const [newlyCreatedStudent, setNewlyCreatedStudent] = useState<RegisteredStudentRecordSSOT | null>(null);
+  const [isPendingApproval, setIsPendingApproval] = useState(false);
   const [isResetOpen, setIsResetOpen] = useState(false);
   const [approvedResetStudent, setApprovedResetStudent] = useState<ApprovedResetStudentInfo | null>(null);
   const [showLoginPin, setShowLoginPin] = useState(false);
@@ -108,6 +110,7 @@ export default function StudentCodeLoginForm({
         studentPhone: regPhone,
         passwordPin: regPin,
         gradeId: regGradeId,
+        inviteCode: regInviteCode,
         rememberMe,
         isSiblingAccount,
       });
@@ -116,6 +119,7 @@ export default function StudentCodeLoginForm({
         if (out.needsSiblingFlag) setHighlightSiblingToggle(true);
         return;
       }
+      setIsPendingApproval(Boolean(out.pendingApproval));
       setNewlyCreatedStudent(out.student);
     } finally {
       setIsSubmitting(false);
@@ -126,7 +130,13 @@ export default function StudentCodeLoginForm({
     return (
       <StudentRegistrationSuccessCard
         student={newlyCreatedStudent}
+        pendingApproval={isPendingApproval}
         onEnterPortal={() => onStudentSubmit(newlyCreatedStudent)}
+        onBackToLogin={() => {
+          setNewlyCreatedStudent(null);
+          setIsPendingApproval(false);
+          setMode("login");
+        }}
       />
     );
   }
@@ -256,6 +266,22 @@ export default function StudentCodeLoginForm({
             <select value={regGradeId} onChange={(e) => setRegGradeId(e.target.value)} className={PLATFORM_UI_SSOT.input}>
               {enabledGrades.map((g) => (<option key={g.id} value={g.id}>{g.nameArabic}</option>))}
             </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              كود الدعوة السري (اختياري للتفعيل الفوري):
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              value={regInviteCode}
+              onChange={(e) => setRegInviteCode(e.target.value.toUpperCase())}
+              placeholder="اتركه فارغاً لطلب موافقة المعلم"
+              className={`${PLATFORM_UI_SSOT.input} font-mono uppercase`}
+            />
+            <p className="mt-1 text-[11px] font-bold text-[var(--text-secondary)]">
+              التسجيل مخصص لطلاب أ/ إسلام حلاوة فقط — يُفعَّل الحساب في الموقع والتطبيق معاً بعد الموافقة أو كود الدعوة.
+            </p>
           </div>
           <StudentSiblingConsentToggle
             checked={isSiblingAccount}

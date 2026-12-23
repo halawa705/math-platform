@@ -123,10 +123,16 @@ export async function attemptNewStudentRegistration(params: {
   readonly studentPhone: string;
   readonly passwordPin: string;
   readonly gradeId: string;
+  readonly inviteCode?: string;
   readonly rememberMe: boolean;
   readonly isSiblingAccount?: boolean;
 }): Promise<
-  | { readonly ok: true; readonly student: RegisteredStudentRecordSSOT }
+  | {
+      readonly ok: true;
+      readonly student: RegisteredStudentRecordSSOT;
+      readonly pendingApproval?: boolean;
+      readonly message?: string;
+    }
   | { readonly ok: false; readonly message: string; readonly needsSiblingFlag?: boolean }
 > {
   if (!params.fullNameAr.trim() || params.fullNameAr.trim().length < 5) {
@@ -148,28 +154,38 @@ export async function attemptNewStudentRegistration(params: {
         studentPhone: params.studentPhone.trim(),
         passwordPin: params.passwordPin.trim(),
         gradeId: params.gradeId,
+        inviteCode: params.inviteCode?.trim() || "",
         isSiblingAccount: Boolean(params.isSiblingAccount),
       }),
     });
     const data = (await regRes.json()) as {
       success: boolean;
+      pendingApproval?: boolean;
+      message?: string;
       code?: string;
       student?: RegisteredStudentRecordSSOT;
       error?: string;
     };
     if (regRes.ok && data.success && data.student) {
-      saveRememberedSessionSSOT(
-        {
-          role: "student",
-          studentCode: data.student.studentCode,
-          studentNameAr: data.student.fullNameAr,
-          gradeId: data.student.gradeId,
-          isSibling: Boolean(data.student.isSibling),
-          savedAtIso: new Date().toISOString(),
-        },
-        params.rememberMe
-      );
-      return { ok: true, student: data.student };
+      if (!data.pendingApproval) {
+        saveRememberedSessionSSOT(
+          {
+            role: "student",
+            studentCode: data.student.studentCode,
+            studentNameAr: data.student.fullNameAr,
+            gradeId: data.student.gradeId,
+            isSibling: Boolean(data.student.isSibling),
+            savedAtIso: new Date().toISOString(),
+          },
+          params.rememberMe
+        );
+      }
+      return {
+        ok: true,
+        student: data.student,
+        pendingApproval: Boolean(data.pendingApproval),
+        message: data.message,
+      };
     }
     return {
       ok: false,

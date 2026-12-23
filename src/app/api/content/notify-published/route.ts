@@ -15,7 +15,7 @@ import {
   readCookieFromRequest,
   sbInsert,
 } from "@/core/auth/exam-server-supabase-helper";
-import { sendGradeTopicFcmNotification } from "@/core/notifications/firebase-fcm-v1-topic-dispatcher";
+import { publishSupabaseGradeNotification } from "@/core/notifications/supabase-unified-notification-publisher";
 import { extractCleanGameQuestionsFromIR } from "@/core/game-bank/notebooklm-game-question-extractor";
 import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 
@@ -81,13 +81,15 @@ export async function POST(req: Request) {
         "homework_code"
       );
 
-      const fcm = await sendGradeTopicFcmNotification({
+      const notification = await publishSupabaseGradeNotification({
         gradeId,
-        contentType: "homework",
+        kind: "homework",
         titleAr,
+        bodyAr: "تم نشر واجب إلكتروني جديد لصفك الدراسي",
         lessonTitleAr,
-        homeworkId: homeworkCode,
-        tab: "homework",
+        unitTitleAr: (body.unitTitleAr || "الوحدة الأولى").trim(),
+        externalItemId: homeworkCode,
+        deepLinkTab: "homework",
       });
 
       const gameRows = Array.isArray(body.questions)
@@ -105,7 +107,7 @@ export async function POST(req: Request) {
         success: true,
         kind: "homework",
         gameBankSyncedCount: gameRows.length,
-        fcm,
+        fcm: notification,
       });
     }
 
@@ -132,15 +134,22 @@ export async function POST(req: Request) {
         await sbInsert("drive_archived_documents", baseRow);
       }
 
-      const fcm = await sendGradeTopicFcmNotification({
+      const docKindLower = (body.docKind || "").toLowerCase();
+      const notifKind = docKindLower.includes("review") ? "review" : "booklet";
+      const notification = await publishSupabaseGradeNotification({
         gradeId,
-        contentType: "document",
+        kind: notifKind,
         titleAr,
+        bodyAr:
+          notifKind === "review"
+            ? "تمت إضافة مراجعة نهائية / شهرية جديدة لصفك"
+            : "تمت إضافة مذكرة شرح جديدة لصفك",
         lessonTitleAr,
-        tab: "booklets",
+        externalItemId: body.driveFileId || `doc_${gradeId}_${Date.now()}`,
+        deepLinkTab: "booklets",
       });
 
-      return NextResponse.json({ success: true, kind: "document", fcm });
+      return NextResponse.json({ success: true, kind: "document", fcm: notification });
     }
 
     return NextResponse.json(

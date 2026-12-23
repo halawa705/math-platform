@@ -67,12 +67,9 @@ export default function SettingsFcmNotificationsCard() {
         setStatus((prev) => (prev ? { ...prev, stats: data.stats } : { configured: true, stats: data.stats }));
       }
       if (data.success) {
-        setTestNotice(`✓ تم إرسال إشعار تجريبي بنجاح إلى طلاب الصف (${data.outcome?.topic || selectedGradeId}).`);
+        setTestNotice("✓ تم نشر إشعار تجريبي بنجاح في قناة Supabase الموحدة لتطبيق الطالب.");
       } else {
-        const reason = data.outcome?.skippedReason === "missing_credentials"
-          ? "مفتاح Firebase غير مضاف بعد في إعدادات الاستضافة."
-          : `تعذر الإرسال (${data.outcome?.skippedReason || "خطأ اتصال"}${data.outcome?.status ? ` - ${data.outcome.status}` : ""}).`;
-        setTestNotice(`⚠️ ${reason}`);
+        setTestNotice("⚠️ تعذر حفظ الإشعار التجريبي في Supabase.");
       }
     } catch {
       setTestNotice("⚠️ تعذر الاتصال بالخادم لإرسال الإشعار التجريبي.");
@@ -89,10 +86,14 @@ export default function SettingsFcmNotificationsCard() {
       <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
         <div className="space-y-0.5">
           <div className="text-xs font-black text-[var(--text-primary)]">
-            {loading ? "جاري فحص اتصال الإشعارات..." : configured ? `✓ متصل بمشروع Firebase (${status?.projectId || "apps-academy-47843"})` : "⚠️ الإشعارات غير مفعلة بعد على الخادم"}
+            {loading
+              ? "جاري فحص اتصال الإشعارات..."
+              : configured
+                ? "✓ متصل بإشعارات Supabase الموحدة لتطبيق الطالب — بدون Firebase"
+                : "⚠️ الإشعارات غير مفعلة بعد على الخادم"}
           </div>
           <div className="text-[11px] font-bold text-[var(--text-secondary)]">
-            إجمالي الإشعارات المرسلة للموبايل: {totalSent}
+            إجمالي الإشعارات المنشورة للتطبيق: {totalSent}
             {status?.stats?.lastTitleAr ? ` • آخر إشعار: ${status.stats.lastTitleAr}` : ""}
           </div>
         </div>

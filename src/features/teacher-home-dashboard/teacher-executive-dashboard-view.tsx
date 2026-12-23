@@ -40,6 +40,7 @@ import {
 import { subscribeToSupabaseRealtimeTables } from "@/core/supabase/supabase-realtime-submissions-channel";
 import HonorRollPodium from "./honor-roll-podium";
 import TeacherPinResetRequestsBanner from "./teacher-pin-reset-requests-banner";
+import TeacherPendingRegistrationsBanner from "./teacher-pending-registrations-banner";
 import CloudStorageHealthWarningCard from "./cloud-storage-health-warning-card";
 import GradeDeepDiagnosticAnalyticsPanel from "./grade-deep-diagnostic-analytics-panel";
 import DashboardOverviewChartsPanel from "./dashboard-overview-charts-panel";
@@ -187,6 +188,8 @@ export default function TeacherExecutiveDashboardView() {
             </Link>
           </div>
         </section>
+
+        <TeacherPendingRegistrationsBanner refreshTick={refreshTick} />
 
         <TeacherPinResetRequestsBanner refreshTick={refreshTick} />
 

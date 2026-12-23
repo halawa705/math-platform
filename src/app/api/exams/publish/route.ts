@@ -15,7 +15,7 @@ import {
   sbInsert,
 } from "@/core/auth/exam-server-supabase-helper";
 import { splitExamIntoPublicAndKey } from "@/core/exam-grading/online-exam-public-key-splitter";
-import { sendGradeTopicFcmNotification } from "@/core/notifications/firebase-fcm-v1-topic-dispatcher";
+import { publishSupabaseGradeNotification } from "@/core/notifications/supabase-unified-notification-publisher";
 import { extractCleanGameQuestionsFromIR } from "@/core/game-bank/notebooklm-game-question-extractor";
 import type { QuestionAssessmentIR } from "@math-pdf-core/ir/question-assessment-ir";
 
@@ -112,13 +112,15 @@ export async function POST(req: Request) {
       "exam_code"
     );
 
-    const fcm = await sendGradeTopicFcmNotification({
+    const notification = await publishSupabaseGradeNotification({
       gradeId,
-      contentType: "exam",
+      kind: "exam",
       titleAr,
+      bodyAr: `اختبار إلكتروني جديد متاح الآن (${durationMinutes} دقيقة)`,
       lessonTitleAr,
-      examId: examCode,
-      tab: "live_exam",
+      unitTitleAr,
+      externalItemId: examCode,
+      deepLinkTab: "live_exam",
     });
 
     const gameRows = extractCleanGameQuestionsFromIR({
@@ -140,7 +142,7 @@ export async function POST(req: Request) {
       publicQuestions,
       publishedAtIso,
       expiresAtIso,
-      fcm,
+      fcm: notification,
     });
   } catch {
     return NextResponse.json(

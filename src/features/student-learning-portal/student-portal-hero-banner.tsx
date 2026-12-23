@@ -19,6 +19,7 @@ export default function StudentPortalHeroBanner({
   isTeacherPreview,
   studentName,
   studentCode,
+  avatarUrl,
   studentGradeId,
   gradeName,
   enabledGrades,
@@ -27,6 +28,7 @@ export default function StudentPortalHeroBanner({
   readonly isTeacherPreview: boolean;
   readonly studentName: string;
   readonly studentCode?: string;
+  readonly avatarUrl?: string;
   readonly studentGradeId: string;
   readonly gradeName: string;
   readonly enabledGrades: readonly CurriculumGradeNode[];
@@ -40,15 +42,24 @@ export default function StudentPortalHeroBanner({
   return (
     <section className="platform-hero-banner rounded-3xl p-5 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1 min-w-0">
-          <h1 className="text-lg sm:text-xl font-black">{greeting}</h1>
-          <div className="text-xs font-bold text-[var(--hero-muted)] flex flex-wrap items-center gap-2">
-            <span>{gradeName}</span>
-            {studentCode && !isTeacherPreview && (
-              <span className="px-2.5 py-0.5 rounded-full bg-white/12 border border-white/15 font-mono text-[11px] text-[var(--hero-fg)]">
-                كودك: {studentCode.replace(/^MATH-/i, "")}
-              </span>
-            )}
+        <div className="flex items-center gap-3 min-w-0">
+          {!isTeacherPreview && avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={studentName}
+              className="w-12 h-12 rounded-full object-cover border-2 border-[var(--brand-gold)] shrink-0 shadow-xs"
+            />
+          ) : null}
+          <div className="space-y-1 min-w-0">
+            <h1 className="text-lg sm:text-xl font-black">{greeting}</h1>
+            <div className="text-xs font-bold text-[var(--hero-muted)] flex flex-wrap items-center gap-2">
+              <span>{gradeName}</span>
+              {studentCode && !isTeacherPreview && (
+                <span className="px-2.5 py-0.5 rounded-full bg-white/12 border border-white/15 font-mono text-[11px] text-[var(--hero-fg)]">
+                  كودك: {studentCode.replace(/^MATH-/i, "")}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

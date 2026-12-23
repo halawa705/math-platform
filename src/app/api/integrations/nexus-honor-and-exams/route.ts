@@ -8,6 +8,8 @@
 
 import { NextResponse } from "next/server";
 import { sbSelect } from "@/core/auth/exam-server-supabase-helper";
+import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
+import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 import {
   buildNexusActiveExamsSyncList,
   computeNexusGradeHonorRollTopThree,
@@ -68,12 +70,52 @@ export async function GET(req: Request) {
     const { studentsNeedingAttention, studentStreaksByCode } =
       computeNexusStudentAttentionAndStreaks(safeSubmissions);
 
+    const winnerCodes = Array.from(
+      new Set(
+        annotatedHonorRoll.flatMap((g) => g.winners.map((w) => w.studentCode))
+      )
+    );
+    const avatarByCode: Record<string, string> = {};
+    if (winnerCodes.length > 0) {
+      try {
+        const avRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/rpc/get_student_public_avatars`,
+          {
+            method: "POST",
+            headers: buildSupabaseServerHeaders(),
+            body: JSON.stringify({ p_student_codes: winnerCodes }),
+            cache: "no-store",
+          }
+        );
+        if (avRes.ok) {
+          const avRows = (await avRes.json()) as Array<{
+            student_code?: string;
+            avatar_url?: string;
+          }>;
+          for (const row of avRows) {
+            if (row.student_code && row.avatar_url) {
+              avatarByCode[row.student_code.toUpperCase()] = row.avatar_url;
+            }
+          }
+        }
+      } catch {
+        // avatar enrichment is non-blocking
+      }
+    }
+    const honorRollWithAvatars = annotatedHonorRoll.map((grade) => ({
+      ...grade,
+      winners: grade.winners.map((w) => ({
+        ...w,
+        avatarUrl: avatarByCode[w.studentCode.toUpperCase()] || "",
+      })),
+    }));
+
     return NextResponse.json({
       success: true,
       generatedAtIso: new Date().toISOString(),
       announcementText,
       activeExams: buildNexusActiveExamsSyncList(safeExams),
-      honorRollByGrade: annotatedHonorRoll,
+      honorRollByGrade: honorRollWithAvatars,
       pendingTelegramAnnouncements,
       studentsNeedingAttention,
       studentStreaksByCode,

@@ -17,10 +17,14 @@ export const MODULE_ID_STUDENT_REGISTRATION_SUCCESS_CARD =
 
 export default function StudentRegistrationSuccessCard({
   student,
+  pendingApproval = false,
   onEnterPortal,
+  onBackToLogin,
 }: {
   readonly student: RegisteredStudentRecordSSOT;
+  readonly pendingApproval?: boolean;
   readonly onEnterPortal: () => void;
+  readonly onBackToLogin?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -37,11 +41,18 @@ export default function StudentRegistrationSuccessCard({
   return (
     <div className="p-5 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--brand-gold)]/50 space-y-4 text-center">
       <div className="w-12 h-12 mx-auto rounded-2xl bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] flex items-center justify-center">
-        <PlatformVectorIcon name="sparkles" className="w-6 h-6" />
+        <PlatformVectorIcon name={pendingApproval ? "clock" : "sparkles"} className="w-6 h-6" />
       </div>
       <h3 className="text-base font-black text-[var(--text-primary)]">
-        تم إنشاء حسابك بنجاح يا {student.fullNameAr}!
+        {pendingApproval
+          ? `تم استلام طلب تسجيلك يا ${student.fullNameAr}`
+          : `تم إنشاء حسابك بنجاح يا ${student.fullNameAr}!`}
       </h3>
+      {pendingApproval && (
+        <p className="text-xs font-bold text-[var(--text-secondary)] leading-relaxed bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl px-3 py-2.5">
+          حسابك الآن قيد المراجعة من أ/ إسلام حلاوة. فور الموافقة سيُفتح لك الموقع وتطبيق الطالب معاً بنفس الكود والرقم السري.
+        </p>
+      )}
       {student.isSibling && (
         <span className="inline-block px-3 py-1 rounded-full bg-[var(--brand-gold)]/15 text-[var(--brand-gold)] border border-[var(--brand-gold)]/40 text-[11px] font-black">
           تم وسم الحساب تلقائياً بشارة «إخوة»
@@ -76,10 +87,20 @@ export default function StudentRegistrationSuccessCard({
       <p className="text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/70 rounded-xl px-3 py-2">
         📸 التقط لقطة شاشة (Screenshot) لهذه البطاقة واحفظ الكود والرقم السري للدخول من أي جهاز آخر.
       </p>
-      <button type="button" onClick={onEnterPortal} className={`${PLATFORM_UI_SSOT.primaryButton} w-full`}>
-        <span>الدخول الآن إلى منصتي التعليمية</span>
-        <PlatformVectorIcon name="chevron-left" className="w-4 h-4" />
-      </button>
+      {pendingApproval ? (
+        <button
+          type="button"
+          onClick={onBackToLogin}
+          className={`${PLATFORM_UI_SSOT.primaryButton} w-full`}
+        >
+          <span>العودة لشاشة تسجيل الدخول</span>
+        </button>
+      ) : (
+        <button type="button" onClick={onEnterPortal} className={`${PLATFORM_UI_SSOT.primaryButton} w-full`}>
+          <span>الدخول الآن إلى منصتي التعليمية</span>
+          <PlatformVectorIcon name="chevron-left" className="w-4 h-4" />
+        </button>
+      )}
     </div>
   );
 }

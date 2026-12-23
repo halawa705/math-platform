@@ -23,6 +23,8 @@ interface StudentDbRow {
   readonly full_name: string;
   readonly grade_id: string;
   readonly grade_name_ar?: string | null;
+  readonly avatar_url?: string | null;
+  readonly approval_status?: string | null;
   readonly created_at: string;
 }
 
@@ -44,7 +46,7 @@ export async function GET(req: Request) {
 
     const [studentsRes, siblingRes] = await Promise.all([
       fetch(
-        `${SUPABASE_URL}/rest/v1/students?${gradeFilter}select=id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,created_at&order=created_at.asc`,
+        `${SUPABASE_URL}/rest/v1/students?${gradeFilter}approval_status=eq.approved&select=id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,avatar_url,approval_status,created_at&order=created_at.asc`,
         { method: "GET", headers: buildSupabaseServerHeaders(), cache: "no-store" }
       ),
       fetch(
@@ -80,6 +82,8 @@ export async function GET(req: Request) {
         passwordPin: "",
         gradeId: r.grade_id,
         gradeNameAr: r.grade_name_ar || "",
+        avatarUrl: r.avatar_url || "",
+        approvalStatus: (r.approval_status as "pending" | "approved" | "rejected") || "approved",
         isSibling: Boolean(siblingCodes[r.student_code.toUpperCase()]),
         createdAtIso: r.created_at || new Date().toISOString(),
       }));

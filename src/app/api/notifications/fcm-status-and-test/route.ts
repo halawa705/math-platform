@@ -1,8 +1,8 @@
 /**
  * @file route.ts
- * @description نقطة فحص حالة اتصال Firebase Cloud Messaging وإرسال إشعار تجريبي فوري للمعلم المالك
+ * @description نقطة فحص حالة إشعارات Supabase الموحدة وإرسال إشعار تجريبي فوري للمعلم المالك
  * (`/api/notifications/fcm-status-and-test`).
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 95 سطراً).
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 75 سطراً).
  */
 
 import { NextResponse } from "next/server";
@@ -12,10 +12,9 @@ import {
 } from "@/core/auth/teacher-auth-server-ssot";
 import { readCookieFromRequest } from "@/core/auth/exam-server-supabase-helper";
 import {
-  resolveFirebaseCredentialsFromEnv,
-  sendGradeTopicFcmNotification,
-} from "@/core/notifications/firebase-fcm-v1-topic-dispatcher";
-import { loadFcmNotificationStatsServer } from "@/core/notifications/fcm-notification-stats-store";
+  loadUnifiedNotificationStatsServer,
+  publishSupabaseGradeNotification,
+} from "@/core/notifications/supabase-unified-notification-publisher";
 
 async function requireTeacher(req: Request): Promise<boolean> {
   const token = readCookieFromRequest(req, TEACHER_AUTH_COOKIE_NAME);
@@ -29,12 +28,12 @@ export async function GET(req: Request) {
       { status: 401 }
     );
   }
-  const creds = resolveFirebaseCredentialsFromEnv();
-  const stats = await loadFcmNotificationStatsServer();
+  const stats = await loadUnifiedNotificationStatsServer();
   return NextResponse.json({
     success: true,
-    configured: Boolean(creds),
-    projectId: creds?.projectId ?? null,
+    configured: true,
+    provider: "supabase",
+    projectId: "ribcyosvoiwtrpynyzjp",
     stats,
   });
 }
@@ -48,14 +47,16 @@ export async function POST(req: Request) {
   }
   const body = (await req.json().catch(() => ({}))) as { gradeId?: string };
   const gradeId = (body.gradeId || "prep-3").trim();
-  const outcome = await sendGradeTopicFcmNotification({
+  const outcome = await publishSupabaseGradeNotification({
     gradeId,
-    contentType: "exam",
+    kind: "announcement",
     titleAr: "إشعار تجريبي من منصة الرياضيات",
-    lessonTitleAr: "اختبار اتصال الإشعارات الفورية بتطبيق الطالب",
-    tab: "live_exam",
+    bodyAr: "اختبار اتصال الإشعارات الموحدة عبر Supabase بتطبيق الطالب",
+    lessonTitleAr: "إشعار تجريبي",
+    externalItemId: `test_${Date.now()}`,
+    deepLinkTab: "overview",
   });
-  const stats = await loadFcmNotificationStatsServer();
+  const stats = await loadUnifiedNotificationStatsServer();
   return NextResponse.json({
     success: outcome.sent,
     outcome,

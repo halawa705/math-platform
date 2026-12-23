@@ -6,6 +6,7 @@
  * تعرض المراكز الثلاثة بتدرج بصري أنيق (الأول بالمنتصف مرتفعاً بإطار ذهبي) متناغم مع الوضعين النهاري والليلي.
  */
 
+import { useEffect, useState } from "react";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import type { HonorStudentEntry } from "./grade-honor-roll-ssot";
 
@@ -34,6 +35,32 @@ export default function HonorRollPodium({
   minPercentage,
   showStudentCodes = false,
 }: HonorRollPodiumProps) {
+  const [liveAvatars, setLiveAvatars] = useState<Readonly<Record<string, string>>>({});
+  const [brokenCodes, setBrokenCodes] = useState<Readonly<Record<string, boolean>>>({});
+
+  const codesKey = entries
+    .map((e) => e.studentCode.toUpperCase())
+    .sort()
+    .join(",");
+
+  useEffect(() => {
+    if (!codesKey) return;
+    let active = true;
+    fetch(`/api/students/public-avatars?codes=${encodeURIComponent(codesKey)}`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { success?: boolean; avatars?: Record<string, string> } | null) => {
+        if (active && data?.success && data.avatars) {
+          setLiveAvatars(data.avatars);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [codesKey]);
+
   const subtitle =
     entries.length > 0
       ? `${gradeNameAr} — أوائل آخر اختبار منتهٍ${finalizedExamTitleAr ? ` (${finalizedExamTitleAr})` : ""} (من ${minPercentage}٪ فأكثر)${hasActiveExam ? " • وتُعلَن نتائج الاختبار الجاري بعد انتهاء موعده" : ""}`
@@ -68,6 +95,11 @@ export default function HonorRollPodium({
             );
           }
 
+          const codeKey = entry.studentCode.toUpperCase();
+          const avatarSrc = brokenCodes[codeKey]
+            ? ""
+            : liveAvatars[codeKey] || entry.avatarUrl || "";
+
           return (
             <div
               key={index}
@@ -83,17 +115,49 @@ export default function HonorRollPodium({
                     : "px-4 pt-3.5 pb-3.5 sm:order-3"
               }`}
             >
-              <div
-                className={`mx-auto rounded-full flex items-center justify-center font-black ${
-                  isFirst
-                    ? "w-10 h-10 bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] shadow-xs"
-                    : "w-8 h-8 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] text-xs"
-                }`}
-              >
-                {isFirst ? (
-                  <PlatformVectorIcon name="crown" className="w-5 h-5" />
+              <div className="relative mx-auto w-fit">
+                {avatarSrc ? (
+                  <img
+                    src={avatarSrc}
+                    alt={entry.studentNameAr}
+                    onError={() =>
+                      setBrokenCodes((prev) => ({ ...prev, [codeKey]: true }))
+                    }
+                    className={`rounded-full object-cover border-2 ${
+                      isFirst
+                        ? "w-16 h-16 border-[var(--brand-gold)] shadow-sm"
+                        : "w-13 h-13 border-[var(--brand-primary)]/40"
+                    }`}
+                  />
                 ) : (
-                  rankNum
+                  <div
+                    className={`mx-auto rounded-full flex items-center justify-center font-black ${
+                      isFirst
+                        ? "w-12 h-12 bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] shadow-xs"
+                        : "w-10 h-10 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] text-xs"
+                    }`}
+                  >
+                    {isFirst ? (
+                      <PlatformVectorIcon name="crown" className="w-5 h-5" />
+                    ) : (
+                      rankNum
+                    )}
+                  </div>
+                )}
+                {avatarSrc && (
+                  <span
+                    className={`absolute -bottom-1 -left-1 rounded-full flex items-center justify-center font-black border border-[var(--bg-surface)] ${
+                      isFirst
+                        ? "w-6 h-6 bg-[var(--brand-gold)] text-[var(--brand-gold-fg)]"
+                        : "w-5 h-5 bg-[var(--bg-surface)] text-[var(--text-primary)] text-[10px]"
+                    }`}
+                  >
+                    {isFirst ? (
+                      <PlatformVectorIcon name="crown" className="w-3.5 h-3.5" />
+                    ) : (
+                      rankNum
+                    )}
+                  </span>
                 )}
               </div>
 

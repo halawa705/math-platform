@@ -14,6 +14,7 @@ import { isStudentCodeSiblingServer } from "@/core/auth/exam-attempt-state-serve
 import { findStudentPinResetRequestServer } from "@/core/auth/student-pin-reset-server-store";
 import { normalizeStudentPhoneNumber } from "@/core/auth/student-phone-and-name-normalizer";
 import { sanitizePostgrestFilterValue } from "@/core/auth/postgrest-filter-value-sanitizer";
+import { verifyStudentPinPbkdf2 } from "@/core/auth/pbkdf2-student-pin-codec";
 import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
@@ -26,8 +27,22 @@ interface StudentLoginDbRow {
   grade_name_ar?: string | null;
   phone?: string | null;
   pin_code?: string | null;
+  pin_hash?: string | null;
+  pin_salt?: string | null;
+  avatar_url?: string | null;
+  approval_status?: string | null;
   is_active?: boolean | null;
   created_at: string;
+}
+
+async function doesStudentRowMatchPin(
+  row: StudentLoginDbRow,
+  pin: string
+): Promise<boolean> {
+  if (row.pin_hash && row.pin_salt) {
+    return verifyStudentPinPbkdf2(pin, row.pin_hash, row.pin_salt);
+  }
+  return Boolean(row.pin_code && row.pin_code === pin);
 }
 
 export async function POST(request: Request) {
@@ -59,7 +74,7 @@ export async function POST(request: Request) {
 
     const query = new URLSearchParams({
       select:
-        "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,pin_code,is_active,created_at",
+        "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,pin_code,pin_hash,pin_salt,avatar_url,approval_status,is_active,created_at",
       or: `(${orFilters.join(",")})`,
       limit: "5",
     });
@@ -116,7 +131,10 @@ export async function POST(request: Request) {
           { status: 409 }
         );
       }
-      const pinMatches = rows.filter((r) => r.pin_code === pin);
+      const pinMatchChecks = await Promise.all(
+        rows.map(async (r) => ({ row: r, matched: await doesStudentRowMatchPin(r, pin) }))
+      );
+      const pinMatches = pinMatchChecks.filter((x) => x.matched).map((x) => x.row);
       if (pinMatches.length === 0) {
         for (const r of rows) {
           const approvedReq = await findStudentPinResetRequestServer(r.student_code);
@@ -164,7 +182,8 @@ export async function POST(request: Request) {
           },
         });
       }
-      if (studentRow.pin_code && studentRow.pin_code !== pin) {
+      const pinOk = await doesStudentRowMatchPin(studentRow, pin);
+      if ((studentRow.pin_hash && studentRow.pin_salt || studentRow.pin_code) && !pinOk) {
         if (resetReq?.status === "pending") {
           return NextResponse.json(
             {
@@ -180,6 +199,27 @@ export async function POST(request: Request) {
           { status: 401 }
         );
       }
+    }
+
+    if (studentRow.approval_status === "pending") {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "حسابك بانتظار موافقة أ/ إسلام حلاوة — ستتمكن من الدخول للموقع والتطبيق فور قبول طلبك.",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (studentRow.approval_status === "rejected") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "تم رفض طلب التسجيل. يرجى التواصل مع المعلم.",
+        },
+        { status: 403 }
+      );
     }
 
     if (studentRow.is_active === false) {
@@ -204,6 +244,8 @@ export async function POST(request: Request) {
       passwordPin: "",
       gradeId: studentRow.grade_id,
       gradeNameAr: studentRow.grade_name_ar || "",
+      avatarUrl: studentRow.avatar_url || "",
+      approvalStatus: studentRow.approval_status || "approved",
       isSibling,
       createdAtIso: studentRow.created_at || new Date().toISOString(),
     };

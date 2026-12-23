@@ -78,6 +78,7 @@ export default function StudentLearningPortalView() {
   const [isTeacherPreview, setIsTeacherPreview] = useState<boolean>(false);
   const [studentCode, setStudentCode] = useState<string | undefined>(undefined);
   const [studentName, setStudentName] = useState<string>("");
+  const [studentAvatarUrl, setStudentAvatarUrl] = useState<string>("");
   const [studentGradeId, setStudentGradeId] = useState<string>("");
   const [targetExamId, setTargetExamId] = useState<string>("");
   const [targetHomeworkId, setTargetHomeworkId] = useState<string>("");
@@ -188,6 +189,24 @@ export default function StudentLearningPortalView() {
     };
   }, [ready, studentGradeId, gradeName, studentCode, isTeacherPreview, activeTabId]);
 
+  useEffect(() => {
+    if (!studentCode || isTeacherPreview) return;
+    let active = true;
+    fetch(`/api/students/public-avatars?codes=${encodeURIComponent(studentCode)}`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { success?: boolean; avatars?: Record<string, string> } | null) => {
+        if (active && data?.avatars) {
+          setStudentAvatarUrl(data.avatars[studentCode.toUpperCase()] || "");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [studentCode, isTeacherPreview]);
+
   if (!ready) return <StudentPortalLoadingSkeleton />;
 
   return (
@@ -199,6 +218,7 @@ export default function StudentLearningPortalView() {
           isTeacherPreview={isTeacherPreview}
           studentName={studentName}
           studentCode={studentCode}
+          avatarUrl={studentAvatarUrl}
           studentGradeId={studentGradeId}
           gradeName={gradeName}
           enabledGrades={enabledGrades}

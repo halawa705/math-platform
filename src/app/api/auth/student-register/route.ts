@@ -18,6 +18,8 @@ import {
   normalizeArabicFullNameForComparison,
   normalizeStudentPhoneNumber,
 } from "@/core/auth/student-phone-and-name-normalizer";
+import { hashStudentPinPbkdf2 } from "@/core/auth/pbkdf2-student-pin-codec";
+import { mirrorApprovedMathStudentToNexus } from "@/core/integrations/nexus-owner-student-mirror-helper";
 import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
@@ -63,6 +65,7 @@ export async function POST(request: Request) {
       studentPhone?: string;
       passwordPin?: string;
       gradeId?: string;
+      inviteCode?: string;
       isSiblingAccount?: boolean;
     };
 
@@ -146,6 +149,37 @@ export async function POST(request: Request) {
     const gradeObj = EGYPTIAN_MATH_GRADES_SSOT.find((g) => g.id === gradeId);
     const gradeNameAr = gradeObj?.nameArabic || "الصف الثالث الإعدادي";
     const nowIso = new Date().toISOString();
+    const digest = await hashStudentPinPbkdf2(pin);
+
+    let configuredInviteCode = "";
+    try {
+      const cfgRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/platform_ssot_state?id=eq.owner_ssot&select=identity_json&limit=1`,
+        { headers: sbHeaders(), cache: "no-store" }
+      );
+      if (cfgRes.ok) {
+        const cfgRows = (await cfgRes.json()) as Array<{
+          identity_json?: { registrationInviteCode?: string };
+        }>;
+        configuredInviteCode = (
+          cfgRows[0]?.identity_json?.registrationInviteCode || ""
+        )
+          .trim()
+          .toUpperCase();
+      }
+    } catch {
+      configuredInviteCode = "";
+    }
+
+    const suppliedInvite = (body.inviteCode || "").trim().toUpperCase();
+    const autoApproved =
+      configuredInviteCode.length > 0 && suppliedInvite === configuredInviteCode;
+    const approvalStatus: "approved" | "pending" = autoApproved
+      ? "approved"
+      : "pending";
+    const registrationSource: "invite_code" | "website" = autoApproved
+      ? "invite_code"
+      : "website";
 
     const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/students`, {
       method: "POST",
@@ -157,9 +191,14 @@ export async function POST(request: Request) {
         grade_id: gradeId,
         grade_name_ar: gradeNameAr,
         phone,
-        pin_code: pin,
-        is_active: true,
+        parent_phone: phone,
+        pin_hash: digest.pinHash,
+        pin_salt: digest.pinSalt,
+        approval_status: approvalStatus,
+        registration_source: registrationSource,
+        is_active: autoApproved,
         created_at: nowIso,
+        updated_at: nowIso,
       }),
     });
 
@@ -177,6 +216,19 @@ export async function POST(request: Request) {
       ]);
     }
 
+    if (autoApproved) {
+      await mirrorApprovedMathStudentToNexus({
+        studentCode,
+        fullNameAr: fullName,
+        gradeId,
+        phone,
+        parentPhone: phone,
+        pinHash: digest.pinHash,
+        pinSalt: digest.pinSalt,
+        isActive: true,
+      });
+    }
+
     const createdStudent = {
       id: `student-${Date.now()}`,
       studentCode,
@@ -186,9 +238,23 @@ export async function POST(request: Request) {
       passwordPin: "",
       gradeId,
       gradeNameAr,
+      approvalStatus,
       isSibling,
       createdAtIso: nowIso,
     };
+
+    if (!autoApproved) {
+      return NextResponse.json(
+        {
+          success: true,
+          pendingApproval: true,
+          message:
+            "تم إرسال طلب تسجيلك بنجاح! سيُفعَّل حسابك في الموقع والتطبيق فور موافقة أ/ إسلام حلاوة.",
+          student: createdStudent,
+        },
+        { status: 201 }
+      );
+    }
 
     const token = await createStudentSessionToken(
       createdStudent.studentCode,
@@ -196,7 +262,11 @@ export async function POST(request: Request) {
       { fullNameAr: fullName, isSibling }
     );
 
-    const response = NextResponse.json({ success: true, student: createdStudent });
+    const response = NextResponse.json({
+      success: true,
+      pendingApproval: false,
+      student: createdStudent,
+    });
     response.cookies.set({
       name: STUDENT_AUTH_COOKIE_NAME,
       value: token,

@@ -31,6 +31,8 @@ export interface OwnerTeacherIdentity {
   readonly platformPalettePreset?: "velvet_navy" | "emerald_copper";
   readonly studentAnnouncementText?: string;
   readonly studentAnnouncementUpdatedAt?: string;
+  readonly registrationInviteCode?: string;
+  readonly requireApprovalWithoutInviteCode?: boolean;
   readonly updatedAtMs?: number;
 }
 
@@ -96,6 +98,8 @@ export function sanitizeTeacherIdentity(parsed: Partial<OwnerTeacherIdentity>): 
       parsed.platformPalettePreset === "emerald_copper" ? "emerald_copper" : "velvet_navy",
     studentAnnouncementText: (parsed.studentAnnouncementText ?? "").trim(),
     studentAnnouncementUpdatedAt: parsed.studentAnnouncementUpdatedAt || undefined,
+    registrationInviteCode: (parsed.registrationInviteCode ?? "").trim(),
+    requireApprovalWithoutInviteCode: parsed.requireApprovalWithoutInviteCode !== false,
     updatedAtMs: typeof parsed.updatedAtMs === "number" ? parsed.updatedAtMs : undefined,
   };
 }

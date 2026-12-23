@@ -25,6 +25,7 @@ import SettingsThemePaletteSection from "./settings-theme-palette-section";
 import SettingsGoogleDriveBridgeCard from "./settings-google-drive-bridge-card";
 import SettingsFcmNotificationsCard from "./settings-fcm-notifications-card";
 import SettingsStudentAnnouncementSection from "./settings-student-announcement-section";
+import SettingsRegistrationGateSection from "./settings-registration-gate-section";
 import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
 import {
   PALETTE_UPDATED_EVENT_NAME,
@@ -139,9 +140,17 @@ export default function TeacherPlatformSettingsView() {
         </StudioCollapsibleSectionCard>
 
         <StudioCollapsibleSectionCard
+          icon="shield"
+          titleAr="بوابة تسجيل الطلاب وكود الدعوة السري"
+          summaryAr={identity.registrationInviteCode ? "مفعّل: كود دعوة سري للتفعيل الفوري" : "مغلق: موافقة المعلم إلزامية"}
+        >
+          <SettingsRegistrationGateSection identity={identity} onChange={applyAndPersist} />
+        </StudioCollapsibleSectionCard>
+
+        <StudioCollapsibleSectionCard
           icon="sparkles"
-          titleAr="إشعارات موبايل الطالب (Academy Nexus)"
-          summaryAr="متابعة حالة الربط وإرسال إشعار تجريبي"
+          titleAr="إشعارات موبايل الطالب (Supabase الموحدة)"
+          summaryAr="إشعارات الاختبارات والمذكرات والمراجعات بدون Firebase"
         >
           <SettingsFcmNotificationsCard />
         </StudioCollapsibleSectionCard>

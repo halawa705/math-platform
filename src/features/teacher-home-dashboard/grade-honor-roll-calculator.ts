@@ -25,6 +25,7 @@ export interface HonorStudentEntry {
   readonly studentCode: string;
   readonly gradeId: string;
   readonly averagePercentage: number;
+  readonly avatarUrl?: string;
   readonly isSibling?: boolean;
 }
 
@@ -75,6 +76,10 @@ export function getGradeAnalyticsAndHonorRollSSOT(
   const siblingCodeSet = new Set(
     registeredStudents.filter((s) => s.isSibling).map((s) => s.studentCode.toUpperCase())
   );
+  const avatarByCode = new Map<string, string>();
+  for (const s of registeredStudents) {
+    if (s.avatarUrl) avatarByCode.set(s.studentCode.toUpperCase(), s.avatarUrl);
+  }
 
   const activeExams =
     termFilter === "all"
@@ -146,6 +151,7 @@ export function getGradeAnalyticsAndHonorRollSSOT(
       studentCode: s.studentCode,
       gradeId: s.gradeId,
       averagePercentage: s.percentageScore,
+      avatarUrl: avatarByCode.get(s.studentCode.toUpperCase()),
       isSibling: siblingCodeSet.has(s.studentCode.toUpperCase()),
     }));
 
