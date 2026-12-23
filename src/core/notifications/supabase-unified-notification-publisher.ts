@@ -1,6 +1,6 @@
 /**
  * @file supabase-unified-notification-publisher.ts
- * @description ناشر الإشعارات الموحدة عبر Supabase (`public.math_platform_notifications`) بديلاً عن Firebase FCM
+ * @description ناشر الإشعارات الموحدة عبر Supabase (`public.math_platform_notifications`)
  * بحيث تصل تنبيهات الاختبارات والمذكرات والمراجعات والواجبات وإعلانات الأوائل فوراً إلى تطبيقي الطالب والمعلم.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 115 سطراً).
  */

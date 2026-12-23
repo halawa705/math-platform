@@ -80,15 +80,78 @@ export async function POST(req: Request) {
   try {
     const body = (await req.json()) as {
       studentCode?: string;
-      action?: "approve" | "reject";
+      action?: "approve" | "reject" | "approve_all";
     };
     const studentCode = (body.studentCode || "").trim();
     const action = body.action;
-    if (!studentCode || (action !== "approve" && action !== "reject")) {
+    if (
+      action !== "approve_all" &&
+      (!studentCode || (action !== "approve" && action !== "reject"))
+    ) {
       return NextResponse.json(
         { success: false, error: "بيانات الطلب غير مكتملة." },
         { status: 400 }
       );
+    }
+
+    if (action === "approve_all") {
+      const pendingRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/students?approval_status=eq.pending&select=student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,parent_phone,pin_hash,pin_salt,avatar_url,created_at&limit=100`,
+        { headers: buildSupabaseServerHeaders(), cache: "no-store" }
+      );
+      const pendingRows = pendingRes.ok
+        ? ((await pendingRes.json()) as PendingStudentDbRow[])
+        : [];
+      if (pendingRows.length === 0) {
+        return NextResponse.json({
+          success: true,
+          action,
+          approvedCount: 0,
+          mirroredCount: 0,
+          requests: [],
+        });
+      }
+      const patchAllRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/students?approval_status=eq.pending`,
+        {
+          method: "PATCH",
+          headers: buildSupabaseServerHeaders("return=minimal"),
+          body: JSON.stringify({
+            approval_status: "approved",
+            is_active: true,
+            updated_at: new Date().toISOString(),
+          }),
+        }
+      );
+      if (!patchAllRes.ok) {
+        return NextResponse.json(
+          { success: false, error: "تعذر اعتماد الطلبات في السحابة." },
+          { status: 502 }
+        );
+      }
+      let mirroredCount = 0;
+      for (const target of pendingRows) {
+        const mirror = await mirrorApprovedMathStudentToNexus({
+          studentCode: target.student_code,
+          fullNameAr: target.full_name,
+          gradeId: target.grade_id,
+          phone: target.phone,
+          parentPhone: target.parent_phone,
+          pinHash: target.pin_hash,
+          pinSalt: target.pin_salt,
+          avatarUrl: target.avatar_url,
+          isActive: true,
+        });
+        if (mirror.mirrored) mirroredCount += 1;
+      }
+      const remaining = await fetchPendingStudents();
+      return NextResponse.json({
+        success: true,
+        action,
+        approvedCount: pendingRows.length,
+        mirroredCount,
+        requests: mapPublicPending(remaining),
+      });
     }
 
     const rowRes = await fetch(

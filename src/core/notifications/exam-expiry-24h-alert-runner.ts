@@ -1,13 +1,13 @@
 /**
  * @file exam-expiry-24h-alert-runner.ts
- * @description فاحص الخادم التلقائي للاختبارات التي تبقى على إغلاقها أقل من ٢٤ ساعة لإرسال إشعار FCM فوري للطلاب دون تكرار.
+ * @description فاحص الخادم التلقائي للاختبارات التي تبقى على إغلاقها أقل من ٢٤ ساعة لإرسال إشعار Supabase موحّد للطلاب دون تكرار.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 115 سطراً).
  */
 
 import { sbSelect } from "@/core/auth/exam-server-supabase-helper";
 import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
-import { sendGradeTopicFcmNotification } from "./firebase-fcm-v1-topic-dispatcher";
+import { publishSupabaseGradeNotification } from "./supabase-unified-notification-publisher";
 
 export const MODULE_ID_EXAM_EXPIRY_24H_ALERT_RUNNER =
   "exam_expiry_24h_alert_runner" as const;
@@ -82,13 +82,14 @@ export async function dispatchExpiringExamsAlertsServer(): Promise<{
     const { expiringSoon, hoursLeft } = isExamExpiringUnder24Hours(exam, nowMs);
     if (!expiringSoon) continue;
 
-    const outcome = await sendGradeTopicFcmNotification({
+    const outcome = await publishSupabaseGradeNotification({
       gradeId: exam.grade_id,
-      contentType: "exam_expiring_soon",
+      kind: "exam",
       titleAr: exam.title_ar,
+      bodyAr: `متبقي حوالي ${hoursLeft} ساعة قبل إغلاق الاختبار`,
       lessonTitleAr: `متبقي حوالي ${hoursLeft} ساعة قبل الأرشفة`,
-      examId: exam.exam_code,
-      tab: "live_exam",
+      externalItemId: `expiring_${exam.exam_code}`,
+      deepLinkTab: "live_exam",
     });
     if (outcome.sent) {
       alerted[exam.exam_code] = new Date(nowMs).toISOString();

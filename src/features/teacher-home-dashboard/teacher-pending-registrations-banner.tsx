@@ -78,6 +78,32 @@ export default function TeacherPendingRegistrationsBanner({
     }
   };
 
+  const handleApproveAll = async () => {
+    setBusyCode("__ALL__");
+    setFeedbackAr(null);
+    try {
+      const res = await fetch("/api/teacher/pending-registrations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "approve_all" }),
+      });
+      const data = (await res.json()) as {
+        success?: boolean;
+        approvedCount?: number;
+        mirroredCount?: number;
+        requests?: PendingRegistrationItem[];
+      };
+      if (res.ok && data.success && Array.isArray(data.requests)) {
+        setRequests(data.requests);
+        setFeedbackAr(
+          `✓ تم قبول ${data.approvedCount ?? 0} طالب وتفعيلهم في الموقع وتطبيقي الإدارة والطالب معاً.`
+        );
+      }
+    } finally {
+      setBusyCode(null);
+    }
+  };
+
   return (
     <section className="platform-card rounded-3xl p-4 sm:p-5 border-[var(--brand-gold)]/70 bg-[var(--podium-first-bg)] space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -85,9 +111,21 @@ export default function TeacherPendingRegistrationsBanner({
           <PlatformVectorIcon name="user-plus" className="w-4 h-4 text-[var(--brand-gold)]" />
           <span>طلبات تسجيل طلاب جدد بانتظار موافقتك ({requests.length})</span>
         </h2>
-        <span className="text-[11px] font-bold text-[var(--text-secondary)]">
-          حماية الموقع والتطبيق من التسجيل العشوائي
-        </span>
+        <div className="flex items-center gap-2">
+          {requests.length >= 2 && (
+            <button
+              type="button"
+              disabled={busyCode !== null}
+              onClick={() => void handleApproveAll()}
+              className="min-h-[38px] px-3.5 rounded-xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold-hover)] text-[var(--brand-gold-fg)] text-xs font-black cursor-pointer disabled:opacity-50"
+            >
+              {busyCode === "__ALL__" ? "جارٍ القبول..." : `قبول الكل (${requests.length})`}
+            </button>
+          )}
+          <span className="text-[11px] font-bold text-[var(--text-secondary)]">
+            حماية الموقع والتطبيق من التسجيل العشوائي
+          </span>
+        </div>
       </div>
 
       {feedbackAr && (

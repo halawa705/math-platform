@@ -1,9 +1,8 @@
 /**
  * @file route.ts
- * @description نقطة مزامنة نشر الواجبات والمذكرات مع Supabase + إرسال إشعار FCM الفوري لصف الطالب
- * (`/api/content/notify-published`):
- * متاحة حصرياً للمعلم المالك لحفظ `lesson_title_ar` وإطلاق تنبيه Firebase Cloud Messaging لموضوع `grade_<grade_id>`.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 140 سطراً).
+ * @description نقطة مزامنة نشر الواجبات والمذكرات والمراجعات مع Supabase ونشر إشعار موحّد لصف الطالب
+ * (`/api/content/notify-published`) متاحة حصرياً للمعلم المالك.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 165 سطراً).
  */
 
 import { NextResponse } from "next/server";
