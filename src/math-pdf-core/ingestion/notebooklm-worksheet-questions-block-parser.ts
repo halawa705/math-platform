@@ -1,8 +1,8 @@
 /**
  * @file notebooklm-worksheet-questions-block-parser.ts
- * @description محلل كتل أسئلة ورقة العمل (`=== [QUESTION: n] ===`)، يدعم استخراج رقم الفكرة،
- * النوع (MCQ / ESSAY)، الدرجة، الرسم الهندسي، البدائل، والإجابة النموذجية بغض النظر عن ترتيب السمات.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 110 سطراً).
+ * @description محلل كتل الأمثلة المحلولة (`=== [EXAMPLE: n] ===`) وأسئلة ورقة العمل (`=== [QUESTION: n] ===`)،
+ * يدعم استخراج رقم الفكرة، النوع (MCQ / ESSAY)، الدرجة، الرسم الهندسي، البدائل، والإجابة النموذجية.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 175 سطراً).
  */
 
 import { cleanStudentFacingMathPromptSSOT } from "./notebooklm-citation-latex-sanitizer";
@@ -35,6 +35,70 @@ export interface ParsedWorksheetQuestion {
   readonly correctIndex?: 0 | 1 | 2 | 3;
   readonly rawSolution?: string;
   readonly steps: readonly string[];
+  readonly isWorkedExample?: boolean;
+}
+
+export function parseWorksheetWorkedExamplesBlocks(raw: string): ParsedWorksheetQuestion[] {
+  const results: ParsedWorksheetQuestion[] = [];
+  const splits = raw.split(/===\s*\[(?:EXAMPLE|مثال)\s*:\s*([0-9٠-٩]+)\]([^=\n]*)===/i);
+
+  let seq = 1;
+  for (let i = 1; i < splits.length; i += 3) {
+    const numRaw = normalizeArabicDigitsToWestern(splits[i] ?? "");
+    const exNum = parseInt(numRaw, 10) || seq++;
+    const attrs = splits[i + 1] ?? "";
+    const ideaMatch = normalizeArabicDigitsToWestern(attrs).match(/الفكرة\s*:\s*(\d+)/i);
+    const ideaNumber = ideaMatch ? parseInt(ideaMatch[1], 10) : undefined;
+
+    const chunk = splits[i + 2] ?? "";
+    const nextBoundary = chunk.search(/===\s*\[/);
+    const body = nextBoundary !== -1 ? chunk.slice(0, nextBoundary) : chunk;
+
+    const promptMatch = body.match(
+      /النص\s*:\s*([\s\S]*?)(?=(?:(?:\r?\n|\|)\s*(?:الرسم|خطوات_الحل|خطوات\s*الحل|البرهان_والخطوات|الناتج_النهائي|الإجابة_الصحيحة)\s*:|===|$))/i
+    );
+    const rawPromptBeforeClean = (promptMatch?.[1] || body)
+      .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
+      .trim();
+    const structuredSpan = findStructuredFigureTagSpan(body);
+    const diagMatch =
+      body.match(
+        /الرسم\s*:\s*`?[ \t]*(\[(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]+\])[ \t]*`?/i
+      ) ??
+      rawPromptBeforeClean.match(
+        /(\[(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]+\])/i
+      );
+    const cleanedPrompt = cleanStudentFacingMathPromptSSOT(rawPromptBeforeClean);
+    const promptText = hasMeaningfulPromptText(cleanedPrompt)
+      ? cleanedPrompt
+      : recoverAskedPromptFromFigureTag(rawPromptBeforeClean || diagMatch?.[1] || "") || cleanedPrompt;
+
+    const stepsMatch = body.match(
+      /(?:خطوات_الحل|خطوات\s*الحل|البرهان_والخطوات)\s*:\s*([\s\S]*?)(?=(?:(?:\r?\n|\|)\s*(?:الناتج_النهائي|الإجابة_الصحيحة)\s*:|===|$))/i
+    );
+    const rawSteps = (stepsMatch?.[1]?.trim() || "")
+      .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
+      .trim();
+    const ansMatch = body.match(/(?:الناتج_النهائي|الإجابة_الصحيحة)\s*:\s*([^\n|]+)/i);
+    const rawSolution = (ansMatch?.[1]?.trim() || "")
+      .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
+      .trim();
+    const steps = mergeLogicalSolutionSteps(rawSteps || rawSolution);
+
+    results.push({
+      questionNumber: exNum,
+      ideaNumber,
+      kind: "essay",
+      marks: 0,
+      promptText,
+      diagramDesc: structuredSpan?.rawTag ?? diagMatch?.[1],
+      rawSolution: rawSolution || steps[steps.length - 1] || "",
+      steps,
+      isWorkedExample: true,
+    });
+  }
+
+  return results;
 }
 
 export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuestion[] {
@@ -118,6 +182,7 @@ export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuest
       correctIndex,
       rawSolution: rawCorrect,
       steps,
+      isWorkedExample: false,
     });
   }
 

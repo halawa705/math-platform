@@ -38,6 +38,7 @@ import StudioNumberStepperField from "./studio-number-stepper-field";
 import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
 import StudioMcqExplanationCheckboxControl from "./studio-mcq-explanation-checkbox-control";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
+import { useGradeScopedCustomDirectives } from "./use-grade-scoped-custom-directives";
 import StudioStageStepperPills from "./studio-stage-stepper-pills";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
 import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
@@ -95,7 +96,10 @@ export default function StudioFinalReviewGeneratorTab({
     () => loadStudioGlobalContextSSOT().includeMcqExplanations ?? false
   );
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
-  const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
+  const persist = (p: Partial<ReturnType<typeof loadStudioReviewSettingsSSOT>>) => saveStudioReviewSettingsSSOT(p);
+  const directives = useGradeScopedCustomDirectives({
+    gradeId, initialDirectives: initial.customDirectives, initialDirectivesGradeId: initial.customDirectivesGradeId, onPersist: persist,
+  });
   const [prompt, setPrompt] = useState("");
   const [replies, setReplies] = useState<Record<FinalReviewStageNumber, string>>(() => ({
     1: initial.savedReplies?.[1] || "",
@@ -107,10 +111,9 @@ export default function StudioFinalReviewGeneratorTab({
   const [diagRows, setDiagRows] = useState<readonly FigureDiagnosticRow[]>([]);
 
   const debouncedReplies = useDebouncedValue(replies, 450);
-  const debouncedDirectives = useDebouncedValue(customDirectives, 350);
+  const debouncedDirectives = useDebouncedValue(directives.effectiveDirectives, 350);
   const stage1Fingerprints = useMemo(() => extractCompactMcqFingerprintsFromReviewStage1Reply(debouncedReplies[1]), [debouncedReplies]);
   const essays = useMemo(() => extractEssayQuestionsFromReviewStage2Reply(debouncedReplies[2]), [debouncedReplies]);
-  const persist = (p: Partial<ReturnType<typeof loadStudioReviewSettingsSSOT>>) => saveStudioReviewSettingsSSOT(p);
 
   useEffect(() => {
     persist({ savedReplies: debouncedReplies });
@@ -262,9 +265,13 @@ export default function StudioFinalReviewGeneratorTab({
       </StudioCollapsibleSectionCard>
 
       <StudioCustomDirectivesCard
-        customDirectives={customDirectives}
+        customDirectives={directives.rawDirectives}
         totalPromptLength={prompt.length}
-        onChangeDirectives={(v) => { setCustomDirectives(v); persist({ customDirectives: v }); }}
+        isPausedForDifferentGrade={directives.isPausedForDifferentGrade}
+        pausedFromGradeNameAr={directives.pausedFromGradeNameAr}
+        onChangeDirectives={directives.handleChangeDirectives}
+        onActivateForCurrentGrade={directives.handleActivateForCurrentGrade}
+        onClearDirectives={directives.handleClearDirectives}
       />
 
       <StudioSingleStagePastePanel

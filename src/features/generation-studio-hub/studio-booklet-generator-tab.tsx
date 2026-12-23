@@ -29,6 +29,7 @@ import StudioNumberStepperField from "./studio-number-stepper-field";
 import StudioEssayAnswerLinesStepper from "./studio-essay-answer-lines-stepper";
 import StudioMcqExplanationCheckboxControl from "./studio-mcq-explanation-checkbox-control";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
+import { useGradeScopedCustomDirectives } from "./use-grade-scoped-custom-directives";
 import StudioStageStepperPills from "./studio-stage-stepper-pills";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
 import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
@@ -79,7 +80,10 @@ export default function StudioBookletGeneratorTab({
     () => loadStudioGlobalContextSSOT().includeMcqExplanations ?? false
   );
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
-  const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
+  const persist = (p: Partial<ReturnType<typeof loadStudioBookletSettingsSSOT>>) => saveStudioBookletSettingsSSOT(p);
+  const directives = useGradeScopedCustomDirectives({
+    gradeId, initialDirectives: initial.customDirectives, initialDirectivesGradeId: initial.customDirectivesGradeId, onPersist: persist,
+  });
   const [prompt, setPrompt] = useState("");
   const [replies, setReplies] = useState<Record<BookletPromptStageNumber, string>>(() => ({
     1: initial.savedReplies?.[1] || "",
@@ -108,12 +112,10 @@ export default function StudioBookletGeneratorTab({
         homeworkMcqCount: effectiveHwMcq, homeworkEssayCount: effectiveHwEssay,
         includeMcqExplanations,
         extractedStage1Ideas: ideas, extractedStage2Questions: questions,
-        customDirectivesArabic: customDirectives,
+        customDirectivesArabic: directives.effectiveDirectives,
       })
     );
-  }, [activeStage, gradeId, gradeNameAr, branchId, unitTitleAr, lessonTitle, targetedScopeText, effectiveExamples, effectiveDrills, effectiveHwMcq, effectiveHwEssay, includeMcqExplanations, ideas, questions, customDirectives]);
-
-  const persist = (p: Partial<ReturnType<typeof loadStudioBookletSettingsSSOT>>) => saveStudioBookletSettingsSSOT(p);
+  }, [activeStage, gradeId, gradeNameAr, branchId, unitTitleAr, lessonTitle, targetedScopeText, effectiveExamples, effectiveDrills, effectiveHwMcq, effectiveHwEssay, includeMcqExplanations, ideas, questions, directives.effectiveDirectives]);
 
   const buildPdf = (withStage3: boolean) => {
     const activeScope = targetedScopeText || lessonTitle;
@@ -199,9 +201,13 @@ export default function StudioBookletGeneratorTab({
       </StudioCollapsibleSectionCard>
 
       <StudioCustomDirectivesCard
-        customDirectives={customDirectives}
+        customDirectives={directives.rawDirectives}
         totalPromptLength={prompt.length}
-        onChangeDirectives={(v) => { setCustomDirectives(v); persist({ customDirectives: v }); }}
+        isPausedForDifferentGrade={directives.isPausedForDifferentGrade}
+        pausedFromGradeNameAr={directives.pausedFromGradeNameAr}
+        onChangeDirectives={directives.handleChangeDirectives}
+        onActivateForCurrentGrade={directives.handleActivateForCurrentGrade}
+        onClearDirectives={directives.handleClearDirectives}
       />
 
       <StudioSingleStagePastePanel

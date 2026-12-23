@@ -1,11 +1,11 @@
 /**
  * @file worksheet-drill-prompt-builder.ts
  * @description مولد برومبت ورقة العمل المعتمد وفق المنهجية الموحدة:
- * 1. حصر أفكار الدرس وتوزيع الأسئلة عليها
- * 2. جدول قوانين موحد (بأبعاد صريحة: صفوف × أعمدة) مرتب حسب الأفكار (أو جدول ثانٍ لاختلاف الأعمدة جذرياً)
- * 3. أسئلة متتالية دون تقسيم حسب تسلسل الأفكار مع وسم كل سؤال برقم فكرته
- * 4. استقبال توجيهات المعلم الخاصة بطريقة احترافية منضبطة بالقالب.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 90 سطراً).
+ * 1. شرح مبسط وحصر أفكار الدرس وتأسيس اختياري للموضوعات الممتدة من صفوف سابقة
+ * 2. جدول قوانين موحد (بأبعاد صريحة: صفوف × أعمدة)
+ * 3. أمثلة محلولة توضيحية قبل التدريبات (قابلة لتحديد العدد بحرية)
+ * 4. أسئلة تدريبية متتالية مرقمة بالفكرة.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 130 سطراً).
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
@@ -31,6 +31,8 @@ export interface WorksheetDrillPromptConfig {
   readonly selectedLessonIds?: readonly string[];
   readonly lessonTitleArabic: string;
   readonly targetedScopeArabic?: string;
+  readonly workedExamplesCount?: number;
+  readonly includeFoundationalIntro?: boolean;
   readonly quickMcqCount: number;
   readonly quickEssayCount: number;
   readonly durationMinutes: number;
@@ -46,6 +48,7 @@ export function buildWorksheetDrillNotebookLMPrompt(
   config: WorksheetDrillPromptConfig
 ): string {
   const notationLang = config.notationLanguage ?? "english";
+  const workedExamplesCount = Math.max(0, config.workedExamplesCount ?? 0);
   const multiUnitCtx = resolveMultiUnitPromptContext({
     units: config.units,
     selectedUnitIds: config.selectedUnitIds,
@@ -54,7 +57,10 @@ export function buildWorksheetDrillNotebookLMPrompt(
     targetedScopeArabic: config.targetedScopeArabic,
     totalQuestionsCount: config.quickMcqCount + config.quickEssayCount,
   });
-  const scopeText = multiUnitCtx.explicitScopeArabic || config.targetedScopeArabic?.trim() || config.lessonTitleArabic;
+  const scopeText =
+    multiUnitCtx.explicitScopeArabic ||
+    config.targetedScopeArabic?.trim() ||
+    config.lessonTitleArabic;
   const pages = Math.max(2, config.targetPagesCount ?? 6);
   const sheetsCount = pages % 2 === 0 ? String(pages / 2) : (pages / 2).toFixed(1);
   const directiveBlock = buildHarmonizedTeacherDirectiveBlock(config.customDirectivesArabic);
@@ -62,23 +68,50 @@ export function buildWorksheetDrillNotebookLMPrompt(
     config.difficultyLevel
   );
 
+  const countsLine =
+    workedExamplesCount > 0
+      ? `🎯 النطاق: [${scopeText}] | المحتوى: (${workedExamplesCount}) أمثلة محلولة + (${config.quickMcqCount}) اختر + (${config.quickEssayCount}) مقالي.`
+      : `🎯 النطاق: [${scopeText}] | التدريبات: (${config.quickMcqCount}) اختر + (${config.quickEssayCount}) مقالي.`;
+
+  const methodologyLine =
+    workedExamplesCount > 0
+      ? `🧭 المنهجية: شرح مبسط ← حصر الأفكار وجدول قوانين واحد ← (${workedExamplesCount}) أمثلة محلولة بخطوات واضحة ← أسئلة متتالية (الفكرة ١ ثم ٢…) بالتساوي تقريباً. بلا \\color أو HTML عدا <br>.`
+      : "🧭 المنهجية: احصر الأفكار، اجمع القوانين بجدول واحد مرتب حسب الأفكار (أو جدول ثانٍ فقط لاختلاف الأعمدة جذرياً)، ورتب الأسئلة متتالية (الفكرة ١ ثم ٢…) بالتساوي تقريباً. بلا \\color أو HTML عدا <br>.";
+
+  const exampleTemplateLines =
+    workedExamplesCount > 0
+      ? [
+          "=== [EXAMPLE: 1] | الفكرة: 1 ===",
+          "النص: [مسألة مثال محلول توضيحي] | الرسم: [[شكل: {...}] إن لزم]",
+          "خطوات_الحل: [الخطوات مفصولة بـ |]",
+          "الناتج_النهائي: [الناتج]",
+        ]
+      : [];
+
   return [
     `ورقة عمل (${config.durationMinutes} د): ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic}.`,
-    `🎯 النطاق: [${scopeText}] | التدريبات: (${config.quickMcqCount}) اختر + (${config.quickEssayCount}) مقالي.`,
+    countsLine,
     ...(multiUnitCtx.mandatoryQuotaLineAr ? [multiUnitCtx.mandatoryQuotaLineAr] : []),
     difficultyPriorityLine,
+    ...(config.includeFoundationalIntro
+      ? [
+          "🌱 تأسيس مبسط: افتتح الفكرة العامة وجدول القوانين بتأسيس موجز جداً للمفهوم من البداية (بلا اعتذار أو توقف) ثم انتقل مباشرة لتطبيقات وتمارين الصف المحدد من المصادر.",
+        ]
+      : []),
     ...(directiveBlock ? [directiveBlock] : []),
     buildSharedMathInvariantsPromptBlock({
       branchId: config.branchId,
       coveredBranchIds: multiUnitCtx.coveredBranchIds,
-      branchHeaderLabelAr: multiUnitCtx.isMultiBranch ? multiUnitCtx.effectiveBranchHeaderAr : undefined,
+      branchHeaderLabelAr: multiUnitCtx.isMultiBranch
+        ? multiUnitCtx.effectiveBranchHeaderAr
+        : undefined,
       notationLanguage: notationLang,
       lessonTitleArabic: scopeText,
       gradeId: config.gradeId,
       difficultyLevel: config.difficultyLevel,
     }),
     `📄 الطول: نحو (${pages}) ص A4 (${sheetsCount} ورقات وجه وظهر).`,
-    "🧭 المنهجية: احصر الأفكار، اجمع القوانين بجدول واحد مرتب حسب الأفكار (أو جدول ثانٍ فقط لاختلاف الأعمدة جذرياً)، ورتب الأسئلة متتالية (الفكرة ١ ثم ٢…) بالتساوي تقريباً. بلا \\color أو HTML عدا <br>.",
+    methodologyLine,
     "=== [WORKSHEET_CORE] ===",
     `اسم_الدرس: ${scopeText}`,
     "الفكرة_العامة: [سطران]",
@@ -88,6 +121,7 @@ export function buildWorksheetDrillNotebookLMPrompt(
     "| الفكرة | البيان والقانون | [أعمدة الحالات اختيارياً] |",
     "| --- | --- | --- |",
     "| 1 | [البيان]<br>$[القانون]$ | [القيمة] |",
+    ...exampleTemplateLines,
     "=== [QUESTION: 1] | الفكرة: 1 | النوع: MCQ | الدرجة: 1 ===",
     "النص: ... | الرسم: [[شكل: {...}] بطاقة هوية الشكل كاملة إن لزم؛ ممنوع «في الشكل المقابل» بدونها]",
     "البدائل: (أ) ... | (ب) ... | (جـ) ... | (د) ... (لـ MCQ)",

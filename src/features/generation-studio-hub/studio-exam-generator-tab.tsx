@@ -28,6 +28,7 @@ import { loadStudioExamSettingsSSOT, saveStudioExamSettingsSSOT, loadStudioGloba
 import StudioCollapsibleSectionCard from "./studio-collapsible-section-card";
 import StudioNumberStepperField from "./studio-number-stepper-field";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
+import { useGradeScopedCustomDirectives } from "./use-grade-scoped-custom-directives";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
 import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
 import StudioExamOnlinePublishPanel, { type PublishedExamSummaryInfo } from "./studio-exam-online-publish-panel";
@@ -74,7 +75,10 @@ export default function StudioExamGeneratorTab({
   const [proofEnabled, setProofEnabled] = useState(initial.proofEnabled);
   const [isOnlineMode, setIsOnlineMode] = useState(initial.isOnlineMode);
   const [difficulty, setDifficulty] = useState<MathDifficultyLevel>(() => normalizeMathDifficultyLevelSSOT(initial.difficulty));
-  const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
+  const persist = (p: Partial<ReturnType<typeof loadStudioExamSettingsSSOT>>) => saveStudioExamSettingsSSOT(p);
+  const directives = useGradeScopedCustomDirectives({
+    gradeId, initialDirectives: initial.customDirectives, initialDirectivesGradeId: initial.customDirectivesGradeId, onPersist: persist,
+  });
   const [prompt, setPrompt] = useState("");
   const [reply, setReply] = useState(initial.savedReply || "");
   const [parsedQuestions, setParsedQuestions] = useState<readonly QuestionAssessmentIR[]>([]);
@@ -91,8 +95,6 @@ export default function StudioExamGeneratorTab({
     () => loadStudioGlobalContextSSOT().includeMcqExplanations ?? false
   );
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
-
-  const persist = (p: Partial<ReturnType<typeof loadStudioExamSettingsSSOT>>) => saveStudioExamSettingsSSOT(p);
 
   const effectiveMcq = mcqEnabled ? mcqCount : 0;
   const effectiveProof = proofEnabled ? proofCount : 0;
@@ -129,14 +131,14 @@ export default function StudioExamGeneratorTab({
       targetedLessonTitlesArabic: [lessonTitle], targetedScopeArabic: targetedScopeText,
       unitFocusWeights: focusWeightItems, mcqQuestionsCount: effectiveMcq,
       totalMarks: Math.max(1, effectiveMcq + effectiveProof * 3), durationTextArabic: "ساعة ونصف",
-      difficultyProfile: difficulty, notationLanguage, includeMcqExplanations, customDirectivesArabic: customDirectives,
+      difficultyProfile: difficulty, notationLanguage, includeMcqExplanations, customDirectivesArabic: directives.effectiveDirectives,
     };
     setPrompt(
       isOnlineMode
         ? buildOnlineExamNotebookLMPrompt({ ...baseCfg, shortAnswerQuestionsCount: effectiveProof })
         : buildOfficialExamNotebookLMPrompt({ ...baseCfg, essayAndProofQuestionsCount: effectiveProof })
     );
-  }, [gradeId, gradeNameAr, activeTermNumber, branchId, allCurriculumUnits, selectedUnitIds, selectedLessonIds, lessonTitle, targetedScopeText, focusWeightItems, effectiveMcq, effectiveProof, difficulty, isOnlineMode, notationLanguage, includeMcqExplanations, customDirectives]);
+  }, [gradeId, gradeNameAr, activeTermNumber, branchId, allCurriculumUnits, selectedUnitIds, selectedLessonIds, lessonTitle, targetedScopeText, focusWeightItems, effectiveMcq, effectiveProof, difficulty, isOnlineMode, notationLanguage, includeMcqExplanations, directives.effectiveDirectives]);
 
   const parseExamReply = (raw: string): readonly QuestionAssessmentIR[] => {
     if (!raw.trim()) return [];
@@ -285,7 +287,7 @@ export default function StudioExamGeneratorTab({
       </StudioCollapsibleSectionCard>
 
       <StudioExamUnitFocusWeightsCard selectedUnits={activeSelectedUnits} totalQuestionsCount={effectiveMcq + effectiveProof} weights={weights} onChangeWeights={handleWeightsChange} includeInPrompt={includeInPrompt} onToggleIncludeInPrompt={handleToggleIncludeInPrompt} selectedLessonIds={selectedLessonIds} />
-      <StudioCustomDirectivesCard customDirectives={customDirectives} totalPromptLength={prompt.length} onChangeDirectives={(v) => { setCustomDirectives(v); persist({ customDirectives: v }); }} />
+      <StudioCustomDirectivesCard customDirectives={directives.rawDirectives} totalPromptLength={prompt.length} isPausedForDifferentGrade={directives.isPausedForDifferentGrade} pausedFromGradeNameAr={directives.pausedFromGradeNameAr} onChangeDirectives={directives.handleChangeDirectives} onActivateForCurrentGrade={directives.handleActivateForCurrentGrade} onClearDirectives={directives.handleClearDirectives} />
       <StudioSingleStagePastePanel stageTitleAr={`اختبار تقييمي — ${targetedScopeText || lessonTitle}`} stageHintAr="انسخ البرومبت، ثم الصق رد NotebookLM لمعاينة الأسئلة وتعديلها وطباعتها أو نشرها أونلاين." promptText={prompt} onChangePrompt={setPrompt} onCopyPromptAndOpenNotebook={() => { copyPromptAndOpenGradeNotebookLmSSOT(prompt, gradeId); setCopied(true); setTimeout(() => setCopied(false), 3000); }} isPromptCopied={copied} replyValue={reply} onChangeReply={handleReplyChange} replyPlaceholderAr="الصق رد أسئلة الاختبار هنا..." />
       <StudioExamFlowChoiceBanner questionsCount={parsedQuestions.length} onRenderPdf={handleRender} />
       <StudioFigureDiagnosticsBanner rows={diagRows} />

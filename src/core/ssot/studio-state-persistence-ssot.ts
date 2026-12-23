@@ -93,6 +93,7 @@ export interface StudioBookletSettingsState {
   readonly hwEssay: number;
   readonly hwEssayEnabled: boolean;
   readonly customDirectives?: string;
+  readonly customDirectivesGradeId?: string;
   readonly savedReplies?: Readonly<Record<BookletPromptStageNumber, string>>;
 }
 
@@ -117,6 +118,7 @@ export interface StudioExamSettingsState {
   readonly isOnlineMode: boolean;
   readonly difficulty: MathDifficultyLevel;
   readonly customDirectives?: string;
+  readonly customDirectivesGradeId?: string;
   readonly unitFocusWeights?: Record<string, number>;
   readonly includeUnitFocusWeightsInPrompt?: boolean;
   readonly savedReply?: string;
@@ -148,6 +150,7 @@ export interface StudioReviewSettingsState {
   readonly essayEnabled: boolean;
   readonly difficulty?: MathDifficultyLevel;
   readonly customDirectives?: string;
+  readonly customDirectivesGradeId?: string;
   readonly savedReplies?: Readonly<Record<FinalReviewStageNumber, string>>;
 }
 
@@ -167,6 +170,9 @@ export const saveStudioReviewSettingsSSOT = (updates: Partial<StudioReviewSettin
 };
 
 export interface StudioWorksheetSettingsState {
+  readonly workedExamplesCount?: number;
+  readonly workedExamplesEnabled?: boolean;
+  readonly includeFoundationalIntro?: boolean;
   readonly mcqCount: number;
   readonly mcqEnabled: boolean;
   readonly essayCount: number;
@@ -175,6 +181,7 @@ export interface StudioWorksheetSettingsState {
   readonly targetPagesCount?: number;
   readonly difficulty?: MathDifficultyLevel;
   readonly customDirectives?: string;
+  readonly customDirectivesGradeId?: string;
   readonly includeAnswerLines?: boolean;
   readonly selectedUnitIds?: readonly string[];
   readonly selectedLessonIds?: readonly string[];
@@ -183,6 +190,9 @@ export interface StudioWorksheetSettingsState {
 }
 
 export const DEFAULT_STUDIO_WORKSHEET_SETTINGS: StudioWorksheetSettingsState = {
+  workedExamplesCount: 2,
+  workedExamplesEnabled: true,
+  includeFoundationalIntro: false,
   mcqCount: 10,
   mcqEnabled: true,
   essayCount: 5,
@@ -235,6 +245,7 @@ export interface StudioExamFormsSettingsState {
   readonly unitFocusWeights?: Record<string, number>;
   readonly includeUnitFocusWeightsInPrompt?: boolean;
   readonly customDirectives?: string;
+  readonly customDirectivesGradeId?: string;
   readonly savedReply?: string;
 }
 

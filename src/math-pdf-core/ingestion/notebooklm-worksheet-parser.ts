@@ -2,9 +2,9 @@
  * @file notebooklm-worksheet-parser.ts
  * @description محلل حتمي ذكي لرد NotebookLM الخاص بورقة العمل:
  * يستخرج كبسولة الدرس (اسم الدرس، الفكرة العامة، حصر الأفكار)، جدول القوانين الموحد،
- * ويرسم نماذج مساحة المستطيل والتجزئة كـ Vector SVG نقي، مع أسئلة التدريب المتتالية الموسومة بالفكرة،
- * ومحلل احتياطي تلقائي لـ Markdown الحر.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 170 سطراً).
+ * الأمثلة المحلولة (`=== [EXAMPLE: n] ===`)، ويرسم نماذج مساحة المستطيل والتجزئة كـ Vector SVG نقي،
+ * مع أسئلة التدريب المتتالية الموسومة بالفكرة، ومحلل احتياطي تلقائي لـ Markdown/TSV الحر.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 205 سطراً).
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
@@ -21,6 +21,7 @@ import {
 } from "./notebooklm-worksheet-laws-table-parser";
 import {
   parseWorksheetQuestionsBlocks,
+  parseWorksheetWorkedExamplesBlocks,
   type ParsedWorksheetQuestion,
 } from "./notebooklm-worksheet-questions-block-parser";
 import { parseFreeformMarkdownWorksheet } from "./notebooklm-freeform-worksheet-markdown-parser";
@@ -64,7 +65,7 @@ function deriveCleanWorksheetTitle(scopeRaw: string, overview?: string): string 
 
 function parseCoreBlock(raw: string): ParsedWorksheetCore {
   const coreMatch = raw.match(
-    /===\s*\[(?:WORKSHEET_CORE|كبسولة_الدرس|لب_الدرس)\]\s*===([\s\S]*?)(?====\s*\[(?:LAWS_TABLE|QUESTION|سؤال)|$)/i
+    /===\s*\[(?:WORKSHEET_CORE|كبسولة_الدرس|لب_الدرس)\]\s*===([\s\S]*?)(?====\s*\[(?:LAWS_TABLE|EXAMPLE|مثال|QUESTION|سؤال)|$)/i
   );
   if (!coreMatch) return {};
 
@@ -110,14 +111,15 @@ function buildQuestionItem(
         lessonTitleArabic,
       })
     : {};
+  const isWorkedEx = Boolean(q.isWorkedExample);
   const isEssay = q.kind === "essay";
 
   return healPrintableMathQuestionItem(
     {
-      id: `ws-q-${q.questionNumber || idx + 1}`,
+      id: isWorkedEx ? `ws-ex-${q.questionNumber || idx + 1}` : `ws-q-${q.questionNumber || idx + 1}`,
       questionNumber: q.questionNumber || idx + 1,
       kind: q.kind === "mcq" ? "mcq" : "essay_algebra",
-      branchBadgeAr: branchNameAr,
+      branchBadgeAr: isWorkedEx ? "مثال محلول" : branchNameAr,
       marks: q.marks,
       promptAr: q.promptText,
       mcqChoicesAr: q.choices,
@@ -126,7 +128,9 @@ function buildQuestionItem(
       modelAnswerAr: q.rawSolution || q.steps.join(" ⇐ "),
       solutionStepsAr: q.steps,
       citationBadgeAr: overrides.citationBadgeAr,
-      studentDrillPromptAr: isEssay && includeAnswerLines ? "مساحة إجابة الطالب:" : undefined,
+      studentDrillPromptAr: !isWorkedEx && isEssay && includeAnswerLines ? "مساحة إجابة الطالب:" : undefined,
+      isWorkedExample: isWorkedEx || undefined,
+      answerLinesCount: isWorkedEx ? 0 : undefined,
       rawSvgMarkup: arithmeticSvg ?? diag.rawSvgMarkup ?? undefined,
       geometryFigure: diag.geometryFigure,
       graphSpec: diag.graphSpec,
@@ -145,8 +149,10 @@ export function parseNotebookLMWorksheetResponse(
   const { rawText, lessonTitleArabic } = params;
   if (!rawText || !rawText.trim()) return [];
 
+  const workedExamples = parseWorksheetWorkedExamplesBlocks(rawText);
   const questions = parseWorksheetQuestionsBlocks(rawText);
-  if (questions.length === 0) {
+  const allBlocks = [...workedExamples, ...questions];
+  if (allBlocks.length === 0) {
     return parseFreeformMarkdownWorksheet(params);
   }
 
@@ -161,14 +167,16 @@ export function parseNotebookLMWorksheetResponse(
   const hasAnyIdeaSignal =
     Object.keys(ideaTitles).length > 0 ||
     lawsTables.length > 0 ||
-    questions.some((q) => q.ideaNumber !== undefined);
+    allBlocks.some((q) => q.ideaNumber !== undefined);
 
   let lastIdea = 1;
-  return questions.map((q, idx) => {
+  return allBlocks.map((q, idx) => {
     const effectiveIdea = q.ideaNumber ?? lastIdea;
     lastIdea = effectiveIdea;
     return buildQuestionItem(q, idx, params, {
-      citationBadgeAr: hasAnyIdeaSignal ? `الفكرة ${effectiveIdea}` : undefined,
+      citationBadgeAr: q.isWorkedExample
+        ? hasAnyIdeaSignal ? `مثال • الفكرة ${effectiveIdea}` : "مثال محلول"
+        : hasAnyIdeaSignal ? `الفكرة ${effectiveIdea}` : undefined,
       ideaBannerTitleAr: idx === 0 ? `ورقة عمل: ${cleanTitle}` : undefined,
       conceptExplanationAr: idx === 0 ? explanationText : undefined,
       worksheetLawsTables: idx === 0 && lawsTables.length > 0 ? lawsTables : undefined,

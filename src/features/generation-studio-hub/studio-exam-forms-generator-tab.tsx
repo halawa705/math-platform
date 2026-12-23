@@ -32,6 +32,7 @@ import StudioMcqExplanationCheckboxControl from "./studio-mcq-explanation-checkb
 import StudioExamUnitFocusWeightsCard from "./studio-exam-unit-focus-weights-card";
 import { useStudioExamUnitFocusWeights } from "./use-studio-exam-unit-focus-weights";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
+import { useGradeScopedCustomDirectives } from "./use-grade-scoped-custom-directives";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
 import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
 import StudioExamQuestionsInspectorCard from "./studio-exam-questions-inspector-card";
@@ -92,14 +93,15 @@ export default function StudioExamFormsGeneratorTab({
   const [proofEnabled, setProofEnabled] = useState(initial.proofEnabled);
   const [difficulty, setDifficulty] = useState<MathDifficultyLevel>(() => normalizeMathDifficultyLevelSSOT(initial.difficulty));
   const [progressionMode, setProgressionMode] = useState<ExamFormsProgressionMode>(initial.progressionMode ?? "uniform_equivalent");
-  const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
+  const persist = (p: Partial<ReturnType<typeof loadStudioExamFormsSettingsSSOT>>) => saveStudioExamFormsSettingsSSOT(p);
+  const directives = useGradeScopedCustomDirectives({
+    gradeId, initialDirectives: initial.customDirectives, initialDirectivesGradeId: initial.customDirectivesGradeId, onPersist: persist,
+  });
   const [localLines, setLocalLines] = useState<number>(() => loadStudioGlobalContextSSOT().essayAnswerLinesCount ?? 2);
   const [includeMcqExplanations, setIncludeMcqExplanations] = useState<boolean>(
     () => loadStudioGlobalContextSSOT().includeMcqExplanations ?? false
   );
   const effectiveEssayLines = essayAnswerLinesCount ?? localLines;
-
-  const persist = (p: Partial<ReturnType<typeof loadStudioExamFormsSettingsSSOT>>) => saveStudioExamFormsSettingsSSOT(p);
 
   const [prompt, setPrompt] = useState("");
   const [reply, setReply] = useState(initial.savedReply || "");
@@ -139,10 +141,10 @@ export default function StudioExamFormsGeneratorTab({
         selectedUnitIds, selectedLessonIds, unitFocusWeights: focusWeightItems,
         formsCount, mcqQuestionsCount: effectiveMcq, essayAndProofQuestionsCount: effectiveProof,
         totalMarksPerForm, durationTextArabic: "ساعة ونصف", difficultyProfile: difficulty,
-        progressionMode, notationLanguage, includeMcqExplanations, customDirectivesArabic: customDirectives,
+        progressionMode, notationLanguage, includeMcqExplanations, customDirectivesArabic: directives.effectiveDirectives,
       })
     );
-  }, [gradeId, gradeNameAr, activeTermNumber, branchId, scopeKind, activeScopeDesc, allCurriculumUnits, selectedUnitIds, selectedLessonIds, focusWeightItems, formsCount, effectiveMcq, effectiveProof, totalMarksPerForm, difficulty, progressionMode, notationLanguage, includeMcqExplanations, customDirectives]);
+  }, [gradeId, gradeNameAr, activeTermNumber, branchId, scopeKind, activeScopeDesc, allCurriculumUnits, selectedUnitIds, selectedLessonIds, focusWeightItems, formsCount, effectiveMcq, effectiveProof, totalMarksPerForm, difficulty, progressionMode, notationLanguage, includeMcqExplanations, directives.effectiveDirectives]);
 
   const refreshDiagnostics = (forms: readonly ParsedExamFormBlock[]) => {
     const rows: FigureDiagnosticRow[] = [];
@@ -283,7 +285,7 @@ export default function StudioExamFormsGeneratorTab({
       </StudioCollapsibleSectionCard>
 
       <StudioExamUnitFocusWeightsCard selectedUnits={activeSelectedUnits} totalQuestionsCount={effectiveMcq + effectiveProof} weights={weights} onChangeWeights={handleWeightsChange} includeInPrompt={includeInPrompt} onToggleIncludeInPrompt={handleToggleIncludeInPrompt} selectedLessonIds={selectedLessonIds} />
-      <StudioCustomDirectivesCard customDirectives={customDirectives} totalPromptLength={prompt.length} onChangeDirectives={(v) => { setCustomDirectives(v); persist({ customDirectives: v }); }} />
+      <StudioCustomDirectivesCard customDirectives={directives.rawDirectives} totalPromptLength={prompt.length} isPausedForDifferentGrade={directives.isPausedForDifferentGrade} pausedFromGradeNameAr={directives.pausedFromGradeNameAr} onChangeDirectives={directives.handleChangeDirectives} onActivateForCurrentGrade={directives.handleActivateForCurrentGrade} onClearDirectives={directives.handleClearDirectives} />
       <StudioSingleStagePastePanel stageTitleAr={`نماذج امتحانية (${formsCount} نماذج)`} stageHintAr="انسخ البرومبت وافتحه في NotebookLM، ثم الصق الرد لمعاينة كل نموذج في صفحتين A4 وطباعته." promptText={prompt} onChangePrompt={setPrompt} onCopyPromptAndOpenNotebook={() => { copyPromptAndOpenGradeNotebookLmSSOT(prompt, gradeId); setCopied(true); setTimeout(() => setCopied(false), 3000); }} isPromptCopied={copied} replyValue={reply} onChangeReply={handleReplyChange} replyPlaceholderAr="الصق رد النماذج المستخرجة من NotebookLM هنا..." />
       <StudioFigureDiagnosticsBanner rows={diagRows} />
 

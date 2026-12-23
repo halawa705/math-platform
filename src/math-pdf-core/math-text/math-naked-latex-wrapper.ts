@@ -46,17 +46,24 @@ function wrapFirstNakedStructure(
     return done(text.slice(0, match.index) + text.slice(match.index + match[0].length), match.index, "");
   }
   let latex = `\\${name}${optional}{${first.content}}`;
+  let replaceStart = match.index;
   let end = first.end;
   if (name === "frac") {
     const second = readGroupAfter(text, end);
     if (!second) {
       return done(text.slice(0, match.index) + first.content + text.slice(end), match.index, first.content);
     }
+    const prefix = text.slice(0, match.index);
+    const mixedMatch = prefix.match(/(?:^|[^\dA-Za-z\\])(\d+)$/);
+    if (mixedMatch?.[1]) {
+      replaceStart = match.index - mixedMatch[1].length;
+      latex = `${mixedMatch[1]}${latex}`;
+    }
     latex += `{${second.content}}`;
     end = second.end;
   }
   const wrapped = ` $${latex}$ `;
-  return done(`${text.slice(0, match.index)}${wrapped}${text.slice(end)}`, match.index, wrapped);
+  return done(`${text.slice(0, replaceStart)}${wrapped}${text.slice(end)}`, replaceStart, wrapped);
 }
 
 export function wrapNakedLatexInText(text: string): string {

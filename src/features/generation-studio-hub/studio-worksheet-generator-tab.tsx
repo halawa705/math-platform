@@ -2,20 +2,16 @@
 
 /**
  * @file studio-worksheet-generator-tab.tsx
- * @description تبويب ورقة العمل وبطاقة التعلم والتطبيق السريع المربوط بحقائق مستكشف المنهج،
- * مع كبسولة القوانين الذكية، والأمثلة المحلولة، وحرية كتابة أعداد الأسئلة، ومساحات الحل.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 260 سطراً).
+ * @description تبويب ورقة العمل المربوط بحقائق مستكشف المنهج مع أمثلة محلولة اختيارية،
+ * تأسيس مبسط، جدول القوانين، عزل توجيهات المعلم لكل صف، وحرية تحديد أعداد الأسئلة.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 295 سطراً).
  */
 
 import { useEffect, useState } from "react";
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
 import { normalizeMathDifficultyLevelSSOT, type MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
-import {
-  buildStandardDocumentTitleSSOT,
-  loadActiveCurriculumUnitsSSOT,
-  type CurriculumUnitNode,
-} from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
+import { buildStandardDocumentTitleSSOT, loadActiveCurriculumUnitsSSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import { buildWorksheetDrillNotebookLMPrompt } from "@math-pdf-core/prompts/worksheet-drill-prompt-builder";
 import { parseNotebookLMWorksheetResponse } from "@math-pdf-core/ingestion/notebooklm-worksheet-parser";
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
@@ -26,11 +22,9 @@ import {
   loadStudioGlobalContextSSOT,
   saveStudioGlobalContextSSOT,
 } from "@/core/ssot/studio-state-persistence-ssot";
-import {
-  loadPersistedPDFPrintSettingsSSOT,
-  savePersistedPDFPrintSettingsSSOT,
-} from "@math-pdf-core/ssot/pdf-print-settings-ssot";
+import { loadPersistedPDFPrintSettingsSSOT, savePersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import StudioCustomDirectivesCard from "./studio-custom-directives-card";
+import { useGradeScopedCustomDirectives } from "./use-grade-scoped-custom-directives";
 import StudioSingleStagePastePanel from "./studio-single-stage-paste-panel";
 import StudioSavedFiguresLibraryDrawer from "./studio-saved-figures-library-drawer";
 import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
@@ -38,8 +32,7 @@ import StudioWorksheetPageTargetControl from "./studio-worksheet-page-target-con
 import StudioWorksheetQuestionsCountCard from "./studio-worksheet-questions-count-card";
 import StudioWorksheetPublishToStudentsBar from "./studio-worksheet-publish-to-students-bar";
 
-export const MODULE_ID_STUDIO_WORKSHEET_GENERATOR_TAB =
-  "studio_worksheet_generator_tab" as const;
+export const MODULE_ID_STUDIO_WORKSHEET_GENERATOR_TAB = "studio_worksheet_generator_tab" as const;
 
 export interface StudioWorksheetGeneratorTabProps {
   readonly gradeId?: string;
@@ -75,7 +68,12 @@ export default function StudioWorksheetGeneratorTab({
   onApplyParsedQuestionsToSheet,
 }: StudioWorksheetGeneratorTabProps) {
   const [initial] = useState(() => loadStudioWorksheetSettingsSSOT());
+  const persist = (p: Partial<ReturnType<typeof loadStudioWorksheetSettingsSSOT>>) =>
+    saveStudioWorksheetSettingsSSOT(p);
 
+  const [workedExamplesCount, setWorkedExamplesCount] = useState(initial.workedExamplesCount ?? 2);
+  const [workedExamplesEnabled, setWorkedExamplesEnabled] = useState(initial.workedExamplesEnabled ?? true);
+  const [includeFoundationalIntro, setIncludeFoundationalIntro] = useState(initial.includeFoundationalIntro ?? false);
   const [mcqCount, setMcqCount] = useState(initial.mcqCount ?? 10);
   const [mcqEnabled, setMcqEnabled] = useState(initial.mcqEnabled ?? true);
   const [essayCount, setEssayCount] = useState(initial.essayCount ?? 5);
@@ -89,7 +87,12 @@ export default function StudioWorksheetGeneratorTab({
     () => loadStudioGlobalContextSSOT().includeMcqExplanations ?? false
   );
   const essayAnswerLines = essayAnswerLinesCount ?? localLines;
-  const [customDirectives, setCustomDirectives] = useState(initial.customDirectives || "");
+  const directives = useGradeScopedCustomDirectives({
+    gradeId,
+    initialDirectives: initial.customDirectives,
+    initialDirectivesGradeId: initial.customDirectivesGradeId,
+    onPersist: persist,
+  });
 
   const [prompt, setPrompt] = useState("");
   const [reply, setReply] = useState(initial.savedReply || "");
@@ -97,17 +100,8 @@ export default function StudioWorksheetGeneratorTab({
   const [notice, setNotice] = useState<string | null>(null);
   const [lastParsedQuestions, setLastParsedQuestions] = useState<readonly PrintableMathQuestionItem[]>([]);
 
-  const persist = (p: Partial<ReturnType<typeof loadStudioWorksheetSettingsSSOT>>) =>
-    saveStudioWorksheetSettingsSSOT(p);
-
-  const handleEssayLinesChange = (cnt: number) => {
-    setLocalLines(cnt);
-    onChangeEssayAnswerLinesCount?.(cnt);
-    saveStudioGlobalContextSSOT({ essayAnswerLinesCount: cnt });
-  };
-
   const activeScopeDisplay = targetedScopeText?.trim() || lessonTitle;
-
+  const effectiveExamples = workedExamplesEnabled ? workedExamplesCount : 0;
   const effectiveMcq = mcqEnabled ? mcqCount : 0;
   const effectiveEssay = essayEnabled ? essayCount : 0;
 
@@ -122,6 +116,8 @@ export default function StudioWorksheetGeneratorTab({
         selectedLessonIds,
         lessonTitleArabic: lessonTitle,
         targetedScopeArabic: targetedScopeText,
+        workedExamplesCount: effectiveExamples,
+        includeFoundationalIntro,
         quickMcqCount: effectiveMcq,
         quickEssayCount: effectiveEssay,
         durationMinutes,
@@ -130,10 +126,15 @@ export default function StudioWorksheetGeneratorTab({
         includeMcqExplanations,
         difficultyLevel: difficulty,
         notationLanguage,
-        customDirectivesArabic: customDirectives,
+        customDirectivesArabic: directives.effectiveDirectives,
       })
     );
-  }, [gradeId, gradeNameAr, branchId, selectedUnitIds, selectedLessonIds, lessonTitle, targetedScopeText, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount, includeAnswerLines, includeMcqExplanations, difficulty, notationLanguage, customDirectives]);
+  }, [
+    gradeId, gradeNameAr, branchId, selectedUnitIds, selectedLessonIds, lessonTitle,
+    targetedScopeText, effectiveExamples, includeFoundationalIntro, effectiveMcq, effectiveEssay,
+    durationMinutes, targetPagesCount, includeAnswerLines, includeMcqExplanations,
+    difficulty, notationLanguage, directives.effectiveDirectives,
+  ]);
 
   const handleRender = () => {
     const parsed = parseNotebookLMWorksheetResponse({
@@ -146,7 +147,7 @@ export default function StudioWorksheetGeneratorTab({
     });
 
     if (parsed.length === 0) {
-      setNotice("⚠️ لم يُتعرف على بنية الرد. تأكد أنه رد ورقة العمل كاملاً (العلامات === [...] === أو جدول وأسئلة اختر).");
+      setNotice("⚠️ لم يُتعرف على بنية الرد. تأكد أنه رد ورقة العمل كاملاً (العلامات === [...] === أو جدول وأسئلة اختر/مقالي).");
       return;
     }
 
@@ -155,16 +156,14 @@ export default function StudioWorksheetGeneratorTab({
       const isMcq = item.kind === "mcq" || (item.mcqChoicesAr && item.mcqChoicesAr.length > 0);
       return {
         ...item,
-        answerLinesCount: isMcq ? 0 : (includeAnswerLines ? essayAnswerLines : 0),
+        answerLinesCount: isMcq || item.isWorkedExample ? 0 : (includeAnswerLines ? essayAnswerLines : 0),
       };
     });
     const allUnits = loadActiveCurriculumUnitsSSOT(gradeId);
     const selectedUnitsList = allUnits.filter((u) => selectedUnitIds.includes(u.id));
     let derivedUnitTitle = unitTitleAr;
     if (selectedUnitsList.length > 1) {
-      const uNums = selectedUnitsList
-        .map((u) => u.orderIndex || u.titleArabic.match(/\d+/)?.[0])
-        .filter(Boolean);
+      const uNums = selectedUnitsList.map((u) => u.orderIndex || u.titleArabic.match(/\d+/)?.[0]).filter(Boolean);
       derivedUnitTitle = uNums.length > 0 ? `الوحدات (${uNums.join("، ")})` : "الوحدات المختارة";
     } else if (selectedUnitsList.length === 1) {
       derivedUnitTitle = selectedUnitsList[0].titleArabic;
@@ -182,7 +181,6 @@ export default function StudioWorksheetGeneratorTab({
     onApplyParsedQuestionsToSheet?.(withLines);
     setLastParsedQuestions(withLines);
 
-    // مزامنة نمط مساحات الحل للمعاينة مع الحفاظ على القالب المختار
     const currentPrint = loadPersistedPDFPrintSettingsSSOT();
     savePersistedPDFPrintSettingsSSOT({
       ...currentPrint,
@@ -193,8 +191,10 @@ export default function StudioWorksheetGeneratorTab({
 
   return (
     <div className="space-y-3">
-      {/* أعداد الأسئلة وزمن الحل كتابة حرة ومساحات الإجابة */}
       <StudioWorksheetQuestionsCountCard
+        workedExamplesCount={workedExamplesCount}
+        workedExamplesEnabled={workedExamplesEnabled}
+        includeFoundationalIntro={includeFoundationalIntro}
         mcqCount={mcqCount}
         mcqEnabled={mcqEnabled}
         essayCount={essayCount}
@@ -205,37 +205,28 @@ export default function StudioWorksheetGeneratorTab({
         essayAnswerLinesCount={essayAnswerLines}
         difficulty={difficulty}
         onChangeDifficulty={(d) => { setDifficulty(d); persist({ difficulty: d }); }}
-        onChangeEssayAnswerLinesCount={handleEssayLinesChange}
+        onToggleWorkedExamples={(v) => { setWorkedExamplesEnabled(v); persist({ workedExamplesEnabled: v }); }}
+        onChangeWorkedExamplesCount={(v) => { setWorkedExamplesCount(v); persist({ workedExamplesCount: v }); }}
+        onToggleFoundationalIntro={(v) => { setIncludeFoundationalIntro(v); persist({ includeFoundationalIntro: v }); }}
+        onChangeEssayAnswerLinesCount={(cnt) => {
+          setLocalLines(cnt);
+          onChangeEssayAnswerLinesCount?.(cnt);
+          saveStudioGlobalContextSSOT({ essayAnswerLinesCount: cnt });
+        }}
         onToggleMcqExplanations={(checked) => {
           setIncludeMcqExplanations(checked);
           saveStudioGlobalContextSSOT({ includeMcqExplanations: checked });
         }}
-        onToggleMcq={(v) => {
-          setMcqEnabled(v);
-          persist({ mcqEnabled: v });
-        }}
-        onChangeMcqCount={(v) => {
-          setMcqCount(v);
-          persist({ mcqCount: v });
-        }}
-        onToggleEssay={(v) => {
-          setEssayEnabled(v);
-          persist({ essayEnabled: v });
-        }}
-        onChangeEssayCount={(v) => {
-          setEssayCount(v);
-          persist({ essayCount: v });
-        }}
-        onChangeDuration={(v) => {
-          setDurationMinutes(v);
-          persist({ durationMinutes: v });
-        }}
+        onToggleMcq={(v) => { setMcqEnabled(v); persist({ mcqEnabled: v }); }}
+        onChangeMcqCount={(v) => { setMcqCount(v); persist({ mcqCount: v }); }}
+        onToggleEssay={(v) => { setEssayEnabled(v); persist({ essayEnabled: v }); }}
+        onChangeEssayCount={(v) => { setEssayCount(v); persist({ essayCount: v }); }}
+        onChangeDuration={(v) => { setDurationMinutes(v); persist({ durationMinutes: v }); }}
         onToggleAnswerLines={(v) => {
           setIncludeAnswerLines(v);
           persist({ includeAnswerLines: v });
-          const cur = loadPersistedPDFPrintSettingsSSOT();
           savePersistedPDFPrintSettingsSSOT({
-            ...cur,
+            ...loadPersistedPDFPrintSettingsSSOT(),
             answerSpaceStyle: v ? "dotted" : "hidden",
           });
         }}
@@ -243,24 +234,22 @@ export default function StudioWorksheetGeneratorTab({
 
       <StudioWorksheetPageTargetControl
         targetPagesCount={targetPagesCount}
-        onChangeTargetPagesCount={(v) => {
-          setTargetPagesCount(v);
-          persist({ targetPagesCount: v });
-        }}
+        onChangeTargetPagesCount={(v) => { setTargetPagesCount(v); persist({ targetPagesCount: v }); }}
       />
 
       <StudioCustomDirectivesCard
-        customDirectives={customDirectives}
+        customDirectives={directives.rawDirectives}
         totalPromptLength={prompt.length}
-        onChangeDirectives={(v) => {
-          setCustomDirectives(v);
-          persist({ customDirectives: v });
-        }}
+        isPausedForDifferentGrade={directives.isPausedForDifferentGrade}
+        pausedFromGradeNameAr={directives.pausedFromGradeNameAr}
+        onChangeDirectives={directives.handleChangeDirectives}
+        onActivateForCurrentGrade={directives.handleActivateForCurrentGrade}
+        onClearDirectives={directives.handleClearDirectives}
       />
 
       <StudioSingleStagePastePanel
         stageTitleAr={`ورقة عمل وبطاقة تعلم — ${activeScopeDisplay}`}
-        stageHintAr="حصر الأفكار ← جدول قوانين موحد ← أسئلة متتالية مرقمة بالفكرة."
+        stageHintAr="شرح مبسط وجدول قوانين ← أمثلة محلولة ← أسئلة متتالية مرقمة بالفكرة."
         promptText={prompt}
         onChangePrompt={setPrompt}
         onCopyPromptAndOpenNotebook={() => {
@@ -270,11 +259,7 @@ export default function StudioWorksheetGeneratorTab({
         }}
         isPromptCopied={copied}
         replyValue={reply}
-        onChangeReply={(v) => {
-          setNotice(null);
-          setReply(v);
-          persist({ savedReply: v });
-        }}
+        onChangeReply={(v) => { setNotice(null); setReply(v); persist({ savedReply: v }); }}
         replyPlaceholderAr="الصق رد ورقة العمل هنا..."
       />
 
