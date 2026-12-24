@@ -235,4 +235,37 @@ describe("drive-archive studio preview controls", () => {
     expect(updated?.settings?.fontFamilyId).toBe("almarai");
     expect(loadOvermathDriveArchive()[0].pagesCount).toBe(5);
   });
+
+  it("renames a saved vault record inline while preserving rawSourcePayload and settings", () => {
+    const saved = saveDocumentToOvermathDriveVault({
+      titleAr: "مراجعة تدريبية قديمة",
+      docKind: "exam_forms",
+      branchAr: "الأعداد والعمليات عليها",
+      gradeAr: "الصف الثالث الإعدادي",
+      pagesCount: 18,
+      fontUsed: "خط ريدكس برو 12pt",
+      rawSourcePayload: {
+        sourceTabId: "forms",
+        branchId: "numbers",
+        branchNameAr: "الأعداد والعمليات عليها",
+        formsCount: 9,
+        singleReply: "raw forms text",
+      },
+      settings: {
+        ...DEFAULT_PDF_PRINT_SETTINGS_SSOT,
+        colorThemeId: "math_teal",
+        customDocumentTitle: "مراجعة تدريبية قديمة",
+      },
+    });
+
+    const renamed = updateVaultRecordFullMetadata(saved.id, {
+      titleAr: "نماذج الوزارة من 1 إلى 9",
+    });
+
+    expect(renamed?.titleAr).toBe("نماذج الوزارة من 1 إلى 9");
+    expect(renamed?.settings?.customDocumentTitle).toBe("نماذج الوزارة من 1 إلى 9");
+    expect(renamed?.settings?.colorThemeId).toBe("math_teal");
+    expect(renamed?.rawSourcePayload?.singleReply).toBe("raw forms text");
+    expect(loadOvermathDriveArchive()[0].titleAr).toBe("نماذج الوزارة من 1 إلى 9");
+  });
 });

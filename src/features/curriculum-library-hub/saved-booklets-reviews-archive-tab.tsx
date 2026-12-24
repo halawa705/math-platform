@@ -22,6 +22,7 @@ import {
   loadOvermathDriveArchive,
   matchesVaultKindGroup,
   pullVaultArchiveFromSupabaseCloud,
+  updateVaultRecordFullMetadata,
   type OvermathDriveArchivedRecord,
   type VaultArchiveKindGroup,
 } from "./overmath-google-drive-vault";
@@ -127,6 +128,13 @@ export default function SavedBookletsReviewsArchiveTab() {
     }
     setRecords(deleteDocumentFromOvermathDriveVault(id));
     if (previewRecord?.id === id) setPreviewRecord(null);
+  };
+
+  const handleRename = (id: string, nextTitleAr: string) => {
+    const updated = updateVaultRecordFullMetadata(id, { titleAr: nextTitleAr });
+    if (!updated) return;
+    setRecords((prev) => prev.map((r) => (r.id === id ? updated : r)));
+    setPreviewRecord((prev) => (prev?.id === id ? updated : prev));
   };
 
   const handleConfirmDeleteAll = () => {
@@ -279,6 +287,7 @@ export default function SavedBookletsReviewsArchiveTab() {
                 defaultOpen={idx === 0 || visibleGrades.length <= 3}
                 onPreviewRecord={setPreviewRecord}
                 onDeleteRecord={handleDelete}
+                onRenameRecord={handleRename}
               />
             );
           })}

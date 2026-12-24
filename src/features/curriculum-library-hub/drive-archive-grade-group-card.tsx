@@ -19,6 +19,7 @@ import {
   type MathDifficultyLevel,
 } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import PlatformVectorIcon, { type PlatformVectorIconName } from "@/core/design-system/platform-vector-icon-registry";
+import DriveArchiveInlineTitleEditor from "./drive-archive-inline-title-editor";
 
 const DIFFICULTY_BADGE_CLASSES: Readonly<Record<MathDifficultyLevel, string>> = {
   easy: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300/60",
@@ -37,6 +38,7 @@ export interface DriveArchiveGradeGroupCardProps {
   readonly defaultOpen?: boolean;
   readonly onPreviewRecord: (record: OvermathDriveArchivedRecord) => void;
   readonly onDeleteRecord: (recordId: string) => void;
+  readonly onRenameRecord?: (recordId: string, nextTitleAr: string) => void;
 }
 
 const DOC_KIND_BADGE: Record<
@@ -81,6 +83,7 @@ export default function DriveArchiveGradeGroupCard({
   defaultOpen = true,
   onPreviewRecord,
   onDeleteRecord,
+  onRenameRecord,
 }: DriveArchiveGradeGroupCardProps) {
   const [isOpen, setIsOpen] = useState<boolean>(defaultOpen);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -183,13 +186,12 @@ export default function DriveArchiveGradeGroupCard({
                       {doc.pagesCount} ص • {doc.fontUsed} {dateStr ? `• ${dateStr}` : ""}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onPreviewRecord(doc)}
-                    className="text-right text-xs sm:text-sm font-black text-slate-900 dark:text-white hover:text-[var(--brand-primary)] leading-snug truncate block w-full cursor-pointer"
-                  >
-                    {doc.titleAr}
-                  </button>
+                  <DriveArchiveInlineTitleEditor
+                    titleAr={doc.titleAr}
+                    canRename={Boolean(onRenameRecord)}
+                    onOpenPreview={() => onPreviewRecord(doc)}
+                    onSaveTitle={onRenameRecord ? (nextTitle) => onRenameRecord(doc.id, nextTitle) : undefined}
+                  />
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">

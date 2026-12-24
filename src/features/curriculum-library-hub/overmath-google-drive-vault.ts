@@ -167,7 +167,11 @@ export function updateVaultRecordFullMetadata(recordId: string, patch: VaultReco
     const nextKind = patch.docKind ?? r.docKind;
     const nextTerm = patch.termNumber ?? r.termNumber;
     const nextUnit = patch.unitAr !== undefined ? patch.unitAr.trim() || undefined : r.unitAr;
-    const slimSettings = patch.settings ? { ...patch.settings, watermarkImageDataUrl: undefined, customDocumentTitle: nextTitle } : r.settings;
+    const slimSettings = patch.settings
+      ? { ...patch.settings, watermarkImageDataUrl: undefined, customDocumentTitle: nextTitle }
+      : r.settings
+        ? { ...r.settings, customDocumentTitle: nextTitle }
+        : r.settings;
     updatedRecord = {
       ...r,
       titleAr: nextTitle,
