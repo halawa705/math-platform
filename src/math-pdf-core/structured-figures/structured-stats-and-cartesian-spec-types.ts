@@ -4,6 +4,11 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 110 سطراً).
  */
 
+import type {
+  DomainIntervalSpec,
+  PiecewiseBranchSpec,
+} from "../ssot/cartesian-graph-spec-ssot";
+
 export const MODULE_ID_STRUCTURED_STATS_AND_CARTESIAN_SPEC_TYPES =
   "structured_stats_and_cartesian_spec_types" as const;
 
@@ -17,8 +22,8 @@ export interface CartesianGraphFigureSpec {
   readonly yStep?: number;
   readonly xLabel?: string;
   readonly yLabel?: string;
-  readonly functions?: ReadonlyArray<{ readonly kind: "linear" | "quadratic" | "absolute" | "horizontal_line" | "vertical_line"; readonly a?: number; readonly b?: number; readonly c?: number; readonly label?: string; readonly dashed?: boolean; readonly inequalityOp?: ">" | ">=" | "<" | "<="; readonly shadeHalfPlane?: "above" | "below" | "left" | "right" }>;
-  readonly points?: ReadonlyArray<{ readonly x: number; readonly y: number; readonly label?: string; readonly style?: "solid" | "hollow" }>;
+  readonly functions?: ReadonlyArray<{ readonly kind: "linear" | "quadratic" | "absolute" | "horizontal_line" | "vertical_line" | "piecewise"; readonly a?: number; readonly b?: number; readonly c?: number; readonly label?: string; readonly dashed?: boolean; readonly inequalityOp?: ">" | ">=" | "<" | "<="; readonly shadeHalfPlane?: "above" | "below" | "left" | "right"; readonly domain?: DomainIntervalSpec; readonly branches?: readonly PiecewiseBranchSpec[] }>;
+  readonly points?: ReadonlyArray<{ readonly x: number; readonly y: number; readonly label?: string; readonly style?: "solid" | "hollow"; readonly hideCoordinates?: boolean }>;
   readonly polygons?: ReadonlyArray<{ readonly vertices: ReadonlyArray<{ readonly x: number; readonly y: number; readonly label?: string }> }>;
   readonly inclinationAngle?: { readonly degrees?: number; readonly label?: string; readonly xIntercept?: number };
   readonly projections?: ReadonlyArray<{ readonly point: readonly [number, number]; readonly label?: string; readonly axis: "x" | "y" | "both"; readonly footLabel?: string }>;

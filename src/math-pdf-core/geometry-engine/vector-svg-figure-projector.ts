@@ -12,7 +12,7 @@ import {
   type NumeralDisplayMode,
 } from "../ssot/numeral-and-unit-ssot";
 import { projectGeometryAnglesSVGMarkup } from "./vector-svg-angle-projector";
-import { localizeFigureLabelText } from "./figure-label-symbol-localizer";
+import { formatSvgMathExponentsMarkup, localizeFigureLabelText } from "./figure-label-symbol-localizer";
 import { projectGeometrySurfaceShadingSVGMarkup } from "./vector-svg-surface-shading-projector";
 import { projectCirclesArcsAndRegionsSVGMarkup } from "./vector-svg-circles-and-arcs-projector";
 import { projectExplicitConstraintsOverlaySVGMarkup } from "./vector-svg-explicit-constraints-overlay";
@@ -281,10 +281,12 @@ export function projectGeometryFigureToSVGMarkup(
     return `${dotsSvg}<text x="${placed.lx.toFixed(1)}" y="${placed.ly.toFixed(1)}" text-anchor="middle" font-size="${isEd ? "11.2" : "9.5"}" font-weight="900" font-family="system-ui, sans-serif" fill="${isEd ? accentColor : strokeColor}" paint-order="stroke" stroke="#ffffff" stroke-width="${isEd ? "2.6" : "2.4"}" stroke-linejoin="round">${localized}</text>`;
   }).join("");
 
-  const wrapLtrMath = (expr: string): string =>
-    /[()√A-Za-z+\-−×÷/^]/.test(expr)
-      ? `<tspan direction="ltr" unicode-bidi="isolate" style="direction:ltr;unicode-bidi:bidi-override">\u2066${expr}\u2069</tspan>`
-      : expr;
+  const wrapLtrMath = (expr: string): string => {
+    const rich = formatSvgMathExponentsMarkup(expr);
+    return /[()√A-Za-z+\-−×÷/^]/.test(expr)
+      ? `<tspan direction="ltr" unicode-bidi="isolate" style="direction:ltr;unicode-bidi:bidi-override">\u2066${rich}\u2069</tspan>`
+      : rich;
+  };
 
   const extraPointsForBounds: PlacedPointLike[] = Array.from(vertexMap.values()).map((v) => v.screen);
   const lengthLabelsSvg = segmentMeta.map(({ seg, obs }) => {

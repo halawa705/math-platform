@@ -48,6 +48,8 @@ export function buildStructuredCartesianGraph(
         : f.inequalityOp === "<" || f.inequalityOp === "<="
           ? "below"
           : undefined),
+    ...(f.domain ? { domain: f.domain } : {}),
+    ...(f.branches ? { branches: f.branches } : {}),
   }));
 
   return enrichCartesianGraphFromPrompt(
@@ -66,6 +68,7 @@ export function buildStructuredCartesianGraph(
         y: p.y,
         label: p.label,
         style: p.style ?? "solid",
+        ...(p.hideCoordinates !== undefined ? { hideCoordinates: p.hideCoordinates } : {}),
       })),
       polygons: spec.polygons?.map((poly) => ({ vertices: poly.vertices })),
       ...(spec.inclinationAngle ? { inclinationAngle: spec.inclinationAngle } : {}),

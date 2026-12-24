@@ -41,3 +41,13 @@ export function localizeFigureLabelText(text: string, notation: MathNotationLang
   const restored = symbols.replace(/\uE000(\d+)\uE001/g, (_m, idx) => unitPlaceholders[Number(idx)] ?? "");
   return formatNumeralsByModeSSOT(restored, numeralMode);
 }
+
+const SVG_EXPONENT_PATTERN = /\^(?:\(([^()]+)\)|\{([^{}]+)\}|([+-]?[A-Za-z0-9٠-٩]+))/g;
+
+export function formatSvgMathExponentsMarkup(text: string): string {
+  return text.replace(SVG_EXPONENT_PATTERN, (_m, parenExp?: string, braceExp?: string, bareExp?: string) => {
+    const expText = parenExp ?? braceExp ?? bareExp ?? "";
+    if (!expText) return _m;
+    return `<tspan dy="-3.2" font-size="72%">${expText}</tspan><tspan dy="3.2">&#8203;</tspan>`;
+  });
+}
