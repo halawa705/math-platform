@@ -31,6 +31,7 @@ export interface PDFTemplateIsolatedRouterProps {
   readonly onAutoFitResolvedLines: (lines: number) => void;
   readonly onAutoFitResolvedFontPt: (fontPt: number) => void;
   readonly onSweepingChange?: (isSweeping: boolean) => void;
+  readonly hideTeacherDiagnostics?: boolean;
   readonly children?: React.ReactNode;
 }
 
@@ -45,6 +46,7 @@ export default function PDFTemplateIsolatedRouter({
   onAutoFitResolvedLines,
   onAutoFitResolvedFontPt,
   onSweepingChange,
+  hideTeacherDiagnostics = false,
   children,
 }: PDFTemplateIsolatedRouterProps) {
   if (customForms && customForms.length > 0) {
@@ -59,6 +61,7 @@ export default function PDFTemplateIsolatedRouter({
           onAutoFitResolvedLines={onAutoFitResolvedLines}
           onAutoFitResolvedFontPt={onAutoFitResolvedFontPt}
           onSweepingChange={onSweepingChange}
+          hideTeacherDiagnostics={hideTeacherDiagnostics}
         >
           {children}
         </MultiFormNewspaperPacker>
@@ -80,6 +83,7 @@ export default function PDFTemplateIsolatedRouter({
           onAutoFitResolvedLines={onAutoFitResolvedLines}
           onAutoFitResolvedFontPt={onAutoFitResolvedFontPt}
           onSweepingChange={onSweepingChange}
+          hideTeacherDiagnostics={hideTeacherDiagnostics}
         >
           {children}
         </ModernEditorialTemplatePacker>
@@ -95,6 +99,7 @@ export default function PDFTemplateIsolatedRouter({
         onAutoFitResolvedLines={onAutoFitResolvedLines}
         onAutoFitResolvedFontPt={onAutoFitResolvedFontPt}
         onSweepingChange={onSweepingChange}
+        hideTeacherDiagnostics={hideTeacherDiagnostics}
       >
         {children}
       </TwoColumnNewspaperPacker>
@@ -111,6 +116,8 @@ export default function PDFTemplateIsolatedRouter({
         onPagesCountChange={onPagesCountChange}
         onAutoFitResolvedLines={onAutoFitResolvedLines}
         onAutoFitResolvedFontPt={onAutoFitResolvedFontPt}
+        onSweepingChange={onSweepingChange}
+        hideTeacherDiagnostics={hideTeacherDiagnostics}
       >
         {children}
       </ModernEditorialTemplatePacker>
@@ -127,6 +134,7 @@ export default function PDFTemplateIsolatedRouter({
       onAutoFitResolvedLines={onAutoFitResolvedLines}
       onAutoFitResolvedFontPt={onAutoFitResolvedFontPt}
       onSweepingChange={onSweepingChange}
+      hideTeacherDiagnostics={hideTeacherDiagnostics}
     >
       {children}
     </TwoColumnNewspaperPacker>

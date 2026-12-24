@@ -37,12 +37,12 @@ export const MODULE_ID_MULTI_FORM_NEWSPAPER_PACKER = "multi_form_newspaper_packe
 export interface MultiFormNewspaperPackerProps {
   readonly forms: readonly PrintableExamFormGroup[]; readonly settings: PDFPrintSettingsStateSSOT; readonly subtitleAr?: string;
   readonly sheetContainerRef: React.RefObject<HTMLDivElement | null>; readonly onPagesCountChange?: (n: number) => void;
-  readonly onAutoFitResolvedLines?: (lines: number) => void; readonly onAutoFitResolvedFontPt?: (fontPt: number) => void; readonly onSweepingChange?: (isSweeping: boolean) => void; readonly children?: React.ReactNode;
+  readonly onAutoFitResolvedLines?: (lines: number) => void; readonly onAutoFitResolvedFontPt?: (fontPt: number) => void; readonly onSweepingChange?: (isSweeping: boolean) => void; readonly hideTeacherDiagnostics?: boolean; readonly children?: React.ReactNode;
 }
 interface CachedFormRungResult { readonly effSettings: PDFPrintSettingsStateSSOT; readonly pages: readonly FlowPage[]; readonly probe: AutoFitProbe; }
 
 export default function MultiFormNewspaperPacker({
-  forms, settings, subtitleAr = "", sheetContainerRef, onPagesCountChange, onAutoFitResolvedLines, onAutoFitResolvedFontPt, onSweepingChange, children,
+  forms, settings, subtitleAr = "", sheetContainerRef, onPagesCountChange, onAutoFitResolvedLines, onAutoFitResolvedFontPt, onSweepingChange, hideTeacherDiagnostics = false, children,
 }: MultiFormNewspaperPackerProps) {
   const [identity, setIdentity] = useState(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT);
   const viewportWrapperRef = useRef<HTMLDivElement>(null);
@@ -240,8 +240,8 @@ export default function MultiFormNewspaperPacker({
   ) : undefined;
 
   return (
-    <div ref={viewportWrapperRef} className="w-full overflow-hidden flex flex-col items-center bg-slate-200/70 dark:bg-slate-900/60 rounded-3xl p-2 sm:p-5 border border-slate-300/80 dark:border-slate-800 relative">
-      {forms.length > 0 && (
+    <div ref={viewportWrapperRef} className="w-full shrink-0 overflow-hidden flex flex-col items-center bg-slate-200/70 dark:bg-slate-900/60 rounded-3xl p-2 sm:p-5 border border-slate-300/80 dark:border-slate-800 relative">
+      {!hideTeacherDiagnostics && forms.length > 0 && (
         <div className="print:hidden mb-3 px-4 py-1.5 rounded-2xl bg-slate-900 text-white text-xs font-black flex flex-wrap items-center gap-3 shadow-md">
           <span>📑 حزمة النماذج الامتحانية</span>
           <span className="text-amber-300">النماذج: {formatNumeralsByModeSSOT(forms.length, settings.numeralMode)}</span>

@@ -29,7 +29,16 @@ export function useA4MobileZoomScale(
     };
     update();
     window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
+    const el = viewportRef.current;
+    const observer =
+      typeof ResizeObserver !== "undefined" && el
+        ? new ResizeObserver(() => update())
+        : null;
+    if (observer && el) observer.observe(el);
+    return () => {
+      window.removeEventListener("resize", update);
+      observer?.disconnect();
+    };
   }, [viewportRef, sheetWidthPx]);
 
   return scale;

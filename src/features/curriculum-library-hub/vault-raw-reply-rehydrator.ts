@@ -50,6 +50,20 @@ export interface VaultQuestionOverridePatch {
   readonly finalCanonicalAnswerAr?: string;
   readonly figureScaleOverride?: number;
   readonly answerLinesCount?: number;
+  readonly hasCustomAnswerLines?: boolean;
+  readonly marks?: number;
+  readonly mcqChoicesAr?: PrintableMathQuestionItem["mcqChoicesAr"];
+  readonly correctMcqIndex?: PrintableMathQuestionItem["correctMcqIndex"];
+  readonly solutionStepsAr?: PrintableMathQuestionItem["solutionStepsAr"];
+  readonly givenDataAr?: string;
+  readonly requiredToFindAr?: string;
+  readonly geometryFigure?: PrintableMathQuestionItem["geometryFigure"];
+  readonly graphSpec?: PrintableMathQuestionItem["graphSpec"];
+  readonly solutionGraphSpec?: PrintableMathQuestionItem["solutionGraphSpec"];
+  readonly rawSvgMarkup?: string;
+  readonly solutionRawSvgMarkup?: string;
+  readonly blankStudentAxisSvgMarkup?: string;
+  readonly partialStatsFigureSpec?: PrintableMathQuestionItem["partialStatsFigureSpec"];
 }
 
 function resolveStageFromGrade(gradeId?: string): "primary" | "preparatory" | "secondary" {
@@ -169,6 +183,18 @@ export function rehydrateFromRawSourcePayload(payload: VaultRawNotebookSourcePay
   return { questions: forms.flatMap((f) => f.questions), forms };
 }
 
+const PATCHABLE_SCALAR_KEYS = [
+  "promptAr", "modelAnswerAr", "finalCanonicalAnswerAr", "figureScaleOverride",
+  "answerLinesCount", "hasCustomAnswerLines", "marks", "correctMcqIndex",
+  "givenDataAr", "requiredToFindAr", "rawSvgMarkup", "solutionRawSvgMarkup",
+  "blankStudentAxisSvgMarkup",
+] as const;
+
+const PATCHABLE_DEEP_KEYS = [
+  "mcqChoicesAr", "solutionStepsAr", "geometryFigure", "graphSpec",
+  "solutionGraphSpec", "partialStatsFigureSpec",
+] as const;
+
 export function computeMinimalQuestionOverridePatches(
   baseQuestions: readonly PrintableMathQuestionItem[],
   currentQuestions: readonly PrintableMathQuestionItem[]
@@ -179,11 +205,12 @@ export function computeMinimalQuestionOverridePatches(
     const base = baseById.get(cur.id);
     if (!base) continue;
     const diff: Record<string, unknown> = {};
-    if (cur.promptAr !== base.promptAr) diff.promptAr = cur.promptAr;
-    if (cur.modelAnswerAr !== base.modelAnswerAr) diff.modelAnswerAr = cur.modelAnswerAr;
-    if (cur.finalCanonicalAnswerAr !== base.finalCanonicalAnswerAr) diff.finalCanonicalAnswerAr = cur.finalCanonicalAnswerAr;
-    if (cur.figureScaleOverride !== base.figureScaleOverride) diff.figureScaleOverride = cur.figureScaleOverride;
-    if (cur.answerLinesCount !== base.answerLinesCount) diff.answerLinesCount = cur.answerLinesCount;
+    for (const key of PATCHABLE_SCALAR_KEYS) {
+      if (cur[key] !== base[key]) diff[key] = cur[key];
+    }
+    for (const key of PATCHABLE_DEEP_KEYS) {
+      if (JSON.stringify(cur[key]) !== JSON.stringify(base[key])) diff[key] = cur[key];
+    }
     if (Object.keys(diff).length > 0) patches[cur.id] = diff as VaultQuestionOverridePatch;
   }
   return Object.keys(patches).length > 0 ? patches : undefined;

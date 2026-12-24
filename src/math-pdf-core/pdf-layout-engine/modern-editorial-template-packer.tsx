@@ -52,6 +52,7 @@ export interface ModernEditorialTemplatePackerProps {
   readonly onAutoFitResolvedLines?: (lines: number) => void;
   readonly onAutoFitResolvedFontPt?: (fontPt: number) => void;
   readonly onSweepingChange?: (isSweeping: boolean) => void;
+  readonly hideTeacherDiagnostics?: boolean;
   readonly children?: React.ReactNode;
 }
 
@@ -64,6 +65,7 @@ export default function ModernEditorialTemplatePacker({
   onAutoFitResolvedLines,
   onAutoFitResolvedFontPt,
   onSweepingChange,
+  hideTeacherDiagnostics = false,
   children,
 }: ModernEditorialTemplatePackerProps) {
   const [identity, setIdentity] = useState(DEFAULT_OWNER_TEACHER_IDENTITY_SSOT);
@@ -254,8 +256,8 @@ export default function ModernEditorialTemplatePacker({
   );
 
   return (
-    <div ref={viewportWrapperRef} className="w-full overflow-hidden flex flex-col items-center bg-slate-200/70 dark:bg-slate-900/60 rounded-3xl p-2 sm:p-5 border border-slate-300/80 dark:border-slate-800 relative">
-      {questions.length > 0 && (
+    <div ref={viewportWrapperRef} className="w-full shrink-0 overflow-hidden flex flex-col items-center bg-slate-200/70 dark:bg-slate-900/60 rounded-3xl p-2 sm:p-5 border border-slate-300/80 dark:border-slate-800 relative">
+      {!hideTeacherDiagnostics && questions.length > 0 && (
         <div className="print:hidden mb-3 px-4 py-1.5 rounded-2xl bg-slate-900 text-white text-xs font-black flex flex-wrap items-center gap-3 shadow-md">
           <span>📘 القالب المدرسي الحديث (مستقل)</span>
           <span className="text-amber-300">إجمالي الورق: {formatNumeralsByModeSSOT(viewPages.length, viewSettings.numeralMode)} صفحة A4</span>
@@ -267,10 +269,10 @@ export default function ModernEditorialTemplatePacker({
         </div>
       )}
 
-      {phase === "done" && (
+      {!hideTeacherDiagnostics && phase === "done" && (
         <PDFAutoFitCandidatesPillBar candidates={candidates} selectedId={selectedCandidate?.id ?? null} onSelect={selectCandidate} numeralMode={viewSettings.numeralMode} />
       )}
-      {phase !== "sweeping" && questions.length > 0 && (
+      {!hideTeacherDiagnostics && phase !== "sweeping" && questions.length > 0 && (
         <PDFLowOccupancyQuickInspector pages={viewPages} heights={viewHeights} candidates={candidates} selectedCandidateId={selectedCandidate?.id ?? null} onSelectCandidate={selectCandidate} numeralMode={viewSettings.numeralMode} />
       )}
 

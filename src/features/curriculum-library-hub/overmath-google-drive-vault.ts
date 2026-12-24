@@ -150,16 +150,12 @@ export function deleteAllDocumentsFromOvermathDriveVault(filter?: {
 }
 
 export interface VaultRecordUpdatePatch {
-  readonly titleAr?: string;
-  readonly docKind?: VaultDocumentKind;
-  readonly termNumber?: 1 | 2;
-  readonly unitAr?: string;
-  readonly difficultyLevel?: MathDifficultyLevel;
-  readonly settings?: PDFPrintSettingsStateSSOT;
+  readonly titleAr?: string; readonly docKind?: VaultDocumentKind; readonly termNumber?: 1 | 2;
+  readonly unitAr?: string; readonly difficultyLevel?: MathDifficultyLevel;
+  readonly pagesCount?: number; readonly fontUsed?: string; readonly settings?: PDFPrintSettingsStateSSOT;
   readonly questionPatchesById?: Readonly<Record<string, VaultQuestionOverridePatch>>;
-  readonly questions?: readonly PrintableMathQuestionItem[];
-  readonly externalDriveUrl?: string;
-  readonly externalDriveFileId?: string;
+  readonly questions?: readonly PrintableMathQuestionItem[]; readonly clearRawSourcePayload?: boolean;
+  readonly externalDriveUrl?: string; readonly externalDriveFileId?: string;
 }
 
 export function updateVaultRecordFullMetadata(recordId: string, patch: VaultRecordUpdatePatch): OvermathDriveArchivedRecord | null {
@@ -178,10 +174,13 @@ export function updateVaultRecordFullMetadata(recordId: string, patch: VaultReco
       docKind: nextKind,
       termNumber: nextTerm,
       unitAr: nextUnit,
+      pagesCount: patch.pagesCount ?? r.pagesCount,
+      fontUsed: patch.fontUsed ?? r.fontUsed,
       ...("difficultyLevel" in patch ? { difficultyLevel: patch.difficultyLevel } : {}),
       settings: slimSettings,
       driveFolderPathAr: buildOvermathDriveFolderSegments(nextTerm, nextKind, r.gradeAr, nextUnit).join(" / "),
-      ...(patch.questionPatchesById !== undefined ? { questionPatchesById: patch.questionPatchesById } : {}),
+      ...(patch.clearRawSourcePayload ? { rawSourcePayload: undefined } : {}),
+      ...("questionPatchesById" in patch ? { questionPatchesById: patch.questionPatchesById } : {}),
       ...(patch.questions !== undefined ? { questions: patch.questions } : {}),
       ...(patch.externalDriveUrl !== undefined ? { externalDriveUrl: patch.externalDriveUrl, driveViewUrl: patch.externalDriveUrl, syncStatus: "synced_in_drive" as const } : {}),
       ...(patch.externalDriveFileId !== undefined ? { externalDriveFileId: patch.externalDriveFileId } : {}),
