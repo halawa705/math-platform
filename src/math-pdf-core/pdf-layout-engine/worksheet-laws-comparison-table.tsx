@@ -232,21 +232,72 @@ export function WorksheetLawsComparisonTable({
                   )}
                 </td>
 
-                {row.valueCells.map((valCell, vIdx) => (
-                  <td
-                    key={vIdx}
-                    style={{ border: borderStyle }}
-                    className={`px-2 py-2 ${
-                      table.headerCells.length === 2 ? "text-right leading-relaxed" : "text-center leading-snug"
-                    } font-bold text-slate-900 align-middle break-words`}
-                  >
-                    <SafeKaTeXBiDiMathRenderer
-                      text={valCell || "—"}
-                      numeralMode={numeralMode}
-                      notationLanguage={notationLanguage}
-                    />
-                  </td>
-                ))}
+                {row.valueCells.map((valCell, vIdx) => {
+                  const lines = (valCell || "")
+                    .split(/\r?\n/)
+                    .map((ln) => ln.trim())
+                    .filter(Boolean);
+                  return (
+                    <td
+                      key={vIdx}
+                      style={{ border: borderStyle }}
+                      className={`px-2 py-2 ${
+                        table.headerCells.length === 2 ? "text-right leading-relaxed" : "text-center leading-snug"
+                      } font-bold text-slate-900 align-middle break-words`}
+                    >
+                      {lines.length === 0 ? (
+                        "—"
+                      ) : lines.length === 1 ? (
+                        <SafeKaTeXBiDiMathRenderer
+                          text={lines[0]}
+                          numeralMode={numeralMode}
+                          notationLanguage={notationLanguage}
+                        />
+                      ) : (
+                        <div className="space-y-1">
+                          {lines.map((line, lIdx) => {
+                            const exampleMatch = line.match(
+                              /^(مثال(?:\s*(?:تطبيقي|عددي|مباشر))?)\s*[:：]\s*([\s\S]*)$/
+                            );
+                            if (exampleMatch) {
+                              return (
+                                <div
+                                  key={lIdx}
+                                  className="mt-1 pt-1 border-t border-dashed border-slate-300/80 text-[0.94em] font-semibold text-slate-800"
+                                >
+                                  <span
+                                    style={{
+                                      backgroundColor: isPhotocopy ? "#FFFFFF" : "#ECFDF5",
+                                      color: isPhotocopy ? "#0F172A" : "#047857",
+                                      borderColor: isPhotocopy ? "#334155" : "#6EE7B7",
+                                    }}
+                                    className="inline-block px-1.5 py-0.2 rounded border text-[0.86em] font-black ml-1.5 align-middle"
+                                  >
+                                    {exampleMatch[1]}:
+                                  </span>
+                                  <SafeKaTeXBiDiMathRenderer
+                                    text={exampleMatch[2]}
+                                    numeralMode={numeralMode}
+                                    notationLanguage={notationLanguage}
+                                  />
+                                </div>
+                              );
+                            }
+                            return (
+                              <div key={lIdx}>
+                                <SafeKaTeXBiDiMathRenderer
+                                  text={line}
+                                  numeralMode={numeralMode}
+                                  notationLanguage={notationLanguage}
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </td>
+                  );
+                })}
               </tr>
             );
           })}

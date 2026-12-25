@@ -40,6 +40,8 @@ describe("worksheet three modes, compact laws prompt & zero duplication", () => 
     expect(prompt).toContain("مستوى ابتدائي");
     expect(prompt).toContain("يُمنع تماماً الرموز الجامعية");
     expect(prompt).toContain("(يُستخدم في:");
+    expect(prompt).toContain("<br>مثال:");
+    expect(prompt).toContain("ممنوع ترك أي قانون بلا مثال");
     expect(prompt).toContain("=== [LAWS_TABLE: 1]");
     expect(prompt).toContain("=== [LAWS_TABLE: 2]");
     expect(prompt).not.toContain("=== [EXAMPLE: 1]");
@@ -276,5 +278,32 @@ describe("worksheet three modes, compact laws prompt & zero duplication", () => 
     expect(gateReport.totalQuestions).toBe(0);
     expect(gateReport.redCount).toBe(0);
     expect(gateReport.flaggedItems).toHaveLength(0);
+  });
+
+  it("keeps <br>مثال: intact as a dedicated second line inside laws table rows", () => {
+    const rawWithExampleLine = String.raw`=== [WORKSHEET_CORE] ===
+اسم_الدرس: موسوعة القوانين — قوانين الأسس
+الفكرة_العامة: ملخص عملي مع مثال واحد تحت كل قانون.
+حصر_الأفكار:
+- الفكرة 1: قوانين الأسس | عدد_الأسئلة: 0
+
+=== [LAWS_TABLE: 1] | العنوان: الدرس 1: قوانين الأسس | الأبعاد: 2 × 2 ===
+| اسم القانون | القاعدة (في ماذا يُستخدم) + مثال تحتها |
+| --- | --- |
+| أساسي — ضرب القوى | $a^m \times a^n = a^{m+n}$ (يُستخدم في: جمع الأسس عند الضرب)<br>مثال: $2^3 \times 2^2 = 2^5 = 32$ |
+| فرعي — الأس الصفري | $a^0 = 1$ (يُستخدم في: اختصار أي عدد غير صفري أس صفر)<br>مثال: $7^0 = 1$ |`;
+
+    const parsed = parseNotebookLMWorksheetResponse({
+      rawText: rawWithExampleLine,
+      branchId: "algebra",
+      branchNameAr: "الجبر",
+      lessonTitleArabic: "قوانين الأسس",
+      gradeId: "prep-3",
+    });
+
+    const rows = parsed[0].worksheetLawsTables?.[0].rows ?? [];
+    expect(rows).toHaveLength(2);
+    expect(rows[0].valueCells[0]).toContain("\nمثال: $2^3 \\times 2^2 = 2^5 = 32$");
+    expect(rows[1].valueCells[0]).toContain("\nمثال: $7^0 = 1$");
   });
 });

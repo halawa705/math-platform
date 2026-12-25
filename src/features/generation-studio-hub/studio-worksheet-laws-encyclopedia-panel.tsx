@@ -114,7 +114,7 @@ export default function StudioWorksheetLawsEncyclopediaPanel({
         )}
 
         <div className="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/60 text-[11px] leading-relaxed text-indigo-950 dark:text-indigo-100 font-bold">
-          ✓ برومبت مضغوط (يعمل على الحساب المجاني وPro) • مناسب لمرحلة الصف (بلا رموز جامعية للابتدائي) • كل قانون في سطر مستقل + (يُستخدم في: ...).
+          ✓ برومبت مضغوط (يعمل على الحساب المجاني وPro) • مناسب لمرحلة الصف (بلا رموز جامعية للابتدائي) • كل قانون في سطر مستقل + (يُستخدم في: ...) + مثال عددي واحد محلول تحت كل قانون (أساسي أو فرعي).
         </div>
 
         <div className="space-y-1">
