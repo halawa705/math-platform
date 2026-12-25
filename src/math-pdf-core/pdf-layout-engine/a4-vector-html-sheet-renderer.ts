@@ -56,6 +56,7 @@ export interface PrintableMathQuestionItem {
   readonly worksheetLawsTables?: readonly WorksheetLawsTableIR[];
   readonly studentDrillPromptAr?: string;
   readonly isWorkedExample?: boolean;
+  readonly isLawsOnlyAnchor?: boolean;
   readonly cognitiveDepth?: MathQuestionCognitiveDepth;
 }
 

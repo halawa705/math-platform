@@ -33,6 +33,7 @@ export interface OwnerTeacherIdentity {
   readonly studentAnnouncementUpdatedAt?: string;
   readonly registrationInviteCode?: string;
   readonly requireApprovalWithoutInviteCode?: boolean;
+  readonly autoAnnualStudentWipeEnabled?: boolean;
   readonly updatedAtMs?: number;
 }
 
@@ -63,6 +64,7 @@ export const DEFAULT_OWNER_TEACHER_IDENTITY_SSOT: OwnerTeacherIdentity = {
   },
   notebookLmUrlsByGradeTerm2: {},
   platformPalettePreset: "velvet_navy",
+  autoAnnualStudentWipeEnabled: true,
 };
 
 export function sanitizeTeacherIdentity(parsed: Partial<OwnerTeacherIdentity>): OwnerTeacherIdentity {
@@ -100,6 +102,7 @@ export function sanitizeTeacherIdentity(parsed: Partial<OwnerTeacherIdentity>): 
     studentAnnouncementUpdatedAt: parsed.studentAnnouncementUpdatedAt || undefined,
     registrationInviteCode: (parsed.registrationInviteCode ?? "").trim(),
     requireApprovalWithoutInviteCode: parsed.requireApprovalWithoutInviteCode !== false,
+    autoAnnualStudentWipeEnabled: parsed.autoAnnualStudentWipeEnabled !== false,
     updatedAtMs: typeof parsed.updatedAtMs === "number" ? parsed.updatedAtMs : undefined,
   };
 }

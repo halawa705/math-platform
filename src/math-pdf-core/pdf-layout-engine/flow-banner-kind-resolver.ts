@@ -11,7 +11,7 @@ export type FlowBannerKind = "idea" | "homework" | "section" | "worksheet";
 
 const HOMEWORK_TITLE_RE = /الواجب\s*المنزلي|واجبات\s*منزلية/;
 const SECTION_TITLE_RE = /^\s*(?:[^\p{L}\p{N}]*)(?:أولاً|ثانياً|ثالثاً|رابعاً|خامساً)\s*[:：—-]/u;
-const WORKSHEET_TITLE_RE = /ورقة\s*عمل|بطاقة\s*تعلم/;
+const WORKSHEET_TITLE_RE = /ورقة\s*عمل|بطاقة\s*تعلم|موسوعة\s*القوانين|قوانين\s*الدرس|الدرس\s*[0-9٠-٩]+\s*[:：—-]/;
 
 export function resolveFlowBannerKind(bannerTitleAr: string | undefined): FlowBannerKind {
   const title = bannerTitleAr ?? "";

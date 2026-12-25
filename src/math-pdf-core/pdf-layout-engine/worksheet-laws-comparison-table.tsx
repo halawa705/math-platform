@@ -40,7 +40,7 @@ function computeColumnWidths(totalCols: number, hasIdeaColumn: boolean): string[
       ...Array.from({ length: valCount }, () => `${eachVal}%`),
     ];
   }
-  const labelPct = totalCols === 2 ? 32 : totalCols >= 9 ? 18 : totalCols >= 8 ? 20 : 28;
+  const labelPct = totalCols === 2 ? 28 : totalCols >= 9 ? 18 : totalCols >= 8 ? 20 : 28;
   const valCount = Math.max(1, totalCols - 1);
   const eachVal = ((100 - labelPct) / valCount).toFixed(2);
   return [`${labelPct}%`, ...Array.from({ length: valCount }, () => `${eachVal}%`)];
@@ -236,9 +236,9 @@ export function WorksheetLawsComparisonTable({
                   <td
                     key={vIdx}
                     style={{ border: borderStyle }}
-                    className={`px-1 py-1.5 ${
-                      table.headerCells.length === 2 ? "text-right" : "text-center"
-                    } font-bold text-slate-900 align-middle break-words leading-snug`}
+                    className={`px-2 py-2 ${
+                      table.headerCells.length === 2 ? "text-right leading-relaxed" : "text-center leading-snug"
+                    } font-bold text-slate-900 align-middle break-words`}
                   >
                     <SafeKaTeXBiDiMathRenderer
                       text={valCell || "—"}

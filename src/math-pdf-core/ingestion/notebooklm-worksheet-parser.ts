@@ -152,10 +152,6 @@ export function parseNotebookLMWorksheetResponse(
   const workedExamples = parseWorksheetWorkedExamplesBlocks(rawText);
   const questions = parseWorksheetQuestionsBlocks(rawText);
   const allBlocks = [...workedExamples, ...questions];
-  if (allBlocks.length === 0) {
-    return parseFreeformMarkdownWorksheet(params);
-  }
-
   const core = parseCoreBlock(rawText);
   const cleanTitle = deriveCleanWorksheetTitle(
     core.lessonTitle || lessonTitleArabic,
@@ -164,6 +160,49 @@ export function parseNotebookLMWorksheetResponse(
   const explanationText = core.generalOverview || undefined;
   const ideaTitles = parseWorksheetIdeasInventory(rawText);
   const lawsTables = parseWorksheetLawsTables(rawText, ideaTitles);
+
+  if (allBlocks.length === 0) {
+    if (lawsTables.length > 0) {
+      const { branchNameAr } = params;
+      if (lawsTables.length === 1) {
+        const bannerTitle = /^موسوعة\s*القوانين/i.test(cleanTitle)
+          ? cleanTitle
+          : `موسوعة القوانين: ${cleanTitle}`;
+        return [
+          {
+            id: "ws-laws-only-1",
+            questionNumber: 1,
+            kind: "essay_algebra",
+            branchBadgeAr: branchNameAr,
+            marks: 0,
+            promptAr: "",
+            modelAnswerAr: "",
+            answerLinesCount: 0,
+            isLawsOnlyAnchor: true,
+            ideaBannerTitleAr: bannerTitle,
+            conceptExplanationAr: explanationText,
+            worksheetLawsTables: [lawsTables[0]],
+          },
+        ];
+      }
+      return lawsTables.map((tbl, idx) => ({
+        id: `ws-laws-only-${idx + 1}`,
+        questionNumber: idx + 1,
+        kind: "essay_algebra",
+        branchBadgeAr: branchNameAr,
+        marks: 0,
+        promptAr: "",
+        modelAnswerAr: "",
+        answerLinesCount: 0,
+        isLawsOnlyAnchor: true,
+        ideaBannerTitleAr: tbl.titleAr || `الدرس ${idx + 1}`,
+        conceptExplanationAr: idx === 0 ? explanationText : undefined,
+        worksheetLawsTables: [{ ...tbl, titleAr: undefined }],
+      }));
+    }
+    return parseFreeformMarkdownWorksheet(params);
+  }
+
   const hasAnyIdeaSignal =
     Object.keys(ideaTitles).length > 0 ||
     lawsTables.length > 0 ||

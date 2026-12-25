@@ -26,6 +26,7 @@ import SettingsGoogleDriveBridgeCard from "./settings-google-drive-bridge-card";
 import SettingsFcmNotificationsCard from "./settings-fcm-notifications-card";
 import SettingsStudentAnnouncementSection from "./settings-student-announcement-section";
 import SettingsRegistrationGateSection from "./settings-registration-gate-section";
+import SettingsAnnualWipeAndKeepaliveCard from "./settings-annual-wipe-and-keepalive-card";
 import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
 import {
   PALETTE_UPDATED_EVENT_NAME,
@@ -153,6 +154,14 @@ export default function TeacherPlatformSettingsView() {
           summaryAr="إشعارات الاختبارات والمذكرات والمراجعات بدون Firebase"
         >
           <SettingsFcmNotificationsCard />
+        </StudioCollapsibleSectionCard>
+
+        <StudioCollapsibleSectionCard
+          icon="shield"
+          titleAr="بوت تنشيط Supabase وتنظيف الطلاب السنوي (31 يوليو)"
+          summaryAr={identity.autoAnnualStudentWipeEnabled !== false ? "مفعّل: مسح تلقائي للطلاب نهاية شهر 7" : "متوقف مؤقتاً"}
+        >
+          <SettingsAnnualWipeAndKeepaliveCard identity={identity} onChange={applyAndPersist} />
         </StudioCollapsibleSectionCard>
 
         <button

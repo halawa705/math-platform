@@ -19,6 +19,7 @@ import {
   saveStudioGlobalContextSSOT,
   saveStudioWorksheetSettingsSSOT,
 } from "@/core/ssot/studio-state-persistence-ssot";
+import { recordWeaknessRemediationExecutionSSOT } from "@/core/ssot/weakness-remediation-badges-ssot";
 
 export const MODULE_ID_REMEDIAL_WORKSHEET_STUDIO_LAUNCHER =
   "remedial_worksheet_studio_launcher" as const;
@@ -119,6 +120,14 @@ export async function launchRemedialWorksheetWorkflow(params: {
   });
 
   saveStudioWorksheetSettingsSSOT({
+    activeWorksheetSubMode: "weakness_remediation",
+    weaknessSelectedGradeId: gradeId,
+    weaknessSelectedLessonKeys: weakLessons.map((l) => l.lessonKey),
+    weaknessMcqEnabled: prefs.mcqEnabled,
+    weaknessMcqCount: prefs.mcqCount,
+    weaknessEssayEnabled: prefs.essayEnabled,
+    weaknessEssayCount: prefs.essayCount,
+    weaknessErrorThresholdPct: prefs.errorThresholdPct,
     mcqEnabled: prefs.mcqEnabled,
     mcqCount: prefs.mcqCount,
     essayEnabled: prefs.essayEnabled,
@@ -127,7 +136,18 @@ export async function launchRemedialWorksheetWorkflow(params: {
     customDirectives: customDirectives
       ? `معالجة أخطاء الطلاب حتى الإتقان في: ${customDirectives}`
       : "معالجة أخطاء الطلاب حتى إتقان المهارات المستهدفة.",
-    savedReply: "",
+    savedReplyWeaknessRemediation: "",
+  });
+
+  const activeTerm = loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1;
+  recordWeaknessRemediationExecutionSSOT({
+    gradeId,
+    termNumber: activeTerm,
+    lessons: weakLessons.map((l) => ({
+      lessonKey: l.lessonKey,
+      lessonTitleAr: l.lessonTitleAr,
+      errorPctAtTime: l.examineeErrorPct,
+    })),
   });
 
   const gradeNotebookUrl = resolveGradeNotebookLmUrlSSOT(loadTeacherIdentitySSOT(), gradeId);

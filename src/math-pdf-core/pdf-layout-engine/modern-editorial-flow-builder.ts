@@ -69,10 +69,12 @@ const ARABIC_ORDINALS = [
 ] as const;
 
 const isMcqItem = (q: PrintableMathQuestionItem): boolean =>
-  q.kind === "mcq" || (Array.isArray(q.mcqChoicesAr) && q.mcqChoicesAr.length >= 2);
+  !q.isLawsOnlyAnchor &&
+  (q.kind === "mcq" || (Array.isArray(q.mcqChoicesAr) && q.mcqChoicesAr.length >= 2));
 
 const isWorkedExampleItem = (q: PrintableMathQuestionItem): boolean =>
-  Boolean(q.isWorkedExample) || (q.id.startsWith("booklet-s1-") && !q.id.includes("-drill-"));
+  !q.isLawsOnlyAnchor &&
+  (Boolean(q.isWorkedExample) || (q.id.startsWith("booklet-s1-") && !q.id.includes("-drill-")));
 
 /** يميز مسائل الهندسة الإقليدية الصرفة (بما يشمل متوازي الأضلاع والمستطيل والمعين وشبه المنحرف) عن النماذج الحسابية والبصرية. */
 const isTrueEuclideanGeometryEssay = (q: PrintableMathQuestionItem): boolean => {
@@ -106,16 +108,18 @@ export function buildModernEditorialFlowItems(params: {
   const { questions, answerVisibilityMode, pageOrientation } = params;
   const isParentEdition = answerVisibilityMode === "questions_with_answers";
   const isAnswerKeyOnly = answerVisibilityMode === "answer_key_only";
-  const showQuestionsFlow = !isAnswerKeyOnly;
-  const showAnswersSection = isParentEdition || isAnswerKeyOnly;
+  const allAreLawsOnly = questions.length > 0 && questions.every((q) => Boolean(q.isLawsOnlyAnchor));
+  const showQuestionsFlow = !isAnswerKeyOnly || allAreLawsOnly;
+  const showAnswersSection = !allAreLawsOnly && (isParentEdition || isAnswerKeyOnly);
   const hasPedagogicalBooklet = questions.some(
     (q) =>
       Boolean(
-        q.conceptExplanationAr ||
+        q.isLawsOnlyAnchor ||
+          q.conceptExplanationAr ||
           q.framedRuleAr ||
           (q.worksheetLawsTables && q.worksheetLawsTables.length > 0) ||
           isWorkedExampleItem(q) ||
-          (q.ideaBannerTitleAr && /^(?:###?\s*)?(?:الفكرة|ورقة\s*عمل)\b/i.test(q.ideaBannerTitleAr.trim()))
+          (q.ideaBannerTitleAr && /^(?:###?\s*)?(?:الفكرة|ورقة\s*عمل|موسوعة\s*القوانين)\b/i.test(q.ideaBannerTitleAr.trim()))
       )
   );
 
@@ -123,7 +127,7 @@ export function buildModernEditorialFlowItems(params: {
   let ideasCount = 1;
 
   // حساب ترتيب وترقيم المقالي الحتمي الموحد بين ورقة الأسئلة وكراسة الإجابة
-  const allEssays = questions.filter((q) => !isMcqItem(q));
+  const allEssays = questions.filter((q) => !q.isLawsOnlyAnchor && !isMcqItem(q));
   const nonGeoEssays = allEssays.filter((q) => !isTrueEuclideanGeometryEssay(q));
   const trueGeoEssays = allEssays.filter(isTrueEuclideanGeometryEssay);
   const orderedEssays = [...nonGeoEssays, ...trueGeoEssays];
@@ -167,7 +171,7 @@ export function buildModernEditorialFlowItems(params: {
           });
         }
         const worked = grp.list.filter(isWorkedExampleItem);
-        const practice = grp.list.filter((q) => !isWorkedExampleItem(q));
+        const practice = grp.list.filter((q) => !q.isLawsOnlyAnchor && !isWorkedExampleItem(q));
         const isHomeworkGroup = Boolean(grp.anchor?.ideaBannerTitleAr?.includes("الواجب المنزلي"));
         if (worked.length > 0) {
           items.push(
@@ -283,7 +287,7 @@ export function buildModernEditorialFlowItems(params: {
   }
 
   if (showAnswersSection) {
-    const nonExampleQs = questions.filter((q) => !isWorkedExampleItem(q));
+    const nonExampleQs = questions.filter((q) => !q.isLawsOnlyAnchor && !isWorkedExampleItem(q));
     const hasMcqs = nonExampleQs.some((q) => isMcqItem(q) && q.correctMcqIndex !== undefined);
     const answerSourceEssays = hasPedagogicalBooklet ? nonExampleQs.filter((q) => !isMcqItem(q)) : orderedEssays.filter((q) => !isWorkedExampleItem(q));
     const nonMcqAnswerables = answerSourceEssays.filter(

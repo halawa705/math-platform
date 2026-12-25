@@ -54,7 +54,8 @@ export function buildOfficialExamBookletFlowItems(params: {
   } = params;
 
   const questionSpan = columnsCount === 2 ? "column" : "full";
-  const nonExampleQuestions = questions.filter((q) => !isSolvedExample(q));
+  const allAreLawsOnly = questions.length > 0 && questions.every((q) => Boolean(q.isLawsOnlyAnchor));
+  const nonExampleQuestions = questions.filter((q) => !q.isLawsOnlyAnchor && !isSolvedExample(q));
   const hasMcqs = nonExampleQuestions.some((q) => isMcqQuestion(q) && q.correctMcqIndex !== undefined);
   const answerableQuestions = nonExampleQuestions.filter(shouldGenerateAnswerCard);
 
@@ -63,8 +64,8 @@ export function buildOfficialExamBookletFlowItems(params: {
   const isStudentOnly = answerVisibilityMode === "questions_only";
   const isLegacyMode = answerVisibilityMode === undefined;
 
-  const showQuestionsFlow = !isAnswerKeyOnly;
-  const showAnswersSection = isParentEdition || isAnswerKeyOnly;
+  const showQuestionsFlow = !isAnswerKeyOnly || allAreLawsOnly;
+  const showAnswersSection = !allAreLawsOnly && (isParentEdition || isAnswerKeyOnly);
   const forceHideSolutionInQuestionsFlow = isParentEdition || isStudentOnly;
 
   const isHwGroup = (g: OfficialBookletIdeaGroup): boolean =>
@@ -97,7 +98,7 @@ export function buildOfficialExamBookletFlowItems(params: {
       }
 
       const examples = group.items.filter(isSolvedExample);
-      const drills = group.items.filter((q) => !isSolvedExample(q));
+      const drills = group.items.filter((q) => !q.isLawsOnlyAnchor && !isSolvedExample(q));
 
       examples.forEach((ex) => {
         items.push({
@@ -136,12 +137,14 @@ export function buildOfficialExamBookletFlowItems(params: {
         });
       }
 
-      items.push({
-        id: `flow-official-divider-${ideaIndex}`,
-        kind: "idea_divider",
-        span: "full",
-        ideaIndex,
-      });
+      if (drills.length > 0 || examples.length > 0) {
+        items.push({
+          id: `flow-official-divider-${ideaIndex}`,
+          kind: "idea_divider",
+          span: "full",
+          ideaIndex,
+        });
+      }
     });
 
     if (homeworkQuestions.length > 0) {

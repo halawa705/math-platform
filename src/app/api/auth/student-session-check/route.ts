@@ -33,6 +33,14 @@ export async function GET(req: Request) {
   );
 
   const row = rows?.[0];
+  if (rows !== null && !row) {
+    const res = NextResponse.json({ isAuthenticated: false, reason: "STUDENT_REMOVED" }, { status: 200 });
+    res.headers.set(
+      "Set-Cookie",
+      `${STUDENT_AUTH_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
+    );
+    return res;
+  }
   const isSibling = claims.isSibling || (await isStudentCodeSiblingServer(claims.studentCode));
   const gradeObj = EGYPTIAN_MATH_GRADES_SSOT.find((g) => g.id === (row?.grade_id || claims.gradeId));
 

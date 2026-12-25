@@ -50,17 +50,21 @@ function groupQuestionsByIdea(questions: readonly PrintableMathQuestionItem[]): 
 
 function isSolvedExample(q: PrintableMathQuestionItem): boolean {
   return (
-    Boolean(q.isWorkedExample) ||
-    (q.id.startsWith("booklet-s1-") && !q.id.includes("-drill-"))
+    !q.isLawsOnlyAnchor &&
+    (Boolean(q.isWorkedExample) ||
+      (q.id.startsWith("booklet-s1-") && !q.id.includes("-drill-")))
   );
 }
 
 function isMcqQuestion(q: PrintableMathQuestionItem): boolean {
-  return q.kind === "mcq" || (Array.isArray(q.mcqChoicesAr) && q.mcqChoicesAr.length >= 2);
+  return (
+    !q.isLawsOnlyAnchor &&
+    (q.kind === "mcq" || (Array.isArray(q.mcqChoicesAr) && q.mcqChoicesAr.length >= 2))
+  );
 }
 
 function shouldGenerateAnswerCard(q: PrintableMathQuestionItem): boolean {
-  if (isSolvedExample(q)) return false;
+  if (q.isLawsOnlyAnchor || isSolvedExample(q)) return false;
   const hasSteps = Boolean(q.solutionStepsAr?.some((s) => s.trim().length > 0));
   const hasModelAnswer = Boolean(q.modelAnswerAr && q.modelAnswerAr.trim().length > 0);
   if (!isMcqQuestion(q)) {
@@ -89,7 +93,8 @@ export function buildFlowItems(params: {
   } = params;
 
   const questionSpan = columnsCount === 2 ? "column" : "full";
-  const nonExampleQuestions = questions.filter((q) => !isSolvedExample(q));
+  const allAreLawsOnly = questions.length > 0 && questions.every((q) => Boolean(q.isLawsOnlyAnchor));
+  const nonExampleQuestions = questions.filter((q) => !q.isLawsOnlyAnchor && !isSolvedExample(q));
   const hasMcqs = nonExampleQuestions.some((q) => isMcqQuestion(q) && q.correctMcqIndex !== undefined);
   const answerableQuestions = nonExampleQuestions.filter(shouldGenerateAnswerCard);
 
@@ -98,8 +103,8 @@ export function buildFlowItems(params: {
   const isStudentOnly = answerVisibilityMode === "questions_only";
   const isLegacyMode = answerVisibilityMode === undefined;
 
-  const showQuestionsFlow = !isAnswerKeyOnly;
-  const showAnswersSection = isParentEdition || isAnswerKeyOnly;
+  const showQuestionsFlow = !isAnswerKeyOnly || allAreLawsOnly;
+  const showAnswersSection = !allAreLawsOnly && (isParentEdition || isAnswerKeyOnly);
   const forceHideSolutionInQuestionsFlow = isParentEdition || isStudentOnly;
 
   if (paperTemplateId === "official_school_exam") {
@@ -262,7 +267,7 @@ export function buildFlowItems(params: {
 
       const ordered = [
         ...group.items.filter(isSolvedExample),
-        ...group.items.filter((q) => !isSolvedExample(q)),
+        ...group.items.filter((q) => !q.isLawsOnlyAnchor && !isSolvedExample(q)),
       ];
       for (const question of ordered) {
         const workedExample = isSolvedExample(question);

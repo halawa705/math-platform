@@ -97,13 +97,18 @@ interface SubmissionDbRow {
 export async function pullExamSubmissionsFromSupabaseCloud(options?: {
   readonly gradeId?: string;
   readonly studentCode?: string;
+  readonly includeDetails?: boolean;
 }): Promise<readonly OnlineExamSubmissionRecord[] | null> {
   if (typeof window === "undefined") return null;
   try {
     const gradeId = options?.gradeId?.trim();
     const studentCode = options?.studentCode?.trim();
+    const includeDetails = Boolean(options?.includeDetails);
+    const selectClause = includeDetails
+      ? "select=*"
+      : "select=id,submission_code,exam_code,exam_title_ar,grade_id,student_code,student_name,percentage,is_reviewed_by_teacher,submitted_at,started_at";
     const summaryUrl = gradeId
-      ? `${SUPABASE_URL}/rest/v1/exam_submissions?grade_id=eq.${encodeURIComponent(gradeId)}&select=id,submission_code,exam_code,exam_title_ar,grade_id,student_code,student_name,percentage,is_reviewed_by_teacher,submitted_at,started_at&order=submitted_at.desc&limit=500`
+      ? `${SUPABASE_URL}/rest/v1/exam_submissions?grade_id=eq.${encodeURIComponent(gradeId)}&${selectClause}&order=submitted_at.desc&limit=500`
       : `${SUPABASE_URL}/rest/v1/exam_submissions?select=*&order=submitted_at.desc`;
 
     const [summaryRes, selfRes] = await Promise.all([

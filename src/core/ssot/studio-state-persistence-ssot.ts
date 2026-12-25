@@ -169,7 +169,13 @@ export const saveStudioReviewSettingsSSOT = (updates: Partial<StudioReviewSettin
   return next;
 };
 
+export type WorksheetSubModeId =
+  | "concept_and_drills"
+  | "laws_encyclopedia"
+  | "weakness_remediation";
+
 export interface StudioWorksheetSettingsState {
+  readonly activeWorksheetSubMode?: WorksheetSubModeId;
   readonly workedExamplesCount?: number;
   readonly workedExamplesEnabled?: boolean;
   readonly includeFoundationalIntro?: boolean;
@@ -179,6 +185,18 @@ export interface StudioWorksheetSettingsState {
   readonly essayEnabled: boolean;
   readonly durationMinutes: number;
   readonly targetPagesCount?: number;
+  readonly lawsTargetPagesCount?: number;
+  readonly lawsIncludeExamplesOfUsageNote?: boolean;
+  readonly weaknessSelectedGradeId?: string;
+  readonly weaknessSelectedTerm?: 1 | 2;
+  readonly weaknessSelectedLessonKeys?: readonly string[];
+  readonly weaknessCustomTopicsAr?: string;
+  readonly weaknessWorkedExamplesCount?: number;
+  readonly weaknessMcqCount?: number;
+  readonly weaknessMcqEnabled?: boolean;
+  readonly weaknessEssayCount?: number;
+  readonly weaknessEssayEnabled?: boolean;
+  readonly weaknessErrorThresholdPct?: number;
   readonly difficulty?: MathDifficultyLevel;
   readonly customDirectives?: string;
   readonly customDirectivesGradeId?: string;
@@ -187,9 +205,12 @@ export interface StudioWorksheetSettingsState {
   readonly selectedLessonIds?: readonly string[];
   readonly targetedUnitsOrLessons?: string;
   readonly savedReply?: string;
+  readonly savedReplyLawsEncyclopedia?: string;
+  readonly savedReplyWeaknessRemediation?: string;
 }
 
 export const DEFAULT_STUDIO_WORKSHEET_SETTINGS: StudioWorksheetSettingsState = {
+  activeWorksheetSubMode: "concept_and_drills",
   workedExamplesCount: 2,
   workedExamplesEnabled: true,
   includeFoundationalIntro: false,
@@ -199,6 +220,16 @@ export const DEFAULT_STUDIO_WORKSHEET_SETTINGS: StudioWorksheetSettingsState = {
   essayEnabled: true,
   durationMinutes: 25,
   targetPagesCount: 6,
+  lawsTargetPagesCount: 4,
+  lawsIncludeExamplesOfUsageNote: true,
+  weaknessWorkedExamplesCount: 2,
+  weaknessMcqCount: 12,
+  weaknessMcqEnabled: true,
+  weaknessEssayCount: 6,
+  weaknessEssayEnabled: true,
+  weaknessErrorThresholdPct: 40,
+  weaknessSelectedLessonKeys: [],
+  weaknessCustomTopicsAr: "",
   difficulty: DEFAULT_MATH_DIFFICULTY_LEVEL,
   customDirectives: "",
   includeAnswerLines: true,
@@ -206,6 +237,8 @@ export const DEFAULT_STUDIO_WORKSHEET_SETTINGS: StudioWorksheetSettingsState = {
   selectedLessonIds: [],
   targetedUnitsOrLessons: "",
   savedReply: "",
+  savedReplyLawsEncyclopedia: "",
+  savedReplyWeaknessRemediation: "",
 };
 
 export const loadStudioWorksheetSettingsSSOT = (): StudioWorksheetSettingsState => {
