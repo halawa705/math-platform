@@ -330,13 +330,14 @@ export function auditPrintableSheetQualityGate(params: {
 
   if (params.forms && params.forms.length > 0) {
     params.forms.forEach((form, formIdx) => {
-      form.questions.forEach((q, qIdx) => {
+      const auditableQuestions = form.questions.filter((q) => !q.isLawsOnlyAnchor);
+      auditableQuestions.forEach((q, qIdx) => {
         totalQuestions += 1;
         if (isProtectedTheoryOrManualDrawQuestion(q)) protectedTheoryCount += 1;
         const flagged = auditSinglePrintableQuestion(q, qIdx + 1, auditMode, formIdx, form.formTitleAr);
         if (flagged) flaggedItems.push(flagged);
       });
-      mergeDuplicatesIntoFlags(form.questions, formIdx, form.formTitleAr);
+      mergeDuplicatesIntoFlags(auditableQuestions, formIdx, form.formTitleAr);
     });
     if (params.forms.length >= 2) {
       const crossDupMap = detectCrossFormDuplicateQuestions(params.forms);
@@ -372,7 +373,7 @@ export function auditPrintableSheetQualityGate(params: {
       });
     }
   } else {
-    const list = params.questions ?? [];
+    const list = (params.questions ?? []).filter((q) => !q.isLawsOnlyAnchor);
     list.forEach((q, qIdx) => {
       totalQuestions += 1;
       if (isProtectedTheoryOrManualDrawQuestion(q)) protectedTheoryCount += 1;

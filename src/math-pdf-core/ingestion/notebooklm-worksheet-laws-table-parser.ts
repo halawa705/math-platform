@@ -102,12 +102,75 @@ function isDataPipeRow(line: string): boolean {
 }
 
 function splitRawPipeCells(line: string): string[] {
-  return line
-    .trim()
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((c) => c.trim());
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const cells: string[] = [];
+  let current = "";
+  let mathEnd: string | null = null;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    if (mathEnd === null) {
+      if (trimmed.startsWith("\\\\(", i)) {
+        mathEnd = "\\\\)";
+        current += "\\\\(";
+        i += 2;
+        continue;
+      }
+      if (trimmed.startsWith("\\(", i)) {
+        mathEnd = "\\)";
+        current += "\\(";
+        i += 1;
+        continue;
+      }
+      if (trimmed.startsWith("\\\\[", i)) {
+        mathEnd = "\\\\]";
+        current += "\\\\[";
+        i += 2;
+        continue;
+      }
+      if (trimmed.startsWith("\\[", i)) {
+        mathEnd = "\\]";
+        current += "\\[";
+        i += 1;
+        continue;
+      }
+      if (trimmed.startsWith("$$", i)) {
+        mathEnd = "$$";
+        current += "$$";
+        i += 1;
+        continue;
+      }
+      if (trimmed[i] === "$" && trimmed[i - 1] !== "\\") {
+        mathEnd = "$";
+        current += "$";
+        continue;
+      }
+      if (trimmed[i] === "\\" && trimmed[i + 1] === "|") {
+        current += "\\|";
+        i += 1;
+        continue;
+      }
+      if (trimmed[i] === "|") {
+        cells.push(current.trim());
+        current = "";
+        continue;
+      }
+    } else {
+      if (mathEnd === "$") {
+        if (trimmed[i] === "$" && trimmed[i - 1] !== "\\") {
+          mathEnd = null;
+        }
+      } else if (trimmed.startsWith(mathEnd, i)) {
+        current += mathEnd;
+        i += mathEnd.length - 1;
+        mathEnd = null;
+        continue;
+      }
+    }
+    current += trimmed[i];
+  }
+
+  cells.push(current.trim());
+  return cells;
 }
 
 function parseIdeaNumberCell(cell: string): number | null {

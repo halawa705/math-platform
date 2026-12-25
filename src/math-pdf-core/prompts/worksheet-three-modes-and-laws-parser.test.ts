@@ -7,6 +7,7 @@ import { buildModernEditorialFlowItems } from "../pdf-layout-engine/modern-edito
 import { buildFlowItems } from "../pdf-layout-engine/flow-items-builder";
 import { expandCapsuleIntoFlowReadyAnchors } from "../pdf-layout-engine/worksheet-laws-table-flow-slicer";
 import { resolveLiveQuestionById } from "../pdf-layout-engine/preview-figure-live-mutation-helpers";
+import { auditPrintableSheetQualityGate } from "../validation/printable-sheet-quality-gate-auditor";
 
 describe("worksheet three modes, compact laws prompt & zero duplication", () => {
   it("enforces one law per row and parenthetical usage in Mode 1 (concept_and_drills)", () => {
@@ -234,5 +235,46 @@ describe("worksheet three modes, compact laws prompt & zero duplication", () => 
     expect(q3.solutionRawSvgMarkup).toContain('data-factor-tree-svg="true"');
     expect(q3.solutionRawSvgMarkup).toContain("12");
     expect(q3.solutionRawSvgMarkup).toContain("18");
+  });
+
+  it("preserves |k| and math pipes inside laws tables and excludes laws-only anchors from quality gate errors", () => {
+    const rawPrep3WithPipes = String.raw`=== [WORKSHEET_CORE] ===
+اسم_الدرس: موسوعة القوانين — رياضيات ثالث إعدادي
+الفكرة_العامة: مرجع شامل للقوانين الأساسية والفرعية.
+حصر_الأفكار:
+- الفكرة 1: التمدد الهندسي والإحداثي | عدد_الأسئلة: 0
+- الفكرة 2: القيمة المطلقة والفترات | عدد_الأسئلة: 0
+
+=== [LAWS_TABLE: 1] | العنوان: الدرس 10: التمدد الهندسي والإحداثي | الأبعاد: 3 × 2 ===
+| اسم القانون | القاعدة (في ماذا يُستخدم) |
+| --- | --- |
+| فرعي — خواص التمدد | التمدد يحافظ على قياسات الزوايا، وكل ضلع في الصورة يوازي نظيره في الأصل، ونسبة المحيطين \\(= |k|\\) (يُستخدم في: إثبات توازي الأضلاع وحساب نسبة المحيطات) |
+| أساسي — متباينة القيمة المطلقة | $|x - 3| \ge 0$ (يُستخدم في: التحقق من عدم سلبية القيمة المطلقة) |
+| فرعي — الصفة المميزة | $\{x | x > 0\}$ (يُستخدم في: وصف مجموعة الأعداد الموجبة) |`;
+
+    const parsed = parseNotebookLMWorksheetResponse({
+      rawText: rawPrep3WithPipes,
+      branchId: "plane_geometry",
+      branchNameAr: "الهندسة",
+      lessonTitleArabic: "التمدد الهندسي",
+      gradeId: "prep-3",
+    });
+
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].isLawsOnlyAnchor).toBe(true);
+    const rows = parsed[0].worksheetLawsTables?.[0].rows ?? [];
+    expect(rows).toHaveLength(3);
+
+    expect(rows[0].valueCells[0]).toContain("|k|");
+    expect(rows[0].valueCells[0]).toContain("(يُستخدم في: إثبات توازي الأضلاع وحساب نسبة المحيطات)");
+    expect(rows[1].valueCells[0]).toContain("|x - 3|");
+    expect(rows[1].valueCells[0]).toContain("(يُستخدم في: التحقق من عدم سلبية القيمة المطلقة)");
+    expect(rows[2].valueCells[0]).toContain("x | x > 0");
+    expect(rows[2].valueCells[0]).toContain("(يُستخدم في: وصف مجموعة الأعداد الموجبة)");
+
+    const gateReport = auditPrintableSheetQualityGate({ questions: parsed });
+    expect(gateReport.totalQuestions).toBe(0);
+    expect(gateReport.redCount).toBe(0);
+    expect(gateReport.flaggedItems).toHaveLength(0);
   });
 });
