@@ -111,13 +111,14 @@ export const ModernEditorialItemRenderer = React.memo(function ModernEditorialIt
     case "idea_capsule":
       return (
         <PedagogicalIdeaAndRuleCapsule
-          item={resolveLiveQuestionById(item.anchorQuestion, questions)}
+          item={item.anchorQuestion}
           palette={palette}
           numeralMode={settings.numeralMode}
           notationLanguage={settings.notationLanguage}
           ideaIndex={item.ideaIndex}
           boldProseText={settings.boldProseText}
           maskLawsForStudent={
+            !item.anchorQuestion.isLawsOnlyAnchor &&
             Boolean(settings.maskWorksheetLawsForStudent) &&
             settings.answerVisibilityMode === "questions_only"
           }

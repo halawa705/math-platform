@@ -85,6 +85,10 @@ export default function StudioWorksheetGeneratorTab(props: StudioWorksheetGenera
   const [targetPagesCount, setTargetPagesCount] = useState(initial.targetPagesCount ?? 6);
   const [lawsTargetPagesCount, setLawsTargetPagesCount] = useState(initial.lawsTargetPagesCount ?? 4);
   const [lawsCustomLessonsAr, setLawsCustomLessonsAr] = useState("");
+  const [lawsIncludePractice, setLawsIncludePractice] = useState(initial.lawsIncludeQuickPractice ?? false);
+  const [lawsExCnt, setLawsExCnt] = useState(initial.lawsWorkedExamplesCount ?? 1);
+  const [lawsMcqCnt, setLawsMcqCnt] = useState(initial.lawsQuickMcqCount ?? 4);
+  const [lawsEssayCnt, setLawsEssayCnt] = useState(initial.lawsQuickEssayCount ?? 2);
   const [weakGradeId, setWeakGradeId] = useState(initial.weaknessSelectedGradeId || gradeId);
   const [weakTerm, setWeakTerm] = useState<1 | 2>(initial.weaknessSelectedTerm ?? getActiveTermNumberSSOT());
   const [weakThreshold, setWeakThreshold] = useState(initial.weaknessErrorThresholdPct ?? 40);
@@ -141,6 +145,8 @@ export default function StudioWorksheetGeneratorTab(props: StudioWorksheetGenera
         lessonTitleArabic: lessonTitle, targetedScopeArabic: targetedScopeText,
         customLessonsListArabic: lawsCustomLessonsAr, targetPagesCount: lawsTargetPagesCount,
         notationLanguage, customDirectivesArabic: directives.effectiveDirectives,
+        includeQuickPractice: lawsIncludePractice, workedExamplesCount: lawsExCnt,
+        quickMcqCount: lawsMcqCnt, quickEssayCount: lawsEssayCnt,
       }));
     } else if (subMode === "weakness_remediation") {
       setPrompt(buildRemedialWorksheetNotebookLMPrompt({
@@ -166,7 +172,7 @@ export default function StudioWorksheetGeneratorTab(props: StudioWorksheetGenera
     }
   }, [
     subMode, gradeId, gradeNameAr, branchId, selectedUnitIds, selectedLessonIds, lessonTitle, targetedScopeText,
-    lawsCustomLessonsAr, lawsTargetPagesCount, weakGradeId, weakGradeNameAr, weakSelectedKeys, detectedWeakLessons,
+    lawsCustomLessonsAr, lawsTargetPagesCount, lawsIncludePractice, lawsExCnt, lawsMcqCnt, lawsEssayCnt, weakGradeId, weakGradeNameAr, weakSelectedKeys, detectedWeakLessons,
     weakCustomAr, weakExamplesCnt, weakMcqOn, weakMcqCnt, weakEssayOn, weakEssayCnt, effectiveExamples,
     includeFoundationalIntro, effectiveMcq, effectiveEssay, durationMinutes, targetPagesCount,
     includeAnswerLines, includeMcqExplanations, difficulty, notationLanguage, directives.effectiveDirectives,
@@ -208,8 +214,14 @@ export default function StudioWorksheetGeneratorTab(props: StudioWorksheetGenera
     const derivedUnitTitle = selectedUnitsList.length > 1
       ? `الوحدات (${selectedUnitsList.map((u) => u.orderIndex || u.titleArabic.match(/\d+/)?.[0]).filter(Boolean).join("، ")})`
       : selectedUnitsList[0]?.titleArabic || unitTitleAr;
+    const shortLawsScope = (() => {
+      const raw = (lawsCustomLessonsAr.trim() || activeScopeDisplay || "").replace(/\s+/g, " ").trim();
+      if (raw.length <= 52) return raw;
+      const clause = raw.split(/[،.؛(\n]/)[0]?.trim() || "";
+      return clause.length >= 8 && clause.length <= 52 ? clause : `${raw.slice(0, 48).trim()}…`;
+    })();
     const computedTitle = subMode === "laws_encyclopedia"
-      ? `موسوعة القوانين — ${lawsCustomLessonsAr.trim() || activeScopeDisplay}`
+      ? `موسوعة القوانين — ${shortLawsScope}`
       : buildStandardDocumentTitleSSOT({ gradeId: activeGId, unitTitleInput: derivedUnitTitle, lessonTitleInput: activeScopeDisplay, promptText: prompt, rawReplyText: reply });
 
     onApplyWorksheetTitleToSheet(computedTitle);
@@ -262,6 +274,14 @@ export default function StudioWorksheetGeneratorTab(props: StudioWorksheetGenera
           scopeDisplayAr={activeScopeDisplay} customLessonsListAr={lawsCustomLessonsAr}
           onChangeCustomLessonsListAr={setLawsCustomLessonsAr} targetPagesCount={lawsTargetPagesCount}
           onChangeTargetPagesCount={(p) => { setLawsTargetPagesCount(p); persist({ lawsTargetPagesCount: p }); }}
+          includeQuickPractice={lawsIncludePractice}
+          onToggleQuickPractice={(v) => { setLawsIncludePractice(v); persist({ lawsIncludeQuickPractice: v }); }}
+          workedExamplesCount={lawsExCnt}
+          onChangeWorkedExamplesCount={(c) => { setLawsExCnt(c); persist({ lawsWorkedExamplesCount: c }); }}
+          quickMcqCount={lawsMcqCnt}
+          onChangeQuickMcqCount={(c) => { setLawsMcqCnt(c); persist({ lawsQuickMcqCount: c }); }}
+          quickEssayCount={lawsEssayCnt}
+          onChangeQuickEssayCount={(c) => { setLawsEssayCnt(c); persist({ lawsQuickEssayCount: c }); }}
         />
       )}
 

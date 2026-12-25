@@ -187,6 +187,10 @@ export interface StudioWorksheetSettingsState {
   readonly targetPagesCount?: number;
   readonly lawsTargetPagesCount?: number;
   readonly lawsIncludeExamplesOfUsageNote?: boolean;
+  readonly lawsIncludeQuickPractice?: boolean;
+  readonly lawsWorkedExamplesCount?: number;
+  readonly lawsQuickMcqCount?: number;
+  readonly lawsQuickEssayCount?: number;
   readonly weaknessSelectedGradeId?: string;
   readonly weaknessSelectedTerm?: 1 | 2;
   readonly weaknessSelectedLessonKeys?: readonly string[];
@@ -222,6 +226,10 @@ export const DEFAULT_STUDIO_WORKSHEET_SETTINGS: StudioWorksheetSettingsState = {
   targetPagesCount: 6,
   lawsTargetPagesCount: 4,
   lawsIncludeExamplesOfUsageNote: true,
+  lawsIncludeQuickPractice: false,
+  lawsWorkedExamplesCount: 1,
+  lawsQuickMcqCount: 4,
+  lawsQuickEssayCount: 2,
   weaknessWorkedExamplesCount: 2,
   weaknessMcqCount: 12,
   weaknessMcqEnabled: true,

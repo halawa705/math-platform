@@ -130,13 +130,14 @@ export function FlowItemRenderer({
       if (isSchoolExam) {
         return (
           <OfficialExamBookletIdeaCapsule
-            item={resolveLiveQuestionById(item.anchorQuestion, questions)}
+            item={item.anchorQuestion}
             palette={palette}
             numeralMode={settings.numeralMode}
             notationLanguage={settings.notationLanguage}
             ideaIndex={item.ideaIndex}
             boldProseText={settings.boldProseText}
             maskLawsForStudent={
+              !item.anchorQuestion.isLawsOnlyAnchor &&
               Boolean(settings.maskWorksheetLawsForStudent) &&
               settings.answerVisibilityMode === "questions_only"
             }
@@ -145,13 +146,14 @@ export function FlowItemRenderer({
       }
       return (
         <PedagogicalIdeaAndRuleCapsule
-          item={resolveLiveQuestionById(item.anchorQuestion, questions)}
+          item={item.anchorQuestion}
           palette={palette}
           numeralMode={settings.numeralMode}
           notationLanguage={settings.notationLanguage}
           ideaIndex={item.ideaIndex}
           boldProseText={settings.boldProseText}
           maskLawsForStudent={
+            !item.anchorQuestion.isLawsOnlyAnchor &&
             Boolean(settings.maskWorksheetLawsForStudent) &&
             settings.answerVisibilityMode === "questions_only"
           }

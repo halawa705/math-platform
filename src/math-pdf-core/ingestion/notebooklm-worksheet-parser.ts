@@ -60,6 +60,13 @@ function deriveCleanWorksheetTitle(scopeRaw: string, overview?: string): string 
       return `تطبيقات شاملة — الوحدات (${uNums.join("، ")})`;
     }
   }
+  if (clean.length > 68) {
+    const firstClause = clean.split(/[،.؛(\n]/)[0]?.trim() || "";
+    if (firstClause.length >= 10 && firstClause.length <= 68) {
+      return firstClause.replace(/^ورقة\s*عمل\s*[:\-–]?\s*/i, "").trim();
+    }
+    return `${clean.replace(/^ورقة\s*عمل\s*[:\-–]?\s*/i, "").trim().slice(0, 64).trim()}…`;
+  }
   return clean.replace(/^ورقة\s*عمل\s*[:\-–]?\s*/i, "").trim();
 }
 

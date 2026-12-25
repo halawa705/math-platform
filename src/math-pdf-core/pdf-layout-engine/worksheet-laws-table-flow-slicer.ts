@@ -51,7 +51,11 @@ export function expandCapsuleIntoFlowReadyAnchors(
     anchor.framedRuleAr?.trim()
   );
   if (options?.separateProseFromTables && hasProse) {
-    const proseAnchor: PrintableMathQuestionItem = { ...anchor, worksheetLawsTables: undefined };
+    const proseAnchor: PrintableMathQuestionItem = {
+      ...anchor,
+      id: `${anchor.id}-prose-only`,
+      worksheetLawsTables: undefined,
+    };
     const tableAnchors: PrintableMathQuestionItem[] = allSlices.map((slice, idx) => ({
       ...anchor,
       id: `${anchor.id}-laws-slice-${idx}`,
@@ -66,7 +70,7 @@ export function expandCapsuleIntoFlowReadyAnchors(
 
   return allSlices.map((slice, idx) =>
     idx === 0
-      ? { ...anchor, worksheetLawsTables: [slice] }
+      ? { ...anchor, id: `${anchor.id}-laws-slice-0`, worksheetLawsTables: [slice] }
       : {
           ...anchor,
           id: `${anchor.id}-laws-slice-${idx}`,

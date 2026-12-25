@@ -126,7 +126,7 @@ export function PedagogicalIdeaAndRuleCapsule({
                 className="px-2 py-0.5 rounded-md text-white text-[0.8em] font-black shrink-0 shadow-2xs inline-flex items-center gap-1"
               >
                 <PdfBoltIcon />
-                <span>ورقة عمل وتطبيق شامل</span>
+                <span>{item.isLawsOnlyAnchor ? "موسوعة القوانين" : "ورقة عمل وتطبيق شامل"}</span>
               </span>
             ) : isPlainSection ? null : !isHomeworkSection ? (
               <span

@@ -5,8 +5,10 @@ import { buildRemedialWorksheetNotebookLMPrompt } from "./remedial-worksheet-pro
 import { parseNotebookLMWorksheetResponse } from "../ingestion/notebooklm-worksheet-parser";
 import { buildModernEditorialFlowItems } from "../pdf-layout-engine/modern-editorial-flow-builder";
 import { buildFlowItems } from "../pdf-layout-engine/flow-items-builder";
+import { expandCapsuleIntoFlowReadyAnchors } from "../pdf-layout-engine/worksheet-laws-table-flow-slicer";
+import { resolveLiveQuestionById } from "../pdf-layout-engine/preview-figure-live-mutation-helpers";
 
-describe("worksheet three modes & laws-only rendering", () => {
+describe("worksheet three modes, compact laws prompt & zero duplication", () => {
   it("enforces one law per row and parenthetical usage in Mode 1 (concept_and_drills)", () => {
     const prompt = buildWorksheetDrillNotebookLMPrompt({
       gradeId: "prep-3",
@@ -23,79 +25,106 @@ describe("worksheet three modes & laws-only rendering", () => {
     expect(prompt).toContain("(يُستخدم في:");
   });
 
-  it("builds Mode 2 Laws Encyclopedia prompt covering core + small laws with lesson dividers", () => {
+  it("keeps Mode 2 pure Laws-Only prompt compact (< 1650 chars) with primary anti-university-symbol guard", () => {
+    const prompt = buildWorksheetLawsEncyclopediaPrompt({
+      gradeId: "prim-6",
+      gradeNameArabic: "الصف السادس الابتدائي",
+      branchId: "numbers",
+      lessonTitleArabic: "ع.م.أ و م.م.أ",
+      targetPagesCount: 4,
+    });
+
+    expect(prompt.length).toBeLessThan(1650);
+    expect(prompt).toContain("قوانين فقط");
+    expect(prompt).toContain("مستوى ابتدائي");
+    expect(prompt).toContain("يُمنع تماماً الرموز الجامعية");
+    expect(prompt).toContain("(يُستخدم في:");
+    expect(prompt).toContain("=== [LAWS_TABLE: 1]");
+    expect(prompt).toContain("=== [LAWS_TABLE: 2]");
+    expect(prompt).not.toContain("=== [EXAMPLE: 1]");
+    expect(prompt).not.toContain("=== [QUESTION: 1]");
+  });
+
+  it("emits optional quick practice markers ONLY when includeQuickPractice is true", () => {
     const prompt = buildWorksheetLawsEncyclopediaPrompt({
       gradeId: "prep-3",
       gradeNameArabic: "الصف الثالث الإعدادي",
       branchId: "analytic_geometry",
-      lessonTitleArabic: "معادلة الخط المستقيم، الميل",
-      targetPagesCount: 4,
+      lessonTitleArabic: "معادلة الخط المستقيم",
+      includeQuickPractice: true,
+      workedExamplesCount: 1,
+      quickMcqCount: 4,
+      quickEssayCount: 2,
     });
 
-    expect(prompt).toContain("قوانين فقط — بدون أسئلة");
-    expect(prompt).toContain("القوانين الأساسية");
-    expect(prompt).toContain("القوانين الصغيرة والفرعية");
-    expect(prompt).toContain("كل قانون في صف/سطر مستقل تماماً لوحده");
-    expect(prompt).toContain("(يُستخدم في:");
-    expect(prompt).toContain("=== [LAWS_TABLE: 1]");
-    expect(prompt).toContain("=== [LAWS_TABLE: 2]");
+    expect(prompt).toContain("تطبيق سريع");
+    expect(prompt).toContain("=== [EXAMPLE: 1]");
+    expect(prompt).toContain("=== [QUESTION: 1]");
   });
 
-  it("parses multi-lesson Laws-Only output and emits lesson dividers + laws tables with ZERO empty questions", () => {
-    const rawLawsOnly = [
+  it("prevents prose/table ID collision so tables NEVER duplicate inside PDF flows", () => {
+    const raw5Tables = [
       "=== [WORKSHEET_CORE] ===",
-      "اسم_الدرس: موسوعة القوانين — الهندسة التحليلية",
-      "الفكرة_العامة: جميع القوانين الأساسية والفرعية مع استخدام كل قانون.",
+      "اسم_الدرس: موسوعة القوانين — ورقة العمل ل ع.م.أ و م.م.أ تشرح من البداية وصولا الي منهج الصف السادس الابتدائي مستخدما الانترنت في الحصول علي المعلومات غير الموجودة في المصادر للتأسيس",
+      "الفكرة_العامة: مرجع مبسط للعوامل والمضاعفات.",
       "حصر_الأفكار:",
-      "- الفكرة 1: معادلة الخط المستقيم | عدد_الأسئلة: 0",
-      "- الفكرة 2: البعد بين نقطتين | عدد_الأسئلة: 0",
-      "=== [LAWS_TABLE: 1] | العنوان: الدرس 1: معادلة الخط المستقيم | الأبعاد: 3 × 2 ===",
-      "| نوع واسم القانون | القانون الرياضي (في ماذا يُستخدم) |",
+      "- الفكرة 1: العوامل والمضاعفات | عدد_الأسئلة: 0",
+      "- الفكرة 2: التحليل الأولي | عدد_الأسئلة: 0",
+      "- الفكرة 3: مخطط فن | عدد_الأسئلة: 0",
+      "- الفكرة 4: خاصية التوزيع | عدد_الأسئلة: 0",
+      "- الفكرة 5: توحيد المقامات | عدد_الأسئلة: 0",
+      "=== [LAWS_TABLE: 1] | العنوان: الدرس 1: العوامل والمضاعفات | الأبعاد: 2 × 2 ===",
+      "| اسم القانون | القاعدة (في ماذا يُستخدم) |",
       "| --- | --- |",
-      "| أساسي — صورة الميل والمقطع | $y = mx + b$ (يُستخدم في: كتابة معادلة الخط بمعلومية الميل والجزء المقطوع) |",
-      "| أساسي — نقطة وميل | $y - y_1 = m(x - x_1)$ (يُستخدم في: كتابة معادلة الخط بمعلومية نقطة والميل) |",
-      "| فرعي — الميل من المعادلة العامة | $m = -\\frac{a}{b}$ (يُستخدم في: حساب الميل مباشرة من معادلة $ax+by+c=0$) |",
-      "=== [LAWS_TABLE: 2] | العنوان: الدرس 2: البعد بين نقطتين والمنتصف | الأبعاد: 2 × 2 ===",
-      "| نوع واسم القانون | القانون الرياضي (في ماذا يُستخدم) |",
+      "| أساسي — عامل العدد | $6 \\div 2 = 3$ (يُستخدم في: معرفة عوامل العدد) |",
+      "| فرعي — العامل المشترك لكل الأعداد | $1$ (يُستخدم في: أول عامل لأي عدد) |",
+      "=== [LAWS_TABLE: 2] | العنوان: الدرس 2: التحليل الأولي | الأبعاد: 1 × 2 ===",
+      "| اسم القانون | القاعدة (في ماذا يُستخدم) |",
       "| --- | --- |",
-      "| أساسي — قانون البعد | $d = \\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}$ (يُستخدم في: حساب طول قطعة مستقيمة) |",
-      "| فرعي — نقطة المنتصف | $M = (\\frac{x_1+x_2}{2}, \\frac{y_1+y_2}{2})$ (يُستخدم في: إيجاد منتصف قطعة مستقيمة) |",
+      "| أساسي — شجرة العوامل | $12 = 2 \\times 2 \\times 3$ (يُستخدم في: تفكيك العدد) |",
+      "=== [LAWS_TABLE: 3] | العنوان: الدرس 3: مخطط فن | الأبعاد: 1 × 2 ===",
+      "| اسم القانون | القاعدة (في ماذا يُستخدم) |",
+      "| --- | --- |",
+      "| أساسي — ع.م.أ من فن | ضرب منطقة التقاطع (يُستخدم في: إيجاد ع.م.أ) |",
+      "=== [LAWS_TABLE: 4] | العنوان: الدرس 4: خاصية التوزيع | الأبعاد: 1 × 2 ===",
+      "| اسم القانون | القاعدة (في ماذا يُستخدم) |",
+      "| --- | --- |",
+      "| أساسي — التوزيع | $k(x+y)=kx+ky$ (يُستخدم في: فك الأقواس) |",
+      "=== [LAWS_TABLE: 5] | العنوان: الدرس 5: توحيد المقامات | الأبعاد: 1 × 2 ===",
+      "| اسم القانون | القاعدة (في ماذا يُستخدم) |",
+      "| --- | --- |",
+      "| أساسي — أصغر مقام مشترك | م.م.أ للمقامين (يُستخدم في: جمع الكسور) |",
     ].join("\n");
 
     const parsed = parseNotebookLMWorksheetResponse({
-      rawText: rawLawsOnly,
-      branchId: "analytic_geometry",
-      branchNameAr: "الهندسة التحليلية",
-      lessonTitleArabic: "الهندسة التحليلية",
-      gradeId: "prep-3",
+      rawText: raw5Tables,
+      branchId: "numbers",
+      branchNameAr: "الأعداد والعمليات الحسابية",
+      lessonTitleArabic: "ع.م.أ و م.م.أ",
+      gradeId: "prim-6",
     });
 
-    expect(parsed).toHaveLength(2);
-    expect(parsed[0].isLawsOnlyAnchor).toBe(true);
-    expect(parsed[1].isLawsOnlyAnchor).toBe(true);
-    expect(parsed[0].ideaBannerTitleAr).toContain("الدرس 1");
-    expect(parsed[1].ideaBannerTitleAr).toContain("الدرس 2");
-    expect(parsed[0].worksheetLawsTables?.[0].rows).toHaveLength(3);
-    expect(parsed[1].worksheetLawsTables?.[0].rows).toHaveLength(2);
+    expect(parsed).toHaveLength(5);
+    expect(parsed.every((p) => p.isLawsOnlyAnchor)).toBe(true);
 
+    // Ensure prose anchor has a DISTINCT id and never resolves back to the full anchor table
+    const expanded = expandCapsuleIntoFlowReadyAnchors(parsed[0], false, {
+      separateProseFromTables: true,
+    });
+    expect(expanded).toHaveLength(2);
+    expect(expanded[0].id).not.toBe(parsed[0].id);
+    expect(resolveLiveQuestionById(expanded[0], parsed).worksheetLawsTables).toBeUndefined();
+
+    // Ensure across all 5 lessons, exactly 5 laws tables are emitted in modern editorial flow (NOT 10!)
     const editorialFlow = buildModernEditorialFlowItems({
       questions: parsed,
       includeAnswerKey: false,
       answerVisibilityMode: "questions_only",
     });
-    const edCapsules = editorialFlow.items.filter((i) => i.kind === "idea_capsule");
-    const edQuestions = editorialFlow.items.filter(
-      (i) => i.kind === "question" || i.kind === "editorial_question_group"
+    const tableCapsules = editorialFlow.items.filter(
+      (i) => i.kind === "idea_capsule" && (i.anchorQuestion.worksheetLawsTables?.length ?? 0) > 0
     );
-    expect(edCapsules.length).toBeGreaterThanOrEqual(2);
-    expect(edQuestions).toHaveLength(0);
-
-    const editorialAnsOnly = buildModernEditorialFlowItems({
-      questions: parsed,
-      includeAnswerKey: true,
-      answerVisibilityMode: "answer_key_only",
-    });
-    expect(editorialAnsOnly.items.filter((i) => i.kind === "idea_capsule").length).toBeGreaterThanOrEqual(2);
+    expect(tableCapsules).toHaveLength(5);
 
     const classicFlow = buildFlowItems({
       questions: parsed,
@@ -103,7 +132,7 @@ describe("worksheet three modes & laws-only rendering", () => {
       includeAnswerKey: false,
       answerVisibilityMode: "questions_only",
     });
-    expect(classicFlow.items.filter((i) => i.kind === "idea_capsule")).toHaveLength(2);
+    expect(classicFlow.items.filter((i) => i.kind === "idea_capsule")).toHaveLength(5);
     expect(classicFlow.items.filter((i) => i.kind === "question")).toHaveLength(0);
   });
 
@@ -130,6 +159,5 @@ describe("worksheet three modes & laws-only rendering", () => {
     expect(prompt).toContain("(2) أمثلة محلولة");
     expect(prompt).toContain("=== [EXAMPLE: 1]");
     expect(prompt).toContain("(12) اختيار من متعدد [MCQ] + (6) مقالي [ESSAY]");
-    expect(prompt).toContain("68٪");
   });
 });

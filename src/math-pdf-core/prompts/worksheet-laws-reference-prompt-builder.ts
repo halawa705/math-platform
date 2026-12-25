@@ -1,16 +1,15 @@
 /**
  * @file worksheet-laws-reference-prompt-builder.ts
- * @description مولّد برومبت «موسوعة القوانين» (الشكل الثاني من تبويب ورقة العمل):
- * يجمع جميع القوانين الأساسية والفرعية والصغيرة لدرس واحد أو مجموعة دروس،
- * مع فاصل بصري وعنوان مستقل لكل درس، ويلزم نوت بوك بوضع كل قانون في سطر مستقل لوحده
- * وبجواره بين قوسين `(يُستخدم في: ...)` بدون أسئلة تدريبية.
+ * @description مولّد برومبت «موسوعة القوانين» المضغوط والمتوافق مع مرحلة الطالب (ابتدائي/إعدادي/ثانوي):
+ * - يبقي طول البرومبت مضغوطاً (< 1,500 حرف في وضع القوانين فقط) ليعمل بسلاسة حتى بعد انتهاء اشتراك Pro.
+ * - يمنع الرموز الجامعية أو نظرية المجموعات تماماً عن طلاب الابتدائي، ويمنع الحشو والاسترسال المبالغ فيه.
+ * - يتيح خيار «قوانين فقط» (افتراضي لملخص وحدة أو منهج كامل) أو «قوانين + تطبيق سريع» اختيارياً.
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 135 سطراً).
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
 import type { CurriculumUnitNode } from "../ssot/curriculum-hierarchy-ssot";
 import type { MathNotationLanguage } from "../ssot/numeral-and-unit-ssot";
-import { buildSharedMathInvariantsPromptBlock } from "./shared-math-prompt-invariants";
 import { resolveMultiUnitPromptContext } from "./multi-unit-scope-prompt-resolver";
 import { buildHarmonizedTeacherDirectiveBlock } from "./teacher-directive-structure-harmonizer";
 
@@ -30,6 +29,20 @@ export interface WorksheetLawsReferencePromptConfig {
   readonly targetPagesCount?: number;
   readonly notationLanguage?: MathNotationLanguage;
   readonly customDirectivesArabic?: string;
+  readonly includeQuickPractice?: boolean;
+  readonly workedExamplesCount?: number;
+  readonly quickMcqCount?: number;
+  readonly quickEssayCount?: number;
+}
+
+export function buildStagePedagogicalLawsRule(gradeId?: string): string {
+  if (gradeId?.startsWith("prim-")) {
+    return "🎯 مستوى ابتدائي: لغة عربية بسيطة ومباشرة مع مثال عددي صغير داخل القاعدة. يُمنع تماماً الرموز الجامعية أو نظرية المجموعات (∈، ℕ، ∩، ∖، ⇒، ⇔، ∀، min/max، p_1..p_k، a/k).";
+  }
+  if (gradeId?.startsWith("sec-")) {
+    return "🎯 مستوى ثانوي: صياغة ورموز المنهج المصري الثانوي بدقة واختصار عملي بلا حشو.";
+  }
+  return "🎯 مستوى إعدادي: رموز وقوانين المنهج المصري الإعدادي فقط بوضوح عملي؛ يُمنع الرموز الجامعية أو الحشو النظري.";
 }
 
 export function buildWorksheetLawsEncyclopediaPrompt(
@@ -45,54 +58,67 @@ export function buildWorksheetLawsEncyclopediaPrompt(
     totalQuestionsCount: 0,
   });
 
-  const customScope = config.customLessonsListArabic?.trim();
   const scopeText =
-    customScope ||
+    config.customLessonsListArabic?.trim() ||
     multiUnitCtx.explicitScopeArabic ||
     config.targetedScopeArabic?.trim() ||
     config.lessonTitleArabic;
 
   const pages = Math.max(1, config.targetPagesCount ?? 4);
-  const sheetsCount = pages % 2 === 0 ? String(pages / 2) : (pages / 2).toFixed(1);
+  const includePractice = Boolean(config.includeQuickPractice);
+  const exCount = includePractice ? Math.max(0, config.workedExamplesCount ?? 1) : 0;
+  const mcqCount = includePractice ? Math.max(0, config.quickMcqCount ?? 4) : 0;
+  const essayCount = includePractice ? Math.max(0, config.quickEssayCount ?? 2) : 0;
   const directiveBlock = buildHarmonizedTeacherDirectiveBlock(config.customDirectivesArabic);
+  const symbolsRule =
+    notationLang === "english"
+      ? "الأرقام 0-9، والمتغيرات/الرؤوس إن وُجدت x, y, A, B, C، والوحدات عربية ($5$ سم)."
+      : "رموز عربية (س، ص، أ، ب، جـ، جا، جتا، ظا) والوحدات عربية.";
+
+  const modeHeader = includePractice
+    ? `موسوعة القوانين + تطبيق سريع (~${pages} ص): ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic}.`
+    : `موسوعة القوانين (قوانين فقط — بلا أسئلة، ~${pages} ص): ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic}.`;
+
+  const practiceLines = includePractice
+    ? [
+        `✍️ التطبيق السريع بعد القوانين: (${exCount}) مثال محلول + (${mcqCount}) اختر [4 بدائل أ، ب، جـ، د بإجابة واحدة صحيحة] + (${essayCount}) مقالي.`,
+        ...(exCount > 0
+          ? [
+              "=== [EXAMPLE: 1] | الفكرة: 1 ===",
+              "النص: [مثال بسيط على أهم قانون] | خطوات_الحل: [بـ |] | الناتج_النهائي: [الناتج]",
+            ]
+          : []),
+        ...(mcqCount + essayCount > 0
+          ? [
+              "=== [QUESTION: 1] | الفكرة: 1 | النوع: MCQ | الدرجة: 1 ===",
+              "النص: ... | البدائل: (أ) ... | (ب) ... | (جـ) ... | (د) ... | الإجابة_الصحيحة: ... | البرهان_والخطوات: [بـ |]",
+            ]
+          : []),
+      ]
+    : ["🚫 ممنوع إضافة أمثلة مطولة أو أسئلة أو تمارين — المحتوى قوانين عملية فقط."];
 
   return [
-    `موسوعة القوانين الشاملة (قوانين فقط — بدون أسئلة أو تدريبات): ${multiUnitCtx.effectiveBranchHeaderAr} | ${config.gradeNameArabic}.`,
-    `🎯 الدروس المطلوب جمع جميع قوانينها حصراً: [${scopeText}].`,
-    "📐 الهدف المنهجي: حوّل هذا الرد إلى مرجع قوانين كامل وشامل يضم:",
-    "1) جميع القوانين الأساسية للدرس.",
-    "2) جميع القوانين الصغيرة والفرعية والملاحظات الرياضية السريعة والحالات الخاصة المتعلقة بالدرس (مثال استرشادي فقط: في درس معادلة الخط المستقيم اكتب المعادلات الأساسية مثل $y=mx+b$ و $y-y_1=m(x-x_1)$، وأيضاً القوانين الصغيرة مثل: الميل $= -\\frac{\\text{معامل } x}{\\text{معامل } y}$، شرط التوازي، شرط التعامد، الجزء المقطوع من محور $y$، الجزء المقطوع من محور $x$... وهكذا لكل درس من دروس النطاق).",
-    "3) لا تكتب أي أمثلة محلولة ولا أي أسئلة أو تمارين نهائياً — المحتوى قوانين فقط!",
-    "📌 قاعدة تنسيق صارمة لا استثناء فيها:",
-    "- يجب وضع كل قانون في صف/سطر مستقل تماماً لوحده (ممنوع منعاً باتاً كتابة قانونين في نفس السطر أو نفس الصف!).",
-    "- اكتب بجوار كل قانون مباشرة بين قوسين وظيفته بوضوح: `(يُستخدم في: ...)`. ",
-    "- عند وجود أكثر من درس: افصل كل درس بجدول مستقل `=== [LAWS_TABLE: k] | العنوان: الدرس k: [اسم الدرس] | الأبعاد: [عدد الصفوف] × 2 ===` ليكون هناك فاصل واضح وعنوان صريح بين كل درس والدرس التالي. بلا \\color أو HTML عدا <br>.",
+    modeHeader,
+    `🎯 الدروس: [${scopeText}].`,
+    buildStagePedagogicalLawsRule(config.gradeId),
+    "⚖️ الانضباط: اجمع القوانين العملية المطلوبة لحل مسائل المنهج فقط (الأساسية + القوانين الفرعية/الصغيرة المهمة)، بلا استرسال مبالغ فيه ولا تعريفات بديهية مكررة.",
+    `📌 كل قانون في صف/سطر مستقل لوحده وبجواره بين قوسين (يُستخدم في: ...). ${symbolsRule} بلا \\color أو HTML عدا <br> وبلا [1].`,
     ...(directiveBlock ? [directiveBlock] : []),
-    buildSharedMathInvariantsPromptBlock({
-      branchId: config.branchId,
-      coveredBranchIds: multiUnitCtx.coveredBranchIds,
-      branchHeaderLabelAr: multiUnitCtx.isMultiBranch
-        ? multiUnitCtx.effectiveBranchHeaderAr
-        : undefined,
-      notationLanguage: notationLang,
-      lessonTitleArabic: scopeText,
-      gradeId: config.gradeId,
-    }),
-    `📄 الطول المستهدف: نحو (${pages}) ص A4 (${sheetsCount} ورقات وجه وظهر).`,
-    "📝 التزم بقالب الإخراج القياسي التالي حرفياً:",
+    "📝 التزم حرفياً بالقالب (لكل درس جدول مستقل بفاصل واضح):",
     "=== [WORKSHEET_CORE] ===",
-    `اسم_الدرس: موسوعة القوانين — ${scopeText}`,
-    "الفكرة_العامة: مرجع شامل يضم كافة القوانين الأساسية والفرعية والصغيرة مع استخدام كل قانون لكل درس من الدروس المحددة.",
+    "اسم_الدرس: موسوعة القوانين — [عنوان مختصر من 3 إلى 6 كلمات فقط]",
+    "الفكرة_العامة: [سطر واحد مختصر]",
     "حصر_الأفكار:",
-    "- الفكرة 1: [عنوان الدرس الأول] | عدد_الأسئلة: 0",
-    "=== [LAWS_TABLE: 1] | العنوان: الدرس 1: [اسم الدرس الأول] | الأبعاد: [عدد صفوف القوانين] × 2 ===",
-    "| نوع واسم القانون | القانون الرياضي (في ماذا يُستخدم) |",
+    "- الفكرة 1: [اسم الدرس] | عدد_الأسئلة: 0",
+    "=== [LAWS_TABLE: 1] | العنوان: الدرس 1: [اسم الدرس] | الأبعاد: [الصفوف] × 2 ===",
+    "| اسم القانون | القاعدة (في ماذا يُستخدم) |",
     "| --- | --- |",
-    "| أساسي — [اسم القانون] | $[القانون]$ (يُستخدم في: [وظيفة القانون بدقة]) |",
-    "| فرعي — [اسم القانون الصغير] | $[القانون]$ (يُستخدم في: [وظيفة القانون بدقة]) |",
-    "=== [LAWS_TABLE: 2] | العنوان: الدرس 2: [اسم الدرس الثاني] | الأبعاد: [عدد صفوف القوانين] × 2 ===",
-    "| نوع واسم القانون | القانون الرياضي (في ماذا يُستخدم) |",
+    "| أساسي — [الاسم] | $[القاعدة]$ (يُستخدم في: [وظيفة مختصرة]) |",
+    "| فرعي — [الاسم] | $[القاعدة]$ (يُستخدم في: [وظيفة مختصرة]) |",
+    "=== [LAWS_TABLE: 2] | العنوان: الدرس 2: [اسم الدرس] | الأبعاد: [الصفوف] × 2 ===",
+    "| اسم القانون | القاعدة (في ماذا يُستخدم) |",
     "| --- | --- |",
-    "| أساسي — [اسم القانون] | $[القانون]$ (يُستخدم في: [وظيفة القانون بدقة]) |",
+    "| أساسي — [الاسم] | $[القاعدة]$ (يُستخدم في: [وظيفة مختصرة]) |",
+    ...practiceLines,
   ].join("\n");
 }
