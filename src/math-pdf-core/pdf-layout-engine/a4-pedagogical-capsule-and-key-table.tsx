@@ -85,6 +85,11 @@ export function PedagogicalIdeaAndRuleCapsule({
   const isPlainSection = bannerKind === "section";
   const isWorksheetSection = bannerKind === "worksheet";
   const displayTitle = rawBanner;
+  const isLawsRef = Boolean(
+    item.isLawsOnlyAnchor ||
+      item.isLawsReferenceDocument ||
+      /موسوعة\s*القوانين/.test(displayTitle)
+  );
 
   const hasLawsTables = Boolean(item.worksheetLawsTables && item.worksheetLawsTables.length > 0);
   const hasBothConceptAndRule =
@@ -126,7 +131,7 @@ export function PedagogicalIdeaAndRuleCapsule({
                 className="px-2 py-0.5 rounded-md text-white text-[0.8em] font-black shrink-0 shadow-2xs inline-flex items-center gap-1"
               >
                 <PdfBoltIcon />
-                <span>{item.isLawsOnlyAnchor ? "موسوعة القوانين" : "ورقة عمل وتطبيق شامل"}</span>
+                <span>{isLawsRef ? "موسوعة القوانين" : "ورقة عمل وتطبيق شامل"}</span>
               </span>
             ) : isPlainSection ? null : !isHomeworkSection ? (
               <span
@@ -167,7 +172,11 @@ export function PedagogicalIdeaAndRuleCapsule({
             }}
             className="px-2 py-0.2 rounded-md border text-[0.74em] font-black shrink-0"
           >
-            {item.branchBadgeAr || "المستوى: متوسط"}
+            {item.capsuleBranchBadgeAr ||
+              (item.branchBadgeAr && item.branchBadgeAr !== "مثال محلول"
+                ? item.branchBadgeAr
+                : undefined) ||
+              "الرياضيات"}
           </span>
         </div>
       )}
@@ -233,7 +242,7 @@ export function PedagogicalIdeaAndRuleCapsule({
           {item.worksheetLawsTables.map((lawsTable, tIdx) => (
             <WorksheetLawsComparisonTable
               key={tIdx}
-              table={maskLawsTableValueCellsForPractice(lawsTable, maskLawsForStudent)}
+              table={maskLawsTableValueCellsForPractice(lawsTable, maskLawsForStudent && !isLawsRef)}
               palette={palette}
               numeralMode={numeralMode}
               notationLanguage={notationLanguage}

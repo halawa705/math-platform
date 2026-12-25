@@ -48,9 +48,11 @@ export function SolutionCartesianGraphBox({
   if (!solutionGraphSpec && !solutionRawSvgMarkup) return null;
 
   const isAreaModelSvg = Boolean(solutionRawSvgMarkup?.includes('data-area-model-svg="true"'));
+  const isFactorTreeSvg = Boolean(solutionRawSvgMarkup?.includes('data-factor-tree-svg="true"'));
+  const effectiveWidthPx = isFactorTreeSvg ? Math.max(widthPx, 235) : widthPx;
   const rawSvgMarkup = solutionGraphSpec
     ? projectCartesianGraphToSVGMarkup(solutionGraphSpec, {
-        widthPx,
+        widthPx: effectiveWidthPx,
         heightPx,
         strokeColorHex: monochromePrintSafe ? "#0F172A" : primaryHex,
         accentColorHex: monochromePrintSafe ? "#1E293B" : accentHex,
@@ -60,7 +62,7 @@ export function SolutionCartesianGraphBox({
       })
     : (solutionRawSvgMarkup ?? "");
   const svgMarkup =
-    !solutionGraphSpec && isAreaModelSvg && numeralMode === "eastern"
+    !solutionGraphSpec && (isAreaModelSvg || isFactorTreeSvg) && numeralMode === "eastern"
       ? rawSvgMarkup.replace(
           /(<text\b[^>]*>)([^<]*)(<\/text>)/g,
           (_m, open: string, inner: string, close: string) =>
@@ -78,11 +80,13 @@ export function SolutionCartesianGraphBox({
     solutionSvgCaptionAr ??
     (solutionGraphSpec
       ? "التمثيل البياني للدالة"
-      : isAreaModelSvg
-        ? "نموذج مساحة المستطيل النموذجي"
-        : isCoordSvg
-          ? "التمثيل البياني في المستوى الإحداثي"
-          : "التمثيل الإحصائي النموذجي");
+      : isFactorTreeSvg
+        ? "شجرة العوامل الأولية"
+        : isAreaModelSvg
+          ? "نموذج مساحة المستطيل النموذجي"
+          : isCoordSvg
+            ? "التمثيل البياني في المستوى الإحداثي"
+            : "التمثيل الإحصائي النموذجي");
 
   return (
     <div
@@ -94,7 +98,7 @@ export function SolutionCartesianGraphBox({
       className="shrink-0 rounded-lg border bg-white p-1.5 flex flex-col items-center justify-center shadow-2xs print:shadow-none"
     >
       <div
-        style={{ width: `${widthPx}px`, maxWidth: "100%" }}
+        style={{ width: `${effectiveWidthPx}px`, maxWidth: "100%" }}
         dangerouslySetInnerHTML={{ __html: svgMarkup }}
       />
       <span className="mt-0.5 text-[9.5px] font-black text-slate-600 select-none">

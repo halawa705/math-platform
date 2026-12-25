@@ -12,6 +12,7 @@ import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-h
 import { detectAndBuildAreaModelSvg } from "../geometry-engine/arithmetic-area-model/area-model-arithmetic-svg-builder";
 import { isStudentAskedToConstructAreaModel } from "../geometry-engine/arithmetic-area-model/area-model-decomposer-ssot";
 import { detectAndBuildPartialQuotientsDivisionSvg } from "../geometry-engine/arithmetic-area-model/partial-quotients-division-svg-builder";
+import { detectAndBuildFactorTreeSolutionSvg } from "../geometry-engine/elementary-visuals/factor-tree-auto-svg-synthesizer";
 import { type CurriculumStageKind } from "./unsolicited-diagram-guard";
 import { resolveWorksheetItemDiagram } from "./notebooklm-worksheet-diagram-matcher";
 import { healPrintableMathQuestionItem } from "./printable-question-self-healer-ssot";
@@ -93,6 +94,8 @@ function buildQuestionItem(
     readonly ideaBannerTitleAr?: string;
     readonly conceptExplanationAr?: string;
     readonly worksheetLawsTables?: PrintableMathQuestionItem["worksheetLawsTables"];
+    readonly isLawsReferenceDocument?: boolean;
+    readonly capsuleBranchBadgeAr?: string;
   }
 ): PrintableMathQuestionItem {
   const { branchId, branchNameAr, lessonTitleArabic, includeAnswerLines } = params;
@@ -120,6 +123,13 @@ function buildQuestionItem(
     : {};
   const isWorkedEx = Boolean(q.isWorkedExample);
   const isEssay = q.kind === "essay";
+  const factorTreeSolSvg =
+    !arithmeticSvg && !diag.rawSvgMarkup && !diag.graphSpec
+      ? detectAndBuildFactorTreeSolutionSvg({
+          promptText: q.promptText,
+          stepsText: q.steps.join(" "),
+        })
+      : null;
 
   return healPrintableMathQuestionItem(
     {
@@ -139,12 +149,15 @@ function buildQuestionItem(
       isWorkedExample: isWorkedEx || undefined,
       answerLinesCount: isWorkedEx ? 0 : undefined,
       rawSvgMarkup: arithmeticSvg ?? diag.rawSvgMarkup ?? undefined,
+      solutionRawSvgMarkup: factorTreeSolSvg ?? undefined,
       geometryFigure: diag.geometryFigure,
       graphSpec: diag.graphSpec,
       figureDiagnosticsAr: diag.figureDiagnosticsAr,
       ideaBannerTitleAr: overrides.ideaBannerTitleAr,
       conceptExplanationAr: overrides.conceptExplanationAr,
       worksheetLawsTables: overrides.worksheetLawsTables,
+      isLawsReferenceDocument: overrides.isLawsReferenceDocument,
+      capsuleBranchBadgeAr: overrides.capsuleBranchBadgeAr,
     },
     fullPrompt
   );
@@ -210,6 +223,9 @@ export function parseNotebookLMWorksheetResponse(
     return parseFreeformMarkdownWorksheet(params);
   }
 
+  const isLawsRefDoc =
+    /^موسوعة\s*القوانين/i.test(cleanTitle) ||
+    lawsTables.some((t) => t.headerCells.some((h) => /في\s*ماذا\s*يُستخدم|يُستخدم/.test(h)));
   const hasAnyIdeaSignal =
     Object.keys(ideaTitles).length > 0 ||
     lawsTables.length > 0 ||
@@ -223,9 +239,18 @@ export function parseNotebookLMWorksheetResponse(
       citationBadgeAr: q.isWorkedExample
         ? hasAnyIdeaSignal ? `مثال • الفكرة ${effectiveIdea}` : "مثال محلول"
         : hasAnyIdeaSignal ? `الفكرة ${effectiveIdea}` : undefined,
-      ideaBannerTitleAr: idx === 0 ? `ورقة عمل: ${cleanTitle}` : undefined,
+      ideaBannerTitleAr:
+        idx === 0
+          ? isLawsRefDoc
+            ? /^موسوعة\s*القوانين/i.test(cleanTitle)
+              ? cleanTitle
+              : `موسوعة القوانين: ${cleanTitle}`
+            : `ورقة عمل: ${cleanTitle}`
+          : undefined,
       conceptExplanationAr: idx === 0 ? explanationText : undefined,
       worksheetLawsTables: idx === 0 && lawsTables.length > 0 ? lawsTables : undefined,
+      isLawsReferenceDocument: idx === 0 && isLawsRefDoc ? true : undefined,
+      capsuleBranchBadgeAr: idx === 0 ? params.branchNameAr : undefined,
     });
   });
 }

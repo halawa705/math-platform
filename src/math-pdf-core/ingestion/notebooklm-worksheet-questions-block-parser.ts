@@ -79,11 +79,19 @@ export function parseWorksheetWorkedExamplesBlocks(raw: string): ParsedWorksheet
     const rawSteps = (stepsMatch?.[1]?.trim() || "")
       .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
       .trim();
-    const ansMatch = body.match(/(?:الناتج_النهائي|الإجابة_الصحيحة)\s*:\s*([^\n|]+)/i);
-    const rawSolution = (ansMatch?.[1]?.trim() || "")
-      .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
-      .trim();
-    const steps = mergeLogicalSolutionSteps(rawSteps || rawSolution);
+    const ansMatch = body.match(
+      /(?:الناتج_النهائي|الإجابة_الصحيحة)\s*:\s*([\s\S]*?)(?=(?:\r?\n\s*(?:===|---)|$))/i
+    );
+    const rawSolution = cleanStudentFacingMathPromptSSOT(
+      (ansMatch?.[1]?.trim() || "").replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "").trim()
+    );
+    const baseSteps = mergeLogicalSolutionSteps(rawSteps || rawSolution);
+    const lastStepNorm = (baseSteps[baseSteps.length - 1] ?? "").replace(/\s+/g, "");
+    const rawSolNorm = rawSolution.replace(/\s+/g, "");
+    const steps =
+      rawSolution && (baseSteps.length === 0 || (rawSolNorm && !lastStepNorm.includes(rawSolNorm)))
+        ? [...baseSteps, rawSolution]
+        : baseSteps;
 
     results.push({
       questionNumber: exNum,
@@ -140,7 +148,13 @@ export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuest
       promptText.match(
         /(\[(?:رسم\s*(?:هندسي|توضيحي|بياني|إحصائي|احصائي)|نموذج\s*بصري)\s*:[^\]]+\])/i
       );
-    const rawChoices = isMcq ? parseChoicesTupleFromBlock(body) : undefined;
+    const choicesSliceMatch = body.match(
+      /(?:البدائل|الاختيارات|الخيارات)\s*:\s*([\s\S]*?)(?=(?:(?:\r?\n|\|)\s*(?:الإجابة_الصحيحة|الإجابة\s*الصحيحة|البرهان_والخطوات|خطوات_الحل|خطوات\s*الحل|الرسم)\s*:|===|$))/i
+    );
+    const choicesSource = choicesSliceMatch
+      ? `البدائل: ${choicesSliceMatch[1].trim()}`
+      : body.split(/(?:\r?\n|\|)\s*(?:الإجابة_الصحيحة|الإجابة\s*الصحيحة|البرهان_والخطوات|خطوات_الحل)\s*:/i)[0];
+    const rawChoices = isMcq ? parseChoicesTupleFromBlock(choicesSource) : undefined;
     const rawPromptBeforeClean = stripInlineChoicesFromPromptText(promptText)
       .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
       .trim();
@@ -150,11 +164,20 @@ export function parseWorksheetQuestionsBlocks(raw: string): ParsedWorksheetQuest
       : recoverAskedPromptFromFigureTag(rawPromptBeforeClean || diagMatch?.[1] || "") || cleanedPrompt;
 
     const ansMatch = body.match(/الإجابة_الصحيحة\s*:\s*([^\n|]+)/i);
-    const rawCorrect = (ansMatch?.[1]?.trim() || "")
-      .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
-      .trim();
-    const synthResult = rawChoices
-      ? synthesizeEmptyMcqChoices({ choices: rawChoices, solutionText: rawCorrect })
+    const rawCorrect = cleanStudentFacingMathPromptSSOT(
+      (ansMatch?.[1]?.trim() || "")
+        .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
+        .trim()
+    );
+    const cleanedRawChoices = rawChoices
+      ? (rawChoices.map((c) =>
+          c.replace(/\s*\|\s*(?:الإجابة_الصحيحة|الإجابة\s*الصحيحة|البرهان_والخطوات|خطوات_الحل)[\s\S]*$/i, "")
+            .replace(/^(?:\s*\|\s*)+|(?:\s*\|\s*)+$/g, "")
+            .trim()
+        ) as unknown as readonly [string, string, string, string])
+      : undefined;
+    const synthResult = cleanedRawChoices
+      ? synthesizeEmptyMcqChoices({ choices: cleanedRawChoices, solutionText: rawCorrect })
       : undefined;
     const choices = synthResult?.choices;
     const synthesizedMcqIndices =

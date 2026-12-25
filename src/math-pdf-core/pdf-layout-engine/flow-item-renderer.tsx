@@ -126,7 +126,16 @@ export function FlowItemRenderer({
           palette={palette}
         />
       );
-    case "idea_capsule":
+    case "idea_capsule": {
+      const isLawsRef = Boolean(
+        item.anchorQuestion.isLawsOnlyAnchor ||
+          item.anchorQuestion.isLawsReferenceDocument ||
+          /موسوعة\s*القوانين/.test(item.anchorQuestion.ideaBannerTitleAr || "")
+      );
+      const shouldMaskLaws =
+        !isLawsRef &&
+        Boolean(settings.maskWorksheetLawsForStudent) &&
+        settings.answerVisibilityMode === "questions_only";
       if (isSchoolExam) {
         return (
           <OfficialExamBookletIdeaCapsule
@@ -136,11 +145,7 @@ export function FlowItemRenderer({
             notationLanguage={settings.notationLanguage}
             ideaIndex={item.ideaIndex}
             boldProseText={settings.boldProseText}
-            maskLawsForStudent={
-              !item.anchorQuestion.isLawsOnlyAnchor &&
-              Boolean(settings.maskWorksheetLawsForStudent) &&
-              settings.answerVisibilityMode === "questions_only"
-            }
+            maskLawsForStudent={shouldMaskLaws}
           />
         );
       }
@@ -152,13 +157,10 @@ export function FlowItemRenderer({
           notationLanguage={settings.notationLanguage}
           ideaIndex={item.ideaIndex}
           boldProseText={settings.boldProseText}
-          maskLawsForStudent={
-            !item.anchorQuestion.isLawsOnlyAnchor &&
-            Boolean(settings.maskWorksheetLawsForStudent) &&
-            settings.answerVisibilityMode === "questions_only"
-          }
+          maskLawsForStudent={shouldMaskLaws}
         />
       );
+    }
     case "question": {
       const liveQuestion = resolveLiveQuestionById(item.question, questions);
       const effectiveSolved = item.forceHideSolution ? false : item.isAnswerCard ? true : isSolvedMode;

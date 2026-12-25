@@ -108,7 +108,12 @@ export const ModernEditorialItemRenderer = React.memo(function ModernEditorialIt
         />
       );
 
-    case "idea_capsule":
+    case "idea_capsule": {
+      const isLawsRef = Boolean(
+        item.anchorQuestion.isLawsOnlyAnchor ||
+          item.anchorQuestion.isLawsReferenceDocument ||
+          /موسوعة\s*القوانين/.test(item.anchorQuestion.ideaBannerTitleAr || "")
+      );
       return (
         <PedagogicalIdeaAndRuleCapsule
           item={item.anchorQuestion}
@@ -118,12 +123,13 @@ export const ModernEditorialItemRenderer = React.memo(function ModernEditorialIt
           ideaIndex={item.ideaIndex}
           boldProseText={settings.boldProseText}
           maskLawsForStudent={
-            !item.anchorQuestion.isLawsOnlyAnchor &&
+            !isLawsRef &&
             Boolean(settings.maskWorksheetLawsForStudent) &&
             settings.answerVisibilityMode === "questions_only"
           }
         />
       );
+    }
 
     case "question": {
       const liveQuestion = resolveLiveQuestionById(item.question, questions);

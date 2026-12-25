@@ -57,6 +57,8 @@ export interface PrintableMathQuestionItem {
   readonly studentDrillPromptAr?: string;
   readonly isWorkedExample?: boolean;
   readonly isLawsOnlyAnchor?: boolean;
+  readonly isLawsReferenceDocument?: boolean;
+  readonly capsuleBranchBadgeAr?: string;
   readonly cognitiveDepth?: MathQuestionCognitiveDepth;
 }
 

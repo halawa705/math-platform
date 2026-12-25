@@ -160,4 +160,79 @@ describe("worksheet three modes, compact laws prompt & zero duplication", () => 
     expect(prompt).toContain("=== [EXAMPLE: 1]");
     expect(prompt).toContain("(12) اختيار من متعدد [MCQ] + (6) مقالي [ESSAY]");
   });
+
+  it("fixes single-line MCQ leakage, final answer step, laws badge, and auto-draws Factor Tree SVG inside solutions only", () => {
+    const userRealReply = String.raw`=== [WORKSHEET_CORE] ===
+اسم_الدرس: موسوعة القوانين — العوامل والمضاعفات والكسور
+الفكرة_العامة: تحليل الأعداد بشجرة العوامل لإيجاد (ع.م.أ) و(م.م.أ) واستخدامهما في التعبيرات العددية وتوحيد مقامات الكسور.
+حصر_الأفكار:
+- الفكرة 1: تحليل العدد إلى عوامله الأولية | عدد_الأسئلة: 2
+- الفكرة 2: كتابة تعبيرات عددية باستخدام (ع.م.أ) | عدد_الأسئلة: 2
+- الفكرة 3: تحليل المضاعف المشترك الأصغر | عدد_الأسئلة: 2
+
+=== [LAWS_TABLE: 1] | العنوان: الدرس 1: تحليل العدد إلى عوامله الأولية | الأبعاد: 2 × 2 ===
+| اسم القانون | القاعدة (في ماذا يُستخدم) |
+| --- | --- |
+| أساسي — تحليل العدد بشجرة العوامل | مثال: \\(12 = 2 \times 6 = 2 \times 2 \times 3\\) (يُستخدم في: كتابة أي عدد في صورة حاصل ضرب أعداد أولية) |
+| فرعي — العدد الأولي | عدد أكبر من \\(1\\) وله عاملان مختلفان فقط (يُستخدم في: معرفة متى نتوقف في شجرة العوامل) |
+
+=== [EXAMPLE: 1] | الفكرة: 1 ===
+النص: أوجد (ع.م.أ) و(م.م.أ) للعددين \\(18\\) و \\(24\\) باستخدام شجرة العوامل. | خطوات_الحل: نحلل \\(18\\) بشجرة العوامل: \\(18 = 2 \times 9 = 2 \times 3 \times 3\\) | نحلل \\(24\\) بشجرة العوامل: \\(24 = 2 \times 12 = 2 \times 2 \times 6 = 2 \times 2 \times 2 \times 3\\) | نضرب المشترك لإيجاد (ع.م.أ) \\(= 2 \times 3 = 6\\) | الناتج_النهائي: (ع.م.أ) \\(= 6\\)، و(م.م.أ) \\(= 72\\)
+
+=== [EXAMPLE: 2] | الفكرة: 2 ===
+النص: اكتب تعبيراً عددياً يكافئ \\(16 + 24\\) باستخدام (ع.م.أ) وخاصية التوزيع. | خطوات_الحل: نحلل \\(16\\) بشجرة العوامل: \\(16 = 2 \times 2 \times 2 \times 2\\) | نحلل \\(24\\) بشجرة العوامل: \\(24 = 2 \times 2 \times 2 \times 3\\) | نأخذ العوامل المشتركة: (ع.م.أ) \\(= 2 \times 2 \times 2 = 8\\) | الناتج_النهائي: \\(8(2 + 3)\\)
+
+=== [QUESTION: 1] | الفكرة: 1 | النوع: MCQ | الدرجة: 1 ===
+النص: ما هو المضاعف المشترك الأصغر (م.م.أ) للعددين \\(4\\) و \\(9\\)؟ | البدائل: (أ) \\(1\\) | (ب) \\(13\\) | (جـ) \\(36\\) | (د) \\(18\\) | الإجابة_الصحيحة: (جـ) \\(36\\) | البرهان_والخطوات: نحلل بشجرة العوامل: \\(4 = 2 \times 2\\) و \\(9 = 3 \times 3\\) | إذن (م.م.أ) \\(= 36\\)
+
+=== [QUESTION: 2] | الفكرة: 3 | النوع: MCQ | الدرجة: 1 ===
+النص: عند جمع الكسرين \\(\frac{1}{6} + \frac{3}{4}\\)، ما أصغر مقام مشترك (م.م.أ) للمقامين \\(6\\) و \\(4\\)؟ | البدائل: (أ) \\(2\\) | (ب) \\(10\\) | (جـ) \\(12\\) | (د) \\(24\\) | الإجابة_الصحيحة: (جـ) \\(12\\) | البرهان_والخطوات: نحلل \\(6\\) بشجرة العوامل | نحلل \\(4\\) بشجرة العوامل | إذن \\(12\\)
+
+=== [QUESTION: 3] | الفكرة: 1 | النوع: مقالي | الدرجة: 2 ===
+النص: حلل العددين \\(12\\) و \\(18\\) إلى عواملهما الأولية باستخدام شجرة العوامل، ثم أوجد (ع.م.أ) و(م.م.أ) لهما. | الإجابة_الصحيحة: (ع.م.أ) \\(= 6\\)، و(م.م.أ) \\(= 36\\) | البرهان_والخطوات: نحلل العددين بشجرة العوامل | إذن (ع.م.أ) \\(= 6\\) و(م.م.أ) \\(= 36\\)`;
+
+    const parsed = parseNotebookLMWorksheetResponse({
+      rawText: userRealReply,
+      branchId: "numbers",
+      branchNameAr: "الأعداد والعمليات الحسابية",
+      lessonTitleArabic: "العوامل والمضاعفات والكسور",
+      gradeId: "prim-6",
+    });
+
+    const ex1 = parsed.find((q) => q.id === "ws-ex-1")!;
+    const ex2 = parsed.find((q) => q.id === "ws-ex-2")!;
+    const q1 = parsed.find((q) => q.id === "ws-q-1")!;
+    const q2 = parsed.find((q) => q.id === "ws-q-2")!;
+    const q3 = parsed.find((q) => q.id === "ws-q-3")!;
+
+    expect(ex1.isLawsReferenceDocument).toBe(true);
+    expect(ex1.capsuleBranchBadgeAr).toBe("الأعداد والعمليات الحسابية");
+    expect(ex1.solutionStepsAr?.[ex1.solutionStepsAr.length - 1]).toContain("72");
+    expect(ex1.solutionRawSvgMarkup).toContain('data-factor-tree-svg="true"');
+    expect(ex1.solutionRawSvgMarkup).toContain("18");
+    expect(ex1.solutionRawSvgMarkup).toContain("24");
+    expect(ex1.rawSvgMarkup).toBeUndefined();
+
+    expect(ex2.solutionRawSvgMarkup).toContain('data-factor-tree-svg="true"');
+    expect(ex2.solutionRawSvgMarkup).toContain("16");
+    expect(ex2.solutionRawSvgMarkup).toContain("24");
+
+    // Zero leakage inside MCQ choice (د)!
+    expect(q1.mcqChoicesAr).toBeDefined();
+    expect(q1.mcqChoicesAr?.[3]).not.toContain("الإجابة");
+    expect(q1.mcqChoicesAr?.[3]).not.toContain("البرهان");
+    expect(q1.mcqChoicesAr?.[3]).toContain("18");
+    expect(q1.correctMcqIndex).toBe(2);
+
+    expect(q2.mcqChoicesAr?.[3]).not.toContain("الإجابة");
+    expect(q2.mcqChoicesAr?.[3]).not.toContain("البرهان");
+    expect(q2.mcqChoicesAr?.[3]).toContain("24");
+    expect(q2.correctMcqIndex).toBe(2);
+
+    // Practice drill stays clean on student sheet, Factor Tree ONLY inside solution SVG!
+    expect(q3.rawSvgMarkup).toBeUndefined();
+    expect(q3.solutionRawSvgMarkup).toContain('data-factor-tree-svg="true"');
+    expect(q3.solutionRawSvgMarkup).toContain("12");
+    expect(q3.solutionRawSvgMarkup).toContain("18");
+  });
 });
