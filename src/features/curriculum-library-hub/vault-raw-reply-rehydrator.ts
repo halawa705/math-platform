@@ -22,6 +22,7 @@ import {
   loadStudioGlobalContextSSOT,
   loadStudioReviewSettingsSSOT,
   loadStudioWorksheetSettingsSSOT,
+  type WorksheetSubModeId,
 } from "@/core/ssot/studio-state-persistence-ssot";
 
 export const MODULE_ID_VAULT_RAW_REPLY_REHYDRATOR = "vault_raw_reply_rehydrator" as const;
@@ -30,6 +31,7 @@ export type VaultSourceTabKind = "booklet" | "review" | "worksheet" | "exam" | "
 
 export interface VaultRawNotebookSourcePayload {
   readonly sourceTabId: VaultSourceTabKind;
+  readonly worksheetSubMode?: WorksheetSubModeId;
   readonly branchId: MathBranchId;
   readonly branchNameAr: string;
   readonly gradeId?: string;
@@ -102,8 +104,15 @@ export function collectActiveStudioRawSourcePayload(params: {
     return { ...base, stageReplies: { 1: replies[1] || "", 2: replies[2] || "", 3: replies[3] || "" } };
   }
   if (sourceTabId === "worksheet") {
-    const raw = loadStudioWorksheetSettingsSSOT().savedReply || "";
-    return raw.trim() ? { ...base, singleReply: raw } : undefined;
+    const ws = loadStudioWorksheetSettingsSSOT();
+    const subMode: WorksheetSubModeId = ws.activeWorksheetSubMode ?? "concept_and_drills";
+    const raw =
+      subMode === "laws_encyclopedia"
+        ? ws.savedReplyLawsEncyclopedia || ""
+        : subMode === "weakness_remediation"
+          ? ws.savedReplyWeaknessRemediation || ""
+          : ws.savedReply || "";
+    return raw.trim() ? { ...base, worksheetSubMode: subMode, singleReply: raw } : undefined;
   }
   if (sourceTabId === "exam") {
     const raw = loadStudioExamSettingsSSOT().savedReply || "";

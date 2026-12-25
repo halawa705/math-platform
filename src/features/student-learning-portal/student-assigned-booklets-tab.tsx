@@ -32,6 +32,10 @@ import {
 } from "@/features/curriculum-library-hub/overmath-google-drive-vault";
 import StudentPublishedRemedialWorksheetsCard from "./student-published-remedial-worksheets-card";
 import StudentGradePocketFormulasCard from "./student-grade-pocket-formulas-card";
+import {
+  resolveVaultWorksheetSubMode,
+  WORKSHEET_SUBMODE_BADGE_MAP,
+} from "@/features/curriculum-library-hub/vault-worksheet-submode-badge-resolver";
 
 const DriveArchivePreviewModal = dynamic(
   () => import("@/features/curriculum-library-hub/drive-archive-preview-modal"),
@@ -41,7 +45,7 @@ const DriveArchivePreviewModal = dynamic(
 export const MODULE_ID_STUDENT_ASSIGNED_BOOKLETS_TAB =
   "student_assigned_booklets_tab" as const;
 
-type StudentVaultCategory = "all" | "favorites" | "booklet" | "reviews" | "worksheet";
+type StudentVaultCategory = "all" | "favorites" | "booklet" | "reviews" | "worksheet" | "laws_encyclopedia";
 
 const KIND_LABELS: Readonly<Record<VaultDocumentKind, string>> = {
   booklet: "مذكرة درس",
@@ -138,6 +142,7 @@ export default function StudentAssignedBookletsTab({
           { id: "favorites", label: `⭐ المفضلة${favoriteIds.length > 0 ? ` (${favoriteIds.length})` : ""}` },
           { id: "booklet", label: "المذكرات" },
           { id: "reviews", label: "المراجعات" },
+          { id: "laws_encyclopedia", label: "📐 موسوعة القوانين" },
           { id: "worksheet", label: "أوراق العمل" },
         ] as const).map((tab) => (
           <button
@@ -175,6 +180,9 @@ export default function StudentAssignedBookletsTab({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {visibleRecords.map((bk) => {
             const isFav = favoriteIds.includes(bk.id);
+            const wsSubMode = bk.docKind === "worksheet" ? resolveVaultWorksheetSubMode(bk) : null;
+            const isLawsRef = wsSubMode === "laws_encyclopedia";
+            const wsBadgeMeta = wsSubMode ? WORKSHEET_SUBMODE_BADGE_MAP[wsSubMode] : null;
             return (
             <div
               key={bk.id}
@@ -183,8 +191,16 @@ export default function StudentAssignedBookletsTab({
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="px-2 py-0.5 rounded-lg bg-[var(--brand-gold)]/15 text-[var(--brand-gold)] text-[10px] font-black">
-                      {KIND_LABELS[bk.docKind] || "ملف دراسي"}
+                    <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
+                      isLawsRef
+                        ? "bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200"
+                        : "bg-[var(--brand-gold)]/15 text-[var(--brand-gold)]"
+                    }`}>
+                      {isLawsRef
+                        ? "📐 موسوعة قوانين • مرجع ثابت"
+                        : wsBadgeMeta
+                          ? wsBadgeMeta.label
+                          : KIND_LABELS[bk.docKind] || "ملف دراسي"}
                     </span>
                     <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] text-[10px] font-bold">
                       {bk.branchAr}
@@ -214,24 +230,35 @@ export default function StudentAssignedBookletsTab({
                   {bk.titleAr}
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => openDocument(bk, "questions_with_answers")}
-                  className="min-h-[42px] px-2.5 rounded-xl bg-[var(--hero-bg)] hover:opacity-95 text-[var(--hero-fg)] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <span>📖</span>
-                  <span>مذاكرة أونلاين</span>
-                </button>
+              {isLawsRef ? (
                 <button
                   type="button"
                   onClick={() => openDocument(bk, "questions_only")}
-                  className="min-h-[42px] px-2.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] hover:border-[var(--brand-gold)]/50 text-[var(--text-primary)] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full min-h-[42px] px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <span>📄</span>
-                  <span>نسخة PDF</span>
+                  <span>📐</span>
+                  <span>فتح مرجع القوانين / طباعة PDF</span>
                 </button>
-              </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openDocument(bk, "questions_with_answers")}
+                    className="min-h-[42px] px-2.5 rounded-xl bg-[var(--hero-bg)] hover:opacity-95 text-[var(--hero-fg)] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>📖</span>
+                    <span>مذاكرة أونلاين</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openDocument(bk, "questions_only")}
+                    className="min-h-[42px] px-2.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] hover:border-[var(--brand-gold)]/50 text-[var(--text-primary)] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>📄</span>
+                    <span>نسخة PDF</span>
+                  </button>
+                </div>
+              )}
             </div>
             );
           })}

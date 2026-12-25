@@ -11,6 +11,7 @@ import {
   getMathDifficultyLabelArSSOT,
   type MathDifficultyLevel,
 } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
+import type { WorksheetSubModeId } from "@/core/ssot/studio-state-persistence-ssot";
 import type {
   VaultQuestionOverridePatch,
   VaultRawNotebookSourcePayload,
@@ -38,6 +39,7 @@ export interface OvermathDriveArchivedRecord {
   readonly id: string;
   readonly titleAr: string;
   readonly docKind: VaultDocumentKind;
+  readonly worksheetSubMode?: WorksheetSubModeId;
   readonly branchAr: string;
   readonly gradeAr: string;
   readonly gradeId?: string;
@@ -140,7 +142,7 @@ export function filterVaultDocumentsForStudentGrade(params: {
   readonly records: readonly OvermathDriveArchivedRecord[];
   readonly gradeId?: string;
   readonly gradeNameAr?: string;
-  readonly category?: "all" | "booklet" | "reviews" | "worksheet";
+  readonly category?: "all" | "booklet" | "reviews" | "worksheet" | "laws_encyclopedia";
   readonly termNumber?: 1 | 2;
 }): readonly OvermathDriveArchivedRecord[] {
   const { records, gradeId, gradeNameAr, category = "all", termNumber } = params;
@@ -148,7 +150,18 @@ export function filterVaultDocumentsForStudentGrade(params: {
   return records.filter((r) => {
     if (r.docKind === "exam" || r.docKind === "exam_forms") return false;
     if (termNumber && (r.termNumber ?? 1) !== termNumber) return false;
-    if (category !== "all" && !matchesVaultKindGroup(r.docKind, category)) return false;
+    if (category === "laws_encyclopedia") {
+      if (r.docKind !== "worksheet") return false;
+      const mode = r.worksheetSubMode ?? r.rawSourcePayload?.worksheetSubMode;
+      const isLaws =
+        mode === "laws_encyclopedia" ||
+        (mode === undefined &&
+          (/موسوعة\s*القوانين|قوانين\s*فقط/.test(r.titleAr) ||
+            Boolean(r.questions && r.questions.length > 0 && r.questions.every((q) => q.isLawsOnlyAnchor))));
+      if (!isLaws) return false;
+    } else if (category !== "all" && !matchesVaultKindGroup(r.docKind, category)) {
+      return false;
+    }
     if (r.gradeId && gradeId) return r.gradeId === gradeId;
     return gradeNameAr ? r.gradeAr === gradeNameAr : false;
   });

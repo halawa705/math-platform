@@ -232,7 +232,7 @@ export default function PDFPreviewOrchestrator({
         : undefined;
 
     const { record, cloudSynced } = await saveDocumentToOvermathDriveVaultAsync({
-      titleAr: title, docKind, branchAr: branchDisplay, gradeAr: gradeDisplay, gradeId, unitAr: unitDisplay,
+      titleAr: title, docKind, worksheetSubMode: rawSourcePayload?.worksheetSubMode, branchAr: branchDisplay, gradeAr: gradeDisplay, gradeId, unitAr: unitDisplay,
       termNumber: activeTerm, difficultyLevel, pagesCount: Math.max(1, pagesCount),
       fontUsed: `${activeFont.nameArabic.split("—")[0].trim()} ${settings.exactFontSizePt}pt`,
       rawSourcePayload, questionPatchesById, questions: structuredQuestions, settings,

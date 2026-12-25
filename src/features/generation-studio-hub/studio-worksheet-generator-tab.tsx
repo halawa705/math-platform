@@ -38,6 +38,7 @@ import StudioStickyPrimaryActionBar from "./studio-sticky-primary-action-bar";
 import StudioWorksheetPageTargetControl from "./studio-worksheet-page-target-control";
 import StudioWorksheetQuestionsCountCard from "./studio-worksheet-questions-count-card";
 import StudioWorksheetPublishToStudentsBar from "./studio-worksheet-publish-to-students-bar";
+import StudioWorksheetLawsPublishBar from "./studio-worksheet-laws-publish-bar";
 import StudioWorksheetSubmodeSwitcher from "./studio-worksheet-submode-switcher";
 import StudioWorksheetLawsEncyclopediaPanel from "./studio-worksheet-laws-encyclopedia-panel";
 import StudioWorksheetWeaknessRemediationPanel from "./studio-worksheet-weakness-remediation-panel";
@@ -314,7 +315,13 @@ export default function StudioWorksheetGeneratorTab(props: StudioWorksheetGenera
         </div>
       )}
 
-      {subMode !== "laws_encyclopedia" && (
+      {subMode === "laws_encyclopedia" ? (
+        <StudioWorksheetLawsPublishBar
+          gradeId={gradeId} gradeNameAr={gradeNameAr} branchId={branchId} branchNameAr={branchNameAr}
+          unitTitleAr={unitTitleAr} lessonsScopeAr={lawsCustomLessonsAr.trim() || activeScopeDisplay}
+          rawReply={reply} notationLanguage={notationLanguage} parsedQuestions={lastParsedQuestions}
+        />
+      ) : (
         <StudioWorksheetPublishToStudentsBar
           gradeId={subMode === "weakness_remediation" ? weakGradeId : gradeId}
           gradeNameAr={subMode === "weakness_remediation" ? weakGradeNameAr : gradeNameAr}

@@ -30,6 +30,10 @@ import { deleteFilesFromGoogleDriveBridge } from "./google-drive-bridge-uploader
 import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import DriveArchiveGradeGroupCard from "./drive-archive-grade-group-card";
 import DriveArchiveDifficultyFilterPills from "./drive-archive-difficulty-filter-pills";
+import DriveArchiveWorksheetSubmodeFilterPills, {
+  type ArchiveWorksheetSubModeFilter,
+} from "./drive-archive-worksheet-submode-filter-pills";
+import { resolveVaultWorksheetSubMode } from "./vault-worksheet-submode-badge-resolver";
 import DriveArchivePreviewModal from "./drive-archive-preview-modal";
 import VaultDoubleConfirmDeleteModal from "./vault-double-confirm-delete-modal";
 import CloudStorageHealthWarningCard from "@/features/teacher-home-dashboard/cloud-storage-health-warning-card";
@@ -50,6 +54,8 @@ const ARCHIVE_KIND_TABS: readonly SegmentedTabItem[] = [
 export default function SavedBookletsReviewsArchiveTab() {
   const [records, setRecords] = useState<readonly OvermathDriveArchivedRecord[]>([]);
   const [activeKind, setActiveKind] = useState<VaultArchiveKindGroup>("booklet");
+  const [worksheetSubModeFilter, setWorksheetSubModeFilter] =
+    useState<ArchiveWorksheetSubModeFilter>("all");
   const [termFilter, setTermFilter] = useState<"all" | 1 | 2>("all");
   const [difficultyFilter, setDifficultyFilter] = useState<"all" | MathDifficultyLevel>("all");
   const [selectedGradeAr, setSelectedGradeAr] = useState<string>("all");
@@ -87,11 +93,18 @@ export default function SavedBookletsReviewsArchiveTab() {
     () =>
       records.filter((r) => {
         if (!matchesVaultKindGroup(r.docKind, activeKind)) return false;
+        if (
+          activeKind === "worksheet" &&
+          worksheetSubModeFilter !== "all" &&
+          resolveVaultWorksheetSubMode(r) !== worksheetSubModeFilter
+        ) {
+          return false;
+        }
         if (termFilter !== "all" && (r.termNumber ?? 1) !== termFilter) return false;
         if (difficultyFilter !== "all" && r.difficultyLevel !== difficultyFilter) return false;
         return true;
       }),
-    [records, activeKind, termFilter, difficultyFilter]
+    [records, activeKind, worksheetSubModeFilter, termFilter, difficultyFilter]
   );
 
   const availableGrades = useMemo(() => {
@@ -206,9 +219,17 @@ export default function SavedBookletsReviewsArchiveTab() {
         activeTabId={activeKind}
         onSelectTab={(id) => {
           setActiveKind(id as VaultArchiveKindGroup);
+          setWorksheetSubModeFilter("all");
           setSelectedGradeAr("all");
         }}
       />
+
+      {activeKind === "worksheet" && (
+        <DriveArchiveWorksheetSubmodeFilterPills
+          value={worksheetSubModeFilter}
+          onChange={setWorksheetSubModeFilter}
+        />
+      )}
 
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5">
         {([

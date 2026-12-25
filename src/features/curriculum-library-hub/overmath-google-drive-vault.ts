@@ -9,6 +9,7 @@
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import type { MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
+import type { WorksheetSubModeId } from "@/core/ssot/studio-state-persistence-ssot";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 import type { VaultQuestionOverridePatch, VaultRawNotebookSourcePayload } from "./vault-raw-reply-rehydrator";
 import {
@@ -227,7 +228,7 @@ export function findMatchingOvermathDriveRecord(input: {
 
 export function saveDocumentToOvermathDriveVault(input: {
   readonly existingRecordId?: string;
-  readonly titleAr: string; readonly docKind: VaultDocumentKind; readonly branchAr: string;
+  readonly titleAr: string; readonly docKind: VaultDocumentKind; readonly worksheetSubMode?: WorksheetSubModeId; readonly branchAr: string;
   readonly gradeAr: string; readonly gradeId?: string; readonly unitAr?: string; readonly termNumber?: 1 | 2;
   readonly difficultyLevel?: MathDifficultyLevel;
   readonly pagesCount: number; readonly fontUsed: string;
@@ -245,9 +246,12 @@ export function saveDocumentToOvermathDriveVault(input: {
   const hasRawSource = Boolean(input.rawSourcePayload);
   const hasStructuredQuestions = Boolean(input.questions && input.questions.length > 0);
   const slimSettings = input.settings ? { ...input.settings, watermarkImageDataUrl: undefined } : undefined;
+  const effectiveSubMode = input.worksheetSubMode ?? input.rawSourcePayload?.worksheetSubMode;
 
   const newRecord: OvermathDriveArchivedRecord = {
-    id: docId, titleAr: input.titleAr, docKind: input.docKind, branchAr: input.branchAr,
+    id: docId, titleAr: input.titleAr, docKind: input.docKind,
+    ...(effectiveSubMode ? { worksheetSubMode: effectiveSubMode } : {}),
+    branchAr: input.branchAr,
     gradeAr: input.gradeAr, gradeId: input.gradeId, unitAr: input.unitAr?.trim() || undefined, termNumber: input.termNumber,
     ...(input.difficultyLevel ? { difficultyLevel: input.difficultyLevel } : {}),
     pagesCount: input.pagesCount, fontUsed: input.fontUsed,

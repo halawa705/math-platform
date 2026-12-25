@@ -20,6 +20,10 @@ import {
 } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import PlatformVectorIcon, { type PlatformVectorIconName } from "@/core/design-system/platform-vector-icon-registry";
 import DriveArchiveInlineTitleEditor from "./drive-archive-inline-title-editor";
+import {
+  resolveVaultWorksheetSubMode,
+  WORKSHEET_SUBMODE_BADGE_MAP,
+} from "./vault-worksheet-submode-badge-resolver";
 
 const DIFFICULTY_BADGE_CLASSES: Readonly<Record<MathDifficultyLevel, string>> = {
   easy: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300/60",
@@ -167,6 +171,16 @@ export default function DriveArchiveGradeGroupCard({
                       <PlatformVectorIcon name={badge.icon} className="w-3 h-3" />
                       <span>{badge.label}</span>
                     </span>
+                    {doc.docKind === "worksheet" && (() => {
+                      const subMeta = WORKSHEET_SUBMODE_BADGE_MAP[resolveVaultWorksheetSubMode(doc)];
+                      return (
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black border ${subMeta.colorClass}`}
+                        >
+                          {subMeta.label}
+                        </span>
+                      );
+                    })()}
                     <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-[10px] font-bold text-slate-600 dark:text-slate-300">
                       {doc.branchAr}
                     </span>
