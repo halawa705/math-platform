@@ -237,12 +237,17 @@ export function WorksheetLawsComparisonTable({
                     .split(/\r?\n/)
                     .map((ln) => ln.trim())
                     .filter(Boolean);
+                  const hasExampleLine = lines.some((ln) =>
+                    /^مثال(?:\s*(?:تطبيقي|عددي|مباشر))?\s*[:：]/.test(ln)
+                  );
                   return (
                     <td
                       key={vIdx}
                       style={{ border: borderStyle }}
                       className={`px-2 py-2 ${
-                        table.headerCells.length === 2 ? "text-right leading-relaxed" : "text-center leading-snug"
+                        table.headerCells.length === 2 || hasExampleLine
+                          ? "text-right leading-relaxed"
+                          : "text-center leading-snug"
                       } font-bold text-slate-900 align-middle break-words`}
                     >
                       {lines.length === 0 ? (

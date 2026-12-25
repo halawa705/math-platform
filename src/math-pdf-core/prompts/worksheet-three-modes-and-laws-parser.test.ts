@@ -24,6 +24,7 @@ describe("worksheet three modes, compact laws prompt & zero duplication", () => 
 
     expect(prompt).toContain("كل قانون في صف/سطر مستقل لوحده");
     expect(prompt).toContain("(يُستخدم في:");
+    expect(prompt).toContain("<br>مثال:");
   });
 
   it("keeps Mode 2 pure Laws-Only prompt compact (< 1650 chars) with primary anti-university-symbol guard", () => {
@@ -159,8 +160,10 @@ describe("worksheet three modes, compact laws prompt & zero duplication", () => 
 
     expect(prompt).toContain("كل قانون في صف/سطر مستقل لوحده");
     expect(prompt).toContain("(يُستخدم في:");
+    expect(prompt).toContain("<br>مثال:");
     expect(prompt).toContain("(2) أمثلة محلولة");
     expect(prompt).toContain("=== [EXAMPLE: 1]");
+    expect(prompt).toContain("<br>مثال:");
     expect(prompt).toContain("(12) اختيار من متعدد [MCQ] + (6) مقالي [ESSAY]");
   });
 
@@ -305,5 +308,31 @@ describe("worksheet three modes, compact laws prompt & zero duplication", () => 
     expect(rows).toHaveLength(2);
     expect(rows[0].valueCells[0]).toContain("\nمثال: $2^3 \\times 2^2 = 2^5 = 32$");
     expect(rows[1].valueCells[0]).toContain("\nمثال: $7^0 = 1$");
+  });
+
+  it("keeps <br>مثال: intact inside 3-column Mode 1 & Mode 3 laws tables", () => {
+    const raw3Col = String.raw`=== [WORKSHEET_CORE] ===
+اسم_الدرس: ورقة عمل علاجية — الميل والتوازي
+الفكرة_العامة: مراجعة أخطاء الميل.
+حصر_الأفكار:
+- الفكرة 1: الميل | عدد_الأسئلة: 1
+
+=== [LAWS_TABLE: 1] | العنوان: ملخص القوانين وتنبيهات تجنب الخطأ | الأبعاد: 1 × 3 ===
+| الدرس / اسم القانون | القانون (وفي ماذا يُستخدم) + مثال | الفخ الشائع وكيف تتجنبه |
+| --- | --- | --- |
+| الميل — من المعادلة العامة | $m = \frac{-A}{B}$ (يُستخدم في: استخراج الميل من $Ax+By+C=0$)<br>مثال: لـ $2x+y=5$ يكون $m = -2$ | لا تنسَ إشارة السالب أمام $A$ |`;
+
+    const parsed = parseNotebookLMWorksheetResponse({
+      rawText: raw3Col,
+      branchId: "analytic_geometry",
+      branchNameAr: "الهندسة التحليلية",
+      lessonTitleArabic: "الميل والتوازي",
+      gradeId: "prep-3",
+    });
+
+    const rows = parsed[0].worksheetLawsTables?.[0].rows ?? [];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].valueCells[0]).toContain("\nمثال: لـ $2x+y=5$ يكون $m = -2$");
+    expect(rows[0].valueCells[1]).toContain("لا تنسَ إشارة السالب");
   });
 });
