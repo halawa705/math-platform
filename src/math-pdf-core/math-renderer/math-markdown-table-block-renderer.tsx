@@ -10,6 +10,10 @@
 
 import React from "react";
 import { normalizeInlineFrequencyTablesToMarkdown } from "@math-pdf-core/statistics-engine/statistics-inline-frequency-table-normalizer";
+import {
+  MathStemAndLeafMarkdownTableView,
+  detectStemAndLeafTableColumns,
+} from "./math-stem-and-leaf-markdown-table-view";
 
 export const MODULE_ID_MATH_MARKDOWN_TABLE_BLOCK_RENDERER =
   "math_markdown_table_block_renderer" as const;
@@ -158,6 +162,18 @@ export function MathMarkdownTableBlockRenderer({
   if (rows.length === 0) return null;
   const headerRow = rows[0];
   const bodyRows = rows.slice(1);
+
+  const stemCols = detectStemAndLeafTableColumns(headerRow);
+  if (stemCols) {
+    return (
+      <MathStemAndLeafMarkdownTableView
+        headerRow={headerRow}
+        bodyRows={bodyRows}
+        stemCols={stemCols}
+        renderCell={renderCell}
+      />
+    );
+  }
 
   if (preferVerticalTwoRowTable && rows.length === 2 && headerRow.length >= 5) {
     const vHeaders = [headerRow[0], rows[1][0]];

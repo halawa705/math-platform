@@ -1,7 +1,11 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { splitTextIntoProseAndTableSegments } from "@math-pdf-core/math-renderer/math-markdown-table-block-renderer";
+import {
+  MathMarkdownTableBlockRenderer,
+  splitTextIntoProseAndTableSegments,
+} from "@math-pdf-core/math-renderer/math-markdown-table-block-renderer";
+import { normalizeRawStructuredStatsSpec } from "../structured-figures/structured-stats-spec-normalizer";
 import { buildFlowItems } from "../pdf-layout-engine/flow-items-builder";
 import { buildModernEditorialFlowItems } from "../pdf-layout-engine/modern-editorial-flow-builder";
 import { OfficialMcqAnswerKeySummaryTable } from "../pdf-layout-engine/official-mcq-answer-key-summary-table";
@@ -196,5 +200,88 @@ describe("Platform-Wide Statistics & Solution Table Enhancements", () => {
     const sampleInGuidance = guidance.match(/(\[شكل:\s*\{\s*"template"[^`]+\}\])/)?.[1];
     expect(sampleInGuidance).toBeDefined();
     expect(sampleInGuidance).toContain("box_plot");
+  });
+
+  it("6. Sorts Stem-and-Leaf rows and leaves ascending (smallest leaf closest to stem divider) and handles symbolic unknowns", () => {
+    const svg = buildStemAndLeafPlotSvgMarkup(
+      {
+        titleArabic: "مخطط الساق والأوراق",
+        keyArabic: "2 | 0 تعني 20",
+        rows: [
+          { stem: "3", leaves: ["9", "4", "1"] },
+          { stem: "2", leaves: ["8", "6", "3", "2", "0"] },
+          { stem: "1", leaves: ["6", "0", "8", "2", "3"] },
+          { stem: "4", leaves: ["8", "k", "2", "0"] },
+        ],
+      },
+      { numeralMode: "western" }
+    );
+    expect(svg).toContain('direction="ltr"');
+    const stemOrder = [...svg.matchAll(/<text data-given-values="([^"]+)"/g)].map((m) => m[1]);
+    expect(stemOrder).toEqual(["1", "2", "3", "4"]);
+
+    const leafGroups = [...svg.matchAll(/<g data-given-values="([^"]+)">([\s\S]*?)<\/g>/g)];
+    expect(leafGroups.map((g) => g[1])).toEqual([
+      "0,2,3,6,8",
+      "0,2,3,6,8",
+      "1,4,9",
+      "0,2,k,8",
+    ]);
+
+    const row2Nodes = [...leafGroups[1][2].matchAll(/<text x="([\d.]+)"[^>]*>([^<]+)<\/text>/g)].map(
+      (m) => ({ x: Number(m[1]), val: m[2] })
+    );
+    expect(row2Nodes.map((n) => n.val)).toEqual(["0", "2", "3", "6", "8"]);
+    for (let i = 1; i < row2Nodes.length; i++) {
+      expect(row2Nodes[i].x).toBeGreaterThan(row2Nodes[i - 1].x);
+    }
+  });
+
+  it("7. Normalizes space-separated Stem-and-Leaf leaves in structured JSON specs and renders sorted SVG", () => {
+    const normalized = normalizeRawStructuredStatsSpec({
+      template: "stem_and_leaf",
+      stems: "2|8 6 3 2 0;1|9 4 1",
+    }) as { rows: Array<{ stem: string; leaves: string[] }> };
+    expect(normalized.rows).toEqual([
+      { stem: "2", leaves: ["8", "6", "3", "2", "0"] },
+      { stem: "1", leaves: ["9", "4", "1"] },
+    ]);
+    const svg = buildStemAndLeafPlotSvgMarkup(
+      { titleArabic: "مخطط الساق والأوراق", rows: normalized.rows },
+      { numeralMode: "western" }
+    );
+    expect(svg).toContain('data-given-values="1,4,9"');
+    expect(svg).toContain('data-given-values="0,2,3,6,8"');
+  });
+
+  it("8. Renders Markdown Stem-and-Leaf tables LTR with Stem on the left and leaves sorted ascending outward", () => {
+    const htmlNormal = renderToStaticMarkup(
+      React.createElement(MathMarkdownTableBlockRenderer, {
+        rows: [
+          ["الساق", "الأوراق"],
+          ["2", "8 6 3 2 0"],
+          ["1", "9 4 1"],
+        ],
+        renderCell: (cell) => cell,
+      })
+    );
+    expect(htmlNormal).toContain('data-stem-leaf-table="true"');
+    expect(htmlNormal).toContain('dir="ltr"');
+    expect(htmlNormal).toContain("text-left");
+    expect(htmlNormal.indexOf(">1<")).toBeLessThan(htmlNormal.indexOf(">2<"));
+    expect(htmlNormal).toContain("0\u00A0\u00A02\u00A0\u00A03\u00A0\u00A06\u00A0\u00A08");
+
+    const htmlSwapped = renderToStaticMarkup(
+      React.createElement(MathMarkdownTableBlockRenderer, {
+        rows: [
+          ["الأوراق", "الساق"],
+          ["8 6 3 2 0", "2"],
+        ],
+        renderCell: (cell) => cell,
+      })
+    );
+    expect(htmlSwapped).toContain('data-stem-leaf-table="true"');
+    expect(htmlSwapped.indexOf(">الساق<")).toBeLessThan(htmlSwapped.indexOf(">الأوراق<"));
+    expect(htmlSwapped).toContain("0\u00A0\u00A02\u00A0\u00A03\u00A0\u00A06\u00A0\u00A08");
   });
 });

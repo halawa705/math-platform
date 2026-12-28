@@ -1,8 +1,8 @@
 /**
  * @file stem-and-leaf-plot-svg-builder.ts
  * @description محلل ومصيّر متجهي نقي (Pure Vector SVG Builder) لمخطط الساق والأوراق (Stem-and-Leaf Plot)
- * مع عرض عمودي RTL (الساق يميناً والأوراق يساراً) وترويسة رسمية ومفتاح قراءة اختياري في الأسفل.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 160 سطراً).
+ * الساق يساراً والأوراق يميناً بترتيب تصاعدي من الأصغر بجوار الساق إلى الأكبر مع ترويسة رسمية ومفتاح قراءة اختياري.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 250 سطراً).
  */
 
 import {
@@ -30,6 +30,57 @@ export interface StemAndLeafSvgOptions {
   readonly numeralMode?: NumeralDisplayMode;
   readonly strokeColorHex?: string;
   readonly accentColorHex?: string;
+}
+
+const FINITE_NUMBER_TOKEN_RE = /^-?\d+(?:\.\d+)?$/;
+
+export function normalizeStemLeavesAscending(leaves: readonly string[]): string[] {
+  const tokens: string[] = [];
+  for (const item of leaves) {
+    const cleaned = toWesternNumeralsSSOT(String(item ?? ""))
+      .replace(/٫/g, ".")
+      .replace(/\$/g, " ")
+      .trim();
+    if (!cleaned) continue;
+    for (const part of cleaned.split(/[,،;؛\s]+/)) {
+      const trimmed = part.trim();
+      if (trimmed) tokens.push(trimmed);
+    }
+  }
+  if (tokens.length <= 1) return tokens;
+
+  if (tokens.every((t) => FINITE_NUMBER_TOKEN_RE.test(t))) {
+    return [...tokens].sort((a, b) => Number(a) - Number(b));
+  }
+
+  const numericValues = tokens
+    .filter((t) => FINITE_NUMBER_TOKEN_RE.test(t))
+    .map(Number);
+  if (numericValues.length >= 2) {
+    const isNonIncreasing = numericValues.every(
+      (v, i) => i === 0 || numericValues[i - 1] >= v
+    );
+    if (isNonIncreasing && numericValues[0] > numericValues[numericValues.length - 1]) {
+      return [...tokens].reverse();
+    }
+  }
+  return tokens;
+}
+
+export function sortStemRowsAscending(
+  rows: readonly StatisticalStemLeafRow[]
+): StatisticalStemLeafRow[] {
+  const normalized = rows.map((row) => ({
+    stem: toWesternNumeralsSSOT(String(row.stem ?? "")).replace(/٫/g, ".").trim(),
+    leaves: normalizeStemLeavesAscending(row.leaves),
+  }));
+  if (
+    normalized.length > 1 &&
+    normalized.every((r) => FINITE_NUMBER_TOKEN_RE.test(r.stem))
+  ) {
+    return [...normalized].sort((a, b) => Number(a.stem) - Number(b.stem));
+  }
+  return normalized;
 }
 
 export function parseStemAndLeafSpecFromText(raw: string): StatisticalStemAndLeafSpec | null {
@@ -70,7 +121,7 @@ export function parseStemAndLeafSpecFromText(raw: string): StatisticalStemAndLea
   return {
     titleArabic: titleM ? titleM[1].trim() : "مخطط الساق والأوراق",
     keyArabic: keyM ? keyM[1].trim() : undefined,
-    rows,
+    rows: sortStemRowsAscending(rows),
   };
 }
 
@@ -107,7 +158,8 @@ export function buildStemAndLeafPlotSvgMarkup(
   spec: StatisticalStemAndLeafSpec,
   options: StemAndLeafSvgOptions = {}
 ): string {
-  const maxLeaves = Math.max(...spec.rows.map((r) => r.leaves.length), 1);
+  const sortedRows = sortStemRowsAscending(spec.rows);
+  const maxLeaves = Math.max(...sortedRows.map((r) => r.leaves.length), 1);
   const padX = 16;
   const stemColW = 68;
   const leafStepPx = 18;
@@ -122,18 +174,18 @@ export function buildStemAndLeafPlotSvgMarkup(
   const rowH = 22;
   const keyH = spec.keyArabic ? 24 : 8;
   const tableW = width - padX * 2;
-  const rowsCount = spec.rows.length;
+  const rowsCount = sortedRows.length;
   const tableH = headerH + rowsCount * rowH;
   const height = titleH + tableH + keyH + 10;
 
-  // الساق على اليسار والأوراق على اليمين (وفق المنهج المصري للإعدادي)
+  // الساق على اليسار والأوراق على اليمين بترتيب تصاعدي من الأصغر بجوار الساق إلى الأكبر (وفق المنهج المصري للإعدادي)
   const dividerX = padX + stemColW;
   const stemCenterX = padX + stemColW / 2;
   const leavesLeftX = dividerX + 16;
   const tableTop = titleH;
 
   const rowNodes: string[] = [];
-  spec.rows.forEach((row, idx) => {
+  sortedRows.forEach((row, idx) => {
     const y = tableTop + headerH + idx * rowH;
     const midY = y + rowH / 2 + 3.5;
     if (idx > 0) {
@@ -154,11 +206,11 @@ export function buildStemAndLeafPlotSvgMarkup(
   });
 
   const keySvg = spec.keyArabic
-    ? `<text x="${(width / 2).toFixed(1)}" y="${(tableTop + tableH + 17).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="${accent}">المفتاح: ${formatKeyForLeftStemLayout(spec.keyArabic, spec.rows, numMode)}</text>`
+    ? `<text x="${(width / 2).toFixed(1)}" y="${(tableTop + tableH + 17).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="${accent}">المفتاح: ${formatKeyForLeftStemLayout(spec.keyArabic, sortedRows, numMode)}</text>`
     : "";
 
   return `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="background-color: #ffffff;">
+<svg xmlns="http://www.w3.org/2000/svg" direction="ltr" viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="background-color: #ffffff;">
   <text x="${(width / 2).toFixed(1)}" y="18" text-anchor="middle" font-size="11" font-weight="800" font-family="system-ui, sans-serif" fill="${stroke}">${spec.titleArabic}</text>
   <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="4" fill="#FFFFFF" stroke="${stroke}" stroke-width="1.4" />
   <rect x="${padX + 0.7}" y="${tableTop + 0.7}" width="${tableW - 1.4}" height="${headerH}" rx="3" fill="#F1F5F9" />

@@ -49,6 +49,25 @@ export function parseStringArrayFlexible(raw: unknown): string[] {
   return [];
 }
 
+function parseStemLeavesFlexible(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw
+      .flatMap((item) =>
+        toWesternNumeralsSSOT(String(item ?? ""))
+          .split(/[,،;؛\s]+/)
+          .map((part) => part.trim())
+      )
+      .filter(Boolean);
+  }
+  if (typeof raw === "string") {
+    return toWesternNumeralsSSOT(raw)
+      .split(/[,،;؛\s]+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
 function parseCountsRecord(raw: unknown): Record<string, number> | undefined {
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
     const out: Record<string, number> = {};
@@ -227,7 +246,7 @@ export function normalizeRawStructuredStatsSpec(record: Record<string, unknown>)
           if (!stemPart || leavesPart === undefined) return null;
           return {
             stem: toWesternNumeralsSSOT(stemPart).trim(),
-            leaves: parseStringArrayFlexible(leavesPart).map((lv) => toWesternNumeralsSSOT(lv)),
+            leaves: parseStemLeavesFlexible(leavesPart),
           };
         })
         .filter((r): r is { stem: string; leaves: string[] } => Boolean(r && r.stem.length > 0 && r.leaves.length > 0));
@@ -238,7 +257,7 @@ export function normalizeRawStructuredStatsSpec(record: Record<string, unknown>)
       .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === "object"))
       .map((r) => ({
         stem: toWesternNumeralsSSOT(String(r.stem ?? "")).trim(),
-        leaves: parseStringArrayFlexible(r.leaves).map((lv) => toWesternNumeralsSSOT(lv)),
+        leaves: parseStemLeavesFlexible(r.leaves),
       }))
       .filter((r) => r.stem.length > 0);
     return { ...record, rows };
