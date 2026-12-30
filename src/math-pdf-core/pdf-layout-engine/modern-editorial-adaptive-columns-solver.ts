@@ -71,6 +71,11 @@ export function extractInlineThreeSubItems(
     const s2 = cleanSubItem(m[3]);
     const s3 = cleanSubItem(m[4]);
     if (!stem || !s1 || !s2 || !s3) continue;
+    const hasFourthSubItem =
+      labelStyle === "numbers"
+        ? /(?:^|[\s،,؛])(?:\(?[4٤]\)?[\)\.\-–])/.test(s3)
+        : /(?:^|[\s،,؛])(?:\(?د\)?[\)\.\-–])/.test(s3);
+    if (hasFourthSubItem) continue;
     if (
       estimateVisualChoiceLength(s1) <= 46 &&
       estimateVisualChoiceLength(s2) <= 46 &&

@@ -245,11 +245,15 @@ export function applyRichQuadrilateralConstructions(params: {
   }
 
   // شبه المنحرف XY // AB // DC مع تقاطع القطر BD في H (سؤال 30/37)
-  if (spec.subtype === "trapezoid" && spec.parallelGroups?.some(([a, b]) => !posMap.has(a) || !posMap.has(b))) {
+  const isMissingSingleVertex = (tok: string): boolean => {
+    const t = tok.trim();
+    return /^[A-Z]'?$/.test(t) && !posMap.has(t);
+  };
+  if (spec.subtype === "trapezoid" && spec.parallelGroups?.some(([a, b]) => isMissingSingleVertex(a) || isMissingSingleVertex(b))) {
     const pA = posMap.get(vA)!, pD = posMap.get(vD)!, pB = posMap.get(vB)!;
-    const missingEdge = spec.parallelGroups.find(([a, b]) => !posMap.has(a) || !posMap.has(b));
+    const missingEdge = spec.parallelGroups.find(([a, b]) => isMissingSingleVertex(a) || isMissingSingleVertex(b));
     if (missingEdge) {
-      const xId = !posMap.has(missingEdge[0]) ? missingEdge[0] : missingEdge[1];
+      const xId = isMissingSingleVertex(missingEdge[0]) ? missingEdge[0] : missingEdge[1];
       if (!posMap.has(xId)) addVert(xId, { x: (pA.x + pD.x) / 2, y: (pA.y + pD.y) / 2 });
       const yPt = posMap.get("Y");
       if (yPt && posMap.has(xId)) {
@@ -258,7 +262,7 @@ export function applyRichQuadrilateralConstructions(params: {
         const det = dx1 * dy2 - dy1 * dx2;
         if (Math.abs(det) > 1e-4) {
           const t = ((pB.x - xPt.x) * dy2 - (pB.y - xPt.y) * dx2) / det;
-          const hId = !posMap.has(missingEdge[1]) ? missingEdge[1] : (!posMap.has("H") ? "H" : "");
+          const hId = isMissingSingleVertex(missingEdge[1]) ? missingEdge[1] : (!posMap.has("H") ? "H" : "");
           if (hId) addVert(hId, { x: xPt.x + t * dx1, y: xPt.y + t * dy1 });
         }
       }

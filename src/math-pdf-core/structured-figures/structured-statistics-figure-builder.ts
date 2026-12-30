@@ -43,6 +43,19 @@ function wrapStatsIR(
   };
 }
 
+function shouldSuppressHistogramModeCross(contextPromptArabic?: string): boolean {
+  if (!contextPromptArabic) return false;
+  return (
+    /(?:أوجد|اوجد|احسب|قدّر|قدر|استخرج|حدّد|حدد|عيّن|عين|ما\s+(?:قيمة\s+)?المنوال|الفئة\s+المنوالية|المجموعة\s+المنوالية)[\s\S]{0,60}(?:المنوال|المنوالية)/i.test(contextPromptArabic) ||
+    /(?:الفئة\s+المنوالية|المجموعة\s+المنوالية)\s+(?:هي|تساوي)/i.test(contextPromptArabic)
+  );
+}
+
+function shouldSuppressOgiveMedianLookup(contextPromptArabic?: string): boolean {
+  if (!contextPromptArabic) return false;
+  return /(?:أوجد|اوجد|احسب|قدّر|قدر|استخرج|حدّد|حدد|عيّن|عين|فإن\s+(?:قيمة\s+|ترتيب\s+)?الوسيط|قيمة\s+الوسيط|ترتيب\s+الوسيط)/i.test(contextPromptArabic);
+}
+
 export function buildStructuredStatisticsFigure(
   spec: StructuredFigureSpec,
   figureId: string,
@@ -167,7 +180,7 @@ export function buildStructuredStatisticsFigure(
           xLabelArabic: spec.xLabel || "الفئات",
           yLabelArabic: spec.yLabel || "التكرار",
           intervals: spec.bins.map((b) => ({ intervalLabel: b.label, frequency: b.frequency })),
-          ...(spec.showModeCross ? { showModeCross: true } : {}),
+          ...(spec.showModeCross && !shouldSuppressHistogramModeCross(contextPromptArabic) ? { showModeCross: true } : {}),
         },
         { numeralMode }
       );
@@ -205,7 +218,7 @@ export function buildStructuredStatisticsFigure(
       const parsedSpec: ParsedStatisticsSpec = {
         chartType,
         titleArabic: spec.title || defaultPolygonTitle,
-        ...(spec.medianLookup ? { medianLookup: true } : {}),
+        ...(spec.medianLookup && !shouldSuppressOgiveMedianLookup(contextPromptArabic) ? { medianLookup: true } : {}),
         categories: spec.bins.map((b) => ({
           label: b.label ?? String(b.midpoint ?? ""),
           value: b.frequency,
