@@ -102,10 +102,10 @@ export default function ExamQuestionCard({
   const figureAspect = question.attachedGeometryFigure
     ? computeFigureAspectFromVertices(question.attachedGeometryFigure.vertices)
     : 1.45;
-  const cardWidthPx = 285;
-  const cardHeightPx = Math.max(150, Math.min(220, Math.round(cardWidthPx / figureAspect)));
-  const modalWidthPx = 310;
-  const modalHeightPx = Math.max(170, Math.min(245, Math.round(modalWidthPx / figureAspect)));
+  const cardWidthPx = 340;
+  const cardHeightPx = Math.max(175, Math.min(255, Math.round(cardWidthPx / figureAspect)));
+  const modalWidthPx = 360;
+  const modalHeightPx = Math.max(195, Math.min(285, Math.round(modalWidthPx / figureAspect)));
 
   const renderSvgBox = (widthPx: number, heightPx: number) =>
     hasSvgSource
@@ -158,8 +158,8 @@ export default function ExamQuestionCard({
         </div>
       </div>
 
-      <div className={hasFigure ? "grid grid-cols-1 sm:grid-cols-12 gap-3 items-center" : "block"}>
-        <div className={`${hasFigure ? "sm:col-span-7" : ""} space-y-2 ${promptFontClass} font-bold text-slate-900 dark:text-slate-100`}>
+      <div className="space-y-3">
+        <div className={`space-y-2 ${promptFontClass} font-bold text-slate-900 dark:text-slate-100`}>
           <SafeKaTeXBiDiMathRenderer text={question.promptArabic} numeralMode={numeralMode} notationLanguage={notationLanguage} />
           {(question.givenDataArabic?.length || question.requiredToProveOrFindArabic) && (
             <QuestionGivenRequiredBadges

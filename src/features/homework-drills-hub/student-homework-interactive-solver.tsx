@@ -16,6 +16,7 @@ import ExamCoordinateAnswerDrawer from "@/features/student-learning-portal/exam-
 import ExamNumberLineAnswerDrawer from "@/features/student-learning-portal/exam-session/exam-number-line-answer-drawer";
 import { shouldOpenInteractiveNumberLinePad } from "@/features/electronic-exams-hub/number-line-prompt-range-inferrer";
 import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
+import { computeFigureAspectFromVertices } from "@math-pdf-core/pdf-layout-engine/question-figure-box-size";
 import { SolutionCartesianGraphBox } from "@math-pdf-core/pdf-layout-engine/solution-cartesian-graph-box";
 import {
   loadActiveOnlineHomeworkAssignment,
@@ -80,9 +81,14 @@ export default function StudentHomeworkInteractiveSolver({
         const gradeReport = isSubmitted
           ? gradeStudentHomeworkAnswer({ question: q, selectedChoiceIdx: pickedChoice, writtenStepsText: writtenText })
           : null;
+        const aspect = q.attachedGeometryFigure
+          ? computeFigureAspectFromVertices(q.attachedGeometryFigure.vertices)
+          : 1.45;
+        const svgW = 330;
+        const svgH = Math.max(170, Math.min(245, Math.round(svgW / aspect)));
         const promptSvg = renderQuestionFigureSvg(q, {
-          widthPx: 230,
-          heightPx: 155,
+          widthPx: svgW,
+          heightPx: svgH,
           numeralMode: q.numeralMode ?? "western",
           notationLanguage: q.notationLanguage ?? "arabic",
           backgroundColorHex: "#FFFFFF",
@@ -99,13 +105,13 @@ export default function StudentHomeworkInteractiveSolver({
               <span className="text-slate-400">{q.allocatedMarks} درجات</span>
             </div>
 
-            <div className={promptSvg ? "grid grid-cols-1 sm:grid-cols-12 gap-3 items-center" : "block"}>
-              <div className={promptSvg ? "sm:col-span-7 text-sm font-bold leading-relaxed" : "text-sm font-bold leading-relaxed"}>
+            <div className="space-y-3">
+              <div className="text-sm font-bold leading-relaxed">
                 <SafeKaTeXBiDiMathRenderer text={q.promptArabic} numeralMode={q.numeralMode} notationLanguage={q.notationLanguage} />
               </div>
               {promptSvg && (
                 <div
-                  className="sm:col-span-5 p-2 rounded-xl bg-white border border-slate-200 flex justify-center"
+                  className="w-full max-w-[380px] mx-auto p-2.5 rounded-2xl bg-white border border-slate-200 flex justify-center overflow-hidden [&>svg]:max-w-full [&>svg]:h-auto"
                   dangerouslySetInnerHTML={{ __html: promptSvg }}
                 />
               )}

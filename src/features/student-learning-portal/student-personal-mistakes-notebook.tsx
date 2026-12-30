@@ -10,6 +10,8 @@ import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
 import { ARABIC_CHOICE_LETTERS } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
+import { computeFigureAspectFromVertices } from "@math-pdf-core/pdf-layout-engine/question-figure-box-size";
 import { loadAllPublishedExamsSSOT } from "@/features/electronic-exams-hub/published-online-exams-store";
 import { loadAllExamSubmissionsSSOT } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
 
@@ -25,6 +27,8 @@ interface MistakeEntry {
   readonly notationLanguage: "arabic" | "english";
   readonly numeralMode: "eastern" | "western";
   readonly canOpenExam: boolean;
+  readonly figureSvg: string | null;
+  readonly imageUrl?: string;
 }
 
 export default function StudentPersonalMistakesNotebook({
@@ -64,6 +68,22 @@ export default function StudentPersonalMistakesNotebook({
         }
         const notationLanguage = q.notationLanguage ?? "english";
         const numeralMode = q.numeralMode ?? (notationLanguage === "arabic" ? "eastern" : "western");
+        const hasSvgSource = Boolean(q.attachedGeometryFigure || q.graphSpec || q.rawSvgMarkup);
+        const aspect = q.attachedGeometryFigure
+          ? computeFigureAspectFromVertices(q.attachedGeometryFigure.vertices)
+          : 1.45;
+        const heightPx = Math.max(160, Math.min(235, Math.round(310 / aspect)));
+        const figureSvg = hasSvgSource
+          ? renderQuestionFigureSvg(q, {
+              widthPx: 310,
+              heightPx,
+              numeralMode,
+              notationLanguage,
+              backgroundColorHex: "#FFFFFF",
+              strokeColorHex: "#182644",
+              accentColorHex: "#C68B2C",
+            })
+          : null;
         list.push({
           id: `${sub.examId}__${res.questionId}`,
           examId: sub.examId,
@@ -73,6 +93,8 @@ export default function StudentPersonalMistakesNotebook({
           notationLanguage,
           numeralMode,
           canOpenExam: exam.status === "active",
+          figureSvg,
+          imageUrl: q.imageUrl,
         });
         if (list.length >= 25) return list;
       }
@@ -134,6 +156,17 @@ export default function StudentPersonalMistakesNotebook({
                   notationLanguage={m.notationLanguage}
                 />
               </div>
+              {m.figureSvg ? (
+                <div
+                  className="w-full max-w-[350px] mx-auto p-2 rounded-xl bg-white border border-slate-200 flex justify-center overflow-hidden [&>svg]:max-w-full [&>svg]:h-auto"
+                  dangerouslySetInnerHTML={{ __html: m.figureSvg }}
+                />
+              ) : m.imageUrl ? (
+                <div className="w-full max-w-[350px] mx-auto p-2 rounded-xl bg-white border border-slate-200 flex justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={m.imageUrl} alt="رسم السؤال" className="max-h-48 w-auto object-contain rounded-lg" />
+                </div>
+              ) : null}
               <div className="text-[11px] font-bold text-rose-700 dark:text-rose-300">
                 إجابتك المسجلة:{" "}
                 <SafeKaTeXBiDiMathRenderer

@@ -30,7 +30,7 @@ export default function ExamQuestionFigurePanel({
 
   return (
     <>
-      <div className="sm:col-span-5 max-w-full flex flex-col items-center">
+      <div className="w-full max-w-[400px] mx-auto flex flex-col items-center">
         {cardSvg ? (
           <div
             onClick={() => setIsZoomModalOpen(true)}

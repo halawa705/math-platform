@@ -11,19 +11,16 @@ import { useRef, useState } from "react";
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
-import {
-  humanReadableMathToLatex,
-  latexTextToHumanReadableMath,
-  TEACHER_MATH_QUICK_SYMBOLS,
-} from "@math-pdf-core/math-text/human-readable-math-latex-bridge";
+import { humanReadableMathToLatex, latexTextToHumanReadableMath } from "@math-pdf-core/math-text/human-readable-math-latex-bridge";
+import { regenerateFigureForSingleQuestion } from "@math-pdf-core/structured-figures/single-question-figure-regenerator";
 import StudioQuestionFigureControlsPanel from "./studio-question-figure-controls-panel";
 import StudioUniversalStatsChartEditor from "./studio-universal-stats-chart-editor";
 import StudioNumberLineIntervalEditor from "./studio-number-line-interval-editor";
+import StudioSingleQuestionEditorSymbolsBar from "./studio-single-question-editor-symbols-bar";
+import StudioSingleQuestionEditorChoicesGrid from "./studio-single-question-editor-choices-grid";
 
 export const MODULE_ID_STUDIO_SINGLE_QUESTION_NO_LATEX_EDITOR =
   "studio_single_question_no_latex_editor" as const;
-
-const CHOICE_LETTERS_AR = ["أ", "ب", "جـ", "د"] as const;
 
 type EditableTarget =
   | { readonly kind: "prompt" }
@@ -71,6 +68,8 @@ export default function StudioSingleQuestionNoLatexEditor({
   const [isFigureLocked, setIsFigureLocked] = useState<boolean>(Boolean(question.isFigureLocked));
   const [isFigureHidden, setIsFigureHidden] = useState<boolean>(false);
   const [figureScaleOverride, setFigureScaleOverride] = useState<number | undefined>(question.figureScaleOverride);
+  const [liveDiagnostics, setLiveDiagnostics] = useState<readonly string[] | undefined>(question.figureDiagnosticsAr);
+  const [retryNotice, setRetryNotice] = useState<string | null>(null);
   const [activeTarget, setActiveTarget] = useState<EditableTarget>({ kind: "prompt" });
   const hadOriginalFigure = Boolean(editedGeometryFigure || editedGraphSpec || editedQuestionSvg);
 
@@ -113,6 +112,27 @@ export default function StudioSingleQuestionNoLatexEditor({
     setIsFigureLocked(Boolean(orig.isFigureLocked));
     setIsFigureHidden(false);
     setFigureScaleOverride(orig.figureScaleOverride);
+    setLiveDiagnostics(orig.figureDiagnosticsAr);
+    setRetryNotice(null);
+  };
+
+  const handleRetryGenerateFigure = () => {
+    if (isFigureLocked) return;
+    const res = regenerateFigureForSingleQuestion({
+      promptLatex: humanReadableMathToLatex(promptHuman),
+      rawDrawingTagArabic: question.rawDrawingTagArabic,
+      figureId: `${question.id}_retry`,
+      notationLanguage,
+      numeralMode,
+    });
+    setRetryNotice(res.statusMessageAr);
+    setLiveDiagnostics(res.diagnosticsAr);
+    if (res.ok) {
+      setIsFigureHidden(false);
+      setEditedGeometryFigure(res.geometryFigure);
+      setEditedGraphSpec(res.graphSpec);
+      setEditedQuestionSvg(res.geometryFigure?.rawSvgMarkup ?? res.rawSvgMarkup);
+    }
   };
 
   const handleSave = () => {
@@ -138,7 +158,7 @@ export default function StudioSingleQuestionNoLatexEditor({
       isFigureLocked,
       figureScaleOverride: isFigureHidden ? undefined : figureScaleOverride,
       solutionRawSvgMarkup: editedSolutionSvg ?? question.solutionRawSvgMarkup,
-      figureDiagnosticsAr: hasResolvedFigure || isFigureHidden ? undefined : question.figureDiagnosticsAr,
+      figureDiagnosticsAr: hasResolvedFigure || isFigureHidden ? undefined : liveDiagnostics,
       partialStatsFigureSpec: hasResolvedFigure || isFigureHidden ? undefined : question.partialStatsFigureSpec,
     });
   };
@@ -154,19 +174,7 @@ export default function StudioSingleQuestionNoLatexEditor({
         </button>
       </div>
 
-      {/* شريط الرموز الجاهزة باللمس */}
-      <div className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5">
-        <div className="text-[10px] font-bold text-slate-500">
-          اضغط أي رمز لإضافته مكان التعديل النشط (للكسور اكتب مثل 3/5، وللجذر √12، وللأسس x²):
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {TEACHER_MATH_QUICK_SYMBOLS.map((sym) => (
-            <button key={sym.label} type="button" title={sym.hintAr} onClick={() => insertSymbol(sym.insert)} className="min-h-[38px] min-w-[38px] px-2 rounded-lg bg-[var(--bg-surface-muted)] hover:bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] text-xs font-black text-[var(--brand-primary)] shrink-0 cursor-pointer">
-              {sym.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <StudioSingleQuestionEditorSymbolsBar onInsertSymbol={insertSymbol} />
 
       <label className="block space-y-1">
         <span className="text-[11px] font-black text-slate-700 dark:text-slate-300">نص السؤال:</span>
@@ -174,34 +182,19 @@ export default function StudioSingleQuestionNoLatexEditor({
       </label>
 
       {hasMcq && (
-        <div className="space-y-1.5">
-          <span className="text-[11px] font-black text-slate-700 dark:text-slate-300 block">
-            الاختيارات (اضغط على الحرف لتحديده كإجابة صحيحة ✓):
-          </span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {([0, 1, 2, 3] as const).map((cIdx) => {
-              const isCorrect = correctIdx === cIdx;
-              return (
-                <div key={cIdx} className="flex items-center gap-1.5">
-                  <button type="button" onClick={() => setCorrectIdx(cIdx)} className={`min-h-[42px] min-w-[42px] rounded-xl text-xs font-black cursor-pointer shrink-0 ${isCorrect ? "bg-emerald-600 text-white shadow-sm" : "bg-[var(--bg-surface)] border border-[var(--border-strong)] text-slate-700 dark:text-slate-300"}`}>
-                    {CHOICE_LETTERS_AR[cIdx]} {isCorrect ? "✓" : ""}
-                  </button>
-                  <input
-                    type="text"
-                    value={choicesHuman[cIdx]}
-                    onFocus={() => setActiveTarget({ kind: "choice", idx: cIdx })}
-                    onChange={(e) => {
-                      const next: [string, string, string, string] = [...choicesHuman] as [string, string, string, string];
-                      next[cIdx] = e.target.value;
-                      setChoicesHuman(next);
-                    }}
-                    className="flex-1 min-h-[42px] px-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold"
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <StudioSingleQuestionEditorChoicesGrid
+          choicesHuman={choicesHuman}
+          correctIdx={correctIdx}
+          onSelectCorrectIdx={setCorrectIdx}
+          onFocusChoice={(idx) => setActiveTarget({ kind: "choice", idx })}
+          onChangeChoice={(idx, value) =>
+            setChoicesHuman((prev) => {
+              const next: [string, string, string, string] = [...prev] as [string, string, string, string];
+              next[idx] = value;
+              return next;
+            })
+          }
+        />
       )}
 
       {/* خطوات الحل أو الإجابة النهائية */}
@@ -253,7 +246,9 @@ export default function StudioSingleQuestionNoLatexEditor({
         isFigureLocked={isFigureLocked}
         hasRawSvgOverride={Boolean(editedQuestionSvg && !editedGeometryFigure)}
         figureScaleOverride={figureScaleOverride}
-        figureDiagnosticsAr={question.figureDiagnosticsAr}
+        figureDiagnosticsAr={liveDiagnostics}
+        onRetryGenerateFigure={handleRetryGenerateFigure}
+        retryFeedbackAr={retryNotice}
         numeralMode={numeralMode}
         notationLanguage={notationLanguage}
         onToggleHideFigure={() => !isFigureLocked && setIsFigureHidden((prev) => !prev)}
