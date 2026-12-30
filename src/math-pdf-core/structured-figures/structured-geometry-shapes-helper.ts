@@ -38,6 +38,7 @@ import {
   detectTrapezoidParallelBasePair,
 } from "./structured-trapezoid-coordinates-solver";
 import { resolveSideDefaultUnit } from "./structured-geometry-segment-splitter-helper";
+import { resolveRectangleDimensionsFromDiagonalAngle } from "./structured-rectangle-diagonal-angle-solver";
 
 export const MODULE_ID_STRUCTURED_GEOMETRY_SHAPES_HELPER =
   "structured_geometry_shapes_helper" as const;
@@ -246,11 +247,29 @@ export function buildStructuredQuadrilateralIR(
   const sBD = parseSideValue(getEdgeValue(spec.sides, vB, vD));
   const diagNum = sAC.num ?? sBD.num;
 
-  const w = sAB.num ?? sCD.num ?? 6;
+  const fixedWidth = sAB.num ?? sCD.num;
+  const fixedHeight = sBC.num ?? sDA.num;
+  const rectDiagDims =
+    spec.subtype === "rectangle" && (spec.diagonals || spec.intersection)
+      ? resolveRectangleDimensionsFromDiagonalAngle({
+          vertices: [vA, vB, vC, vD],
+          intersection: spec.intersection,
+          angles: spec.angles,
+          contextPromptArabic: contextPromptArabic ?? spec.contextHintAr,
+          fixedWidth,
+          fixedHeight,
+        })
+      : null;
+
+  const w = rectDiagDims?.w ?? fixedWidth ?? 6;
   const h =
     spec.subtype === "square"
       ? w
-      : (sBC.num ?? sDA.num ?? (spec.subtype === "rectangle" && diagNum !== undefined && diagNum > w ? Number(Math.sqrt(diagNum * diagNum - w * w).toFixed(3)) : 4));
+      : (rectDiagDims?.h ??
+        fixedHeight ??
+        (spec.subtype === "rectangle" && diagNum !== undefined && diagNum > w
+          ? Number(Math.sqrt(diagNum * diagNum - w * w).toFixed(3))
+          : 4));
   const aA = parseAngleDeg(spec.angles?.[vA]);
   const aB = parseAngleDeg(spec.angles?.[vB]);
   const aC = parseAngleDeg(spec.angles?.[vC]);

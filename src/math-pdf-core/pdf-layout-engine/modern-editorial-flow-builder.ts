@@ -128,9 +128,12 @@ export function buildModernEditorialFlowItems(params: {
 
   // حساب ترتيب وترقيم المقالي الحتمي الموحد بين ورقة الأسئلة وكراسة الإجابة
   const allEssays = questions.filter((q) => !q.isLawsOnlyAnchor && !isMcqItem(q));
-  const nonGeoEssays = allEssays.filter((q) => !isTrueEuclideanGeometryEssay(q));
-  const trueGeoEssays = allEssays.filter(isTrueEuclideanGeometryEssay);
-  const orderedEssays = [...nonGeoEssays, ...trueGeoEssays];
+  const firstGeoIdx = allEssays.findIndex(isTrueEuclideanGeometryEssay);
+  const areGeoEssaysTrailing =
+    firstGeoIdx >= 0 && allEssays.slice(firstGeoIdx).every(isTrueEuclideanGeometryEssay);
+  const nonGeoEssays = areGeoEssaysTrailing ? allEssays.slice(0, firstGeoIdx) : allEssays;
+  const trueGeoEssays = areGeoEssaysTrailing ? allEssays.slice(firstGeoIdx) : [];
+  const orderedEssays = areGeoEssaysTrailing ? [...nonGeoEssays, ...trueGeoEssays] : allEssays;
   const essayDisplayNumberMap = new Map<string, number>();
   orderedEssays.forEach((q, idx) => {
     if (q.id) essayDisplayNumberMap.set(q.id, idx + 1);
@@ -276,11 +279,15 @@ export function buildModernEditorialFlowItems(params: {
           });
         };
 
-        if (nonGeoEssays.length > 0) {
-          emitRuns(nonGeoEssays, "أجب عن الأسئلة الآتية :", "alg", 1);
-        }
-        if (trueGeoEssays.length > 0) {
-          emitRuns(trueGeoEssays, "أسئلة الهندسة والبرهان :", "geo", nonGeoEssays.length + 1);
+        if (areGeoEssaysTrailing) {
+          if (nonGeoEssays.length > 0) {
+            emitRuns(nonGeoEssays, "أجب عن الأسئلة الآتية :", "alg", 1);
+          }
+          if (trueGeoEssays.length > 0) {
+            emitRuns(trueGeoEssays, "أسئلة الهندسة والبرهان :", "geo", nonGeoEssays.length + 1);
+          }
+        } else {
+          emitRuns(orderedEssays, "أجب عن الأسئلة الآتية :", "mix", 1);
         }
       }
     }

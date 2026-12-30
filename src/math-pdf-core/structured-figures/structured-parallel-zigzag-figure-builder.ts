@@ -22,12 +22,106 @@ export const MODULE_ID_STRUCTURED_PARALLEL_ZIGZAG_FIGURE_BUILDER =
 const r3 = (n: number): number => Number(n.toFixed(3));
 const rad = (deg: number): number => (deg * Math.PI) / 180;
 
-function parseZigDeg(raw: string | number | undefined): number | undefined {
+function parseZigDeg(raw: string | number | undefined, allowReflex = false): number | undefined {
   if (raw === undefined) return undefined;
   const s = toWesternNumeralsSSOT(String(raw)).replace(/[°درجة\s]/g, "");
   if (!/^\d+(?:\.\d+)?$/.test(s)) return undefined;
   const n = Number(s);
+  if (allowReflex) {
+    return n >= 195 && n <= 345 ? n : undefined;
+  }
   return n >= 12 && n <= 165 ? n : undefined;
+}
+
+interface LinearAngleExpr {
+  readonly a: number;
+  readonly b: number;
+  readonly varName: string;
+}
+
+function parseLinearAngleExpr(raw: string | number | undefined): LinearAngleExpr | null {
+  if (raw === undefined) return null;
+  let s = toWesternNumeralsSSOT(String(raw))
+    .replace(/[°درجة()\[\]{}\s$]/g, "")
+    .replace(/\\circ/g, "")
+    .replace(/−/g, "-")
+    .trim();
+  if (!s) return null;
+  if (!/[A-Za-zسصعكنم]/.test(s)) return null;
+
+  const varMatch = s.match(/[A-Za-zسصعكنم]/);
+  if (!varMatch) return null;
+  const varName = varMatch[0];
+  // Reject expressions with multiple distinct variables or powers/division
+  const otherVars = s.match(/[A-Za-zسصعكنم]/g) ?? [];
+  if (otherVars.some((v) => v !== varName) || /[*/^]/.test(s)) return null;
+
+  const terms = s.match(/[+-]?[^+-]+/g);
+  if (!terms) return null;
+  let a = 0;
+  let b = 0;
+  for (const term of terms) {
+    if (term.includes(varName)) {
+      const coefRaw = term.replace(varName, "");
+      if (coefRaw === "" || coefRaw === "+") a += 1;
+      else if (coefRaw === "-") a -= 1;
+      else if (/^[+-]?\d+(?:\.\d+)?$/.test(coefRaw)) a += Number(coefRaw);
+      else return null;
+    } else if (/^[+-]?\d+(?:\.\d+)?$/.test(term)) {
+      b += Number(term);
+    } else {
+      return null;
+    }
+  }
+  return Math.abs(a) > 1e-6 ? { a, b, varName } : null;
+}
+
+function solveZigzagInteriorAngles(
+  topRaw: string | number | undefined,
+  botRaw: string | number | undefined,
+  midRaw: string | number | undefined,
+  isReflexMiddle: boolean
+): readonly [number, number] {
+  const clamp = (v: number): number => Math.max(15, Math.min(82, v));
+  const topDeg = parseZigDeg(topRaw);
+  const botDeg = parseZigDeg(botRaw);
+  const targetMidDeg = isReflexMiddle
+    ? (() => {
+        const ref = parseZigDeg(midRaw, true);
+        return ref !== undefined ? 360 - ref : undefined;
+      })()
+    : parseZigDeg(midRaw);
+
+  if (topDeg !== undefined && botDeg !== undefined) {
+    return [clamp(topDeg), clamp(botDeg)];
+  }
+  if (topDeg !== undefined && targetMidDeg !== undefined) {
+    return [clamp(topDeg), clamp(targetMidDeg - topDeg)];
+  }
+  if (botDeg !== undefined && targetMidDeg !== undefined) {
+    return [clamp(targetMidDeg - botDeg), clamp(botDeg)];
+  }
+  if (topDeg !== undefined) {
+    return [clamp(topDeg), 42];
+  }
+  if (botDeg !== undefined) {
+    return [42, clamp(botDeg)];
+  }
+  if (targetMidDeg !== undefined) {
+    const eTop = parseLinearAngleExpr(topRaw);
+    const eBot = parseLinearAngleExpr(botRaw);
+    if (eTop && eBot && eTop.varName === eBot.varName && Math.abs(eTop.a + eBot.a) > 1e-6) {
+      const x = (targetMidDeg - (eTop.b + eBot.b)) / (eTop.a + eBot.a);
+      const solTop = eTop.a * x + eTop.b;
+      const solBot = eBot.a * x + eBot.b;
+      if (solTop >= 15 && solTop <= 85 && solBot >= 15 && solBot <= 85) {
+        return [Number(solTop.toFixed(2)), Number(solBot.toFixed(2))];
+      }
+    }
+    const half = clamp(targetMidDeg / 2);
+    return [Number(half.toFixed(2)), Number(clamp(targetMidDeg - half).toFixed(2))];
+  }
+  return [42, 42];
 }
 
 export function buildStructuredParallelZigzagIR(
@@ -39,12 +133,12 @@ export function buildStructuredParallelZigzagIR(
   const [bStart, bCorner] = spec.bottomLabels ?? ["C", "D"];
   const midV = (spec.middleVertex ?? "E").trim() || "E";
 
-  const topDeg = parseZigDeg(spec.topAngle);
-  const botDeg = parseZigDeg(spec.bottomAngle);
-  const midDeg = !spec.reflexMiddle ? parseZigDeg(spec.middleAngle) : undefined;
-
-  const alpha = Math.max(18, Math.min(82, topDeg ?? (midDeg && botDeg ? Math.max(18, midDeg - botDeg) : 42)));
-  const beta = Math.max(18, Math.min(82, botDeg ?? (midDeg && topDeg ? Math.max(18, midDeg - topDeg) : 42)));
+  const [alpha, beta] = solveZigzagInteriorAngles(
+    spec.topAngle,
+    spec.bottomAngle,
+    spec.middleAngle,
+    Boolean(spec.reflexMiddle)
+  );
 
   const B = { x: 4.5, y: 4.0 };
   const D = { x: 4.5, y: 0.0 };

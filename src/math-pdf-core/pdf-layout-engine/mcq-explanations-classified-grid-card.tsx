@@ -81,7 +81,7 @@ export function McqExplanationsClassifiedGridCard({
             accentHex={palette.questionKeywordHex}
             numeralMode={numeralMode}
             notationLanguage={notationLanguage}
-            figureScale={isWide ? 0.72 : 0.56}
+            figureScale={isWide ? 0.78 : 0.82}
             columnsCount={1}
             monochromePrintSafe={isPhotocopy}
             editorialFrameless={true}
@@ -152,37 +152,26 @@ export function McqExplanationsClassifiedGridCard({
                 }}
                 className="px-2 py-1 border-b border-slate-200/90 text-[0.75em] font-bold text-slate-800 leading-[1.35] min-w-0"
               >
-                {hasFigure && !isWideFreqTableSvg ? (
-                  <div className="flex items-start justify-between gap-1.5 min-w-0">
-                    <div className="min-w-0 flex-1 break-words">
-                      <SafeKaTeXBiDiMathRenderer
-                        text={cleanPrompt}
-                        numeralMode={numeralMode}
-                        notationLanguage={notationLanguage}
-                        className="inline !leading-[1.35]"
-                      />
-                    </div>
-                    <div style={{ maxWidth: "106px" }} className="shrink-0 flex items-center justify-center">
-                      {renderCompactFigure(false)}
-                    </div>
+                <div className="space-y-1.5 min-w-0">
+                  <div className="min-w-0 break-words">
+                    <SafeKaTeXBiDiMathRenderer
+                      text={cleanPrompt}
+                      numeralMode={numeralMode}
+                      notationLanguage={notationLanguage}
+                      className="inline !leading-[1.35]"
+                    />
                   </div>
-                ) : (
-                  <div className="space-y-1 min-w-0">
-                    <div className="min-w-0 break-words">
-                      <SafeKaTeXBiDiMathRenderer
-                        text={cleanPrompt}
-                        numeralMode={numeralMode}
-                        notationLanguage={notationLanguage}
-                        className="inline !leading-[1.35]"
-                      />
-                    </div>
-                    {hasFigure && isWideFreqTableSvg && (
-                      <div className="w-full flex items-center justify-center pt-0.5">
-                        {renderCompactFigure(true)}
+                  {hasFigure && (
+                    <div className="w-full flex items-center justify-center pt-0.5">
+                      <div
+                        style={isWideFreqTableSvg ? { width: "100%" } : { maxWidth: "235px", width: "100%" }}
+                        className="flex items-center justify-center"
+                      >
+                        {renderCompactFigure(isWideFreqTableSvg)}
                       </div>
-                    )}
-                  </div>
-                )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 

@@ -27,6 +27,7 @@ export interface StudioQuestionFigureControlsPanelProps {
   readonly isFigureLocked?: boolean;
   readonly hasRawSvgOverride?: boolean;
   readonly figureScaleOverride?: number;
+  readonly figureDiagnosticsAr?: readonly string[];
   readonly numeralMode: NumeralDisplayMode;
   readonly notationLanguage: MathNotationLanguage;
   readonly onToggleHideFigure: () => void;
@@ -47,6 +48,7 @@ export default function StudioQuestionFigureControlsPanel({
   isFigureLocked = false,
   hasRawSvgOverride = false,
   figureScaleOverride,
+  figureDiagnosticsAr,
   numeralMode,
   notationLanguage,
   onToggleHideFigure,
@@ -141,10 +143,31 @@ export default function StudioQuestionFigureControlsPanel({
         </div>
       )}
 
+      {figureDiagnosticsAr &&
+        figureDiagnosticsAr.length > 0 &&
+        !showGeometryQuickEditor &&
+        !showGraphQuickEditor &&
+        !isFigureHidden && (
+          <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/35 border border-rose-300 dark:border-rose-800 space-y-1 text-[11px]">
+            <div className="font-black text-rose-800 dark:text-rose-200">
+              ⚠️ تم إخفاء الرسم تلقائياً بسبب خطأ هندسي:
+            </div>
+            <ul className="list-disc pr-4 space-y-0.5 font-bold text-rose-700 dark:text-rose-300">
+              {figureDiagnosticsAr.map((d, i) => (
+                <li key={i}>{d}</li>
+              ))}
+            </ul>
+            <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300 pt-0.5">
+              لتصحيحه: عدّل القيمة أو الزاوية في نص السؤال بالأعلى أو أعد لصق السؤال بشكل صحيح، أو اختر رسماً جاهزاً من «مكتبة الرسومات المحفوظة» بالأسفل.
+            </p>
+          </div>
+        )}
+
       {showGeometryQuickEditor && geometryFigure && (
         <StudioGeometryVisualQuickEditor
           geometryFigure={geometryFigure}
           isLocked={isFigureLocked}
+          initialTab={figureDiagnosticsAr?.some((d) => /زاوية/.test(d)) ? "angles" : undefined}
           numeralMode={numeralMode}
           notationLanguage={notationLanguage}
           onChangeFigure={onChangeGeometryFigure}

@@ -29,12 +29,15 @@ export function healShatteredAnglesAndEquations(text: string): string {
     )
     .replace(
       /(?:زاوية\s+)?(?:ق|m)\s*\(\s*\$\s*(?:\\angle|∠)\s*([^$\n]+?)\s*\$\s*(المنعكسة)?\s*\)/g,
-      (_m, v: string, r: string | undefined) => `$m(\\angle ${v.trim()}${r ? " \\text{المنعكسة}" : ""})$`
+      (_m, v: string, r: string | undefined) => `$m(\\angle ${v.trim()})$${r ? " المنعكسة" : ""}`
     )
     .replace(
       new RegExp(`(\\\\angle|∠)\\s*([A-Za-z0-9]*)\\s*\\$\\s*(${ARABIC_ANGLE_LABEL_SRC})\\s*\\$\\s*\\)`, "g"),
-      (_m, _sym: string, lat: string, ar: string) =>
-        `\\angle ${lat ? `${lat} ` : ""}\\text{${ar.trim()}})`
+      (m, _sym: string, lat: string, ar: string) => {
+        const trimmedAr = ar.trim();
+        if (trimmedAr === "المنعكسة") return m;
+        return `\\angle ${lat ? `${lat} ` : ""}\\text{${trimmedAr}})`;
+      }
     )
     .replace(
       new RegExp(`\\+\\s*\\(\\s*\\$\\s*(${ARABIC_ANGLE_LABEL_SRC})\\s*\\$\\s*\\)`, "g"),
@@ -45,11 +48,18 @@ export function healShatteredAnglesAndEquations(text: string): string {
       "\\angle \\text{$2}$"
     )
     .replace(
-      /\$(m\(\\angle\s*[^$\n)]+?)\)?\$\s*المنعكسة(?:\s*\$\s*\)\s*(?:(\$)|(=[^$\n]+\$)))?/g,
+      /\$(m\(\\angle\s*[^$\n)]+?)\$\s*المنعكسة(?:\s*\$\s*\)\s*(?:(\$)|(=[^$\n]+\$)))?/g,
       (_m, inner: string, _closeOnly: string | undefined, eqTail: string | undefined) =>
         eqTail
-          ? `$${inner.trim()} \\text{ المنعكسة}) ${eqTail.trim()}`
-          : `$${inner.trim()} \\text{ المنعكسة})$`
+          ? `$${inner.trim()})$ المنعكسة $${eqTail.replace(/^\$/, "").trim()}`
+          : `$${inner.trim()})$ المنعكسة`
+    )
+    .replace(
+      /\$(m\(\\angle\s*[^$\n)]+?)\\text\{\s*المنعكسة\s*\}\)(\s*=\s*[^$\n]+)?\$/g,
+      (_m, inner: string, eqTail: string | undefined) =>
+        eqTail
+          ? `$${inner.trim()})$ المنعكسة $${eqTail.trim()}$`
+          : `$${inner.trim()})$ المنعكسة`
     );
 
   for (let pass = 0; pass < 4; pass++) {

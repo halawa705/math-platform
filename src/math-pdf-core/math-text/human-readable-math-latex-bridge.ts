@@ -115,6 +115,7 @@ export function latexTextToHumanReadableMath(raw: string): string {
     .replace(/\\beta\b/g, "β")
     .replace(/\\emptyset\b/g, "∅")
     .replace(/\\(sin|cos|tan|cot)\b/g, "$1")
+    .replace(/\\(?:l|c|v|d)?dots\b/g, "...")
     .replace(/\\[,;:!]/g, " ")
     .replace(/\s{2,}/g, " ")
     .trim();

@@ -25,6 +25,7 @@ export const MODULE_ID_STUDIO_GEOMETRY_VISUAL_QUICK_EDITOR =
 export interface StudioGeometryVisualQuickEditorProps {
   readonly geometryFigure: CanonicalGeometryFigureIR;
   readonly isLocked?: boolean;
+  readonly initialTab?: "points" | "segments" | "angles" | "constructions";
   readonly numeralMode: NumeralDisplayMode;
   readonly notationLanguage: MathNotationLanguage;
   readonly onChangeFigure: (nextFigure: CanonicalGeometryFigureIR) => void;
@@ -35,12 +36,13 @@ type EditorTabId = "points" | "segments" | "angles" | "constructions";
 export default function StudioGeometryVisualQuickEditor({
   geometryFigure,
   isLocked = false,
+  initialTab,
   numeralMode,
   notationLanguage,
   onChangeFigure,
 }: StudioGeometryVisualQuickEditorProps) {
   const [activeTab, setActiveTab] = useState<EditorTabId>(
-    geometryFigure.segments.length > 0 ? "segments" : "points"
+    initialTab ?? (geometryFigure.segments.length > 0 ? "segments" : "points")
   );
   const [history, setHistory] = useState<CanonicalGeometryFigureIR[]>([]);
   const vertexLabelById = new Map(geometryFigure.vertices.map((v) => [v.id, v.label || v.id]));

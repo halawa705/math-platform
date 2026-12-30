@@ -253,6 +253,7 @@ export default function StudioSingleQuestionNoLatexEditor({
         isFigureLocked={isFigureLocked}
         hasRawSvgOverride={Boolean(editedQuestionSvg && !editedGeometryFigure)}
         figureScaleOverride={figureScaleOverride}
+        figureDiagnosticsAr={question.figureDiagnosticsAr}
         numeralMode={numeralMode}
         notationLanguage={notationLanguage}
         onToggleHideFigure={() => !isFigureLocked && setIsFigureHidden((prev) => !prev)}

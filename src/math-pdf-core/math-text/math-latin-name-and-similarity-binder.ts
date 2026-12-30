@@ -31,8 +31,8 @@ export function bindLatinNamesAndSimilarity(line: string): string {
     ),
     (_m, vertex: string, r1: string | undefined, r2: string | undefined, value: string) => {
       const v = /[A-Z]/.test(vertex) ? vertex.trim() : `\\text{${vertex.trim()}}`;
-      const ref = r1 || r2 ? " \\text{المنعكسة}" : "";
-      return ` $m(\\angle ${v}${ref}) = ${value}^\\circ$ `;
+      const ref = r1 || r2 ? " المنعكسة" : "";
+      return ` $m(\\angle ${v})$${ref} $= ${value}^\\circ$ `;
     }
   );
   out = replaceOutsideMath(
@@ -40,8 +40,8 @@ export function bindLatinNamesAndSimilarity(line: string): string {
     /(?:ق|m)\s*\(\s*(?:∠|\\angle|<)\s*([A-Z]{1,3}'*|(?:[أإابجدهوزحخيكلمنفقرشطتثغسصع]\u0640?\s*){1,3})(?:\s+(المنعكسة))?\s*\)(?:\s+(المنعكسة))?/g,
     (_m, vertex: string, r1: string | undefined, r2: string | undefined) => {
       const v = /[A-Z]/.test(vertex) ? vertex.trim() : `\\text{${vertex.trim()}}`;
-      const ref = r1 || r2 ? " \\text{المنعكسة}" : "";
-      return ` $m(\\angle ${v}${ref})$ `;
+      const ref = r1 || r2 ? " المنعكسة" : "";
+      return ` $m(\\angle ${v})$${ref} `;
     }
   );
   out = replaceOutsideMath(
