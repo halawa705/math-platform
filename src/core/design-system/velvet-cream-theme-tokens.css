@@ -154,6 +154,10 @@
   min-height: 100vh;
   overflow-x: hidden;
   background-color: var(--bg-canvas);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--brand-primary) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--brand-primary) 5%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
   color: var(--text-primary);
 }
 

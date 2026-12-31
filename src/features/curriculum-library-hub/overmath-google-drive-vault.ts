@@ -10,7 +10,6 @@ import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine
 import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import type { MathDifficultyLevel } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import type { WorksheetSubModeId } from "@/core/ssot/studio-state-persistence-ssot";
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 import type { VaultQuestionOverridePatch, VaultRawNotebookSourcePayload } from "./vault-raw-reply-rehydrator";
 import {
   OVERMATH_GOOGLE_DRIVE_ACCOUNT_EMAIL,
@@ -39,15 +38,6 @@ export const MODULE_ID_OVERMATH_GOOGLE_DRIVE_VAULT = "overmath_google_drive_vaul
 const STORAGE_KEY_OVERMATH_DRIVE_ARCHIVE = "math_platform_overmath_drive_archive_v1" as const;
 const SUPABASE_VAULT_STATE_ID = "vault_archive_v2" as const;
 export const OVERMATH_DRIVE_UPDATED_EVENT = "overmath_drive_archive_updated" as const;
-
-function buildSupabaseHeaders(): HeadersInit {
-  return {
-    apikey: SUPABASE_PUBLIC_KEY,
-    Authorization: `Bearer ${SUPABASE_PUBLIC_KEY}`,
-    "Content-Type": "application/json",
-    Prefer: "resolution=merge-duplicates",
-  };
-}
 
 export function loadOvermathDriveArchive(): readonly OvermathDriveArchivedRecord[] {
   if (typeof window === "undefined") return [];

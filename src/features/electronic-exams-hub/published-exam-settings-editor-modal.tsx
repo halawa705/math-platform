@@ -98,7 +98,12 @@ export default function PublishedExamSettingsEditorModal({
       }
       if (answerKey.length > 0) saveLocalExamAnswerKeySSOT(exam.examId, answerKey);
       const updated = updateOnlineExamSettingsSSOT({
-        examId: exam.examId, titleAr, durationMinutes, availabilityDays, status,
+        examId: exam.examId,
+        titleAr,
+        durationMinutes,
+        availabilityDays,
+        status,
+        skipCloudSync: true,
       });
       if (updated && typeof window !== "undefined") {
         const raw = window.localStorage.getItem("math_platform_published_exams_v2");

@@ -10,18 +10,6 @@ import {
   registerCurriculumCloudSyncAdapterSSOT,
   type CurriculumUnitNode,
 } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "./supabase-config-ssot";
-
-const SUPABASE_KEY = SUPABASE_PUBLIC_KEY;
-
-function buildSupabaseHeaders(): HeadersInit {
-  return {
-    apikey: SUPABASE_KEY,
-    Authorization: `Bearer ${SUPABASE_KEY}`,
-    "Content-Type": "application/json",
-    Prefer: "resolution=merge-duplicates",
-  };
-}
 
 export async function syncTeacherIdentityToSupabaseCloud(identity: OwnerTeacherIdentity): Promise<boolean> {
   if (typeof window === "undefined") return false;

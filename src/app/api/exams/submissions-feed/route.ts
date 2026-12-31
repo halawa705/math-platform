@@ -40,6 +40,20 @@ interface SubmissionRow {
 const SUMMARY_SELECT =
   "id,submission_code,exam_code,exam_title_ar,grade_id,student_code,student_name,percentage,is_reviewed_by_teacher,submitted_at,started_at";
 
+function stripProofPhotosFromAnswers(answers: unknown): unknown {
+  if (!answers || typeof answers !== "object" || Array.isArray(answers)) return answers;
+  const out: Record<string, unknown> = {};
+  for (const [qId, val] of Object.entries(answers as Record<string, unknown>)) {
+    if (val && typeof val === "object" && !Array.isArray(val) && "proofImageDataUrl" in val) {
+      const { proofImageDataUrl: _photo, ...rest } = val as Record<string, unknown>;
+      out[qId] = rest;
+    } else {
+      out[qId] = val;
+    }
+  }
+  return out;
+}
+
 export async function GET(req: Request) {
   try {
     const isTeacher = await verifyTeacherSessionToken(
@@ -68,11 +82,8 @@ export async function GET(req: Request) {
       const gradeFilter = requestedGradeId
         ? `grade_id=eq.${encodeURIComponent(requestedGradeId)}&`
         : "";
-      const selectClause = includeDetails
-        ? `${SUMMARY_SELECT},answers_json,result_json`
-        : `${SUMMARY_SELECT},result_json`;
       const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/exam_submissions?${gradeFilter}select=${selectClause}&order=submitted_at.desc&limit=500`,
+        `${SUPABASE_URL}/rest/v1/exam_submissions?${gradeFilter}select=${SUMMARY_SELECT},answers_json,result_json&order=submitted_at.desc&limit=500`,
         { method: "GET", headers, cache: "no-store" }
       );
       if (!res.ok) {
@@ -82,9 +93,17 @@ export async function GET(req: Request) {
         );
       }
       const rows = (await res.json()) as SubmissionRow[];
+      const safeRows = Array.isArray(rows)
+        ? includeDetails
+          ? rows
+          : rows.map((r) => ({
+              ...r,
+              answers_json: stripProofPhotosFromAnswers(r.answers_json),
+            }))
+        : [];
       return NextResponse.json({
         success: true,
-        rows: Array.isArray(rows) ? rows : [],
+        rows: safeRows,
       });
     }
 

@@ -7,7 +7,6 @@
 
 import { printStandaloneHtmlViaIframe } from "@/core/print/isolated-iframe-html-printer";
 import { renderKatexHtmlCached } from "@math-pdf-core/math-renderer/math-katex-cached-html-renderer";
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 
 export const MODULE_ID_PUBLISHED_REMEDIAL_WORKSHEETS_SSOT =
@@ -54,15 +53,6 @@ function readStore(): StorePayload {
   } catch {
     return { updatedAtMs: 0, items: [] };
   }
-}
-
-function sbHeaders(prefer?: string): HeadersInit {
-  return {
-    apikey: SUPABASE_PUBLIC_KEY,
-    Authorization: `Bearer ${SUPABASE_PUBLIC_KEY}`,
-    "Content-Type": "application/json",
-    ...(prefer ? { Prefer: prefer } : {}),
-  };
 }
 
 async function syncStoreToSupabase(payload: StorePayload): Promise<void> {

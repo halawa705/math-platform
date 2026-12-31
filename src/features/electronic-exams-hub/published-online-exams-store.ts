@@ -217,6 +217,7 @@ export function updateOnlineExamSettingsSSOT(params: {
   readonly durationMinutes?: number;
   readonly availabilityDays?: number;
   readonly status?: "active" | "archived";
+  readonly skipCloudSync?: boolean;
 }): PublishedOnlineExam | null {
   let updatedTarget: PublishedOnlineExam | null = null;
   const updatedList = loadAllPublishedExamsSSOT().map((e) => {
@@ -247,7 +248,7 @@ export function updateOnlineExamSettingsSSOT(params: {
   if (updatedTarget) {
     persistExams(updatedList);
     notifyRealtimeTableUpdated("electronic_exams");
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && !params.skipCloudSync) {
       const target = updatedTarget as PublishedOnlineExam;
       void fetch("/api/exams/archive", {
         method: "POST",

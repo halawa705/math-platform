@@ -5,8 +5,6 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 215 سطراً).
  */
 
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
-
 export const MODULE_ID_REMEDIAL_LESSON_REVIEW_STATE_SSOT =
   "remedial_lesson_review_state_ssot" as const;
 
@@ -64,15 +62,6 @@ function readStore(): RemedialReviewStoreState {
   } catch {
     return emptyStore();
   }
-}
-
-function sbHeaders(prefer?: string): HeadersInit {
-  return {
-    apikey: SUPABASE_PUBLIC_KEY,
-    Authorization: `Bearer ${SUPABASE_PUBLIC_KEY}`,
-    "Content-Type": "application/json",
-    ...(prefer ? { Prefer: prefer } : {}),
-  };
 }
 
 async function syncStoreToSupabase(state: RemedialReviewStoreState): Promise<void> {

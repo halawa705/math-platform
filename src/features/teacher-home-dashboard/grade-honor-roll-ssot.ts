@@ -62,6 +62,7 @@ function persistSubmissions(list: readonly OnlineExamSubmissionRecord[]): void {
 export async function refreshExamSubmissionsFromSupabaseSSOT(options?: {
   readonly gradeId?: string;
   readonly studentCode?: string;
+  readonly includeDetails?: boolean;
 }): Promise<readonly OnlineExamSubmissionRecord[]> {
   const local = loadAllExamSubmissionsSSOT();
   const cloud = await pullExamSubmissionsFromSupabaseCloud(options);

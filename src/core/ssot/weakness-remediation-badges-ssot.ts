@@ -9,8 +9,6 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 210 أسطر).
  */
 
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
-
 export const MODULE_ID_WEAKNESS_REMEDIATION_BADGES_SSOT =
   "weakness_remediation_badges_ssot" as const;
 
@@ -139,15 +137,6 @@ function readRawStore(): BadgesStorePayload {
   } catch {
     return emptyStore();
   }
-}
-
-function sbHeaders(prefer?: string): HeadersInit {
-  return {
-    apikey: SUPABASE_PUBLIC_KEY,
-    Authorization: `Bearer ${SUPABASE_PUBLIC_KEY}`,
-    "Content-Type": "application/json",
-    ...(prefer ? { Prefer: prefer } : {}),
-  };
 }
 
 async function syncStoreToSupabase(payload: BadgesStorePayload): Promise<void> {

@@ -13,6 +13,7 @@ import {
   readCookieFromRequest,
   sbInsert,
   sbPatch,
+  sbSelect,
 } from "@/core/auth/exam-server-supabase-helper";
 
 export async function POST(req: Request) {
@@ -66,11 +67,39 @@ export async function POST(req: Request) {
       }
       await sbPatch(`electronic_exams?exam_code=eq.${encodeURIComponent(examCode)}`, patchObj);
       if (Array.isArray(body.answerKey) && body.answerKey.length > 0) {
+        const existingKeyRows = await sbSelect<{
+          answer_key?: Array<{ questionId?: string } & Record<string, unknown>>;
+          reveal_answers?: boolean;
+        }>(
+          `exam_answer_keys?exam_code=eq.${encodeURIComponent(examCode)}&select=answer_key,reveal_answers&limit=1`
+        );
+        const existingRow = existingKeyRows?.[0];
+        const existingList = Array.isArray(existingRow?.answer_key) ? existingRow.answer_key : [];
+        const incomingById = new Map<string, Record<string, unknown>>();
+        for (const item of body.answerKey) {
+          if (item && typeof item === "object" && "questionId" in item) {
+            const qId = String((item as { questionId?: unknown }).questionId || "").trim();
+            if (qId) incomingById.set(qId, item as Record<string, unknown>);
+          }
+        }
+        const mergedKey = existingList.map((oldItem) => {
+          const qId = String(oldItem?.questionId || "").trim();
+          const patch = qId ? incomingById.get(qId) : undefined;
+          if (!patch) return oldItem;
+          incomingById.delete(qId);
+          return { ...oldItem, ...patch };
+        });
+        for (const remainingItem of incomingById.values()) {
+          mergedKey.push(remainingItem);
+        }
         await sbInsert(
           "exam_answer_keys",
           {
             exam_code: examCode,
-            answer_key: body.answerKey,
+            answer_key: mergedKey.length > 0 ? mergedKey : body.answerKey,
+            ...(existingRow?.reveal_answers !== undefined
+              ? { reveal_answers: existingRow.reveal_answers }
+              : {}),
           },
           "exam_code"
         );

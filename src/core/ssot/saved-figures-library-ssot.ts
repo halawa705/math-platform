@@ -7,7 +7,6 @@
 
 import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
 import type { CartesianGraphSpec } from "@math-pdf-core/ssot/cartesian-graph-spec-ssot";
-import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "../supabase/supabase-config-ssot";
 
 export const MODULE_ID_SAVED_FIGURES_LIBRARY_SSOT =
   "saved_figures_library_ssot" as const;
@@ -32,15 +31,6 @@ export const SAVED_FIGURES_LIBRARY_UPDATED_EVENT = "math_platform_saved_figures_
 let inMemoryLibrary: readonly SavedFigureLibraryRecord[] = [];
 const hasLocalStorage = () =>
   typeof window !== "undefined" && typeof window.localStorage !== "undefined";
-
-function buildHeaders(): HeadersInit {
-  return {
-    apikey: SUPABASE_PUBLIC_KEY,
-    Authorization: `Bearer ${SUPABASE_PUBLIC_KEY}`,
-    "Content-Type": "application/json",
-    Prefer: "resolution=merge-duplicates",
-  };
-}
 
 export function detectSavedFigureCategory(payload: {
   readonly geometryFigure?: CanonicalGeometryFigureIR;

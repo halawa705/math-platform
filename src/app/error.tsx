@@ -11,7 +11,7 @@ export default function PlatformSegmentErrorPage({
   return (
     <main
       dir="rtl"
-      className="min-h-screen flex items-center justify-center p-6 bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+      className="platform-page-shell min-h-screen flex items-center justify-center p-6"
     >
       <div className="max-w-md w-full p-7 rounded-3xl platform-card text-center space-y-4">
         <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--hero-bg)] border border-[var(--brand-gold)]/50 text-[var(--hero-fg)] flex items-center justify-center text-2xl font-black">

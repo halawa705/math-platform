@@ -67,16 +67,28 @@ export default function PublishedExamsListTab() {
 
   useEffect(() => {
     refresh();
-    void refreshPublishedExamsFromSupabaseSSOT();
-    void refreshExamSubmissionsFromSupabaseSSOT();
+    const pullLatest = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      void refreshPublishedExamsFromSupabaseSSOT();
+      void refreshExamSubmissionsFromSupabaseSSOT({ includeDetails: true });
+    };
+    pullLatest();
+    const intervalId = window.setInterval(pullLatest, 45_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") pullLatest();
+    };
     const unsubscribeRealtime = subscribeToSupabaseRealtimeTables({
-      onExamSubmissionsChanged: () => void refreshExamSubmissionsFromSupabaseSSOT(),
+      onExamSubmissionsChanged: () =>
+        void refreshExamSubmissionsFromSupabaseSSOT({ includeDetails: true }),
       onPublishedExamsChanged: () => void refreshPublishedExamsFromSupabaseSSOT(),
     });
+    document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, refresh);
     window.addEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, refresh);
     return () => {
       unsubscribeRealtime();
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener(PUBLISHED_EXAMS_UPDATED_EVENT, refresh);
       window.removeEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, refresh);
     };
