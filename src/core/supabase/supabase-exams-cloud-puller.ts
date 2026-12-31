@@ -101,45 +101,23 @@ export async function pullExamSubmissionsFromSupabaseCloud(options?: {
 }): Promise<readonly OnlineExamSubmissionRecord[] | null> {
   if (typeof window === "undefined") return null;
   try {
-    const gradeId = options?.gradeId?.trim();
-    const studentCode = options?.studentCode?.trim();
-    const includeDetails = Boolean(options?.includeDetails);
-    const selectClause = includeDetails
-      ? "select=*"
-      : "select=id,submission_code,exam_code,exam_title_ar,grade_id,student_code,student_name,percentage,is_reviewed_by_teacher,submitted_at,started_at";
-    const summaryUrl = gradeId
-      ? `${SUPABASE_URL}/rest/v1/exam_submissions?grade_id=eq.${encodeURIComponent(gradeId)}&${selectClause}&order=submitted_at.desc&limit=500`
-      : `${SUPABASE_URL}/rest/v1/exam_submissions?select=*&order=submitted_at.desc`;
-
-    const [summaryRes, selfRes] = await Promise.all([
-      fetch(summaryUrl, { method: "GET", headers: buildReadHeaders() }),
-      gradeId && studentCode
-        ? fetch(
-            `${SUPABASE_URL}/rest/v1/exam_submissions?student_code=eq.${encodeURIComponent(studentCode)}&select=submission_code,exam_code,student_code,answers_json,result_json`,
-            { method: "GET", headers: buildReadHeaders() }
-          )
-        : Promise.resolve(null),
-    ]);
-    if (!summaryRes.ok) return null;
-    const rows = (await summaryRes.json()) as SubmissionDbRow[];
+    const qs = new URLSearchParams();
+    if (options?.gradeId?.trim()) qs.set("gradeId", options.gradeId.trim());
+    if (options?.includeDetails) qs.set("includeDetails", "1");
+    const queryStr = qs.toString();
+    const res = await fetch(
+      `/api/exams/submissions-feed${queryStr ? `?${queryStr}` : ""}`,
+      { method: "GET", cache: "no-store" }
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as { success?: boolean; rows?: SubmissionDbRow[] };
+    const rows = json.rows;
     if (!Array.isArray(rows)) return null;
-
-    const selfDetails = new Map<string, Pick<SubmissionDbRow, "answers_json" | "result_json">>();
-    if (selfRes?.ok) {
-      const selfRows = (await selfRes.json()) as SubmissionDbRow[];
-      if (Array.isArray(selfRows)) {
-        for (const s of selfRows) {
-          const key = s.submission_code || `${s.exam_code || ""}__${s.student_code}`;
-          selfDetails.set(key, { answers_json: s.answers_json, result_json: s.result_json });
-        }
-      }
-    }
 
     return rows
       .filter((r) => Boolean(r.exam_code && r.student_code))
       .map((r) => {
         const subId = r.submission_code || r.id || `${r.exam_code}__${r.student_code}`;
-        const detail = selfDetails.get(r.submission_code || `${r.exam_code}__${r.student_code}`);
         return {
           submissionId: subId,
           examId: r.exam_code || "",
@@ -151,8 +129,8 @@ export async function pullExamSubmissionsFromSupabaseCloud(options?: {
           submittedAtIso: r.submitted_at || new Date().toISOString(),
           startedAtIso: r.started_at || undefined,
           isReviewedByTeacher: Boolean(r.is_reviewed_by_teacher),
-          answersJson: r.answers_json || detail?.answers_json || undefined,
-          resultJson: r.result_json || detail?.result_json || undefined,
+          answersJson: r.answers_json || undefined,
+          resultJson: r.result_json || undefined,
         };
       });
   } catch {

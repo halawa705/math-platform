@@ -9,6 +9,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 65 سطراً).
  */
 
+import { useEffect } from "react";
 import type { DocumentAnswerVisibilityMode } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import type { OvermathDriveArchivedRecord } from "./overmath-google-drive-vault";
 import DriveArchiveStudentReaderView from "./drive-archive-student-reader-view";
@@ -32,11 +33,23 @@ export default function DriveArchivePreviewModal({
   onRecordUpdated,
   onClose,
 }: DriveArchivePreviewModalProps) {
+  useEffect(() => {
+    if (!record) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [record, onClose]);
+
   if (!record) return null;
 
   return (
     <div
       dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      aria-label={record.titleAr}
       className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-4"
       onClick={onClose}
     >

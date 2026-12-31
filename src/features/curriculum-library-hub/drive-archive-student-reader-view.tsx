@@ -18,6 +18,7 @@ import {
   appendDifficultyToDocumentTitle,
   type OvermathDriveArchivedRecord,
 } from "./overmath-google-drive-vault";
+import { sanitizeLegacyHtmlSnapshot } from "@/core/security/safe-legacy-html-snapshot-sanitizer";
 import { rehydrateVaultRecordToPrintableContent } from "./vault-raw-reply-rehydrator";
 import { buildInitialVaultPreviewSettings } from "./drive-archive-settings-initializer";
 
@@ -146,7 +147,7 @@ export default function DriveArchiveStudentReaderView({
             <div
               ref={sheetRef}
               className="w-full overflow-x-auto"
-              dangerouslySetInnerHTML={{ __html: record.htmlContent! }}
+              dangerouslySetInnerHTML={{ __html: sanitizeLegacyHtmlSnapshot(record.htmlContent!) }}
             />
           ) : (
             <div className="my-10 p-6 rounded-2xl platform-card text-center max-w-md mx-auto space-y-3">

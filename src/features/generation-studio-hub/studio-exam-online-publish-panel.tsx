@@ -117,7 +117,7 @@ export default function StudioExamOnlinePublishPanel({
                 onClick={() => setPreset(p.id)}
                 className={`min-h-[44px] rounded-xl text-[11px] font-black cursor-pointer ${
                   preset === p.id
-                    ? "bg-[var(--brand-gold)] text-white"
+                    ? "bg-[var(--brand-gold)] text-[var(--brand-gold-fg)]"
                     : "bg-[var(--bg-surface-muted)] text-slate-700 dark:text-slate-300"
                 }`}
               >

@@ -5,6 +5,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 175 سطراً).
  */
 
+import { printStandaloneHtmlViaIframe } from "@/core/print/isolated-iframe-html-printer";
 import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import type {
   BranchMasteryStat,
@@ -128,14 +129,8 @@ export function printGradeDiagnosticReportA4(params: {
     : ""}
 
   <div class="footer">${esc(identity.footerText)}</div>
-  <script>window.onload = function() { window.print(); };</script>
 </body>
 </html>`;
 
-  const win = window.open("", "_blank", "width=880,height=940");
-  if (!win) return false;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  return true;
+  return printStandaloneHtmlViaIframe(html);
 }

@@ -9,6 +9,14 @@
 import type { PDFPrintSettingsStateSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import { buildIsolatedA4PrintCss } from "./pdf-print-stylesheet-builder";
 
+function escapeHtmlTitle(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 export function buildIsolatedA4PrintHtml(
   printableHtmlContent: string,
   settings: PDFPrintSettingsStateSSOT,
@@ -17,7 +25,7 @@ export function buildIsolatedA4PrintHtml(
   const isAppleWebKit =
     typeof navigator !== "undefined" &&
     /AppleWebKit/.test(navigator.userAgent) &&
-    !/Chrome|Chromium|Edg|OPR/.test(navigator.userAgent);
+    !/Chrome|Chromium|Edg(?!iOS)|OPR/.test(navigator.userAgent);
   const printCss = buildIsolatedA4PrintCss({ settings, isAppleWebKit });
 
   let headStylesHtml = "";
@@ -48,7 +56,7 @@ export function buildIsolatedA4PrintHtml(
 <html dir="rtl" lang="ar" class="${rootFontClasses} light">
 <head>
   <meta charset="utf-8" />
-  <title>${settings.customDocumentTitle}</title>
+  <title>${escapeHtmlTitle(settings.customDocumentTitle || "")}</title>
   ${headStylesHtml}
   <style>${printCss}
     [data-no-print="true"], .print\\:hidden { display: none !important; }
@@ -96,15 +104,22 @@ export function triggerIsolatedA4Print(
   doc.close();
 
   const runPrint = () => {
-    iframe.contentWindow?.focus();
-    iframe.contentWindow?.print();
-    if (originalDocTitle) {
-      const restoreTitle = () => {
+    const frameWin = iframe.contentWindow;
+    const cleanupAndRestore = () => {
+      if (originalDocTitle) {
         document.title = originalDocTitle;
-      };
-      window.addEventListener("afterprint", restoreTitle, { once: true });
-      setTimeout(restoreTitle, 3500);
+      }
+      window.setTimeout(() => {
+        iframe.remove();
+      }, 300);
+    };
+    if (frameWin) {
+      frameWin.addEventListener("afterprint", cleanupAndRestore, { once: true });
+      frameWin.focus();
+      frameWin.print();
     }
+    window.addEventListener("afterprint", cleanupAndRestore, { once: true });
+    setTimeout(cleanupAndRestore, 5000);
   };
 
   if (doc.fonts && doc.fonts.ready) {

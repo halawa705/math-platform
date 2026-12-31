@@ -65,6 +65,7 @@ export default function StudentPortalHeroBanner({
 
         {isTeacherPreview && (
           <select
+            aria-label="اختر الصف الدراسي"
             value={studentGradeId}
             onChange={(e) => onChangePreviewGrade(e.target.value)}
             className="px-3 py-2 rounded-xl border border-white/20 bg-white/12 text-[var(--hero-fg)] text-xs font-black outline-none"

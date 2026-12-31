@@ -209,7 +209,11 @@ export function loadPersistedPDFPrintSettingsSSOT(): PDFPrintSettingsStateSSOT {
           ? (p.exactFontSizePt as ExactPrintFontSizePt)
           : d.exactFontSizePt,
       colorThemeId: migratedTheme,
-      pageOrientation: "portrait",
+      pageOrientation: oneOf(
+        p.pageOrientation,
+        ["portrait", "landscape"] as const,
+        d.pageOrientation ?? "portrait"
+      ),
       maskWorksheetLawsForStudent:
         typeof p.maskWorksheetLawsForStudent === "boolean"
           ? p.maskWorksheetLawsForStudent

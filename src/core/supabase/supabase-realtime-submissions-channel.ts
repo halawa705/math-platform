@@ -154,7 +154,12 @@ export function subscribeToSupabaseRealtimeTables(callbacks: {
     isDisposed = true;
     if (heartbeatTimer !== null) window.clearInterval(heartbeatTimer);
     if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
-    if (socket && socket.readyState === WebSocket.OPEN) socket.close();
+    if (
+      socket &&
+      (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
+    ) {
+      socket.close();
+    }
     localBus?.close();
   };
 }

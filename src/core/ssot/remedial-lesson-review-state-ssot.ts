@@ -78,14 +78,10 @@ function sbHeaders(prefer?: string): HeadersInit {
 async function syncStoreToSupabase(state: RemedialReviewStoreState): Promise<void> {
   if (typeof window === "undefined") return;
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/platform_ssot_state?on_conflict=id`, {
+    await fetch("/api/teacher/ssot-state", {
       method: "POST",
-      headers: sbHeaders("resolution=merge-duplicates"),
-      body: JSON.stringify({
-        id: CLOUD_RECORD_ID,
-        identity_json: state,
-        updated_at: new Date().toISOString(),
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: CLOUD_RECORD_ID, payload: state }),
     });
   } catch {
     // ignore offline errors; localStorage retains state
@@ -189,12 +185,12 @@ export async function refreshRemedialReviewStateFromSupabaseSSOT(): Promise<void
   if (typeof window === "undefined") return;
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/platform_ssot_state?id=eq.${CLOUD_RECORD_ID}&select=identity_json`,
-      { method: "GET", headers: sbHeaders() }
+      `/api/platform/public-state?key=${encodeURIComponent(CLOUD_RECORD_ID)}`,
+      { method: "GET", cache: "no-store" }
     );
     if (!res.ok) return;
-    const rows = (await res.json()) as Array<{ identity_json?: Partial<RemedialReviewStoreState> }>;
-    const cloud = rows[0]?.identity_json;
+    const json = (await res.json()) as { success?: boolean; data?: Partial<RemedialReviewStoreState> | null };
+    const cloud = json.data;
     if (!cloud) return;
     const local = readStore();
     const cloudTime = typeof cloud.updatedAtMs === "number" ? cloud.updatedAtMs : 0;

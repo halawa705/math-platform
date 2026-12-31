@@ -69,13 +69,12 @@ export async function syncVaultArchiveToSupabaseCloud(records: readonly Overmath
       questions: r.rawSourcePayload ? undefined : r.questions,
       htmlContent: r.rawSourcePayload || (r.questions && r.questions.length > 0) ? undefined : r.htmlContent,
     }));
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/platform_ssot_state?on_conflict=id`, {
+    const res = await fetch("/api/teacher/ssot-state", {
       method: "POST",
-      headers: buildSupabaseHeaders(),
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        id: SUPABASE_VAULT_STATE_ID,
-        identity_json: { records: cloudRecords },
-        updated_at: new Date().toISOString(),
+        key: SUPABASE_VAULT_STATE_ID,
+        payload: { records: cloudRecords },
       }),
     });
     return res.ok;
@@ -89,12 +88,12 @@ export async function pullVaultArchiveFromSupabaseCloud(): Promise<readonly Over
   if (typeof window === "undefined") return local;
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/platform_ssot_state?id=eq.${SUPABASE_VAULT_STATE_ID}&select=identity_json`,
-      { method: "GET", headers: buildSupabaseHeaders() }
+      `/api/platform/public-state?key=${encodeURIComponent(SUPABASE_VAULT_STATE_ID)}`,
+      { method: "GET", cache: "no-store" }
     );
     if (!res.ok) return local;
-    const rows = (await res.json()) as Array<{ identity_json?: { records?: OvermathDriveArchivedRecord[] } }>;
-    const cloudRecords = rows[0]?.identity_json?.records;
+    const json = (await res.json()) as { success?: boolean; data?: { records?: OvermathDriveArchivedRecord[] } | null };
+    const cloudRecords = json.data?.records;
     if (!Array.isArray(cloudRecords)) return local;
 
     const localById = new Map(local.map((l) => [l.id, l]));

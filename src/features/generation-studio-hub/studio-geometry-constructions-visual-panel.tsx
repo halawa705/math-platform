@@ -188,7 +188,7 @@ export default function StudioGeometryConstructionsVisualPanel({
               onClick={() => setQuickKind(k)}
               className={`min-h-[36px] px-3 rounded-lg text-[11px] font-black border cursor-pointer ${
                 quickKind === k
-                  ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white"
+                  ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-[var(--brand-gold-fg)]"
                   : "bg-[var(--bg-surface)] border-[var(--border-strong)] text-slate-700 dark:text-slate-300"
               }`}
             >
@@ -220,7 +220,7 @@ export default function StudioGeometryConstructionsVisualPanel({
                 runAction({ kind: "add_segment", fromId: p1, toId: p2, label: segLabel, dashed: segDashed });
                 setSegLabel("");
               }}
-              className="min-h-[38px] px-3 rounded-lg bg-[var(--brand-gold)] text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
+              className="min-h-[38px] px-3 rounded-lg bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] text-[11px] font-black cursor-pointer disabled:opacity-45"
             >
               إضافة القطعة
             </button>
@@ -249,7 +249,7 @@ export default function StudioGeometryConstructionsVisualPanel({
                 runAction({ kind: "add_angle", vertexId: p2, arm1Id: p1, arm2Id: p3, label: angLabel, isRight: angRight });
                 setAngLabel("");
               }}
-              className="min-h-[38px] px-3 rounded-lg bg-[var(--brand-gold)] text-white text-[11px] font-black cursor-pointer disabled:opacity-45"
+              className="min-h-[38px] px-3 rounded-lg bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] text-[11px] font-black cursor-pointer disabled:opacity-45"
             >
               إضافة الزاوية
             </button>

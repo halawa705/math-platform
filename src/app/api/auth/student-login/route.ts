@@ -1,15 +1,21 @@
 /**
  * @file route.ts
  * @description نقطة مصادقة دخول الطالب على مستوى الخادم (`/api/auth/student-login`):
- * تفحص كود الطالب أو رقم هاتفه (بما في ذلك الإخوة المشتركون في رقم ولي الأمر) وتصدر كوكي `HttpOnly` لمدة ٩٠ يوماً.
+ * تفحص كود الطالب أو رقم هاتفه أو هاتف ولي الأمر وتصدر كوكي `HttpOnly` لمدة ٩٠ يوماً،
+ * مع إجبار الطالب على تغيير كلمة السر فوراً عند وجود `must_rotate_pin` أو الرمز المؤقت `000000`.
  */
 
 import { NextResponse } from "next/server";
 import {
+  createPinResetToken,
   createStudentSessionToken,
   STUDENT_AUTH_COOKIE_MAX_AGE,
   STUDENT_AUTH_COOKIE_NAME,
 } from "@/core/auth/student-auth-server-ssot";
+import {
+  checkAuthRateLimit,
+  extractRequestClientIp,
+} from "@/core/auth/simple-auth-rate-limiter";
 import { isStudentCodeSiblingServer } from "@/core/auth/exam-attempt-state-server-store";
 import { findStudentPinResetRequestServer } from "@/core/auth/student-pin-reset-server-store";
 import { normalizeStudentPhoneNumber } from "@/core/auth/student-phone-and-name-normalizer";
@@ -26,9 +32,11 @@ interface StudentLoginDbRow {
   grade_id: string;
   grade_name_ar?: string | null;
   phone?: string | null;
+  parent_phone?: string | null;
   pin_code?: string | null;
   pin_hash?: string | null;
   pin_salt?: string | null;
+  must_rotate_pin?: boolean | null;
   avatar_url?: string | null;
   approval_status?: string | null;
   is_active?: boolean | null;
@@ -43,6 +51,21 @@ async function doesStudentRowMatchPin(
     return verifyStudentPinPbkdf2(pin, row.pin_hash, row.pin_salt);
   }
   return Boolean(row.pin_code && row.pin_code === pin);
+}
+
+async function buildRequiresRotationResponse(row: StudentLoginDbRow) {
+  const resetToken = await createPinResetToken(row.student_code);
+  return NextResponse.json({
+    success: false,
+    requiresNewPin: true,
+    resetToken,
+    student: {
+      studentCode: row.student_code,
+      altNumericCode: row.alt_numeric_code || row.student_code.replace(/^MATH-/i, ""),
+      fullNameAr: row.full_name,
+      gradeId: row.grade_id,
+    },
+  });
 }
 
 export async function POST(request: Request) {
@@ -65,25 +88,55 @@ export async function POST(request: Request) {
       );
     }
 
+    const ip = extractRequestClientIp(request);
+    const limit = checkAuthRateLimit({
+      bucketKey: `student-login:${ip}:${trimmed.toLowerCase()}`,
+      maxAttempts: 20,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { success: false, error: "محاولات كثيرة متتالية. انتظر قليلاً ثم حاول مجدداً." },
+        { status: 429 }
+      );
+    }
+
     const orFilters = [
       `student_code.ilike.${trimmed}`,
       `alt_numeric_code.eq.${trimmed}`,
       `phone.eq.${trimmed}`,
-      ...(normalizedPhone && normalizedPhone !== trimmed ? [`phone.eq.${normalizedPhone}`] : []),
+      `parent_phone.eq.${trimmed}`,
+      ...(normalizedPhone && normalizedPhone !== trimmed
+        ? [`phone.eq.${normalizedPhone}`, `parent_phone.eq.${normalizedPhone}`]
+        : []),
     ];
 
     const query = new URLSearchParams({
       select:
-        "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,pin_code,pin_hash,pin_salt,avatar_url,approval_status,is_active,created_at",
+        "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,parent_phone,pin_code,pin_hash,pin_salt,must_rotate_pin,avatar_url,approval_status,is_active,created_at",
       or: `(${orFilters.join(",")})`,
       limit: "5",
     });
 
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/students?${query.toString()}`, {
+    let res = await fetch(`${SUPABASE_URL}/rest/v1/students?${query.toString()}`, {
       method: "GET",
       headers: buildSupabaseServerHeaders(),
       cache: "no-store",
     });
+
+    if (res.status === 400) {
+      const legacyQuery = new URLSearchParams({
+        select:
+          "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,parent_phone,pin_code,pin_hash,pin_salt,avatar_url,approval_status,is_active,created_at",
+        or: `(${orFilters.join(",")})`,
+        limit: "5",
+      });
+      res = await fetch(`${SUPABASE_URL}/rest/v1/students?${legacyQuery.toString()}`, {
+        method: "GET",
+        headers: buildSupabaseServerHeaders(),
+        cache: "no-store",
+      });
+    }
 
     if (!res.ok) {
       return NextResponse.json(
@@ -108,18 +161,12 @@ export async function POST(request: Request) {
     if (rows.length > 1) {
       if (!pin) {
         for (const r of rows) {
+          if (r.approval_status === "pending" || r.approval_status === "rejected" || r.is_active === false) {
+            continue;
+          }
           const approvedReq = await findStudentPinResetRequestServer(r.student_code);
           if (approvedReq?.status === "approved") {
-            return NextResponse.json({
-              success: false,
-              requiresNewPin: true,
-              student: {
-                studentCode: r.student_code,
-                altNumericCode: r.alt_numeric_code || r.student_code.replace(/^MATH-/i, ""),
-                fullNameAr: r.full_name,
-                gradeId: r.grade_id,
-              },
-            });
+            return await buildRequiresRotationResponse(r);
           }
         }
         return NextResponse.json(
@@ -137,18 +184,12 @@ export async function POST(request: Request) {
       const pinMatches = pinMatchChecks.filter((x) => x.matched).map((x) => x.row);
       if (pinMatches.length === 0) {
         for (const r of rows) {
+          if (r.approval_status === "pending" || r.approval_status === "rejected" || r.is_active === false) {
+            continue;
+          }
           const approvedReq = await findStudentPinResetRequestServer(r.student_code);
           if (approvedReq?.status === "approved") {
-            return NextResponse.json({
-              success: false,
-              requiresNewPin: true,
-              student: {
-                studentCode: r.student_code,
-                altNumericCode: r.alt_numeric_code || r.student_code.replace(/^MATH-/i, ""),
-                fullNameAr: r.full_name,
-                gradeId: r.grade_id,
-              },
-            });
+            return await buildRequiresRotationResponse(r);
           }
         }
         return NextResponse.json(
@@ -169,21 +210,19 @@ export async function POST(request: Request) {
       studentRow = pinMatches[0];
     } else {
       const resetReq = await findStudentPinResetRequestServer(studentRow.student_code);
-      if (resetReq?.status === "approved") {
-        return NextResponse.json({
-          success: false,
-          requiresNewPin: true,
-          student: {
-            studentCode: studentRow.student_code,
-            altNumericCode:
-              studentRow.alt_numeric_code || studentRow.student_code.replace(/^MATH-/i, ""),
-            fullNameAr: studentRow.full_name,
-            gradeId: studentRow.grade_id,
-          },
-        });
+      const isAccountBlocked =
+        studentRow.approval_status === "pending" ||
+        studentRow.approval_status === "rejected" ||
+        studentRow.is_active === false;
+      if (resetReq?.status === "approved" && !isAccountBlocked) {
+        return await buildRequiresRotationResponse(studentRow);
       }
-      const pinOk = await doesStudentRowMatchPin(studentRow, pin);
-      if ((studentRow.pin_hash && studentRow.pin_salt || studentRow.pin_code) && !pinOk) {
+      const hasAnyPin = Boolean((studentRow.pin_hash && studentRow.pin_salt) || studentRow.pin_code);
+      if (!hasAnyPin && !isAccountBlocked) {
+        return await buildRequiresRotationResponse(studentRow);
+      }
+      const pinOk = hasAnyPin ? await doesStudentRowMatchPin(studentRow, pin) : false;
+      if (hasAnyPin && !pinOk) {
         if (resetReq?.status === "pending") {
           return NextResponse.json(
             {
@@ -232,6 +271,10 @@ export async function POST(request: Request) {
       );
     }
 
+    if (studentRow.must_rotate_pin === true || pin === "000000") {
+      return await buildRequiresRotationResponse(studentRow);
+    }
+
     const isSibling = await isStudentCodeSiblingServer(studentRow.student_code);
     const safeStudent = {
       id: studentRow.id || `student-${studentRow.student_code}`,
@@ -241,6 +284,7 @@ export async function POST(request: Request) {
         studentRow.student_code.replace(/^MATH-/i, ""),
       fullNameAr: studentRow.full_name,
       studentPhone: studentRow.phone || "",
+      parentPhone: studentRow.parent_phone || "",
       passwordPin: "",
       gradeId: studentRow.grade_id,
       gradeNameAr: studentRow.grade_name_ar || "",

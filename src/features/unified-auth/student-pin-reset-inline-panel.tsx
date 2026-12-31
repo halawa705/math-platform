@@ -19,6 +19,7 @@ export interface ApprovedResetStudentInfo {
   readonly altNumericCode: string;
   readonly fullNameAr: string;
   readonly gradeId: string;
+  readonly resetToken?: string;
 }
 
 export interface StudentPinResetInlinePanelProps {
@@ -61,12 +62,16 @@ export default function StudentPinResetInlinePanel({
         success: boolean;
         alreadyApproved?: boolean;
         needsNameHint?: boolean;
+        resetToken?: string;
         student?: ApprovedResetStudentInfo;
         message?: string;
         error?: string;
       };
       if (data.alreadyApproved && data.student) {
-        setApprovedStudent(data.student);
+        setApprovedStudent({
+          ...data.student,
+          ...(data.resetToken ? { resetToken: data.resetToken } : {}),
+        });
         setStatusMsg(data.message || null);
         return;
       }
@@ -100,7 +105,11 @@ export default function StudentPinResetInlinePanel({
       const res = await fetch("/api/auth/student-complete-reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentCode: approvedStudent.studentCode, newPin }),
+        body: JSON.stringify({
+          studentCode: approvedStudent.studentCode,
+          newPin,
+          ...(approvedStudent.resetToken ? { resetToken: approvedStudent.resetToken } : {}),
+        }),
       });
       const data = (await res.json()) as {
         success: boolean;

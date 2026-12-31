@@ -15,6 +15,9 @@ export interface PendingRegistrationAlertPayload {
   readonly fullNameAr: string;
   readonly gradeNameAr: string;
   readonly phone: string;
+  readonly studentPhone?: string;
+  readonly isFemale?: boolean;
+  readonly preferredGroupNameAr?: string;
   readonly altNumericCode: string;
   readonly isSibling?: boolean;
 }
@@ -50,14 +53,21 @@ export async function sendOwnerTelegramPendingRegistrationAlert(
     process.env.NEXT_PUBLIC_SITE_URL || "https://math-eslam.vercel.app"
   ).replace(/\/$/, "");
   const siblingLine = payload.isSibling ? "\n🏷️ حساب أخ/أخت على نفس رقم ولي الأمر" : "";
+  const groupLine = payload.preferredGroupNameAr
+    ? `\n👥 المجموعة المطلوبة: ${payload.preferredGroupNameAr}`
+    : "";
+  const stuPhoneLine =
+    payload.studentPhone && payload.studentPhone !== payload.phone
+      ? `\n📞 هاتف الطالب: ${payload.studentPhone}`
+      : "";
   const text = [
     "🔔 *طلب تسجيل طالب جديد في منصة الرياضيات*",
-    `👤 الاسم: ${payload.fullNameAr}`,
-    `🎓 الصف: ${payload.gradeNameAr}`,
-    `📱 الهاتف: ${payload.phone}`,
+    `👤 الاسم: ${payload.fullNameAr} (${payload.isFemale ? "طالبة" : "طالب"})`,
+    `🎓 الصف: ${payload.gradeNameAr}${groupLine}`,
+    `📱 هاتف ولي الأمر: ${payload.phone}${stuPhoneLine}`,
     `🔑 الكود السريع: ${payload.altNumericCode}${siblingLine}`,
     "",
-    `يمكنك القبول فوراً من لوحة التحكم في الموقع أو من تطبيق الإدارة:`,
+    `يمكنك القبول وتكميل بيانات التسجيل المالية فوراً من لوحة التحكم أو تطبيق الإدارة:`,
     `${siteUrl}/dashboard`,
   ].join("\n");
 

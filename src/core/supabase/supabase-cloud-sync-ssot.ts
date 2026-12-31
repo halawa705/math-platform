@@ -26,10 +26,10 @@ function buildSupabaseHeaders(): HeadersInit {
 export async function syncTeacherIdentityToSupabaseCloud(identity: OwnerTeacherIdentity): Promise<boolean> {
   if (typeof window === "undefined") return false;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/platform_ssot_state?on_conflict=id`, {
+    const res = await fetch("/api/teacher/ssot-state", {
       method: "POST",
-      headers: buildSupabaseHeaders(),
-      body: JSON.stringify({ id: "owner_ssot", identity_json: identity, updated_at: new Date().toISOString() }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: "owner_ssot", payload: identity }),
     });
     return res.ok;
   } catch {
@@ -40,13 +40,13 @@ export async function syncTeacherIdentityToSupabaseCloud(identity: OwnerTeacherI
 export async function pullTeacherIdentityFromSupabaseCloud(): Promise<Partial<OwnerTeacherIdentity> | null> {
   if (typeof window === "undefined") return null;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/platform_ssot_state?id=eq.owner_ssot&select=identity_json`, {
+    const res = await fetch("/api/platform/public-state?key=owner_ssot", {
       method: "GET",
-      headers: buildSupabaseHeaders(),
+      cache: "no-store",
     });
     if (!res.ok) return null;
-    const rows = (await res.json()) as Array<{ identity_json?: Partial<OwnerTeacherIdentity> }>;
-    const candidate = rows[0]?.identity_json;
+    const json = (await res.json()) as { success?: boolean; data?: Partial<OwnerTeacherIdentity> | null };
+    const candidate = json.data;
     return candidate && candidate.platformBrandName ? candidate : null;
   } catch {
     return null;
@@ -56,14 +56,10 @@ export async function pullTeacherIdentityFromSupabaseCloud(): Promise<Partial<Ow
 export async function syncCurriculumUnitsToSupabaseCloud(units: readonly CurriculumUnitNode[]): Promise<boolean> {
   if (typeof window === "undefined") return false;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/platform_ssot_state?on_conflict=id`, {
+    const res = await fetch("/api/teacher/ssot-state", {
       method: "POST",
-      headers: buildSupabaseHeaders(),
-      body: JSON.stringify({
-        id: "curriculum_units_ssot",
-        identity_json: { units },
-        updated_at: new Date().toISOString(),
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: "curriculum_units_ssot", payload: { units } }),
     });
     return res.ok;
   } catch {
@@ -74,16 +70,13 @@ export async function syncCurriculumUnitsToSupabaseCloud(units: readonly Curricu
 export async function pullCurriculumUnitsFromSupabaseCloud(): Promise<readonly CurriculumUnitNode[] | null> {
   if (typeof window === "undefined") return null;
   try {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/platform_ssot_state?id=eq.curriculum_units_ssot&select=identity_json`,
-      {
-        method: "GET",
-        headers: buildSupabaseHeaders(),
-      }
-    );
+    const res = await fetch("/api/platform/public-state?key=curriculum_units_ssot", {
+      method: "GET",
+      cache: "no-store",
+    });
     if (!res.ok) return null;
-    const rows = (await res.json()) as Array<{ identity_json?: { units?: CurriculumUnitNode[] } }>;
-    const candidate = rows[0]?.identity_json?.units;
+    const json = (await res.json()) as { success?: boolean; data?: { units?: CurriculumUnitNode[] } | null };
+    const candidate = json.data?.units;
     if (Array.isArray(candidate)) {
       return candidate;
     }
@@ -138,55 +131,10 @@ export async function pullStudentsRegistryFromSupabaseCloud(
         return json.students;
       }
     }
-    if (apiRes.status === 401 || apiRes.status === 403) {
+    if (!apiRes.ok) {
       return null;
     }
-
-    const gradeFilter = gradeId ? `grade_id=eq.${encodeURIComponent(gradeId)}&` : "";
-    const [studentsRes, siblingRes] = await Promise.all([
-      fetch(
-        `${SUPABASE_URL}/rest/v1/students?${gradeFilter}select=id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,created_at&order=created_at.asc`,
-        { method: "GET", headers: buildSupabaseHeaders() }
-      ),
-      fetch(
-        `${SUPABASE_URL}/rest/v1/platform_ssot_state?id=eq.student_sibling_tags_v1&select=identity_json`,
-        { method: "GET", headers: buildSupabaseHeaders() }
-      ),
-    ]);
-    if (!studentsRes.ok) return null;
-    const rows = (await studentsRes.json()) as Array<{
-      id: string;
-      student_code: string;
-      alt_numeric_code?: string | null;
-      full_name: string;
-      grade_id: string;
-      grade_name_ar?: string | null;
-      created_at: string;
-    }>;
-    if (!Array.isArray(rows)) return null;
-
-    let siblingCodes: Record<string, boolean> = {};
-    if (siblingRes.ok) {
-      const sibRows = (await siblingRes.json()) as Array<{
-        identity_json?: { siblingCodes?: Record<string, boolean> };
-      }>;
-      siblingCodes = sibRows[0]?.identity_json?.siblingCodes ?? {};
-    }
-
-    return rows
-      .filter((r) => r.full_name && !r.full_name.includes("تجريبي"))
-      .map((r) => ({
-        id: r.id || `student-${r.student_code}`,
-        studentCode: r.student_code,
-        altNumericCode: r.alt_numeric_code || r.student_code.replace(/^MATH-/i, ""),
-        fullNameAr: r.full_name,
-        studentPhone: "",
-        passwordPin: "",
-        gradeId: r.grade_id,
-        gradeNameAr: r.grade_name_ar || "",
-        isSibling: Boolean(siblingCodes[r.student_code.toUpperCase()]),
-        createdAtIso: r.created_at || new Date().toISOString(),
-      }));
+    return null;
   } catch {
     return null;
   }

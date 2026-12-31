@@ -7,6 +7,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 175 سطراً).
  */
 
+import { useEffect } from "react";
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
 import type { MathNotationLanguage, NumeralDisplayMode } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
@@ -36,6 +37,14 @@ export default function PDFPreviewFigureQuickEditModal({
   onOpenFullQuestionEditor,
   onClose,
 }: PDFPreviewFigureQuickEditModalProps) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const scalePct = Math.round((question.figureScaleOverride ?? 1) * 100);
   const hasGeoEditor = Boolean(question.geometryFigure && question.geometryFigure.vertices.length > 0);
   const hasGraphEditor = Boolean(question.graphSpec);
@@ -55,6 +64,9 @@ export default function PDFPreviewFigureQuickEditModal({
   return (
     <div
       dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`تعديل الشكل سؤال ${question.questionNumber}`}
       data-no-print="true"
       onClick={onClose}
       className="print:hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4"

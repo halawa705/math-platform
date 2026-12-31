@@ -5,6 +5,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 165 سطراً).
  */
 
+import { printStandaloneHtmlViaIframe } from "@/core/print/isolated-iframe-html-printer";
 import {
   loadRegisteredStudentsSSOT,
   loadTeacherIdentitySSOT,
@@ -185,14 +186,8 @@ export function exportGradeTermGradesArchivePdf(params: {
     ? `<table><thead><tr><th>#</th><th>الكود</th><th>اسم الطالب</th><th>الاختبارات</th><th>المعدل</th><th>تفصيل الدرجات</th></tr></thead><tbody>${rowsHtml}</tbody></table>`
     : `<p style="font-size:11pt;font-weight:700;color:#64748B">لا توجد درجات مسجلة لهذا الصف في النطاق المحدد.</p>`}
   <div class="footer">${esc(identity.footerText)}</div>
-  <script>window.onload = function() { window.print(); };</script>
 </body>
 </html>`;
 
-  const win = window.open("", "_blank", "width=920,height=940");
-  if (!win) return false;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  return true;
+  return printStandaloneHtmlViaIframe(html);
 }

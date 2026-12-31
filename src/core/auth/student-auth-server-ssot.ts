@@ -109,7 +109,10 @@ export async function verifyStudentSessionToken(
 
     if (payloadJson.role !== "student") return null;
     if (!payloadJson.sub || !payloadJson.gradeId) return null;
-    if (payloadJson.exp && payloadJson.exp < Math.floor(Date.now() / 1000)) {
+    if (
+      typeof payloadJson.exp !== "number" ||
+      payloadJson.exp <= Math.floor(Date.now() / 1000)
+    ) {
       return null;
     }
 
@@ -121,5 +124,65 @@ export async function verifyStudentSessionToken(
     };
   } catch {
     return null;
+  }
+}
+
+const PIN_RESET_TOKEN_MAX_AGE_SECONDS = 60 * 15; // 15 دقيقة
+
+/**
+ * إنشاء توكن مؤقت موقّع بـ HMAC لإكمال تغيير الرقم السري للطالب بعد التحقق من هويته.
+ */
+export async function createPinResetToken(studentCode: string): Promise<string> {
+  const payload = {
+    sub: studentCode.trim().toUpperCase(),
+    role: "pin_reset",
+    iat: Math.floor(Date.now() / 1000),
+    exp: Math.floor(Date.now() / 1000) + PIN_RESET_TOKEN_MAX_AGE_SECONDS,
+  };
+  const enc = new TextEncoder();
+  const payloadB64 = base64UrlEncode(enc.encode(JSON.stringify(payload)));
+  const key = await getHmacCryptoKey(getStudentSecretKey());
+  const signatureBuffer = await crypto.subtle.sign("HMAC", key, enc.encode(payloadB64));
+  return `${payloadB64}.${base64UrlEncode(signatureBuffer)}`;
+}
+
+/**
+ * التحقق من صحة توكن إعادة تعيين الرقم السري للطالب ومطابقته لكود الطالب وصلاحيته.
+ */
+export async function verifyPinResetToken(
+  token: string | null | undefined,
+  studentCode: string
+): Promise<boolean> {
+  if (!token || typeof token !== "string" || !studentCode) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [payloadB64, sigB64] = parts;
+  if (!payloadB64 || !sigB64) return false;
+
+  try {
+    const key = await getHmacCryptoKey(getStudentSecretKey());
+    const enc = new TextEncoder();
+    const sigBytes = base64UrlDecode(sigB64);
+    const isValid = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      sigBytes as Uint8Array<ArrayBuffer>,
+      enc.encode(payloadB64)
+    );
+    if (!isValid) return false;
+    const payloadJson = JSON.parse(new TextDecoder().decode(base64UrlDecode(payloadB64))) as {
+      sub?: string;
+      role?: string;
+      exp?: number;
+    };
+    return (
+      payloadJson.role === "pin_reset" &&
+      typeof payloadJson.exp === "number" &&
+      payloadJson.exp > Math.floor(Date.now() / 1000) &&
+      typeof payloadJson.sub === "string" &&
+      payloadJson.sub === studentCode.trim().toUpperCase()
+    );
+  } catch {
+    return false;
   }
 }

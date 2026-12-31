@@ -83,11 +83,13 @@ export default function GlobalHorizontalScrollEnhancer() {
 
     const onWheel = (e: WheelEvent) => {
       if (e.deltaY === 0 || e.deltaX !== 0) return;
-      const container = findHorizontallyScrollableAncestor(e.target);
+      const targetEl = e.target instanceof HTMLElement ? e.target : null;
+      if (!targetEl?.closest(".overflow-x-auto, .no-scrollbar")) return;
+      const container = findHorizontallyScrollableAncestor(targetEl);
       if (!container) return;
+      const style = window.getComputedStyle(container);
       const hasVerticalScroll =
-        (window.getComputedStyle(container).overflowY === "auto" ||
-          window.getComputedStyle(container).overflowY === "scroll") &&
+        (style.overflowY === "auto" || style.overflowY === "scroll") &&
         container.scrollHeight > container.clientHeight + 2;
       if (hasVerticalScroll) return;
       container.scrollLeft += e.deltaY;

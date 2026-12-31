@@ -108,7 +108,7 @@ export default function StudentLearningPortalView() {
         setActiveTabId(state.urlTab);
       } else if (state.urlExamId) {
         setActiveTabId("live_exam");
-      } else if (state.urlHomeworkId) {
+      } else if (state.urlHomeworkId && ENABLE_STUDENT_HOMEWORK_TAB) {
         setActiveTabId("homework");
       }
       if (state.urlExamId) setTargetExamId(state.urlExamId);

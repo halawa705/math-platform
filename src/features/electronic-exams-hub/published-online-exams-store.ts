@@ -112,20 +112,22 @@ export async function refreshPublishedExamsFromSupabaseSSOT(gradeId?: string): P
   const cloud = await pullPublishedExamsFromSupabaseCloud(gradeId ? { gradeId } : undefined);
   if (!cloud) return local;
 
+  const scopeGrade = gradeId?.trim();
   const byId = new Map<string, PublishedOnlineExam>();
-  for (const e of local) byId.set(e.examId, e);
-  for (const c of cloud) {
-    const existing = byId.get(c.examId);
-    if (existing && Date.parse(existing.expiresAtIso) > Date.parse(c.expiresAtIso)) {
-      byId.set(c.examId, existing);
-    } else {
-      byId.set(c.examId, c);
+  for (const e of local) {
+    if (scopeGrade && e.gradeId !== scopeGrade) {
+      byId.set(e.examId, e);
     }
+  }
+  for (const c of cloud) {
+    byId.set(c.examId, c);
   }
 
   const merged = Array.from(byId.values()).sort((a, b) => b.publishedAtIso.localeCompare(a.publishedAtIso));
   const { exams } = normalizeAndAutoExpireExams(merged);
-  persistExams(exams);
+  if (JSON.stringify(exams) !== JSON.stringify(local)) {
+    persistExams(exams);
+  }
   return exams;
 }
 

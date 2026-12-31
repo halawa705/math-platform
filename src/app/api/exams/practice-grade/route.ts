@@ -56,8 +56,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const keyRows = await sbSelect<{ answer_key: readonly OnlineAnswerKeyItem[] }>(
-      `exam_answer_keys?exam_code=eq.${encodeURIComponent(examCode)}&select=answer_key`
+    const keyRows = await sbSelect<{
+      answer_key: readonly OnlineAnswerKeyItem[];
+      reveal_answers?: boolean;
+    }>(
+      `exam_answer_keys?exam_code=eq.${encodeURIComponent(examCode)}&select=answer_key,reveal_answers`
     );
     const keyRow = keyRows?.[0];
     if (!keyRow || !Array.isArray(keyRow.answer_key)) {
@@ -69,14 +72,17 @@ export async function POST(req: Request) {
 
     // تصحيح في الذاكرة فقط — صفر كتابة في قاعدة البيانات
     const result = gradeOnlineExam(keyRow.answer_key, body.answers ?? {});
-    const review = keyRow.answer_key.map((k) => ({
-      questionId: k.questionId,
-      correctMcqChoiceIndex: k.correctMcqChoiceIndex,
-      finalAnswerArabic: k.finalAnswerArabic,
-      modelSolutionStepsArabic: k.modelSolutionStepsArabic,
-      solutionGraphSpec: k.solutionGraphSpec,
-      solutionRawSvgMarkup: k.solutionRawSvgMarkup,
-    }));
+    const review =
+      keyRow.reveal_answers !== false
+        ? keyRow.answer_key.map((k) => ({
+            questionId: k.questionId,
+            correctMcqChoiceIndex: k.correctMcqChoiceIndex,
+            finalAnswerArabic: k.finalAnswerArabic,
+            modelSolutionStepsArabic: k.modelSolutionStepsArabic,
+            solutionGraphSpec: k.solutionGraphSpec,
+            solutionRawSvgMarkup: k.solutionRawSvgMarkup,
+          }))
+        : null;
 
     return NextResponse.json({
       success: true,

@@ -65,12 +65,20 @@ export default function TeacherExecutiveDashboardView() {
       setEnabledGrades(grades);
       setSelectedGradeId((prev) => (grades.some((g) => g.id === prev) ? prev : grades[0]?.id || ""));
     };
-    const bump = () => setRefreshTick((t) => t + 1);
+    let bumpTimer: number | null = null;
+    const bump = () => {
+      if (bumpTimer !== null) window.clearTimeout(bumpTimer);
+      bumpTimer = window.setTimeout(() => setRefreshTick((t) => t + 1), 350);
+    };
     const pullCloud = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       void refreshTeacherIdentityFromSupabaseSSOT();
       void refreshRegisteredStudentsFromSupabaseSSOT();
       void refreshPublishedExamsFromSupabaseSSOT();
       void refreshExamSubmissionsFromSupabaseSSOT();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") pullCloud();
     };
     syncIdentityAndGrades();
     pullCloud();
@@ -80,7 +88,8 @@ export default function TeacherExecutiveDashboardView() {
       onStudentsChanged: () => void refreshRegisteredStudentsFromSupabaseSSOT(),
       onConnectionStatusChange: setIsRealtimeConnected,
     });
-    const intervalId = window.setInterval(pullCloud, 15000);
+    const intervalId = window.setInterval(pullCloud, 60000);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener(IDENTITY_UPDATED_EVENT_NAME, syncIdentityAndGrades);
     window.addEventListener(STUDENTS_REGISTRY_UPDATED_EVENT, bump);
     window.addEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, bump);
@@ -88,7 +97,9 @@ export default function TeacherExecutiveDashboardView() {
     window.addEventListener("storage", bump);
     return () => {
       unsubscribeRealtime();
+      if (bumpTimer !== null) window.clearTimeout(bumpTimer);
       window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener(IDENTITY_UPDATED_EVENT_NAME, syncIdentityAndGrades);
       window.removeEventListener(STUDENTS_REGISTRY_UPDATED_EVENT, bump);
       window.removeEventListener(EXAM_SUBMISSIONS_UPDATED_EVENT, bump);

@@ -78,11 +78,18 @@ export async function refreshRegisteredStudentsFromSupabaseSSOT(
   const cloud = await pullStudentsRegistryFromSupabaseCloud(gradeId);
   if (!cloud) return local;
 
+  const scopeGrade = gradeId?.trim();
   const byCode = new Map<string, RegisteredStudentRecordSSOT>();
-  for (const s of local) byCode.set(s.studentCode.toUpperCase(), s);
+  for (const s of local) {
+    if (scopeGrade && s.gradeId !== scopeGrade) {
+      byCode.set(s.studentCode.toUpperCase(), s);
+    }
+  }
   for (const c of cloud) byCode.set(c.studentCode.toUpperCase(), c);
   const merged = Array.from(byCode.values());
-  persistStudentsList(merged);
+  if (JSON.stringify(merged) !== JSON.stringify(local)) {
+    persistStudentsList(merged);
+  }
   return merged;
 }
 

@@ -286,6 +286,15 @@ export function validateStructuredFigureMath(
       break;
     }
 
+    case "frequency_table": {
+      const hasRows = Array.isArray(spec.rows) && spec.rows.length > 0;
+      const hasHeaders = Array.isArray(spec.headers) && spec.headers.length > 0;
+      if (!hasRows && !hasHeaders) {
+        errorsAr.push("الجدول التكراري يتطلب صفوفاً أو فئات صالحة.");
+      }
+      break;
+    }
+
     case "dot_plot": {
       const hasValues = Boolean(spec.values && spec.values.length >= 2);
       const hasCounts = Boolean(spec.counts && Object.keys(spec.counts).length >= 2);

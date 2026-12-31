@@ -193,7 +193,7 @@ export default function ExamQuestionCard({
 
             let btnStyle = "border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-slate-800 dark:text-slate-200";
             if (!showInstantResult && isPicked) {
-              btnStyle = "border-[var(--brand-gold)]/45 bg-[var(--brand-gold)] text-white ring-2 ring-[var(--brand-gold)]/55 scale-[1.02] shadow-md";
+              btnStyle = "border-[var(--brand-gold)]/45 bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] ring-2 ring-[var(--brand-gold)]/55 scale-[1.02] shadow-md";
             } else if (isCorrectChoice) {
               btnStyle = "border-emerald-600 bg-emerald-600 text-white shadow-md";
             } else if (isWrongPicked) {

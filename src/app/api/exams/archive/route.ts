@@ -11,6 +11,7 @@ import {
 } from "@/core/auth/teacher-auth-server-ssot";
 import {
   readCookieFromRequest,
+  sbInsert,
   sbPatch,
 } from "@/core/auth/exam-server-supabase-helper";
 
@@ -33,6 +34,8 @@ export async function POST(req: Request) {
       availabilityDays?: number;
       expiresAtIso?: string;
       status?: "active" | "archived";
+      questions?: readonly unknown[];
+      answerKey?: readonly unknown[];
     };
     const examCode = (body.examCode || "").trim();
     if (!examCode) {
@@ -58,7 +61,20 @@ export async function POST(req: Request) {
       if (body.durationMinutes && Number(body.durationMinutes) >= 5) {
         patchObj.duration_minutes = Math.min(180, Math.round(Number(body.durationMinutes)));
       }
+      if (Array.isArray(body.questions) && body.questions.length > 0) {
+        patchObj.questions_json = body.questions;
+      }
       await sbPatch(`electronic_exams?exam_code=eq.${encodeURIComponent(examCode)}`, patchObj);
+      if (Array.isArray(body.answerKey) && body.answerKey.length > 0) {
+        await sbInsert(
+          "exam_answer_keys",
+          {
+            exam_code: examCode,
+            answer_key: body.answerKey,
+          },
+          "exam_code"
+        );
+      }
       return NextResponse.json({ success: true, status: nextStatus, expiresAtIso: expiresAt });
     }
 

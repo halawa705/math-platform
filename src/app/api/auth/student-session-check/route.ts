@@ -27,17 +27,28 @@ export async function GET(req: Request) {
     full_name: string;
     grade_id: string;
     grade_name_ar?: string | null;
+    is_active?: boolean | null;
+    approval_status?: string | null;
     created_at?: string;
   }>(
-    `students?student_code=eq.${encodeURIComponent(claims.studentCode)}&select=id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,created_at&limit=1`
+    `students?student_code=eq.${encodeURIComponent(claims.studentCode)}&select=id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,is_active,approval_status,created_at&limit=1`
   );
 
   const row = rows?.[0];
-  if (rows !== null && !row) {
-    const res = NextResponse.json({ isAuthenticated: false, reason: "STUDENT_REMOVED" }, { status: 200 });
+  const isBlocked =
+    !row ||
+    row.is_active === false ||
+    row.approval_status === "rejected" ||
+    row.approval_status === "pending";
+  if (rows !== null && isBlocked) {
+    const res = NextResponse.json(
+      { isAuthenticated: false, reason: !row ? "STUDENT_REMOVED" : "STUDENT_INACTIVE" },
+      { status: 200 }
+    );
+    const secureAttr = process.env.NODE_ENV === "production" ? "; Secure" : "";
     res.headers.set(
       "Set-Cookie",
-      `${STUDENT_AUTH_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
+      `${STUDENT_AUTH_COOKIE_NAME}=; Path=/; HttpOnly${secureAttr}; SameSite=Lax; Max-Age=0`
     );
     return res;
   }

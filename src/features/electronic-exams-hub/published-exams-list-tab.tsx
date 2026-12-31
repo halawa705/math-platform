@@ -238,7 +238,7 @@ export default function PublishedExamsListTab() {
                   <button type="button" onClick={() => archiveOnlineExamSSOT(exam.examId)} className="min-h-[42px] px-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-xs font-black text-rose-600 dark:text-rose-300 cursor-pointer">🗄️ نقل للأرشيف</button>
                 ) : (
                   <>
-                    <button type="button" onClick={() => { updateOnlineExamSettingsSSOT({ examId: exam.examId, availabilityDays: 7, status: "active" }); refresh(); }} className="min-h-[42px] px-3.5 rounded-xl bg-[var(--brand-gold)] text-white text-xs font-black cursor-pointer">🔄 إعادة فتح وتفعيل (٧ أيام)</button>
+                    <button type="button" onClick={() => { updateOnlineExamSettingsSSOT({ examId: exam.examId, availabilityDays: 7, status: "active" }); refresh(); }} className="min-h-[42px] px-3.5 rounded-xl bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] text-xs font-black cursor-pointer">🔄 إعادة فتح وتفعيل (٧ أيام)</button>
                     <button type="button" onClick={() => { deleteOnlineExamSSOT(exam.examId); refresh(); }} className="min-h-[42px] px-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-xs font-black text-rose-600 cursor-pointer">🗑️ حذف</button>
                   </>
                 )}

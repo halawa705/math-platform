@@ -72,7 +72,7 @@ export default function StudentExamFontScaleControl() {
           key={opt.id}
           type="button"
           onClick={() => updateScale(opt.id)}
-          className={`min-h-[28px] px-2 rounded-lg text-[11px] font-black cursor-pointer transition-colors ${
+          className={`min-h-[36px] min-w-[36px] px-2.5 rounded-lg text-[11px] font-black cursor-pointer transition-colors ${
             scale === opt.id
               ? "bg-[var(--hero-bg)] text-[var(--hero-fg)]"
               : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

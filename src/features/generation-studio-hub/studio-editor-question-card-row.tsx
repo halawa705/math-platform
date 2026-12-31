@@ -50,7 +50,7 @@ export default function StudioEditorQuestionCardRow({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="px-2.5 py-1 rounded-xl bg-[var(--hero-bg)] dark:bg-[var(--brand-gold)] text-white text-xs font-black">س{displayNum}</span>
+          <span className="px-2.5 py-1 rounded-xl bg-[var(--hero-bg)] dark:bg-[var(--brand-gold)] text-[var(--hero-fg)] dark:text-[var(--brand-gold-fg)] text-xs font-black">س{displayNum}</span>
           <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface-muted)] text-slate-700 dark:text-slate-300 text-[11px] font-black">
             {q.kind === "mcq" ? "اختر" : q.isWorkedExample ? "مثال محلول" : "مقالي"}
           </span>

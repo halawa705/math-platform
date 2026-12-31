@@ -31,7 +31,7 @@ export default function ElectronicExamsManagerView() {
   return (
     <div
       dir="rtl"
-      className="platform-page-shell min-h-screen overflow-x-hidden pb-32 md:pb-16"
+      className="platform-page-shell min-h-screen overflow-x-hidden pb-32 lg:pb-16"
     >
       <TopFourCentersNavigationBar activeCenter="assessments" />
 
@@ -46,6 +46,12 @@ export default function ElectronicExamsManagerView() {
           activeTabId={activeTabId}
           onSelectTab={setActiveTabId}
         />
+
+        {(activeTabId === "videos_hub" || activeTabId === "homework_hub") && (
+          <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300/70 dark:border-amber-700/60 text-xs font-bold text-amber-900 dark:text-amber-200">
+            هذا القسم حالياً في وضع التجهيز للمعلم فقط، ولم يُفعّل ظهوره على شاشة الطالب بعد.
+          </div>
+        )}
 
         {activeTabId === "live_exams" && <PublishedExamsListTab />}
         {activeTabId === "videos_hub" && <VideoLecturesQuickManagerTab />}

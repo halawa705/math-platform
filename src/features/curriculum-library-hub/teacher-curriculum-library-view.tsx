@@ -55,7 +55,7 @@ export default function TeacherCurriculumLibraryView() {
   return (
     <div
       dir="rtl"
-      className="platform-page-shell min-h-screen overflow-x-hidden pb-32 md:pb-16"
+      className="platform-page-shell min-h-screen overflow-x-hidden pb-32 lg:pb-16"
     >
       <TopFourCentersNavigationBar activeCenter="library" />
 

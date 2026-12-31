@@ -16,6 +16,7 @@ import PDFTemplateIsolatedRouter from "@/features/pdf-preview-controls/pdf-templ
 import PDFOrientationRecommendationBanner from "@/features/pdf-preview-controls/pdf-orientation-recommendation-banner";
 import PDFPreviewFormsPillTabs from "@/features/pdf-preview-controls/pdf-preview-forms-pill-tabs";
 import PDFPreviewRedWarningBanner from "@/features/pdf-preview-controls/pdf-preview-red-warning-banner";
+import { sanitizeLegacyHtmlSnapshot } from "@/core/security/safe-legacy-html-snapshot-sanitizer";
 import PDFPreviewFigureQuickEditModal from "@/features/pdf-preview-controls/pdf-preview-figure-quick-edit-modal";
 import PdfLowerPrimaryEasternNumeralReminderBanner from "@/features/pdf-preview-controls/pdf-lower-primary-eastern-numeral-reminder-banner";
 import StudioQualityGateSummaryCard from "@/features/generation-studio-hub/studio-quality-gate-summary-card";
@@ -177,7 +178,7 @@ export default function DriveArchiveTeacherStudioPreview({
                   />
                 </GeometryFigureInteractiveTransformProvider>
               ) : c.hasHtmlSnapshot ? (
-                <div ref={c.sheetRef} className="w-full overflow-x-auto" dangerouslySetInnerHTML={{ __html: record.htmlContent! }} />
+                <div ref={c.sheetRef} className="w-full overflow-x-auto" dangerouslySetInnerHTML={{ __html: sanitizeLegacyHtmlSnapshot(record.htmlContent!) }} />
               ) : (
                 <div className="my-10 p-6 rounded-2xl platform-card text-center max-w-md mx-auto space-y-3">
                   <div className="text-3xl">📄</div>

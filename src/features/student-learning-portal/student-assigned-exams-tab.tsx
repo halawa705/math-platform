@@ -169,7 +169,7 @@ export default function StudentAssignedExamsTab({
       )}
 
       {session.errorMsg && (
-        <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-black text-rose-800">⚠️ {session.errorMsg}</div>
+        <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-black text-rose-800 dark:text-rose-200">⚠️ {session.errorMsg}</div>
       )}
       {!submitted && <ExamNetworkStatusBanner />}
 
@@ -243,7 +243,7 @@ export default function StudentAssignedExamsTab({
                 <button
                   type="button"
                   onClick={session.startEphemeralPracticeRetry}
-                  className="w-full min-h-[48px] px-4 rounded-2xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] dark:bg-[var(--brand-gold)] text-white text-xs sm:text-sm font-black shadow-sm cursor-pointer"
+                  className="w-full min-h-[48px] px-4 rounded-2xl bg-[var(--hero-bg)] hover:bg-[var(--hero-bg)] dark:bg-[var(--brand-gold)] text-[var(--hero-fg)] dark:text-[var(--brand-gold-fg)] text-xs sm:text-sm font-black shadow-sm cursor-pointer"
                 >
                   🔄 تدريب إضافي على نفس الاختبار (لا يغيّر درجتك الرسمية {session.officialResultPct ?? session.resultPct}٪ ولا يُحفظ)
                 </button>

@@ -18,6 +18,7 @@ import {
 import {
   readCookieFromRequest,
   sbInsert,
+  sbInsertIgnore,
   sbSelect,
 } from "@/core/auth/exam-server-supabase-helper";
 import {
@@ -168,11 +169,25 @@ export async function POST(req: Request) {
     }
 
     const result = gradeOnlineExam(keyRow.answer_key, answersToGrade);
-    const studentRows = await sbSelect<{ full_name: string }>(
-      `students?student_code=eq.${encodeURIComponent(session.studentCode)}&select=full_name&limit=1`
+    const studentRows = await sbSelect<{
+      full_name: string;
+      is_active?: boolean | null;
+      approval_status?: string | null;
+    }>(
+      `students?student_code=eq.${encodeURIComponent(session.studentCode)}&select=full_name,is_active,approval_status&limit=1`
     );
+    const stuDbRow = studentRows?.[0];
+    if (
+      stuDbRow &&
+      (stuDbRow.is_active === false || stuDbRow.approval_status === "rejected")
+    ) {
+      return NextResponse.json(
+        { success: false, error: "هذا الحساب موقوف حالياً ولا يمكنه تسليم الاختبار." },
+        { status: 403 }
+      );
+    }
     const studentName =
-      studentRows?.[0]?.full_name || body.studentNameAr || session.fullNameAr || session.studentCode;
+      stuDbRow?.full_name || body.studentNameAr || session.fullNameAr || session.studentCode;
     const nowIso = new Date(nowMs).toISOString();
 
     const baseRow = {
@@ -189,13 +204,13 @@ export async function POST(req: Request) {
       submitted_at: nowIso,
     };
 
-    const insertedFull = await sbInsert(
+    const insertedFull = await sbInsertIgnore(
       "exam_submissions",
       { ...baseRow, started_at: startedAtIso, answers_json: answersToGrade, result_json: result },
       "submission_code"
     );
     if (!insertedFull) {
-      await sbInsert("exam_submissions", baseRow, "submission_code");
+      await sbInsertIgnore("exam_submissions", baseRow, "submission_code");
     }
 
     const review =

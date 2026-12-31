@@ -67,16 +67,27 @@ export async function refreshExamSubmissionsFromSupabaseSSOT(options?: {
   const cloud = await pullExamSubmissionsFromSupabaseCloud(options);
   if (!cloud) return local;
 
+  const scopeGrade = options?.gradeId?.trim();
+  const nowMs = Date.now();
   const byKey = new Map<string, OnlineExamSubmissionRecord>();
+
   for (const s of local) {
-    byKey.set(`${s.examId}__${s.studentCode.toUpperCase()}`, s);
+    const key = `${s.examId}__${s.studentCode.toUpperCase()}`;
+    const inFetchedScope = !scopeGrade || s.gradeId === scopeGrade;
+    const isVeryRecentLocal = nowMs - Date.parse(s.submittedAtIso || "") < 10_000;
+    if (!inFetchedScope || isVeryRecentLocal) {
+      byKey.set(key, s);
+    }
   }
+  const localByKey = new Map(
+    local.map((s) => [`${s.examId}__${s.studentCode.toUpperCase()}`, s])
+  );
   for (const c of cloud) {
     const key = `${c.examId}__${c.studentCode.toUpperCase()}`;
-    const existing = byKey.get(key);
+    const existing = localByKey.get(key);
     byKey.set(key, {
       ...c,
-      isReviewedByTeacher: Boolean(existing?.isReviewedByTeacher || c.isReviewedByTeacher),
+      isReviewedByTeacher: Boolean(c.isReviewedByTeacher || existing?.isReviewedByTeacher),
       answersJson: c.answersJson ?? existing?.answersJson,
       resultJson: c.resultJson ?? existing?.resultJson,
     });
@@ -85,7 +96,9 @@ export async function refreshExamSubmissionsFromSupabaseSSOT(options?: {
   const merged = Array.from(byKey.values()).sort((a, b) =>
     b.submittedAtIso.localeCompare(a.submittedAtIso)
   );
-  persistSubmissions(merged);
+  if (JSON.stringify(merged) !== JSON.stringify(local)) {
+    persistSubmissions(merged);
+  }
   return merged;
 }
 

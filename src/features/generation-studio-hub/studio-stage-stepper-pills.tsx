@@ -55,7 +55,7 @@ export default function StudioStageStepperPills({
                 step.isFilled
                   ? "bg-emerald-500 text-white"
                   : isActive
-                    ? "bg-[var(--brand-gold)] text-white"
+                    ? "bg-[var(--brand-gold)] text-[var(--brand-gold-fg)]"
                     : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
               }`}
             >

@@ -132,7 +132,7 @@ export default function InteractiveNumberLineAnswerPad({
   const intervalText = formatIntervalText();
   const btnCls = "min-h-[44px] px-3 rounded-xl text-xs font-black border cursor-pointer shrink-0 transition";
   const neutralBtn = `${btnCls} bg-[var(--bg-surface)] border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200`;
-  const activeBtn = `${btnCls} bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]`;
+  const activeBtn = `${btnCls} bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] border-[var(--brand-primary)]`;
 
   return (
     <div className="p-3 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] space-y-2.5">

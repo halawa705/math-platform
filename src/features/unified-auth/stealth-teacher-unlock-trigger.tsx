@@ -28,7 +28,7 @@ export default function StealthTeacherUnlockTrigger({
   onTeacherAuthenticated,
 }: StealthTeacherUnlockTriggerProps) {
   const [clickCount, setClickCount] = useState(0);
-  const [username, setUsername] = useState("halawa");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -116,7 +116,7 @@ export default function StealthTeacherUnlockTrigger({
               <span>بوابة المعلم المالك الحصري</span>
             </p>
             <span className="text-[10px] font-bold text-[var(--brand-gold)]">
-              أ/ إسلام حلاوة
+              {identity.teacherFullName}
             </span>
           </div>
 
@@ -125,14 +125,16 @@ export default function StealthTeacherUnlockTrigger({
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="اسم المستخدم (halawa)..."
+              placeholder="اسم المستخدم..."
+              autoComplete="username"
               className={PLATFORM_UI_SSOT.input}
             />
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="أدخل كلمة المرور (123451)..."
+              placeholder="كلمة المرور..."
+              autoComplete="current-password"
               autoFocus
               className={PLATFORM_UI_SSOT.input}
             />

@@ -39,7 +39,7 @@ export default function StudioExamFlowChoiceBanner({
         </button>
         <a
           href={`#${targetAnchorId}`}
-          className="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold)] text-white text-xs font-black shadow-sm cursor-pointer transition-colors text-center"
+          className="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] text-xs font-black shadow-sm cursor-pointer transition-colors text-center"
         >
           <span>⚡ نشر كاختبار أونلاين للطلاب</span>
         </a>

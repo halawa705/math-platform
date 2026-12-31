@@ -24,12 +24,19 @@ import StealthTeacherUnlockTrigger from "./stealth-teacher-unlock-trigger";
 export default function UnifiedPortalLoginView() {
   const router = useRouter();
   const [isTeacherStealthOpen, setIsTeacherStealthOpen] = useState(false);
+  const [unauthorizedNotice, setUnauthorizedNotice] = useState(false);
   const [identity, setIdentity] = useState<OwnerTeacherIdentity>(
     DEFAULT_OWNER_TEACHER_IDENTITY_SSOT
   );
 
   useEffect(() => {
     setIdentity(loadTeacherIdentitySSOT());
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("unauthorized") === "teacher-only") {
+        setUnauthorizedNotice(true);
+      }
+    }
     const remembered = loadRememberedSessionSSOT();
     if (remembered?.role === "teacher") {
       fetch("/api/auth/teacher-session-check")
@@ -104,6 +111,12 @@ export default function UnifiedPortalLoginView() {
             {identity.teacherTitle}
           </p>
         </div>
+
+        {unauthorizedNotice && (
+          <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300/70 dark:border-amber-700/60 text-xs font-bold text-amber-900 dark:text-amber-200 text-center">
+            هذه الصفحة مخصصة للمعلم فقط — يرجى تسجيل الدخول أولاً.
+          </div>
+        )}
 
         <StudentCodeLoginForm
           onStudentSubmit={() => {

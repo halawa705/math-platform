@@ -12,6 +12,10 @@ import {
   STUDENT_AUTH_COOKIE_MAX_AGE,
   STUDENT_AUTH_COOKIE_NAME,
 } from "@/core/auth/student-auth-server-ssot";
+import {
+  checkAuthRateLimit,
+  extractRequestClientIp,
+} from "@/core/auth/simple-auth-rate-limiter";
 import { isStudentCodeSiblingServer } from "@/core/auth/exam-attempt-state-server-store";
 import { sanitizePostgrestFilterValue } from "@/core/auth/postgrest-filter-value-sanitizer";
 import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
@@ -26,6 +30,7 @@ interface NexusStudentDbRow {
   grade_name_ar?: string | null;
   phone?: string | null;
   is_active?: boolean | null;
+  approval_status?: string | null;
   created_at: string;
 }
 
@@ -58,6 +63,18 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    const ip = extractRequestClientIp(request);
+    const limit = checkAuthRateLimit({
+      bucketKey: `nexus-bridge:${ip}:${rawCode.toLowerCase()}`,
+      maxAttempts: 20,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { success: false, error: "محاولات كثيرة متتالية. انتظر قليلاً ثم حاول مجدداً." },
+        { status: 429 }
+      );
+    }
 
     const normalizedNumeric = sanitizePostgrestFilterValue(
       rawCode.replace(/^MATH-/i, "")
@@ -71,7 +88,7 @@ export async function POST(request: Request) {
     ];
 
     const query = new URLSearchParams({
-      select: "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,is_active,created_at",
+      select: "id,student_code,alt_numeric_code,full_name,grade_id,grade_name_ar,phone,is_active,approval_status,created_at",
       or: `(${orFilters.join(",")})`,
       limit: "2",
     });
@@ -100,6 +117,18 @@ export async function POST(request: Request) {
     if (studentRow.is_active === false) {
       return NextResponse.json(
         { success: false, error: "تم إيقاف هذا الحساب مؤقتاً. يرجى التواصل مع المعلم لتفعيله." },
+        { status: 403 }
+      );
+    }
+    if (studentRow.approval_status === "pending") {
+      return NextResponse.json(
+        { success: false, error: "حسابك بانتظار موافقة المعلم قبل الدخول." },
+        { status: 403 }
+      );
+    }
+    if (studentRow.approval_status === "rejected") {
+      return NextResponse.json(
+        { success: false, error: "تم رفض طلب التسجيل. يرجى التواصل مع المعلم." },
         { status: 403 }
       );
     }

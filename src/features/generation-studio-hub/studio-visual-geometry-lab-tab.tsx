@@ -122,7 +122,7 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
             onClick={() => setActiveCategory(cat.id)}
             className={`min-h-[38px] px-3 rounded-xl border text-xs font-black shrink-0 cursor-pointer transition ${
               activeCategory === cat.id
-                ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white"
+                ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-[var(--brand-gold-fg)]"
                 : "bg-[var(--bg-surface-muted)] border-[var(--border-hairline)] text-slate-700 dark:text-slate-200"
             }`}
           >

@@ -184,7 +184,7 @@ export default function InteractiveCoordinatePlaneAnswerPad({
           type="button"
           disabled={points.length === 0}
           onClick={() => { if (coordsList) onInsertAnswerText(coordsList); }}
-          className="flex-1 min-h-[44px] px-3 rounded-xl bg-[var(--brand-gold)] text-white text-xs font-black disabled:opacity-40 cursor-pointer shadow-xs"
+          className="flex-1 min-h-[44px] px-3 rounded-xl bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] text-xs font-black disabled:opacity-40 cursor-pointer shadow-xs"
         >
           إدراج الإحداثيات في الإجابة ✓
         </button>

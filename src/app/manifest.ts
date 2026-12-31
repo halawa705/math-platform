@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
       "المنصة التعليمية المتخصصة في الرياضيات والاختبارات التفاعلية والرسوم الهندسية الدقيقة",
     start_url: "/",
     display: "standalone",
-    background_color: "#F8F5EE",
+    background_color: "#F8F4EC",
     theme_color: "#182644",
     dir: "rtl",
     lang: "ar",
@@ -17,6 +17,18 @@ export default function manifest(): MetadataRoute.Manifest {
         src: "/icon",
         sizes: "192x192",
         type: "image/png",
+      },
+      {
+        src: "/icon-512",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/icon-512",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
       },
       {
         src: "/apple-icon",

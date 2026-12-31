@@ -66,7 +66,7 @@ export default function ExamQuestionTrainingFeedbackBox({
           type="button"
           disabled={!hasAnswer || isCheckingTrainingAnswer}
           onClick={onConfirmTrainingAnswer}
-          className="w-full min-h-[46px] px-4 rounded-2xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold)] disabled:opacity-45 text-white text-xs sm:text-sm font-black shadow-sm transition cursor-pointer"
+          className="w-full min-h-[46px] px-4 rounded-2xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold)] disabled:opacity-45 text-[var(--brand-gold-fg)] text-xs sm:text-sm font-black shadow-sm transition cursor-pointer"
         >
           {isCheckingTrainingAnswer
             ? "⏳ جارٍ التحقق من الإجابة..."

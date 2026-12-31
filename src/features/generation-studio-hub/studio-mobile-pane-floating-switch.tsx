@@ -25,7 +25,7 @@ export default function StudioMobilePaneFloatingSwitch({
   onChangePane,
 }: StudioMobilePaneFloatingSwitchProps) {
   return (
-    <div className="fixed z-40 bottom-24 left-3 md:bottom-6 flex items-center gap-1.5 p-1 rounded-full bg-[var(--hero-bg)]/95 border border-[var(--brand-gold)]/35 text-[var(--hero-fg)] shadow-[var(--shadow-dock)] backdrop-blur-md">
+    <div className="fixed z-40 bottom-24 left-3 lg:bottom-6 flex items-center gap-1.5 p-1 rounded-full bg-[var(--hero-bg)]/95 border border-[var(--brand-gold)]/35 text-[var(--hero-fg)] shadow-[var(--shadow-dock)] backdrop-blur-md">
       <button
         type="button"
         onClick={() => onChangePane("builder")}

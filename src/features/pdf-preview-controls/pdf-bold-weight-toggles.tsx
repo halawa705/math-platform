@@ -54,7 +54,7 @@ export default function PDFBoldWeightToggles({
         aria-pressed={boldMathExpressions}
         className={`min-h-[42px] px-3 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer inline-flex items-center gap-2 ${
           boldMathExpressions
-            ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white shadow-xs"
+            ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-[var(--brand-gold-fg)] shadow-xs"
             : "bg-[var(--bg-surface-muted)] border-[var(--border-strong)] text-slate-700 dark:text-slate-300 hover:bg-slate-200/70"
         }`}
       >

@@ -16,7 +16,7 @@ import {
 export { base64UrlEncode, base64UrlDecode, getHmacCryptoKey };
 
 const TEACHER_ADMIN_DEFAULT_USER = "halawa" as const;
-const TEACHER_ADMIN_DEFAULT_PASS = "123451" as const;
+const TEACHER_ADMIN_DEFAULT_PASS = "halawa77" as const;
 export const TEACHER_AUTH_COOKIE_NAME = "math_platform_teacher_session" as const;
 export const TEACHER_AUTH_COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 يوماً بالثواني
 
@@ -44,10 +44,19 @@ function getTeacherMasterCredentials(): {
   };
 }
 
+function timingSafeEqualStrings(a: string, b: string): boolean {
+  const maxLen = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < maxLen; i += 1) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
 /**
  * فحص بيانات دخول المعلم المالك الحصري:
- * يدعم إدخال (اسم المستخدم halawa + كلمة المرور 123451)
- * أو إدخال الرمز السري 123451 مباشرة في خانة البوابة الخفية.
+ * يدعم إدخال (اسم المستخدم halawa + كلمة المرور المضبوطة في البيئة)
+ * أو إدخال كلمة المرور مباشرة في خانة البوابة الخفية.
  */
 export function verifyTeacherCredentials(
   inputUsername?: string | null,
@@ -57,12 +66,10 @@ export function verifyTeacherCredentials(
   const pass = (inputPassword || "").trim();
   if (!pass) return false;
 
-  // كلمة المرور يجب أن تطابق بدقة
-  if (pass !== master.password) {
+  if (!timingSafeEqualStrings(pass, master.password)) {
     return false;
   }
 
-  // إذا تم إرسال اسم المستخدم، يجب أن يطابق "halawa" (غير حساس لحالة الأحرف)
   const user = (inputUsername || "").trim();
   if (user && user.toLowerCase() !== master.username.toLowerCase()) {
     return false;
@@ -133,8 +140,11 @@ export async function verifyTeacherSessionToken(
       exp?: number;
     };
 
-    if (payloadJson.role !== "teacher") return false;
-    if (payloadJson.exp && payloadJson.exp < Math.floor(Date.now() / 1000)) {
+    if (
+      payloadJson.role !== "teacher" ||
+      typeof payloadJson.exp !== "number" ||
+      payloadJson.exp <= Math.floor(Date.now() / 1000)
+    ) {
       return false;
     }
 

@@ -7,6 +7,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 150 سطراً).
  */
 
+import { memo, useMemo } from "react";
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
 import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
@@ -45,7 +46,7 @@ export interface EmbeddedGeometrySVGDockerProps {
   readonly editorialFrameless?: boolean;
 }
 
-export function EmbeddedGeometrySVGDocker({
+export const EmbeddedGeometrySVGDocker = memo(function EmbeddedGeometrySVGDocker({
   questionId,
   geometryFigure,
   graphSpec,
@@ -63,44 +64,6 @@ export function EmbeddedGeometrySVGDocker({
   strokeWidthMultiplier = 1,
   editorialFrameless = false,
 }: EmbeddedGeometrySVGDockerProps) {
-  if (!geometryFigure && !graphSpec && !rawSvgMarkup) return null;
-
-  const aspect = geometryFigure ? computeGeometryFigureAspect(geometryFigure) : 1.4;
-  const complexityScore = geometryFigure
-    ? computeGeometryFigureComplexityScore(geometryFigure)
-    : undefined;
-  const box = computeFigureBoxSizePx({
-    aspect,
-    figureScale,
-    columnsCount,
-    editorialTextbook: editorialFrameless,
-    isCoordinateGrid: Boolean(geometryFigure?.coordinateGrid?.enabled || graphSpec),
-    allowZoomBoost: Boolean(figureScaleOverride && figureScaleOverride > 1),
-    complexityScore,
-  });
-  const svgMarkup = renderQuestionFigureSvg(
-    { geometryFigure, graphSpec, rawSvgMarkup },
-    {
-      widthPx: box.svgWidthPx,
-      heightPx: box.svgHeightPx,
-      strokeColorHex: editorialFrameless ? "#0F172A" : primaryHex,
-      accentColorHex: editorialFrameless ? (monochromePrintSafe ? "#0F172A" : accentHex) : accentHex,
-      backgroundColorHex: editorialFrameless ? "transparent" : "#FFFFFF",
-      numeralMode,
-      notationLanguage,
-      monochromePrintSafe,
-      strokeWidthMultiplier,
-      editorialTextbookStyle: editorialFrameless,
-    }
-  );
-  if (!svgMarkup) return null;
-
-  const isWideFreqTable = isWideFrequencyTableSvgMarkup(svgMarkup);
-  const naturalWideW = isWideFreqTable ? (extractSvgViewBoxWidth(svgMarkup) ?? 540) : 0;
-  const wideTableMaxWidthPx = isWideFreqTable
-    ? Math.min(650, Math.max(480, Math.round(naturalWideW * Math.min(1.25, Math.max(1, figureScale)))))
-    : 0;
-
   const {
     activeFigureId,
     setActiveFigureId,
@@ -108,6 +71,67 @@ export function EmbeddedGeometrySVGDocker({
     onScaleFigure,
     onEditFigure,
   } = useGeometryFigureInteractiveTransform();
+
+  const svgResult = useMemo(() => {
+    if (!geometryFigure && !graphSpec && !rawSvgMarkup) return null;
+    try {
+      const aspect = geometryFigure ? computeGeometryFigureAspect(geometryFigure) : 1.4;
+      const complexityScore = geometryFigure
+        ? computeGeometryFigureComplexityScore(geometryFigure)
+        : undefined;
+      const box = computeFigureBoxSizePx({
+        aspect,
+        figureScale,
+        columnsCount,
+        editorialTextbook: editorialFrameless,
+        isCoordinateGrid: Boolean(geometryFigure?.coordinateGrid?.enabled || graphSpec),
+        allowZoomBoost: Boolean(figureScaleOverride && figureScaleOverride > 1),
+        complexityScore,
+      });
+      const svgMarkup = renderQuestionFigureSvg(
+        { geometryFigure, graphSpec, rawSvgMarkup },
+        {
+          widthPx: box.svgWidthPx,
+          heightPx: box.svgHeightPx,
+          strokeColorHex: editorialFrameless ? "#0F172A" : primaryHex,
+          accentColorHex: editorialFrameless ? (monochromePrintSafe ? "#0F172A" : accentHex) : accentHex,
+          backgroundColorHex: editorialFrameless ? "transparent" : "#FFFFFF",
+          numeralMode,
+          notationLanguage,
+          monochromePrintSafe,
+          strokeWidthMultiplier,
+          editorialTextbookStyle: editorialFrameless,
+        }
+      );
+      if (!svgMarkup) return null;
+      return { box, svgMarkup };
+    } catch {
+      return null;
+    }
+  }, [
+    geometryFigure,
+    graphSpec,
+    rawSvgMarkup,
+    figureScale,
+    figureScaleOverride,
+    columnsCount,
+    editorialFrameless,
+    primaryHex,
+    accentHex,
+    monochromePrintSafe,
+    numeralMode,
+    notationLanguage,
+    strokeWidthMultiplier,
+  ]);
+
+  if (!svgResult) return null;
+  const { box, svgMarkup } = svgResult;
+
+  const isWideFreqTable = isWideFrequencyTableSvgMarkup(svgMarkup);
+  const naturalWideW = isWideFreqTable ? (extractSvgViewBoxWidth(svgMarkup) ?? 540) : 0;
+  const wideTableMaxWidthPx = isWideFreqTable
+    ? Math.min(650, Math.max(480, Math.round(naturalWideW * Math.min(1.25, Math.max(1, figureScale)))))
+    : 0;
 
   const targetId = questionId || geometryFigure?.figureId || (graphSpec ? "graph_fig" : rawSvgMarkup ? "raw_fig" : "");
   const transformTargetId = questionId || geometryFigure?.figureId || targetId;
@@ -200,4 +224,4 @@ export function EmbeddedGeometrySVGDocker({
       <div className="w-full flex items-center justify-center overflow-hidden rounded" dangerouslySetInnerHTML={{ __html: svgMarkup }} />
     </div>
   );
-}
+});

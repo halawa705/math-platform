@@ -200,7 +200,7 @@ export default function StudioQualityGateSummaryCard({
                   <button
                     type="button"
                     onClick={() => onBoostFigureScale(item.questionId, item.formIdx)}
-                    className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold-hover)] text-white text-[11px] font-black shrink-0 cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[40px] px-3 rounded-xl bg-[var(--brand-gold)] hover:bg-[var(--brand-gold-hover)] text-[var(--brand-gold-fg)] text-[11px] font-black shrink-0 cursor-pointer"
                   >
                     🔍 تكبير الشكل +15%
                   </button>

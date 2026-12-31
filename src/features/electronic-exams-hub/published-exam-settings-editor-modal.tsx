@@ -7,7 +7,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 230 سطراً).
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 import StudioSavedFiguresLibraryDrawer from "@/features/generation-studio-hub/studio-saved-figures-library-drawer";
 import {
@@ -42,6 +42,15 @@ export default function PublishedExamSettingsEditorModal({
   const [answerKey, setAnswerKey] = useState(() => loadLocalExamAnswerKeySSOT(exam.examId) ?? []);
   const [openQIdx, setOpenQIdx] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   const updateQuestionItem = (idx: number, patch: Partial<PublishedExamQuestionItem>) => {
     setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
@@ -64,7 +73,29 @@ export default function PublishedExamSettingsEditorModal({
 
   const handleSave = async () => {
     setSaving(true);
+    setSaveError(null);
     try {
+      const nextDays = Math.max(1, Math.min(365, Math.round(availabilityDays)));
+      const nextExpiresIso = new Date(Date.now() + nextDays * 86_400_000).toISOString();
+      const apiRes = await fetch("/api/exams/archive", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          examCode: exam.examId,
+          action: status === "active" ? "reactivate" : "update_settings",
+          titleAr: titleAr.trim() || exam.titleAr,
+          durationMinutes: Math.max(5, Math.min(180, Math.round(durationMinutes))),
+          availabilityDays: nextDays,
+          expiresAtIso: nextExpiresIso,
+          status,
+          questions,
+          ...(answerKey.length > 0 ? { answerKey } : {}),
+        }),
+      });
+      if (!apiRes.ok) {
+        setSaveError("تعذر حفظ التعديلات على الخادم حالياً — تأكد من الاتصال وحاول مجدداً.");
+        return;
+      }
       if (answerKey.length > 0) saveLocalExamAnswerKeySSOT(exam.examId, answerKey);
       const updated = updateOnlineExamSettingsSSOT({
         examId: exam.examId, titleAr, durationMinutes, availabilityDays, status,
@@ -79,21 +110,29 @@ export default function PublishedExamSettingsEditorModal({
       }
       onSaved();
       onClose();
+    } catch {
+      setSaveError("تعذر الاتصال بالخادم لحفظ التعديلات.");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div dir="rtl" className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div dir="rtl" role="dialog" aria-modal="true" aria-label="تعديل إعدادات وأسئلة الاختبار" className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
       <div className="w-full max-w-2xl rounded-3xl platform-card shadow-2xl p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
           <div>
             <h3 className="text-base font-black">⚙️ تعديل إعدادات وأسئلة الاختبار</h3>
             <p className="text-[11px] font-bold text-slate-500">{exam.gradeNameArabic}</p>
           </div>
-          <button type="button" onClick={onClose} className="w-9 h-9 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer">✕</button>
+          <button type="button" aria-label="إغلاق" onClick={onClose} className="w-10 h-10 rounded-xl bg-[var(--bg-surface-muted)] text-xs font-black cursor-pointer">✕</button>
         </div>
+
+        {saveError && (
+          <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300">
+            {saveError}
+          </div>
+        )}
 
         <div className="space-y-3 text-xs">
           <label className="block space-y-1">
@@ -121,9 +160,9 @@ export default function PublishedExamSettingsEditorModal({
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]">
             <span className="font-black">حالة الاختبار:</span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setStatus("active")} className={`px-3 py-1.5 rounded-xl font-black cursor-pointer ${status === "active" ? "bg-emerald-600 text-white" : "bg-slate-200 dark:bg-slate-800"}`}>🟢 نشط ومتاح للطلاب</button>
               <button type="button" onClick={() => setStatus("archived")} className={`px-3 py-1.5 rounded-xl font-black cursor-pointer ${status === "archived" ? "bg-rose-600 text-white" : "bg-slate-200 dark:bg-slate-800"}`}>🗄️ في الأرشيف (مغلق)</button>
             </div>

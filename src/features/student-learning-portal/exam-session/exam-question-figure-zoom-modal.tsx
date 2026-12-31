@@ -6,6 +6,8 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 70 سطراً).
  */
 
+import { useEffect } from "react";
+
 export const MODULE_ID_EXAM_QUESTION_FIGURE_ZOOM_MODAL =
   "exam_question_figure_zoom_modal" as const;
 
@@ -24,10 +26,19 @@ export default function ExamQuestionFigureZoomModal({
   closeLabelAr = "✓ العودة لحل السؤال",
   onClose,
 }: ExamQuestionFigureZoomModalProps) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
     <div
       role="dialog"
       aria-modal="true"
+      aria-label={`رسم توضيحي السؤال ${questionNumber}`}
       className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
@@ -44,8 +55,9 @@ export default function ExamQuestionFigureZoomModal({
           </div>
           <button
             type="button"
+            aria-label="إغلاق"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[var(--bg-surface-muted)] text-slate-600 dark:text-slate-300 font-black text-xs flex items-center justify-center hover:bg-slate-200 cursor-pointer"
+            className="w-10 h-10 rounded-full bg-[var(--bg-surface-muted)] text-slate-600 dark:text-slate-300 font-black text-xs flex items-center justify-center hover:bg-slate-200 cursor-pointer"
           >
             ✕
           </button>

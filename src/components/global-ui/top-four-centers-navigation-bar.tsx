@@ -78,9 +78,9 @@ export default function TopFourCentersNavigationBar({ activeCenter }: TopFourCen
   return (
     <>
       <header className="no-print sticky top-0 z-40 w-full backdrop-blur-xl bg-[var(--bg-surface)]/88 border-b border-[var(--border-hairline)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link href={isStudentMode ? "/student" : "/dashboard"} className="flex items-center gap-2.5 group focus:outline-none">
-            <div className="w-10 h-10 rounded-2xl bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[var(--hero-fg)] flex items-center justify-center text-lg font-black shadow-xs overflow-hidden transition-transform group-hover:scale-[1.03]">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <Link href={isStudentMode ? "/student" : "/dashboard"} className="min-w-0 flex items-center gap-2 sm:gap-2.5 group focus:outline-none">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[var(--hero-fg)] flex items-center justify-center text-lg font-black shadow-xs overflow-hidden transition-transform group-hover:scale-[1.03]">
               {identity.platformLogoUrl ? (
                 <img src={identity.platformLogoUrl} alt={identity.platformBrandName} className="w-full h-full object-cover" />
               ) : (
@@ -123,22 +123,25 @@ export default function TopFourCentersNavigationBar({ activeCenter }: TopFourCen
             </nav>
           )}
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {!isStudentMode && <GlobalAcademicTermSwitcher />}
             {!isStudentMode && (
               <Link
                 href="/student"
-                className="hidden sm:inline-flex min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] hover:border-[var(--brand-gold)]/60 text-xs font-black text-[var(--text-primary)] items-center gap-1.5 transition-colors"
+                title="معاينة شاشة الطالب"
+                aria-label="معاينة شاشة الطالب"
+                className="inline-flex min-h-[40px] min-w-[40px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] hover:border-[var(--brand-gold)]/60 text-xs font-black text-[var(--text-primary)] items-center justify-center gap-1.5 transition-colors"
               >
                 <PlatformVectorIcon name="student" className="w-3.5 h-3.5 text-[var(--brand-gold)]" />
-                <span>معاينة شاشة الطالب</span>
+                <span className="hidden sm:inline">معاينة شاشة الطالب</span>
               </Link>
             )}
             <GlobalThemeModeToggleButton />
             <button
               type="button"
               onClick={handleLogout}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-bold text-[var(--text-secondary)] hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 dark:hover:border-rose-900 flex items-center gap-1.5 cursor-pointer transition-colors"
+              aria-label="تسجيل الخروج"
+              className="min-h-[40px] min-w-[40px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-bold text-[var(--text-secondary)] hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 dark:hover:border-rose-900 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               title="تسجيل الخروج"
             >
               <PlatformVectorIcon name="logout" className="w-3.5 h-3.5" />

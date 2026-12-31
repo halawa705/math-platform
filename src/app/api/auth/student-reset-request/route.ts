@@ -5,6 +5,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { createPinResetToken } from "@/core/auth/student-auth-server-ssot";
 import {
   findStudentPinResetRequestServer,
   upsertStudentPinResetRequestServer,
@@ -13,6 +14,11 @@ import {
   normalizeArabicFullNameForComparison,
   normalizeStudentPhoneNumber,
 } from "@/core/auth/student-phone-and-name-normalizer";
+import { sanitizePostgrestFilterValue } from "@/core/auth/postgrest-filter-value-sanitizer";
+import {
+  checkAuthRateLimit,
+  extractRequestClientIp,
+} from "@/core/auth/simple-auth-rate-limiter";
 import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
@@ -30,14 +36,28 @@ export async function POST(request: Request) {
       phoneOrCode?: string;
       studentNameHint?: string;
     };
-    const trimmed = (body.phoneOrCode || "").trim();
-    const normalizedPhone = normalizeStudentPhoneNumber(trimmed);
+    const trimmed = sanitizePostgrestFilterValue(body.phoneOrCode || "");
+    const normalizedPhone = sanitizePostgrestFilterValue(
+      normalizeStudentPhoneNumber(trimmed)
+    );
     const nameHint = normalizeArabicFullNameForComparison(body.studentNameHint || "");
 
     if (!trimmed) {
       return NextResponse.json(
         { success: false, error: "يرجى كتابة رقم الهاتف أو الكود السريع للطالب." },
         { status: 400 }
+      );
+    }
+    const ip = extractRequestClientIp(request);
+    const limit = checkAuthRateLimit({
+      bucketKey: `student-reset-req:${ip}`,
+      maxAttempts: 8,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { success: false, error: "تم إرسال عدة طلبات مؤخراً. انتظر قليلاً ثم حاول مجدداً." },
+        { status: 429 }
       );
     }
 
@@ -107,9 +127,11 @@ export async function POST(request: Request) {
       target.alt_numeric_code || target.student_code.replace(/^MATH-/i, "");
 
     if (existing?.status === "approved") {
+      const resetToken = await createPinResetToken(target.student_code);
       return NextResponse.json({
         success: true,
         alreadyApproved: true,
+        resetToken,
         student: {
           studentCode: target.student_code,
           altNumericCode,

@@ -40,8 +40,10 @@ docs/بيانات-الدخول-والأرقام-السرية.md
 docs/*secret*
 docs/*passwords*
 
-# Vercel
+# Vercel & Local Worktrees
 .vercel
+copilot-worktrees/
+/math-platform/
 
 # TypeScript
 *.tsbuildinfo

@@ -5,6 +5,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 130 سطر).
  */
 
+import { printStandaloneHtmlViaIframe } from "@/core/print/isolated-iframe-html-printer";
 import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import type {
   StudentCumulativeGradesSummary,
@@ -107,14 +108,8 @@ export function exportStudentGradesLedgerReportPdf(params: {
     <div style="color:#9A6B1C;font-size:13.5pt">النسبة التراكمية: ${params.summary.cumulativePercentage}٪</div>
   </div>
   <div class="footer">${esc(identity.footerText)}</div>
-  <script>window.onload = function() { window.print(); };</script>
 </body>
 </html>`;
 
-  const win = window.open("", "_blank", "width=860,height=920");
-  if (!win) return false;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  return true;
+  return printStandaloneHtmlViaIframe(html);
 }

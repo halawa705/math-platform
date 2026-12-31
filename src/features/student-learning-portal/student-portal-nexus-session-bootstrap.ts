@@ -187,6 +187,35 @@ export async function bootstrapStudentPortalSession(params: {
   }
 
   if (session.role === "teacher") {
+    try {
+      const tRes = await fetch("/api/auth/teacher-session-check", { cache: "no-store" });
+      const tData = (await tRes.json()) as { isAuthenticated?: boolean };
+      if (!tRes.ok || !tData?.isAuthenticated) {
+        clearRememberedSessionSSOT();
+        return {
+          resolved: false,
+          isTeacherPreview: false,
+          studentNameAr: "",
+          gradeId: entry.gradeId || params.defaultGradeId,
+          urlTab: entry.tab,
+          urlExamId: entry.examId,
+          urlHomeworkId: entry.homeworkId,
+          urlGradeId: entry.gradeId,
+        };
+      }
+    } catch {
+      clearRememberedSessionSSOT();
+      return {
+        resolved: false,
+        isTeacherPreview: false,
+        studentNameAr: "",
+        gradeId: entry.gradeId || params.defaultGradeId,
+        urlTab: entry.tab,
+        urlExamId: entry.examId,
+        urlHomeworkId: entry.homeworkId,
+        urlGradeId: entry.gradeId,
+      };
+    }
     return {
       resolved: true,
       isTeacherPreview: true,

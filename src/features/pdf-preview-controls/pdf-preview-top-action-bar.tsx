@@ -127,7 +127,7 @@ export default function PDFPreviewTopActionBar({
         type="button"
         disabled={isLayoutSweeping}
         onClick={onPrintNow}
-        className="w-full min-h-[50px] rounded-xl bg-gradient-to-l from-purple-800 via-violet-700 to-[var(--hero-bg)] hover:from-purple-700 hover:to-[var(--hero-bg)] text-white text-sm font-black cursor-pointer disabled:opacity-70 disabled:cursor-wait flex items-center justify-center gap-2 shadow-sm"
+        className="w-full min-h-[50px] rounded-xl bg-gradient-to-l from-[var(--hero-bg)] via-[var(--brand-primary)] to-[var(--hero-bg)] border border-[var(--brand-gold)]/45 hover:opacity-95 text-[var(--hero-fg)] text-sm font-black cursor-pointer disabled:opacity-70 disabled:cursor-wait flex items-center justify-center gap-2 shadow-sm transition"
       >
         {isLayoutSweeping ? (
           <>

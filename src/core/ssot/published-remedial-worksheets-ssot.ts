@@ -5,6 +5,8 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 175 سطراً).
  */
 
+import { printStandaloneHtmlViaIframe } from "@/core/print/isolated-iframe-html-printer";
+import { renderKatexHtmlCached } from "@math-pdf-core/math-renderer/math-katex-cached-html-renderer";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 import { loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 
@@ -66,14 +68,10 @@ function sbHeaders(prefer?: string): HeadersInit {
 async function syncStoreToSupabase(payload: StorePayload): Promise<void> {
   if (typeof window === "undefined") return;
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/platform_ssot_state?on_conflict=id`, {
+    await fetch("/api/teacher/ssot-state", {
       method: "POST",
-      headers: sbHeaders("resolution=merge-duplicates"),
-      body: JSON.stringify({
-        id: CLOUD_RECORD_ID,
-        identity_json: payload,
-        updated_at: new Date().toISOString(),
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: CLOUD_RECORD_ID, payload }),
     });
   } catch {
     // ignore offline errors; localStorage retains state
@@ -123,12 +121,12 @@ export async function refreshPublishedRemedialWorksheetsFromSupabaseSSOT(): Prom
   if (typeof window === "undefined") return;
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/platform_ssot_state?id=eq.${CLOUD_RECORD_ID}&select=identity_json`,
-      { method: "GET", headers: sbHeaders() }
+      `/api/platform/public-state?key=${encodeURIComponent(CLOUD_RECORD_ID)}`,
+      { method: "GET", cache: "no-store" }
     );
     if (!res.ok) return;
-    const rows = (await res.json()) as Array<{ identity_json?: Partial<StorePayload> }>;
-    const cloud = rows[0]?.identity_json;
+    const json = (await res.json()) as { success?: boolean; data?: Partial<StorePayload> | null };
+    const cloud = json.data;
     if (!cloud || !Array.isArray(cloud.items)) return;
     const local = readStore();
     const cloudTime = typeof cloud.updatedAtMs === "number" ? cloud.updatedAtMs : 0;
@@ -147,6 +145,22 @@ function esc(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+function renderInlineMathForPrint(text: string): string {
+  if (!text) return "";
+  const parts = text.split(/(\$\$[\s\S]+?\$\$|\$[^$]+\$)/g);
+  return parts
+    .map((part) => {
+      if (part.startsWith("$$") && part.endsWith("$$") && part.length > 4) {
+        return `<bdi dir="ltr">${renderKatexHtmlCached(part.slice(2, -2).trim())}</bdi>`;
+      }
+      if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
+        return `<bdi dir="ltr">${renderKatexHtmlCached(part.slice(1, -1).trim())}</bdi>`;
+      }
+      return esc(part);
+    })
+    .join("");
+}
+
 export function printStudentRemedialWorksheetA4(record: PublishedRemedialWorksheetRecord): boolean {
   if (typeof window === "undefined") return false;
   const identity = loadTeacherIdentitySSOT();
@@ -155,24 +169,25 @@ export function printStudentRemedialWorksheetA4(record: PublishedRemedialWorkshe
     .map((q) => {
       const choicesHtml = q.choicesAr?.length
         ? `<div class="choices">${q.choicesAr
-            .map((c, idx) => `<span>(${letters[idx] ?? idx + 1}) ${esc(c)}</span>`)
+            .map((c, idx) => `<span>(${letters[idx] ?? idx + 1}) ${renderInlineMathForPrint(c)}</span>`)
             .join("")}</div>`
         : `<div class="lines"><div class="line"></div><div class="line"></div><div class="line"></div></div>`;
-      return `<div class="q-item"><div class="q-title">س${q.displayOrder}: ${esc(q.promptAr)}</div>${choicesHtml}</div>`;
+      return `<div class="q-item"><div class="q-title">س${q.displayOrder}: ${renderInlineMathForPrint(q.promptAr)}</div>${choicesHtml}</div>`;
     })
     .join("");
 
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8" /><title>${esc(record.titleAr)}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
 <style>
   @page { size: A4; margin: 14mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #ffffff !important; color: #191B22; font-family: "Cairo", "Almarai", Tahoma, sans-serif; font-size: 12pt; line-height: 1.65; }
+  body { margin: 0; background: #ffffff !important; color: #191B22; font-family: "Cairo", "Almarai", Tahoma, sans-serif; font-size: 12pt; line-height: 1.75; }
   .head { border-bottom: 2px solid #182644; padding-bottom: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
   .brand { font-size: 15pt; font-weight: 900; color: #182644; }
   .sub { font-size: 10pt; font-weight: 700; color: #9A6B1C; }
   .q-item { padding: 10px 12px; border: 1px solid #D9D2C5; border-radius: 10px; margin-bottom: 10px; page-break-inside: avoid; }
   .q-title { font-weight: 800; margin-bottom: 6px; }
-  .choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 11pt; }
+  .choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 12pt; }
   .lines { margin-top: 8px; }
   .line { border-bottom: 1px dotted #9A958C; height: 22px; }
   .footer { margin-top: 16px; border-top: 1px solid #E5DFD3; padding-top: 8px; text-align: center; font-size: 9.5pt; color: #66635B; }
@@ -183,13 +198,7 @@ export function printStudentRemedialWorksheetA4(record: PublishedRemedialWorkshe
   </div>
   ${questionsHtml}
   <div class="footer">${esc(identity.footerText)}</div>
-  <script>window.onload = function() { window.print(); };</script>
 </body></html>`;
 
-  const win = window.open("", "_blank", "width=860,height=920");
-  if (!win) return false;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  return true;
+  return printStandaloneHtmlViaIframe(html);
 }

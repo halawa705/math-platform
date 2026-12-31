@@ -25,6 +25,7 @@ export type LoginAttemptOutcome =
         readonly altNumericCode: string;
         readonly fullNameAr: string;
         readonly gradeId: string;
+        readonly resetToken?: string;
       };
     }
   | { readonly kind: "error"; readonly message: string };
@@ -41,9 +42,7 @@ export async function attemptStudentOrTeacherLogin(params: {
   }
 
   if (
-    trimmed.toLowerCase() === "halawa" ||
-    trimmed === "123451" ||
-    pin === "123451" ||
+    (trimmed.toLowerCase() === "halawa" && pin.length > 0) ||
     isStealthTeacherTriggerCodeSSOT(trimmed)
   ) {
     try {
@@ -51,7 +50,7 @@ export async function attemptStudentOrTeacherLogin(params: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username: trimmed.toLowerCase() === "halawa" ? trimmed : "halawa",
+          username: trimmed.toLowerCase() === "halawa" ? trimmed : "",
           password: pin || trimmed,
         }),
       });
@@ -78,6 +77,7 @@ export async function attemptStudentOrTeacherLogin(params: {
     const data = (await studentRes.json()) as {
       success: boolean;
       requiresNewPin?: boolean;
+      resetToken?: string;
       student?: RegisteredStudentRecordSSOT;
       error?: string;
     };
@@ -89,6 +89,7 @@ export async function attemptStudentOrTeacherLogin(params: {
           altNumericCode: data.student.altNumericCode,
           fullNameAr: data.student.fullNameAr,
           gradeId: data.student.gradeId,
+          ...(data.resetToken ? { resetToken: data.resetToken } : {}),
         },
       };
     }
@@ -120,7 +121,12 @@ export async function attemptStudentOrTeacherLogin(params: {
 
 export async function attemptNewStudentRegistration(params: {
   readonly fullNameAr: string;
-  readonly studentPhone: string;
+  readonly isFemale?: boolean;
+  readonly parentPhone: string;
+  readonly secondaryParentPhone?: string;
+  readonly studentPhone?: string;
+  readonly preferredGroupId?: string;
+  readonly preferredGroupNameAr?: string;
   readonly passwordPin: string;
   readonly gradeId: string;
   readonly inviteCode?: string;
@@ -133,16 +139,39 @@ export async function attemptNewStudentRegistration(params: {
       readonly pendingApproval?: boolean;
       readonly message?: string;
     }
-  | { readonly ok: false; readonly message: string; readonly needsSiblingFlag?: boolean }
+  | {
+      readonly ok: false;
+      readonly message: string;
+      readonly needsSiblingFlag?: boolean;
+      readonly duplicateDetected?: boolean;
+    }
 > {
+  const digitsOnly = (raw: string) =>
+    raw
+      .trim()
+      .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+      .replace(/[^0-9]/g, "");
+
   if (!params.fullNameAr.trim() || params.fullNameAr.trim().length < 5) {
     return { ok: false, message: "يرجى كتابة اسم الطالب الثلاثي بوضوح" };
   }
-  if (!params.studentPhone.trim() || params.studentPhone.trim().length < 10) {
-    return { ok: false, message: "يرجى كتابة رقم الهاتف بشكل صحيح" };
+  const normParent = digitsOnly(params.parentPhone);
+  if (!/^01[0125][0-9]{8}$/.test(normParent)) {
+    return { ok: false, message: "يرجى كتابة رقم هاتف ولي الأمر بشكل صحيح (11 رقم مصري يبدأ بـ 01)" };
   }
-  if (!params.passwordPin.trim() || params.passwordPin.trim().length < 4) {
-    return { ok: false, message: "يرجى اختيار رقم سري لا يقل عن ٤ أرقام لحماية حسابك" };
+  const normSec = params.secondaryParentPhone?.trim()
+    ? digitsOnly(params.secondaryParentPhone)
+    : "";
+  if (normSec && !/^01[0125][0-9]{8}$/.test(normSec)) {
+    return { ok: false, message: "رقم هاتف ولي الأمر الإضافي غير صحيح (11 رقم مصري)" };
+  }
+  const normStu = params.studentPhone?.trim() ? digitsOnly(params.studentPhone) : "";
+  if (normStu && !/^01[0125][0-9]{8}$/.test(normStu)) {
+    return { ok: false, message: "رقم هاتف الطالب غير صحيح (11 رقم مصري)" };
+  }
+  const normPin = digitsOnly(params.passwordPin);
+  if (!/^[0-9]{4,6}$/.test(normPin)) {
+    return { ok: false, message: "يرجى اختيار رقم سري مكون من 4 إلى 6 أرقام" };
   }
 
   try {
@@ -151,8 +180,13 @@ export async function attemptNewStudentRegistration(params: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         fullNameAr: params.fullNameAr.trim(),
-        studentPhone: params.studentPhone.trim(),
-        passwordPin: params.passwordPin.trim(),
+        isFemale: Boolean(params.isFemale),
+        parentPhone: normParent,
+        secondaryParentPhone: normSec,
+        studentPhone: normStu,
+        preferredGroupId: params.preferredGroupId?.trim() || "",
+        preferredGroupNameAr: params.preferredGroupNameAr?.trim() || "",
+        passwordPin: normPin,
         gradeId: params.gradeId,
         inviteCode: params.inviteCode?.trim() || "",
         isSiblingAccount: Boolean(params.isSiblingAccount),
@@ -191,6 +225,7 @@ export async function attemptNewStudentRegistration(params: {
       ok: false,
       message: data.error || "تعذر إتمام تسجيل الحساب في الخادم.",
       needsSiblingFlag: data.code === "DUPLICATE_PHONE_NEEDS_SIBLING_FLAG",
+      duplicateDetected: data.code === "ALREADY_REGISTERED_DUPLICATE",
     };
   } catch {
     return {

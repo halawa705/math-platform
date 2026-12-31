@@ -95,7 +95,7 @@ export default function StudioUniversalStatsChartEditor({
 
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {UNIVERSAL_STATS_CHART_TABS.map((t) => (
-              <button key={t.kind} type="button" disabled={isLocked} onClick={() => switchKind(t.kind)} className={`min-h-[40px] px-3 rounded-xl text-[11px] font-black whitespace-nowrap border cursor-pointer disabled:opacity-50 ${st.kind === t.kind ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-white" : "bg-[var(--bg-surface)] border-[var(--border-strong)] text-slate-800 dark:text-slate-200"}`}>
+              <button key={t.kind} type="button" disabled={isLocked} onClick={() => switchKind(t.kind)} className={`min-h-[40px] px-3 rounded-xl text-[11px] font-black whitespace-nowrap border cursor-pointer disabled:opacity-50 ${st.kind === t.kind ? "bg-[var(--brand-gold)] border-[var(--brand-gold)]/45 text-[var(--brand-gold-fg)]" : "bg-[var(--bg-surface)] border-[var(--border-strong)] text-slate-800 dark:text-slate-200"}`}>
                 {t.labelAr}
               </button>
             ))}

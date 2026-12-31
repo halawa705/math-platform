@@ -128,7 +128,7 @@ export default function StudentHomeworkInteractiveSolver({
                       data-no-math-wrap="true"
                       onClick={() => setMcqSelections((prev) => ({ ...prev, [q.questionId]: cIdx }))}
                       className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-black transition cursor-pointer ${
-                        isSelected ? "border-[var(--brand-gold)]/45 bg-[var(--brand-gold)] text-white shadow" : "border-[var(--border-hairline)] bg-[var(--bg-surface-muted)]"
+                        isSelected ? "border-[var(--brand-gold)]/45 bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] shadow" : "border-[var(--border-hairline)] bg-[var(--bg-surface-muted)]"
                       }`}
                     >
                       <SafeKaTeXBiDiMathRenderer text={choice} numeralMode={q.numeralMode} notationLanguage={q.notationLanguage} />

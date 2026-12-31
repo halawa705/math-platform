@@ -237,7 +237,7 @@ export default function ArchivedElectronicExamsLibraryTab() {
                     <button
                       type="button"
                       onClick={() => handleReopenExam(exam.examId, customDays)}
-                      className="h-7 px-2.5 rounded-lg bg-[var(--brand-gold)] text-white text-[11px] font-black cursor-pointer"
+                      className="h-7 px-2.5 rounded-lg bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] text-[11px] font-black cursor-pointer"
                     >
                       فتح مخصص
                     </button>

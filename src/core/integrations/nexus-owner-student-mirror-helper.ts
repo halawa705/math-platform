@@ -1,8 +1,8 @@
 /**
  * @file nexus-owner-student-mirror-helper.ts
  * @description مرآة مزامنة الطالب المعتمد في موقع الرياضيات إلى سنتر المعلم المالك فقط في `academy_nexus`
- * (`nexus_member_credentials` + `nexus_sync_documents`) ليعمل فوراً في تطبيقي الإدارة والطالب بنفس الكود والرمز السري.
- * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 140 سطراً).
+ * (`nexus_member_credentials` + `nexus_sync_documents` + `study_groups_v3`) بكامل بيانات التسجيل والمالية.
+ * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 220 سطراً).
  */
 
 import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
@@ -17,6 +17,16 @@ export interface MirrorApprovedStudentInput {
   readonly gradeId: string;
   readonly phone?: string | null;
   readonly parentPhone?: string | null;
+  readonly secondaryParentPhone?: string | null;
+  readonly isFemale?: boolean;
+  readonly enrolledGroupIds?: readonly string[];
+  readonly pricingModeName?: string;
+  readonly customDiscountPiastres?: number;
+  readonly discountBearerName?: string;
+  readonly monthlyPackageCapacity?: number;
+  readonly monthlyPackageRemainingSessions?: number;
+  readonly notesAr?: string;
+  readonly mustRotatePin?: boolean;
   readonly pinHash?: string | null;
   readonly pinSalt?: string | null;
   readonly avatarUrl?: string | null;
@@ -49,6 +59,55 @@ function normalizeSearchArabic(input: string): string {
     .toLowerCase();
 }
 
+async function enrollStudentInCloudStudyGroups(
+  academyId: string,
+  entityId: string,
+  groupIds: readonly string[],
+  hlc: string,
+  nowMs: number
+): Promise<void> {
+  for (const gid of groupIds) {
+    const cleanGid = gid.trim();
+    if (!cleanGid) continue;
+    try {
+      const getRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/nexus_sync_documents?academy_id=eq.${encodeURIComponent(academyId)}&collection_name=eq.study_groups_v3&document_id=eq.${encodeURIComponent(cleanGid)}&select=payload_json&limit=1`,
+        { headers: buildSupabaseServerHeaders(), cache: "no-store" }
+      );
+      if (!getRes.ok) continue;
+      const rows = (await getRes.json()) as Array<{ payload_json?: string }>;
+      const rawJson = rows[0]?.payload_json;
+      if (!rawJson) continue;
+      const groupObj = JSON.parse(rawJson) as Record<string, unknown>;
+      const current = Array.isArray(groupObj.enrolledStudentIds)
+        ? (groupObj.enrolledStudentIds as string[])
+        : [];
+      if (current.includes(entityId)) continue;
+      const updated = {
+        ...groupObj,
+        enrolledStudentIds: [...current, entityId],
+        hlcTimestamp: hlc,
+        updatedAtEpochMs: nowMs,
+      };
+      await fetch(
+        `${SUPABASE_URL}/rest/v1/nexus_sync_documents?academy_id=eq.${encodeURIComponent(academyId)}&collection_name=eq.study_groups_v3&document_id=eq.${encodeURIComponent(cleanGid)}`,
+        {
+          method: "PATCH",
+          headers: buildSupabaseServerHeaders("return=minimal"),
+          body: JSON.stringify({
+            payload_json: JSON.stringify(updated),
+            hlc_timestamp: hlc,
+            updated_at_epoch_ms: nowMs,
+            updated_at: new Date(nowMs).toISOString(),
+          }),
+        }
+      );
+    } catch {
+      // ignore individual group patch errors
+    }
+  }
+}
+
 export async function mirrorApprovedMathStudentToNexus(
   input: MirrorApprovedStudentInput
 ): Promise<{ readonly mirrored: boolean; readonly academyId: string | null }> {
@@ -61,6 +120,9 @@ export async function mirrorApprovedMathStudentToNexus(
   const hlc = `${nowMs.toString().padStart(15, "0")}:0000:math_web`;
   const cleanPhone = (input.phone || "").trim();
   const cleanParent = (input.parentPhone || cleanPhone).trim();
+  const cleanSecParent = (input.secondaryParentPhone || "").trim();
+  const groupIds = (input.enrolledGroupIds ?? []).filter((g) => g.trim().length > 0);
+  const mustRotatePin = Boolean(input.mustRotatePin);
 
   let credOk = false;
   if (input.pinHash && input.pinSalt) {
@@ -82,7 +144,7 @@ export async function mirrorApprovedMathStudentToNexus(
             p_avatar_url: input.avatarUrl || null,
             p_pin_hash: input.pinHash,
             p_pin_salt: input.pinSalt,
-            p_must_rotate_pin: false,
+            p_must_rotate_pin: mustRotatePin,
             p_is_active: input.isActive !== false,
           }),
         }
@@ -102,20 +164,23 @@ export async function mirrorApprovedMathStudentToNexus(
     gradeId: input.gradeId,
     studentPhone: cleanPhone,
     parentPhone: cleanParent,
-    secondaryParentPhone: "",
-    pricingModeName: "perSession",
-    customDiscountPiastres: 0,
-    discountBearerName: "proportionalBoth",
-    enrolledGroupIds: [],
+    secondaryParentPhone: cleanSecParent,
+    pricingModeName: input.pricingModeName || "perSession",
+    customDiscountPiastres: Math.max(0, input.customDiscountPiastres ?? 0),
+    discountBearerName: input.discountBearerName || "proportionalBoth",
+    enrolledGroupIds: groupIds,
     pinHash: input.pinHash || "",
     pinSalt: input.pinSalt || "",
-    mustRotatePin: false,
+    mustRotatePin,
     avatarUrl: input.avatarUrl || null,
     hasPrintedCard: false,
-    isFemale: false,
-    monthlyPackageRemainingSessions: 0,
-    monthlyPackageCapacity: 8,
-    notesAr: "مسجل عبر موقع الرياضيات المعتمد",
+    isFemale: Boolean(input.isFemale),
+    monthlyPackageRemainingSessions: Math.max(
+      0,
+      input.monthlyPackageRemainingSessions ?? 0
+    ),
+    monthlyPackageCapacity: Math.max(1, Math.min(30, input.monthlyPackageCapacity ?? 8)),
+    notesAr: input.notesAr || "مسجل عبر موقع الرياضيات المعتمد",
     hlcTimestamp: hlc,
     updatedAtEpochMs: nowMs,
   };
@@ -142,6 +207,10 @@ export async function mirrorApprovedMathStudentToNexus(
     syncOk = syncRes.ok;
   } catch {
     syncOk = false;
+  }
+
+  if (groupIds.length > 0) {
+    await enrollStudentInCloudStudyGroups(academyId, entityId, groupIds, hlc, nowMs);
   }
 
   return { mirrored: credOk || syncOk, academyId };

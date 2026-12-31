@@ -26,9 +26,9 @@ export default function StudioStickyPrimaryActionBar({
   noticeAr,
 }: StudioStickyPrimaryActionBarProps) {
   return (
-    <div className="sticky bottom-20 md:bottom-4 z-30 space-y-2">
+    <div className="sticky bottom-[148px] lg:bottom-4 z-30 space-y-2">
       {noticeAr && (
-        <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black shadow-sm">
+        <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-xs font-black shadow-sm">
           {noticeAr}
         </div>
       )}
@@ -36,7 +36,7 @@ export default function StudioStickyPrimaryActionBar({
         <button
           type="button"
           onClick={onPrimary}
-          className="flex-1 min-h-[48px] rounded-xl bg-gradient-to-l from-[var(--brand-gold)] to-emerald-600 text-white text-sm font-black cursor-pointer"
+          className="flex-1 min-h-[48px] rounded-xl bg-[var(--hero-bg)] border border-[var(--brand-gold)]/45 text-[var(--hero-fg)] text-sm font-black cursor-pointer hover:opacity-95 transition"
         >
           {primaryLabelAr}
         </button>

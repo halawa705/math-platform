@@ -69,16 +69,18 @@ export async function POST(req: Request) {
     }
 
     const exams = await sbSelect<{
+      grade_id?: string | null;
       duration_minutes?: number | null;
       status?: string | null;
       is_published?: boolean | null;
       expires_at?: string | null;
     }>(
-      `electronic_exams?exam_code=eq.${encodeURIComponent(examCode)}&select=duration_minutes,status,is_published,expires_at`
+      `electronic_exams?exam_code=eq.${encodeURIComponent(examCode)}&select=grade_id,duration_minutes,status,is_published,expires_at`
     );
     const exam = exams?.[0];
     if (
       !exam ||
+      (exam.grade_id && exam.grade_id !== session.gradeId) ||
       exam.status === "archived" ||
       exam.is_published === false ||
       (exam.expires_at && Date.parse(exam.expires_at) <= Date.now())

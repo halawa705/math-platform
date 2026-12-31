@@ -13,10 +13,12 @@ export function sanitizeRawSvgMarkupForEmbed(svgMarkup: string): string {
   let clean = svgMarkup
     .replace(/<script\b[\s\S]*?<\/script\s*>/gi, "")
     .replace(/<script\b[^>]*\/\s*>/gi, "")
+    .replace(/<style\b[\s\S]*?<\/style\s*>/gi, "")
+    .replace(/<style\b[^>]*\/\s*>/gi, "")
     .replace(/<foreignObject\b[\s\S]*?<\/foreignObject\s*>/gi, "")
     .replace(/<foreignObject\b[^>]*\/\s*>/gi, "")
-    .replace(/<(iframe|object|embed)\b[\s\S]*?<\/\1\s*>/gi, "")
-    .replace(/<(iframe|object|embed)\b[^>]*\/\s*>/gi, "");
+    .replace(/<(iframe|object|embed|animate|animateTransform|animateMotion|set|use)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<(iframe|object|embed|animate|animateTransform|animateMotion|set|use)\b[^>]*\/?\s*>/gi, "");
 
   // إزالة معالجات الأحداث المضمنة (مثل onload="..." أو onclick=...)
   clean = clean.replace(
@@ -24,13 +26,13 @@ export function sanitizeRawSvgMarkupForEmbed(svgMarkup: string): string {
     ""
   );
 
-  // إزالة روابط javascript: أو data:text/html داخل href / xlink:href / style
+  // إزالة روابط javascript: أو vbscript: أو data:text/html أو data:image/svg+xml أو المشفرة بـ entities
   clean = clean.replace(
-    /\s+(?:xlink:)?href\s*=\s*(?:"\s*(?:javascript|data\s*:\s*text\/html)[^"]*"|'\s*(?:javascript|data\s*:\s*text\/html)[^']*')/gi,
+    /\s+(?:xlink:)?href\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)|&#[0-9x]+;)[^"]*"|'\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)|&#[0-9x]+;)[^']*')/gi,
     ""
   );
   clean = clean.replace(
-    /url\(\s*['"]?\s*(?:javascript|data\s*:\s*text\/html)[^)]*\)/gi,
+    /url\(\s*['"]?\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml))[^)]*\)/gi,
     "none"
   );
 

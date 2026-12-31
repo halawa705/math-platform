@@ -81,7 +81,7 @@ export default function HonorRollPodium({
               <div
                 key={index}
                 className={`rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-muted)]/55 text-center space-y-1.5 ${
-                  isFirst ? "px-4 py-7 sm:order-2" : index === 1 ? "px-4 py-5 sm:order-1" : "px-4 py-4 sm:order-3"
+                  isFirst ? "px-4 py-7 order-1 sm:order-2" : index === 1 ? "px-4 py-5 order-2 sm:order-1" : "px-4 py-4 order-3 sm:order-3"
                 }`}
               >
                 <div className="w-8 h-8 mx-auto rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex items-center justify-center text-xs font-black text-[var(--text-secondary)]">
@@ -109,10 +109,10 @@ export default function HonorRollPodium({
               }}
               className={`rounded-2xl border text-center space-y-2 transition-transform ${
                 isFirst
-                  ? "px-4 pt-6 pb-5 border-[1.5px] shadow-sm sm:order-2"
+                  ? "px-4 pt-6 pb-5 border-[1.5px] shadow-sm order-1 sm:order-2"
                   : index === 1
-                    ? "px-4 pt-4 pb-4 sm:order-1"
-                    : "px-4 pt-3.5 pb-3.5 sm:order-3"
+                    ? "px-4 pt-4 pb-4 order-2 sm:order-1"
+                    : "px-4 pt-3.5 pb-3.5 order-3 sm:order-3"
               }`}
             >
               <div className="relative mx-auto w-fit">

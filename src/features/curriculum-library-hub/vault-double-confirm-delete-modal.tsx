@@ -30,13 +30,22 @@ export default function VaultDoubleConfirmDeleteModal({
 
   useEffect(() => {
     if (isOpen) setStep(1);
-  }, [isOpen]);
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onCancel]);
 
   if (!isOpen) return null;
 
   return (
     <div
       dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      aria-label="تأكيد المسح الجماعي"
       className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={onCancel}
     >

@@ -21,7 +21,8 @@ const text = new Map(files.map((f) => [f, fs.readFileSync(f, "utf8")]));
 
 function resolveSpec(from, spec) {
   let base;
-  if (spec.startsWith("@/")) base = path.join(ROOT, spec.slice(2));
+  if (spec.startsWith("@math-pdf-core/")) base = path.join(ROOT, "math-pdf-core", spec.slice(15));
+  else if (spec.startsWith("@/")) base = path.join(ROOT, spec.slice(2));
   else if (spec.startsWith(".")) base = path.resolve(path.dirname(from), spec);
   else return null;
   return [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")].find((c) => fileSet.has(c)) ?? null;

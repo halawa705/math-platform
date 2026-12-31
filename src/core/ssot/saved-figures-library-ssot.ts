@@ -83,14 +83,10 @@ function persistLocal(records: readonly SavedFigureLibraryRecord[]): void {
 async function pushToCloud(records: readonly SavedFigureLibraryRecord[]): Promise<void> {
   if (typeof window === "undefined") return;
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/platform_ssot_state?on_conflict=id`, {
+    await fetch("/api/teacher/ssot-state", {
       method: "POST",
-      headers: buildHeaders(),
-      body: JSON.stringify({
-        id: CLOUD_ROW_ID,
-        identity_json: { records },
-        updated_at: new Date().toISOString(),
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: CLOUD_ROW_ID, payload: { records } }),
     });
   } catch {
     // استمرار العمل دون تعطيل الواجهة عند غياب الاتصال
@@ -163,14 +159,15 @@ export async function pullSavedFiguresLibraryFromCloudSSOT(): Promise<readonly S
   if (typeof window === "undefined") return loadSavedFiguresLibrarySSOT();
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/platform_ssot_state?id=eq.${CLOUD_ROW_ID}&select=identity_json`,
-      { method: "GET", headers: buildHeaders() }
+      `/api/platform/public-state?key=${encodeURIComponent(CLOUD_ROW_ID)}`,
+      { method: "GET", cache: "no-store" }
     );
     if (!res.ok) return loadSavedFiguresLibrarySSOT();
-    const rows = (await res.json()) as Array<{
-      identity_json?: { records?: SavedFigureLibraryRecord[] };
-    }>;
-    const cloud = rows[0]?.identity_json?.records;
+    const json = (await res.json()) as {
+      success?: boolean;
+      data?: { records?: SavedFigureLibraryRecord[] } | null;
+    };
+    const cloud = json.data?.records;
     if (Array.isArray(cloud) && cloud.length > 0) {
       persistLocal(cloud);
       return cloud;

@@ -89,7 +89,7 @@ export default function StudioQuestionsEditorToolbar({
         />
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           {([["all", "الكل"], ["mcq", "اختر"], ["essay", "مقالي"]] as const).map(([val, lbl]) => (
-            <button key={val} type="button" onClick={() => onChangeKindFilter(val)} className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${kindFilter === val ? "bg-[var(--brand-gold)] text-white" : "bg-[var(--bg-surface-muted)] text-slate-700 dark:text-slate-300"}`}>
+            <button key={val} type="button" onClick={() => onChangeKindFilter(val)} className={`min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer shrink-0 ${kindFilter === val ? "bg-[var(--brand-gold)] text-[var(--brand-gold-fg)]" : "bg-[var(--bg-surface-muted)] text-slate-700 dark:text-slate-300"}`}>
               {lbl}
             </button>
           ))}

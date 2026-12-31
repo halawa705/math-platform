@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useState } from "react";
+import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import {
   loadPublishedRemedialWorksheetsForGradeSSOT,
@@ -116,13 +117,15 @@ export default function StudentPublishedRemedialWorksheetsCard({
                       className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5"
                     >
                       <div className="font-black text-[var(--text-primary)]">
-                        س{q.displayOrder}: {q.promptAr}
+                        س{q.displayOrder}:{" "}
+                        <SafeKaTeXBiDiMathRenderer text={q.promptAr} />
                       </div>
                       {q.choicesAr && q.choicesAr.length > 0 && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] font-bold text-[var(--text-secondary)]">
                           {q.choicesAr.map((c, idx) => (
                             <span key={idx}>
-                              ({CHOICE_LETTERS[idx] ?? idx + 1}) {c}
+                              ({CHOICE_LETTERS[idx] ?? idx + 1}){" "}
+                              <SafeKaTeXBiDiMathRenderer text={c} />
                             </span>
                           ))}
                         </div>

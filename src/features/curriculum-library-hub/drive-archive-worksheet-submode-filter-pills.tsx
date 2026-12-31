@@ -42,7 +42,7 @@ export default function DriveArchiveWorksheetSubmodeFilterPills({
           onClick={() => onChange(opt.id)}
           className={`min-h-[34px] px-3 rounded-xl text-[11px] font-black cursor-pointer shrink-0 transition-colors ${
             value === opt.id
-              ? "bg-[var(--brand-primary)] text-white"
+              ? "bg-[var(--brand-primary)] text-[var(--brand-primary-fg)]"
               : "bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]"
           }`}
         >

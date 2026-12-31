@@ -41,7 +41,7 @@ export async function GET(req: Request) {
     const cairo = getCairoDateParts();
     const cronSecret = process.env.CRON_SECRET?.trim();
     const authHeader = req.headers.get("authorization") ?? "";
-    const isCronAuthorized = !cronSecret || authHeader === `Bearer ${cronSecret}`;
+    const isCronAuthorized = Boolean(cronSecret) && authHeader === `Bearer ${cronSecret}`;
 
     let annualStudentWipe: {
       readonly executed: boolean;

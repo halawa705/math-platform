@@ -27,6 +27,7 @@ export default function StudentGradePocketFormulasCard({
     <section className="platform-card rounded-3xl p-4 sm:p-5 space-y-3 border-[var(--brand-gold)]/45">
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className="w-full flex items-center justify-between gap-2 text-right cursor-pointer"
       >

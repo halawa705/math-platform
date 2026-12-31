@@ -11,9 +11,28 @@ import {
   TEACHER_AUTH_COOKIE_NAME,
   TEACHER_AUTH_COOKIE_MAX_AGE,
 } from "@/core/auth/teacher-auth-server-ssot";
+import {
+  checkAuthRateLimit,
+  extractRequestClientIp,
+} from "@/core/auth/simple-auth-rate-limiter";
 
 export async function POST(request: Request) {
   try {
+    const ip = extractRequestClientIp(request);
+    const limit = checkAuthRateLimit({
+      bucketKey: `teacher-login:${ip}`,
+      maxAttempts: 12,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "محاولات كثيرة متتالية. انتظر قليلاً ثم حاول مجدداً.",
+        },
+        { status: 429 }
+      );
+    }
     const body = (await request.json()) as {
       username?: string;
       password?: string;

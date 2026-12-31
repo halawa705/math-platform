@@ -108,6 +108,7 @@ export default function StudentPersonalMistakesNotebook({
     <section className="platform-card rounded-3xl p-5 sm:p-6 space-y-3">
       <button
         type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
         className="w-full flex items-center justify-between gap-2 text-right cursor-pointer"
       >
@@ -143,7 +144,7 @@ export default function StudentPersonalMistakesNotebook({
                   <button
                     type="button"
                     onClick={() => onOpenExamReview(m.examId)}
-                    className="min-h-[30px] px-2.5 rounded-lg bg-[var(--hero-bg)] text-[var(--hero-fg)] text-[11px] font-black cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-lg bg-[var(--hero-bg)] text-[var(--hero-fg)] text-[11px] font-black cursor-pointer"
                   >
                     مراجعة الحل في الاختبار ⬅
                   </button>
