@@ -8,6 +8,7 @@
  */
 
 import type { MathBranchId } from "../ssot/math-branches-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
 import type { PrintableMathQuestionItem } from "../pdf-layout-engine/a4-vector-html-sheet-renderer";
 import { detectAndBuildAreaModelSvg } from "../geometry-engine/arithmetic-area-model/area-model-arithmetic-svg-builder";
 import { isStudentAskedToConstructAreaModel } from "../geometry-engine/arithmetic-area-model/area-model-decomposer-ssot";
@@ -38,6 +39,8 @@ export interface ParseNotebookLMWorksheetParams {
   readonly includeAnswerLines?: boolean;
   readonly gradeId?: string;
   readonly stage?: CurriculumStageKind;
+  readonly numeralMode?: NumeralDisplayMode;
+  readonly notationLanguage?: MathNotationLanguage;
 }
 
 interface ParsedWorksheetCore {
@@ -119,6 +122,9 @@ function buildQuestionItem(
         gradeId: params.gradeId,
         stage: params.stage,
         lessonTitleArabic,
+        figureId: `worksheet_struct_fig_${q.isWorkedExample ? "ex_" : ""}${q.questionNumber || idx + 1}`,
+        numeralMode: params.numeralMode,
+        notationLanguage: params.notationLanguage,
       })
     : {};
   const isWorkedEx = Boolean(q.isWorkedExample);

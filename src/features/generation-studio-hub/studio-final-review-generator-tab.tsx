@@ -14,7 +14,7 @@ import {
   type MathDifficultyLevel,
 } from "@math-pdf-core/ssot/math-difficulty-level-ssot";
 import { buildStandardDocumentTitleSSOT, type CurriculumUnitNode } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
-import { getDefaultNumeralAndNotationForGradeSSOT } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
+import { getDefaultNumeralAndNotationForGradeSSOT, type MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import { loadPersistedPDFPrintSettingsSSOT } from "@math-pdf-core/ssot/pdf-print-settings-ssot";
 import {
   buildFinalReviewNotebookLMPrompt,
@@ -26,7 +26,7 @@ import {
 import { mergeFinalReviewThreeStagesToPrintableItems } from "@math-pdf-core/ingestion/notebooklm-final-review-parser";
 import { auditFinalReviewStagesQuality } from "@math-pdf-core/ingestion/review-stages-quality-auditor";
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import { copyPromptAndOpenGradeNotebookLmSSOT } from "@/core/ssot/teacher-identity-ssot";
+import { copyPromptAndOpenGradeNotebookLmSSOT, loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import {
   loadStudioReviewSettingsSSOT,
   saveStudioReviewSettingsSSOT,
@@ -53,6 +53,8 @@ export interface StudioFinalReviewGeneratorTabProps {
   readonly gradeId?: string;
   readonly gradeNameAr?: string;
   readonly branchId?: MathBranchId;
+  readonly activeTerm?: 1 | 2;
+  readonly notationLanguage?: MathNotationLanguage;
   readonly unitTitleAr?: string;
   readonly branchNameAr: string;
   readonly units?: readonly CurriculumUnitNode[];
@@ -74,6 +76,7 @@ const STAGE_COPY = {
 
 export default function StudioFinalReviewGeneratorTab({
   gradeId = "prep-3", gradeNameAr = "الصف الثالث الإعدادي", branchId = "plane_geometry",
+  activeTerm, notationLanguage,
   unitTitleAr = "جميع وحدات المنهج", branchNameAr,
   units = [], selectedUnitIds = [], selectedLessonIds = [],
   targetedScopeText,
@@ -142,20 +145,22 @@ export default function StudioFinalReviewGeneratorTab({
   );
 
   useEffect(() => {
+    const resolvedTerm: 1 | 2 = activeTerm ?? (loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
     setPrompt(
       buildFinalReviewNotebookLMPrompt({
-        reviewScope: scope, stageNumber: activeStage, gradeId, gradeNameArabic: gradeNameAr, termNumber: 1, branchId,
+        reviewScope: scope, stageNumber: activeStage, gradeId, gradeNameArabic: gradeNameAr, termNumber: resolvedTerm, branchId,
         units, selectedUnitIds, selectedLessonIds,
         coveredUnitsTitlesArabic: unitTitleAr ? [unitTitleAr] : [],
         targetedScopeArabic: targetedScopeText,
         totalReviewQuestionsCount: Math.max(1, effectiveMcq + effectiveEssay),
         mcqCount: effectiveMcq, essayCount: effectiveEssay, difficultyLevel: difficulty,
+        notationLanguage,
         includeMcqExplanations,
         extractedStage1McqFingerprints: stage1Fingerprints, extractedStage2EssayQuestions: essays,
         customDirectivesArabic: debouncedDirectives,
       })
     );
-  }, [scope, activeStage, gradeId, gradeNameAr, branchId, units, selectedUnitIds, selectedLessonIds, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, includeMcqExplanations, stage1Fingerprints, essays, debouncedDirectives]);
+  }, [scope, activeStage, gradeId, gradeNameAr, activeTerm, notationLanguage, branchId, units, selectedUnitIds, selectedLessonIds, unitTitleAr, targetedScopeText, effectiveMcq, effectiveEssay, difficulty, includeMcqExplanations, stage1Fingerprints, essays, debouncedDirectives]);
 
   const buildPdf = (withStage3: boolean) => {
     persist({ savedReplies: replies });

@@ -48,7 +48,7 @@ export function healShatteredAnglesAndEquations(text: string): string {
       "\\angle \\text{$2}$"
     )
     .replace(
-      /\$(m\(\\angle\s*[^$\n)]+?)\$\s*المنعكسة(?:\s*\$\s*\)\s*(?:(\$)|(=[^$\n]+\$)))?/g,
+      /\$(m\(\\angle\s*[^$\n)]+?)\)?\$\s*المنعكسة(?:\s*\$\s*\)\s*(?:(\$)|(=[^$\n]+\$)))?/g,
       (_m, inner: string, _closeOnly: string | undefined, eqTail: string | undefined) =>
         eqTail
           ? `$${inner.trim()})$ المنعكسة $${eqTail.replace(/^\$/, "").trim()}`

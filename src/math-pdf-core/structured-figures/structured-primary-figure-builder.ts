@@ -72,10 +72,13 @@ export function buildStructuredPrimaryFigure(
     }
 
     case "analog_clock": {
-      const svg = buildMathAnalogClockSvgMarkup({
-        hour: spec.hour === 0 ? 12 : spec.hour > 12 ? spec.hour - 12 : spec.hour,
-        minute: spec.minute,
-      });
+      const svg = buildMathAnalogClockSvgMarkup(
+        {
+          hour: spec.hour === 0 ? 12 : spec.hour > 12 ? spec.hour - 12 : spec.hour,
+          minute: spec.minute,
+        },
+        numeralMode
+      );
       return wrapPrimaryIR(figureId, "primary_analog_clock", spec.title || "الساعة التناظرية", svg, notationLanguage);
     }
 

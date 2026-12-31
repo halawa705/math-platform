@@ -53,13 +53,32 @@ function canonicalizeSingleSegment(line: string): string {
   return tidied.replace(/@@DIAGRAM_TAG_(\d+)@@/g, (_m, idx: string) => diagramTags[Number(idx)] ?? "");
 }
 
+function splitMarkdownRowCellsMathSafe(inner: string): string[] {
+  const cells: string[] = [];
+  let inMath = false;
+  let start = 0;
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i];
+    if (ch === "$" && inner[i - 1] !== "\\") {
+      inMath = !inMath;
+    } else if (ch === "|" && !inMath) {
+      cells.push(inner.slice(start, i));
+      start = i + 1;
+    }
+  }
+  cells.push(inner.slice(start));
+  return cells;
+}
+
 function canonicalizeMathLine(line: string): string {
   if (/^\s*\|[\s\-:|]+\|\s*$/.test(line)) {
     return line.trim();
   }
   if (/^\s*\|.*\|\s*$/.test(line)) {
     const inner = line.trim().replace(/^\|/, "").replace(/\|$/, "");
-    const cells = inner.split("|").map((cell) => canonicalizeSingleSegment(cell.trim()).trim());
+    const cells = splitMarkdownRowCellsMathSafe(inner).map((cell) =>
+      canonicalizeSingleSegment(cell.trim()).trim()
+    );
     return `| ${cells.join(" | ")} |`;
   }
   return canonicalizeSingleSegment(line);

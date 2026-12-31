@@ -64,7 +64,11 @@ export default function CurriculumExplorerTreeTab({
             u.titleArabic.endsWith("الت") ||
             (u.orderIndex > 1 && u.lessons[0]?.titleArabic?.includes("الكسور العشرية"))
         );
-        if (local.length === 0 || hasCorruptedUnit) {
+        const localScopes = new Set(local.map((u) => `${u.gradeId}::t${u.termNumber === 2 ? 2 : 1}`));
+        const hasNewCloudScope = cloudUnits.some(
+          (u) => !localScopes.has(`${u.gradeId}::t${u.termNumber === 2 ? 2 : 1}`)
+        );
+        if (local.length === 0 || hasCorruptedUnit || hasNewCloudScope || cloudUnits.length !== local.length) {
           saveImportedCurriculumUnitsSSOT(cloudUnits);
           refreshUnits();
         }

@@ -167,6 +167,13 @@ export function markExamSubmissionsReviewedSSOT(examId: string): void {
     s.examId === examId ? { ...s, isReviewedByTeacher: true } : s
   );
   persistSubmissions(updated);
+  if (typeof window !== "undefined") {
+    void fetch("/api/exams/archive", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ examCode: examId, action: "mark_submissions_reviewed" }),
+    }).catch(() => {});
+  }
 }
 
 export function updateSubmissionManualGradesSSOT(params: {

@@ -32,7 +32,9 @@ export function bindLatinNamesAndSimilarity(line: string): string {
     (_m, vertex: string, r1: string | undefined, r2: string | undefined, value: string) => {
       const v = /[A-Z]/.test(vertex) ? vertex.trim() : `\\text{${vertex.trim()}}`;
       const ref = r1 || r2 ? " المنعكسة" : "";
-      return ` $m(\\angle ${v})$${ref} $= ${value}^\\circ$ `;
+      return ref
+        ? ` $m(\\angle ${v})$${ref} $= ${value}^\\circ$ `
+        : ` $m(\\angle ${v}) = ${value}^\\circ$ `;
     }
   );
   out = replaceOutsideMath(

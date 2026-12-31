@@ -143,11 +143,14 @@ export default function StudentLearningPortalView() {
     if (!ready) return;
     const refresh = () => {
       const latestIdentity = loadTeacherIdentitySSOT();
+      const activeTerm: 1 | 2 = latestIdentity.activeTermNumber === 2 ? 2 : 1;
       setFooterText(latestIdentity.footerText);
-      setMetric(getGradeAnalyticsAndHonorRollSSOT(studentGradeId, gradeName));
+      setMetric(getGradeAnalyticsAndHonorRollSSOT(studentGradeId, gradeName, activeTerm));
       setHistory(studentCode ? loadStudentExamHistorySSOT(studentCode) : []);
       setPersonalDiagnostics(
-        studentCode ? analyzeStudentPersonalDiagnosticsSSOT(studentCode, studentGradeId) : null
+        studentCode
+          ? analyzeStudentPersonalDiagnosticsSSOT(studentCode, studentGradeId, activeTerm)
+          : null
       );
       if (studentGradeId && studentCode && !isTeacherPreview) {
         const active = loadActiveExamsForGradeSSOT(studentGradeId);

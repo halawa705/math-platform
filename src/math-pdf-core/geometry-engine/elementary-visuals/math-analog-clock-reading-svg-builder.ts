@@ -4,7 +4,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (<= 60 سطراً).
  */
 
-import { toWesternNumeralsSSOT } from "../../ssot/numeral-and-unit-ssot";
+import { formatNumeralsByModeSSOT, toWesternNumeralsSSOT, type NumeralDisplayMode } from "../../ssot/numeral-and-unit-ssot";
 
 export const MODULE_ID_MATH_ANALOG_CLOCK_READING_SVG_BUILDER =
   "math_analog_clock_reading_svg_builder" as const;
@@ -29,7 +29,10 @@ function polar(cx: number, cy: number, r: number, deg: number): { x: number; y: 
   return { x: +(cx + r * Math.cos(rad)).toFixed(2), y: +(cy + r * Math.sin(rad)).toFixed(2) };
 }
 
-export function buildMathAnalogClockSvgMarkup(time: MathAnalogClockTime): string {
+export function buildMathAnalogClockSvgMarkup(
+  time: MathAnalogClockTime,
+  numeralMode: NumeralDisplayMode = "western"
+): string {
   const cx = 70;
   const cy = 70;
   const ticks: string[] = [];
@@ -42,7 +45,7 @@ export function buildMathAnalogClockSvgMarkup(time: MathAnalogClockTime): string
   const numerals: string[] = [];
   for (let n = 1; n <= 12; n++) {
     const p = polar(cx, cy, 43, n * 30);
-    numerals.push(`<text data-furniture="1" x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-size="11" font-weight="700" font-family="Cairo, sans-serif" fill="#0F172A">${n}</text>`);
+    numerals.push(`<text data-furniture="1" x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-size="11" font-weight="700" font-family="Cairo, sans-serif" fill="#0F172A">${formatNumeralsByModeSSOT(n, numeralMode)}</text>`);
   }
   const hourTip = polar(cx, cy, 28, (time.hour % 12) * 30 + time.minute * 0.5);
   const minTip = polar(cx, cy, 46, time.minute * 6);

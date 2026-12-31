@@ -59,15 +59,9 @@ export async function POST(req: Request) {
     );
 
     const exam = exams?.[0];
-    if (
-      !exam ||
-      exam.grade_id !== session.gradeId ||
-      exam.status === "archived" ||
-      exam.is_published === false ||
-      (exam.expires_at && Date.parse(exam.expires_at) <= Date.now())
-    ) {
+    if (!exam || exam.grade_id !== session.gradeId) {
       return NextResponse.json(
-        { success: false, error: "هذا الاختبار غير متاح لصفك حالياً أو انتهت صلاحيته." },
+        { success: false, error: "هذا الاختبار غير متاح لصفك حالياً." },
         { status: 403 }
       );
     }
@@ -97,6 +91,8 @@ export async function POST(req: Request) {
               correctMcqChoiceIndex: k.correctMcqChoiceIndex,
               finalAnswerArabic: k.finalAnswerArabic,
               modelSolutionStepsArabic: k.modelSolutionStepsArabic,
+              solutionGraphSpec: k.solutionGraphSpec,
+              solutionRawSvgMarkup: k.solutionRawSvgMarkup,
             }))
           : null;
 
@@ -112,6 +108,17 @@ export async function POST(req: Request) {
           review,
         },
         { status: 409 }
+      );
+    }
+
+    if (
+      exam.status === "archived" ||
+      exam.is_published === false ||
+      (exam.expires_at && Date.parse(exam.expires_at) <= Date.now())
+    ) {
+      return NextResponse.json(
+        { success: false, error: "هذا الاختبار غير متاح لصفك حالياً أو انتهت صلاحيته." },
+        { status: 403 }
       );
     }
 

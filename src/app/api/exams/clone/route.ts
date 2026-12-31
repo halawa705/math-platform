@@ -78,7 +78,8 @@ export async function POST(req: Request) {
     const titleAr = (body.newTitleAr || `${baseTitle} — دفعة جديدة`).trim();
     const durationMinutes = Math.max(5, Math.min(180, Number(body.durationMinutes) || srcExam?.duration_minutes || body.fallbackExam?.durationMinutes || 60));
     const availabilityDays = Math.max(1, Math.min(365, Number(body.availabilityDays) || 7));
-    const termNumber: 1 | 2 = body.termNumber === 2 || /_t2_/i.test(sourceExamCode) ? 2 : 1;
+    const termNumber: 1 | 2 =
+      body.termNumber === 1 ? 1 : body.termNumber === 2 ? 2 : /_t2_/i.test(sourceExamCode) ? 2 : 1;
 
     const nowMs = Date.now();
     const publishedAtIso = new Date(nowMs).toISOString();

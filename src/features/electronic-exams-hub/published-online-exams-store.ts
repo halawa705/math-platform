@@ -276,7 +276,7 @@ export function deleteOnlineExamSSOT(examId: string): void {
     void fetch("/api/exams/archive", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ examCode: examId, action: "archive" }),
+      body: JSON.stringify({ examCode: examId, action: "delete" }),
     });
   }
 }

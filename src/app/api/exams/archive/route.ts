@@ -11,6 +11,7 @@ import {
 } from "@/core/auth/teacher-auth-server-ssot";
 import {
   readCookieFromRequest,
+  sbDelete,
   sbInsert,
   sbPatch,
   sbSelect,
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
 
     const body = (await req.json()) as {
       examCode?: string;
-      action?: "archive" | "reactivate" | "update_settings";
+      action?: "archive" | "reactivate" | "update_settings" | "delete" | "mark_submissions_reviewed";
       titleAr?: string;
       durationMinutes?: number;
       availabilityDays?: number;
@@ -44,6 +45,22 @@ export async function POST(req: Request) {
         { success: false, error: "معرف الاختبار مفقود." },
         { status: 400 }
       );
+    }
+
+    if (body.action === "delete") {
+      await Promise.all([
+        sbDelete(`electronic_exams?exam_code=eq.${encodeURIComponent(examCode)}`),
+        sbDelete(`exam_answer_keys?exam_code=eq.${encodeURIComponent(examCode)}`),
+      ]);
+      return NextResponse.json({ success: true, status: "deleted" });
+    }
+
+    if (body.action === "mark_submissions_reviewed") {
+      await sbPatch(
+        `exam_submissions?exam_code=eq.${encodeURIComponent(examCode)}`,
+        { is_reviewed_by_teacher: true }
+      );
+      return NextResponse.json({ success: true, status: "reviewed" });
     }
 
     if (body.action === "reactivate" || body.action === "update_settings") {

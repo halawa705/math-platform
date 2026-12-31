@@ -33,6 +33,7 @@ export interface StudioExamOnlinePublishPanelProps {
     readonly durationMinutes: number;
     readonly availabilityDays: number;
     readonly revealAnswers: boolean;
+    readonly includeEssayPhotoQuestions?: boolean;
   }) => void;
 }
 
@@ -57,6 +58,7 @@ export default function StudioExamOnlinePublishPanel({
   const [preset, setPreset] = useState<"3" | "7" | "14" | "custom">("7");
   const [customDays, setCustomDays] = useState(5);
   const [revealAnswers, setRevealAnswers] = useState(true);
+  const [includeEssayPhotoQuestions, setIncludeEssayPhotoQuestions] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showErrorsWarning, setShowErrorsWarning] = useState(false);
 
@@ -147,6 +149,16 @@ export default function StudioExamOnlinePublishPanel({
           />
         </label>
 
+        <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--bg-surface-muted)]/70 text-xs font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer">
+          <span>تضمين الأسئلة المقالية مع السماح للطالب برفع صورة خطوات الحل</span>
+          <input
+            type="checkbox"
+            checked={includeEssayPhotoQuestions}
+            onChange={(e) => setIncludeEssayPhotoQuestions(e.target.checked)}
+            className="w-4 h-4 accent-[var(--brand-primary)]"
+          />
+        </label>
+
         {answerMismatchesCount > 0 && (
           <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-xs font-bold text-amber-950 dark:text-amber-100">
             ⚠️ تنبيه قبل النشر الإلكتروني: يوجد {answerMismatchesCount} سؤال به تعارض بين الإجابة النهائية وخطوات الحل — راجع بطاقة فحص الجودة بالأعلى لضمان دقة التصحيح الآلي للطلاب.
@@ -166,6 +178,7 @@ export default function StudioExamOnlinePublishPanel({
               durationMinutes,
               availabilityDays: days,
               revealAnswers,
+              includeEssayPhotoQuestions,
             });
           }}
           className="w-full min-h-[48px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black cursor-pointer shadow-sm"
@@ -194,6 +207,7 @@ export default function StudioExamOnlinePublishPanel({
                   durationMinutes,
                   availabilityDays: days,
                   revealAnswers,
+                  includeEssayPhotoQuestions,
                 });
               }}
               className="min-h-[40px] px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-black cursor-pointer"

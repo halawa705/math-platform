@@ -213,6 +213,7 @@ export default function StudentGradesLedgerTab({
       {!isTeacherPreview && (
         <StudentPersonalMistakesNotebook
           studentCode={studentCode}
+          termFilter={termFilter}
           onOpenExamReview={onOpenExamReview}
         />
       )}

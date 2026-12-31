@@ -158,7 +158,7 @@ export async function pullSavedFiguresLibraryFromCloudSSOT(): Promise<readonly S
       data?: { records?: SavedFigureLibraryRecord[] } | null;
     };
     const cloud = json.data?.records;
-    if (Array.isArray(cloud) && cloud.length > 0) {
+    if (Array.isArray(cloud)) {
       persistLocal(cloud);
       return cloud;
     }

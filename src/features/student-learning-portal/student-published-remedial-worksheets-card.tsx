@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from "react";
 import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
+import { sanitizeRawSvgMarkupForEmbed } from "@math-pdf-core/pdf-layout-engine/svg-raw-markup-sanitizer";
 import PlatformVectorIcon from "@/core/design-system/platform-vector-icon-registry";
 import {
   loadPublishedRemedialWorksheetsForGradeSSOT,
@@ -120,6 +121,14 @@ export default function StudentPublishedRemedialWorksheetsCard({
                         س{q.displayOrder}:{" "}
                         <SafeKaTeXBiDiMathRenderer text={q.promptAr} />
                       </div>
+                      {q.figureSvgMarkup && (
+                        <div
+                          className="my-2 p-2 rounded-xl bg-white border border-slate-200 max-w-[280px] mx-auto flex justify-center [&>svg]:max-w-full [&>svg]:h-auto"
+                          dangerouslySetInnerHTML={{
+                            __html: sanitizeRawSvgMarkupForEmbed(q.figureSvgMarkup),
+                          }}
+                        />
+                      )}
                       {q.choicesAr && q.choicesAr.length > 0 && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] font-bold text-[var(--text-secondary)]">
                           {q.choicesAr.map((c, idx) => (

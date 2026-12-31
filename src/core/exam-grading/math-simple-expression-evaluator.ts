@@ -59,10 +59,16 @@ export function evaluateSimpleMathExpression(input: string): number | null {
       }
       output.push(tk.v); prevIsValue = true;
     } else if (tk.t === "fn") {
-      if (prevIsValue) stack.push("*");
+      if (prevIsValue) {
+        while (stack.length && stack[stack.length - 1] !== "(" && PREC[stack[stack.length - 1]] >= PREC["*"]) output.push(stack.pop()!);
+        stack.push("*");
+      }
       stack.push(tk.v); prevIsValue = false;
     } else if (tk.t === "lp") {
-      if (prevIsValue) stack.push("*");
+      if (prevIsValue) {
+        while (stack.length && stack[stack.length - 1] !== "(" && PREC[stack[stack.length - 1]] >= PREC["*"]) output.push(stack.pop()!);
+        stack.push("*");
+      }
       stack.push("("); prevIsValue = false;
     } else if (tk.t === "rp") {
       while (stack.length && stack[stack.length - 1] !== "(") output.push(stack.pop()!);

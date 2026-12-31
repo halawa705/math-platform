@@ -45,6 +45,12 @@ export async function POST(req: Request) {
       );
     }
 
+    const ownerRows = await sbSelect<{ identity_json?: { activeTermNumber?: number } }>(
+      "platform_ssot_state?id=eq.owner_ssot&select=identity_json&limit=1"
+    );
+    const activeTermNumber: 1 | 2 =
+      ownerRows?.[0]?.identity_json?.activeTermNumber === 2 ? 2 : 1;
+
     const submissions = await sbSelect<SubmissionCleanupRow>(
       "exam_submissions?select=submission_code,exam_code,is_reviewed_by_teacher,answers_json"
     );
@@ -55,8 +61,8 @@ export async function POST(req: Request) {
 
     for (const row of submissions ?? []) {
       const examCode = String(row.exam_code || "");
-      const isTerm2 = /_t2_/i.test(examCode);
-      if (!row.is_reviewed_by_teacher && isTerm2) continue;
+      const rowTerm: 1 | 2 = /_t2_/i.test(examCode) ? 2 : 1;
+      if (!row.is_reviewed_by_teacher && rowTerm === activeTermNumber) continue;
 
       const stripped = stripProofPhotosFromAnswersJson(row.answers_json);
       if (!stripped.changed) continue;
@@ -79,7 +85,7 @@ export async function POST(req: Request) {
     let deletedDraftsCount = 0;
 
     for (const attempt of attemptRows ?? []) {
-      if (!isStaleExamAttemptStateRow(attempt, nowMs, true)) continue;
+      if (!isStaleExamAttemptStateRow(attempt, nowMs, activeTermNumber === 2)) continue;
       const ok = await sbDelete(
         `platform_ssot_state?id=eq.${encodeURIComponent(attempt.id)}`
       );

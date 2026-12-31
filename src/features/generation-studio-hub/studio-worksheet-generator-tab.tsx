@@ -193,10 +193,13 @@ export default function StudioWorksheetGeneratorTab(props: StudioWorksheetGenera
   };
 
   const handleRender = () => {
+    const printed = loadPersistedPDFPrintSettingsSSOT();
     const parsed = parseNotebookLMWorksheetResponse({
       rawText: reply, branchId, branchNameAr,
       lessonTitleArabic: subMode === "laws_encyclopedia" ? (lawsCustomLessonsAr.trim() || activeScopeDisplay) : activeScopeDisplay,
       includeAnswerLines, gradeId: subMode === "weakness_remediation" ? weakGradeId : gradeId,
+      notationLanguage: notationLanguage ?? printed.notationLanguage,
+      numeralMode: printed.numeralMode ?? (notationLanguage === "arabic" ? "eastern" : "western"),
     });
     if (parsed.length === 0) {
       setNotice("⚠️ لم يُتعرف على بنية الرد. تأكد من لصق رد نوت بوك كاملاً.");

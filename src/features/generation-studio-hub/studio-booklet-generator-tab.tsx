@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { MathBranchId } from "@math-pdf-core/ssot/math-branches-ssot";
+import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import { buildStandardDocumentTitleSSOT } from "@math-pdf-core/ssot/curriculum-hierarchy-ssot";
 import {
   buildBookletStageNotebookLMPrompt,
@@ -17,7 +18,7 @@ import {
 } from "@math-pdf-core/prompts/booklet-three-stages-prompt-builder";
 import { mergeBookletThreeStagesRepliesToPrintableItems } from "@math-pdf-core/ingestion/notebooklm-booklet-stages-merger";
 import type { PrintableMathQuestionItem } from "@math-pdf-core/pdf-layout-engine/a4-vector-html-sheet-renderer";
-import { copyPromptAndOpenGradeNotebookLmSSOT } from "@/core/ssot/teacher-identity-ssot";
+import { copyPromptAndOpenGradeNotebookLmSSOT, loadTeacherIdentitySSOT } from "@/core/ssot/teacher-identity-ssot";
 import {
   loadStudioBookletSettingsSSOT,
   saveStudioBookletSettingsSSOT,
@@ -41,6 +42,8 @@ export interface StudioBookletGeneratorTabProps {
   readonly gradeId?: string;
   readonly gradeNameAr?: string;
   readonly branchId?: MathBranchId;
+  readonly activeTerm?: 1 | 2;
+  readonly notationLanguage?: MathNotationLanguage;
   readonly unitTitleAr?: string;
   readonly lessonTitle: string;
   readonly lessonOrder?: number;
@@ -60,6 +63,7 @@ const STAGE_COPY = {
 
 export default function StudioBookletGeneratorTab({
   gradeId = "prep-3", gradeNameAr = "الصف الثالث الإعدادي", branchId = "plane_geometry",
+  activeTerm, notationLanguage,
   unitTitleAr = "الوحدة الثالثة", lessonTitle, lessonOrder = 15, branchNameAr,
   targetedScopeText,
   essayAnswerLinesCount, onChangeEssayAnswerLinesCount,
@@ -103,19 +107,21 @@ export default function StudioBookletGeneratorTab({
   const effectiveHwEssay = hwEssayEnabled ? hwEssay : 0;
 
   useEffect(() => {
+    const resolvedTerm: 1 | 2 = activeTerm ?? (loadTeacherIdentitySSOT().activeTermNumber === 2 ? 2 : 1);
     setPrompt(
       buildBookletStageNotebookLMPrompt({
-        stageNumber: activeStage, gradeId, gradeNameArabic: gradeNameAr, termNumber: 1, branchId,
+        stageNumber: activeStage, gradeId, gradeNameArabic: gradeNameAr, termNumber: resolvedTerm, branchId,
         unitTitleArabic: unitTitleAr, lessonTitleArabic: lessonTitle,
         targetedScopeArabic: targetedScopeText,
         solvedExamplesPerIdea: effectiveExamples, drillsPerIdea: effectiveDrills,
         homeworkMcqCount: effectiveHwMcq, homeworkEssayCount: effectiveHwEssay,
+        notationLanguage,
         includeMcqExplanations,
         extractedStage1Ideas: ideas, extractedStage2Questions: questions,
         customDirectivesArabic: directives.effectiveDirectives,
       })
     );
-  }, [activeStage, gradeId, gradeNameAr, branchId, unitTitleAr, lessonTitle, targetedScopeText, effectiveExamples, effectiveDrills, effectiveHwMcq, effectiveHwEssay, includeMcqExplanations, ideas, questions, directives.effectiveDirectives]);
+  }, [activeStage, gradeId, gradeNameAr, activeTerm, notationLanguage, branchId, unitTitleAr, lessonTitle, targetedScopeText, effectiveExamples, effectiveDrills, effectiveHwMcq, effectiveHwEssay, includeMcqExplanations, ideas, questions, directives.effectiveDirectives]);
 
   const buildPdf = (withStage3: boolean) => {
     const activeScope = targetedScopeText || lessonTitle;

@@ -267,14 +267,14 @@ export default function TeacherGenerationStudioView() {
           )}
           {activeTabId === "booklet" && (
             <StudioBookletGeneratorTab
-              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "الوحدة الثالثة"}
+              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} activeTerm={activeTerm} notationLanguage={notationLanguage} unitTitleAr={unitTitle || "الوحدة الثالثة"}
               lessonTitle={lessonTitle} lessonOrder={lessonOrder} branchNameAr={branch.nameArabic} targetedScopeText={targetedScopeText}
               essayAnswerLinesCount={essayAnswerLinesCount} onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount} onApplyBookletTitleToSheet={applyTitle} onApplyParsedQuestionsToSheet={applyQuestions}
             />
           )}
           {activeTabId === "review" && (
             <StudioFinalReviewGeneratorTab
-              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} unitTitleAr={unitTitle || "جميع وحدات المنهج"}
+              gradeId={gradeId} gradeNameAr={grade.nameArabic} branchId={branchId} activeTerm={activeTerm} notationLanguage={notationLanguage} unitTitleAr={unitTitle || "جميع وحدات المنهج"}
               branchNameAr={effectiveBranchDisplayAr} units={gradeUnits} selectedUnitIds={selectedUnitIds} selectedLessonIds={selectedLessonIds}
               targetedScopeText={targetedScopeText} essayAnswerLinesCount={essayAnswerLinesCount}
               onChangeEssayAnswerLinesCount={updateEssayAnswerLinesCount}
@@ -295,6 +295,7 @@ export default function TeacherGenerationStudioView() {
         {pane === "inspect" && (
           <StudioPrintableQuestionsVisualEditor
             questions={sheetQuestions} forms={sheetForms} branchId={branchId} gradeId={gradeId} notationLanguage={notationLanguage}
+            numeralMode={loadPersistedPDFPrintSettingsSSOT().numeralMode ?? (notationLanguage === "arabic" ? "eastern" : "western")}
             hasSavedDraft={hasSavedDraft} initialFocusQuestionId={editorFocusTarget?.questionId} initialFocusFormIdx={editorFocusTarget?.formIdx}
             focusNonce={editorFocusTarget?.nonce} onClearDraft={handleClearDraft} onUpdateQuestions={syncQuestions}
             onUpdateForms={(nextForms) => { setSheetForms(nextForms); persistDraftForTab(undefined, nextForms); }}

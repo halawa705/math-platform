@@ -50,7 +50,7 @@ export function resolveWordSafeMcqGridColumns(params: {
         ? 10
         : 14
       : hasCompoundMath
-        ? 14
+        ? 10
         : 18;
 
   const twoColLimit = isNarrowContext

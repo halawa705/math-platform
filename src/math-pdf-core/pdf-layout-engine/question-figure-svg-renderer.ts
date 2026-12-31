@@ -26,6 +26,35 @@ export interface RenderQuestionFigureSvgOptions {
   readonly editorialTextbookStyle?: boolean;
 }
 
+const WESTERN_DIGITS = "0123456789";
+const EASTERN_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+function localizeSvgTextNodeNumerals(
+  svg: string,
+  numeralMode: NumeralDisplayMode | undefined
+): string {
+  if (!numeralMode) return svg;
+  let insideSkipTag = false;
+  return svg.replace(/(<[^>]+>|[^<]+)/g, (chunk) => {
+    if (chunk.startsWith("<")) {
+      if (/^<(?:style|defs|script)\b/i.test(chunk) && !/\/>$/.test(chunk)) {
+        insideSkipTag = true;
+      } else if (/^<\/(?:style|defs|script)>/i.test(chunk)) {
+        insideSkipTag = false;
+      }
+      return chunk;
+    }
+    if (insideSkipTag) return chunk;
+    if (numeralMode === "eastern") {
+      return chunk.replace(/[0-9]/g, (d) => EASTERN_DIGITS[Number(d)] ?? d);
+    }
+    return chunk.replace(/[٠-٩]/g, (d) => {
+      const idx = EASTERN_DIGITS.indexOf(d);
+      return idx >= 0 ? WESTERN_DIGITS[idx] : d;
+    });
+  });
+}
+
 export function renderQuestionFigureSvg(
   question: {
     readonly geometryFigure?: CanonicalGeometryFigureIR;
@@ -38,7 +67,9 @@ export function renderQuestionFigureSvg(
   let rawSvg: string | null = null;
   if (question.rawSvgMarkup) {
     const sanitized = sanitizeRawSvgMarkupForEmbed(question.rawSvgMarkup);
-    rawSvg = sanitized || null;
+    rawSvg = sanitized
+      ? localizeSvgTextNodeNumerals(sanitized, options.numeralMode)
+      : null;
   } else {
     const geo = question.geometryFigure ?? question.attachedGeometryFigure;
     if (geo) {

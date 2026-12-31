@@ -290,9 +290,19 @@ export function analyzeGradeLatestAndCumulativeDiagnostics(
 
 export function analyzeStudentPersonalDiagnosticsSSOT(
   studentCode: string,
-  gradeId: string
+  gradeId: string,
+  termFilter?: "all" | 1 | 2
 ): StudentPersonalDiagnosticSummary {
-  const exams = loadAllPublishedExamsSSOT().filter((e) => !gradeId || e.gradeId === gradeId);
-  const submissions = loadAllExamSubmissionsSSOT();
+  const exams = loadAllPublishedExamsSSOT().filter((e) => {
+    if (gradeId && e.gradeId !== gradeId) return false;
+    if (termFilter === 1 || termFilter === 2) {
+      return resolveExamTermNumber(e) === termFilter;
+    }
+    return true;
+  });
+  const allowedExamIds = new Set(exams.map((e) => e.examId));
+  const submissions = loadAllExamSubmissionsSSOT().filter((s) =>
+    termFilter === 1 || termFilter === 2 ? allowedExamIds.has(s.examId) : true
+  );
   return computeStudentPersonalDiagnostics({ studentCode, exams, submissions });
 }

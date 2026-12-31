@@ -5,6 +5,7 @@
 import type { MathBranchId } from "../ssot/math-branches-ssot";
 import type { CanonicalGeometryFigureIR } from "../ssot/geometry-archetype-ssot";
 import type { CartesianGraphSpec } from "../ssot/cartesian-graph-spec-ssot";
+import type { MathNotationLanguage, NumeralDisplayMode } from "../ssot/numeral-and-unit-ssot";
 import { resolveStructuredFigureFromInput } from "../structured-figures/structured-figure-registry-orchestrator";
 import { detectAndBuildMathElementaryVisualFigure } from "../geometry-engine/elementary-visuals/math-elementary-visuals-dispatcher";
 import type { CurriculumStageKind } from "./unsolicited-diagram-guard";
@@ -21,15 +22,21 @@ export function resolveWorksheetItemDiagram(params: {
   readonly gradeId?: string;
   readonly stage?: CurriculumStageKind;
   readonly lessonTitleArabic?: string;
+  readonly figureId?: string;
+  readonly numeralMode?: NumeralDisplayMode;
+  readonly notationLanguage?: MathNotationLanguage;
 }): {
   readonly geometryFigure?: CanonicalGeometryFigureIR;
   readonly graphSpec?: CartesianGraphSpec;
   readonly rawSvgMarkup?: string;
   readonly figureDiagnosticsAr?: readonly string[];
 } {
+  const uniqueFigId = params.figureId || "worksheet_struct_fig";
   const structured = resolveStructuredFigureFromInput({
     rawText: params.diagramDesc || params.promptText,
-    figureId: "worksheet_struct_fig",
+    figureId: uniqueFigId,
+    notationLanguage: params.notationLanguage,
+    numeralMode: params.numeralMode,
     contextPromptArabic: params.promptText,
   });
   if (structured.handled) {
@@ -45,7 +52,7 @@ export function resolveWorksheetItemDiagram(params: {
   if (trimmedDesc && !EMPTY_DIAGRAM_DESC_RE.test(trimmedDesc)) {
     const isPrimary = params.stage === "primary" || Boolean(params.gradeId?.startsWith("prim"));
     if (isPrimary) {
-      const elemFig = detectAndBuildMathElementaryVisualFigure(trimmedDesc, "worksheet_elem_fig");
+      const elemFig = detectAndBuildMathElementaryVisualFigure(trimmedDesc, params.figureId || "worksheet_elem_fig");
       if (elemFig) {
         return {
           geometryFigure: elemFig,

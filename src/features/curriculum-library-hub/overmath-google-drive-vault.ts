@@ -268,7 +268,12 @@ export async function saveDocumentToOvermathDriveVaultAsync(
 ): Promise<{ readonly record: OvermathDriveArchivedRecord; readonly cloudSynced: boolean }> {
   const record = saveDocumentToOvermathDriveVault(input);
   const cloudSynced = await syncVaultArchiveToSupabaseCloud(loadOvermathDriveArchive());
-  if (typeof window !== "undefined" && record.gradeId) {
+  if (
+    typeof window !== "undefined" &&
+    record.gradeId &&
+    record.docKind !== "exam" &&
+    record.docKind !== "exam_forms"
+  ) {
     void fetch("/api/content/notify-published", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

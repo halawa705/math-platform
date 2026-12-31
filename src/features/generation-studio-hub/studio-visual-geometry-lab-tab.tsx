@@ -10,6 +10,7 @@
 import { useMemo, useState } from "react";
 import { resolveStructuredFigureFromInput } from "@math-pdf-core/structured-figures/structured-figure-registry-orchestrator";
 import { projectGeometryFigureToSVGMarkup } from "@math-pdf-core/geometry-engine/vector-svg-figure-projector";
+import { projectCartesianGraphToSVGMarkup } from "@math-pdf-core/geometry-engine/graph-compositor/graph-svg-projector";
 import { enhanceQuestionFigureSvgForPrint } from "@math-pdf-core/pdf-layout-engine/svg-monochrome-and-primary-print-enhancer";
 import type { CanonicalGeometryFigureIR } from "@math-pdf-core/ssot/geometry-archetype-ssot";
 import type { MathNotationLanguage } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
@@ -60,6 +61,7 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
   );
 
   const activeFigure = editedFigure ?? resolved.figure;
+  const numeralMode = notation === "arabic" ? "eastern" : "western";
   const rawSvg = activeFigure
     ? activeFigure.rawSvgMarkup ||
       projectGeometryFigureToSVGMarkup(activeFigure, {
@@ -67,10 +69,17 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
         heightPx: 220,
         strokeColorHex: monochromePrintSafe ? "#0F172A" : "#1E1B4B",
         accentColorHex: monochromePrintSafe ? "#334155" : "#0D9488",
-        numeralMode: notation === "arabic" ? "eastern" : "western",
+        numeralMode,
         notationLanguage: notation,
       })
-    : resolved.rawSvgMarkup || "";
+    : resolved.graphSpec
+      ? projectCartesianGraphToSVGMarkup(resolved.graphSpec, {
+          widthPx: 380,
+          heightPx: 220,
+          numeralMode,
+          notationLanguage: notation,
+        })
+      : resolved.rawSvgMarkup || "";
 
   const svgMarkup =
     rawSvg && (monochromePrintSafe || primaryStrokeBoost)
@@ -204,16 +213,20 @@ export default function StudioVisualGeometryLabTab({ gradeId }: StudioVisualGeom
       <StudioSavedFiguresLibraryDrawer
         currentFigurePayload={{
           geometryFigure: activeFigure,
+          graphSpec: resolved.graphSpec,
           rawSvgMarkup: svgMarkup || undefined,
           rawCardTag: cardText.trim(),
           defaultTitleAr: activeFigure?.titleArabic,
         }}
-        numeralMode={notation === "arabic" ? "eastern" : "western"}
+        numeralMode={numeralMode}
         notationLanguage={notation}
         onInsertFigure={(rec) => {
           if (rec.rawCardTag) {
             setCardText(rec.rawCardTag);
             setEditedFigure(undefined);
+          } else if (rec.graphSpec) {
+            setEditedFigure(undefined);
+            setCardText(`[شكل: ${JSON.stringify({ template: "cartesian_graph", ...rec.graphSpec })}]`);
           } else {
             setEditedFigure(rec.geometryFigure);
           }

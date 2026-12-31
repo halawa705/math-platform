@@ -84,7 +84,7 @@ export function buildNotebookLMFigureSchemaReferenceMarkdown(): string {
   الأوامر المعتمدة: \`midpoint\` | \`point_on_segment\` | \`foot_perpendicular\` | \`perp_offset\` | \`parallel_point\` (\`origin\`, \`vecFrom\`, \`vecTo\`, \`scale\`) | \`intersect_lines\` | \`tangent_points\` | \`bisector_point\` | \`extend_ray\` (\`from\`, \`through\`, \`scale\` أو \`distance\`).
   - مثال إقليدس (مثلث قائم مع مسقط عمود ومنتصف — بدون إحداثيات):
     \`[شكل: {"template":"geometry_scene","base":{"shape":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"6 سم","BC":"8 سم"}},"constructions":[{"op":"foot_perpendicular","id":"D","from":"B","line":["A","C"]},{"op":"midpoint","id":"E","from":"B","to":"C"}],"segments":[{"from":"B","to":"D","label":"؟"}],"angles":[{"vertex":"D","arm1":"B","arm2":"C","right":true}]}]\`
-  - مثال مضلعين ملتصقين أو مثلثين متطابقين (بدون إحداثيات):
+  - مثال مثلثين متطابقين (مرادف \`geometry_points\` مقبول كاسم بديل لـ \`geometry_scene\`):
     \`[شكل: {"template":"geometry_scene","polygons":[["A","B","C"],["A","C","D"]],"equal_sides":[["AB","AD"],["BC","DC"]],"angles":[{"vertex":"B","arm1":"A","arm2":"C","label":"70°"}]}]\`
 - **مجسم ثلاثي الأبعاد (\`solid_3d\`: \`cube\` | \`cuboid\` | \`cylinder\` | \`cone\` | \`pyramid\` | \`triangular_pyramid\` | \`prism\` | \`sphere\` | \`hemisphere\`):**
   \`[شكل: {"template":"solid_3d","solid":"cylinder","dimensions":{"radius":"7 سم","height":"10 سم"}}]\`

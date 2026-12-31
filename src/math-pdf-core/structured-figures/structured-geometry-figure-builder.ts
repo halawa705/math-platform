@@ -78,7 +78,7 @@ export function buildStructuredGeometryFigure(
   else if (spec.template === "parallel_zigzag") figure = buildStructuredParallelZigzagIR(spec, figureId, notationLanguage);
   else if (spec.template === "pythagoras_squares") figure = buildStructuredPythagorasSquaresIR(spec, figureId, notationLanguage, numeralMode);
   else if (spec.template === "polygon_regular") figure = buildStructuredPolygonRegularIR(spec, figureId, notationLanguage, contextPromptArabic);
-  else if (spec.template === "venn_diagram") figure = buildStructuredVennDiagramIR(spec, figureId, notationLanguage);
+  else if (spec.template === "venn_diagram") figure = buildStructuredVennDiagramIR(spec, figureId, notationLanguage, numeralMode);
   else if (spec.template === "circular_sector") figure = buildStructuredCircularSectorIR(spec, figureId, notationLanguage, numeralMode);
   else if (spec.template === "composite_rectilinear") figure = buildStructuredCompositeRectilinearIR(spec, figureId, notationLanguage, numeralMode);
   else if (spec.template === "vector_diagram") figure = buildStructuredVectorDiagramIR(spec, figureId, notationLanguage, numeralMode);

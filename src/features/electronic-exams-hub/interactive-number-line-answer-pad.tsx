@@ -74,6 +74,14 @@ export default function InteractiveNumberLineAnswerPad({
       return;
     }
 
+    if (rayDir === "neg_inf" && intervalStart !== null && clamped === intervalStart) {
+      setEndClosed((c) => !c);
+      return;
+    }
+    if (rayDir === "pos_inf" && intervalStart !== null && clamped === intervalStart) {
+      setStartClosed((c) => !c);
+      return;
+    }
     setRayDir("none");
     if (intervalStart === null || (intervalStart !== null && intervalEnd !== null)) {
       setIntervalStart(clamped);

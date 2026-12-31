@@ -12,7 +12,7 @@ import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-b
 import { ARABIC_CHOICE_LETTERS } from "@math-pdf-core/ssot/numeral-and-unit-ssot";
 import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
 import { computeFigureAspectFromVertices } from "@math-pdf-core/pdf-layout-engine/question-figure-box-size";
-import { loadAllPublishedExamsSSOT } from "@/features/electronic-exams-hub/published-online-exams-store";
+import { loadAllPublishedExamsSSOT, resolveExamTermNumber } from "@/features/electronic-exams-hub/published-online-exams-store";
 import { loadAllExamSubmissionsSSOT } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
 
 export const MODULE_ID_STUDENT_PERSONAL_MISTAKES_NOTEBOOK =
@@ -33,9 +33,11 @@ interface MistakeEntry {
 
 export default function StudentPersonalMistakesNotebook({
   studentCode,
+  termFilter = "all",
   onOpenExamReview,
 }: {
   readonly studentCode?: string;
+  readonly termFilter?: "all" | 1 | 2;
   readonly onOpenExamReview?: (examId: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -45,7 +47,12 @@ export default function StudentPersonalMistakesNotebook({
     const cleanCode = studentCode.trim().toUpperCase();
     const examsById = new Map(loadAllPublishedExamsSSOT().map((e) => [e.examId, e]));
     const subs = loadAllExamSubmissionsSSOT()
-      .filter((s) => s.studentCode.trim().toUpperCase() === cleanCode)
+      .filter((s) => {
+        if (s.studentCode.trim().toUpperCase() !== cleanCode) return false;
+        if (termFilter === "all") return true;
+        const exam = examsById.get(s.examId);
+        return exam ? resolveExamTermNumber(exam) === termFilter : true;
+      })
       .sort((a, b) => (b.submittedAtIso || "").localeCompare(a.submittedAtIso || ""));
 
     const list: MistakeEntry[] = [];
@@ -92,7 +99,7 @@ export default function StudentPersonalMistakesNotebook({
           studentAnswerLabelAr: studentAns,
           notationLanguage,
           numeralMode,
-          canOpenExam: exam.status === "active",
+          canOpenExam: true,
           figureSvg,
           imageUrl: q.imageUrl,
         });
@@ -100,7 +107,7 @@ export default function StudentPersonalMistakesNotebook({
       }
     }
     return list;
-  }, [studentCode]);
+  }, [studentCode, termFilter]);
 
   if (!studentCode || mistakes.length === 0) return null;
 

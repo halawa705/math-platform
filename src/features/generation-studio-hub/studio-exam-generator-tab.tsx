@@ -215,7 +215,7 @@ export default function StudioExamGeneratorTab({
     onApplyParsedQuestionsToSheet?.(qs.map((q) => mapToPrintable(q)));
   };
 
-  const handlePublish = async (p: { customTitleAr: string; durationMinutes: number; availabilityDays: number; revealAnswers: boolean }) => {
+  const handlePublish = async (p: { customTitleAr: string; durationMinutes: number; availabilityDays: number; revealAnswers: boolean; includeEssayPhotoQuestions?: boolean }) => {
     const rawQs = getActiveQuestions();
     if (rawQs.length === 0) { setPublishMsg("⚠️ الصق رد NotebookLM أولاً ليتم استخراج الأسئلة."); return; }
     const numeralMode = loadPersistedPDFPrintSettingsSSOT().numeralMode ?? "western";
@@ -228,11 +228,32 @@ export default function StudioExamGeneratorTab({
     try {
       const res = await fetch("/api/exams/publish", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ examCode, gradeId, gradeNameArabic: gradeNameAr, titleAr: finalTitle, lessonTitleAr: (targetedScopeText || lessonTitle || "").trim(), unitTitleAr: (unitTitleAr || "").trim(), termNumber: activeTerm, durationMinutes: p.durationMinutes, availabilityDays: p.availabilityDays, revealAnswers: p.revealAnswers, questions: qs }),
+        body: JSON.stringify({
+          examCode,
+          gradeId,
+          gradeNameArabic: gradeNameAr,
+          titleAr: finalTitle,
+          lessonTitleAr: (targetedScopeText || lessonTitle || "").trim(),
+          unitTitleAr: (unitTitleAr || "").trim(),
+          termNumber: activeTerm,
+          durationMinutes: p.durationMinutes,
+          availabilityDays: p.availabilityDays,
+          revealAnswers: p.revealAnswers,
+          includeEssayPhotoQuestions: Boolean(p.includeEssayPhotoQuestions),
+          questions: qs,
+        }),
       });
-      const data = (await res.json()) as { success: boolean; examCode?: string; excludedQuestionNumbers?: readonly number[]; };
-      if (res.ok && data.success && data.examCode) { examCode = data.examCode; excl = data.excludedQuestionNumbers ?? []; }
-    } catch { /* المتابعة بالحفظ المحلي */ }
+      const data = (await res.json()) as { success: boolean; examCode?: string; excludedQuestionNumbers?: readonly number[]; error?: string };
+      if (!res.ok || !data.success || !data.examCode) {
+        setPublishMsg(`⚠️ تعذر نشر الاختبار على الخادم: ${data.error || "تأكد من تسجيل الدخول والاتصال بالإنترنت."}`);
+        return;
+      }
+      examCode = data.examCode;
+      excl = data.excludedQuestionNumbers ?? [];
+    } catch {
+      setPublishMsg("⚠️ تعذر الاتصال بالخادم لنشر الاختبار — لم يُنشر للطلاب بعد، تحقق من الإنترنت وحاول مجدداً.");
+      return;
+    }
     const created = publishOnlineExamSSOT({
       examId: examCode, gradeId, gradeNameArabic: gradeNameAr, titleAr: finalTitle, termNumber: activeTerm,
       difficultyLevel: difficulty, durationMinutes: p.durationMinutes, availabilityDays: p.availabilityDays, questions: qs,

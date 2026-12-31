@@ -20,11 +20,13 @@ export function estimateVisualChoiceLength(choiceText: string): number {
   return choiceText
     .replace(/\$/g, "")
     .replace(/\\[()]/g, "")
-    .replace(/\\([{}])/g, "$1")
+    .replace(/\\\{/g, "\u0001")
+    .replace(/\\\}/g, "\u0002")
     .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "$1/$2")
     .replace(/\\sqrt\{([^}]+)\}/g, "√$1")
     .replace(/\\[a-zA-Z]+/g, "X")
     .replace(/[{}]/g, "")
+    .replace(/[\u0001\u0002]/g, "{")
     .trim().length;
 }
 

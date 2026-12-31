@@ -6,6 +6,7 @@
  * @invariant ملف ذري مستقل باسم فريد عالمياً وفق دستور المنصة (AGENTS.md) (< 190 سطراً).
  */
 
+import { useRef } from "react";
 import SafeKaTeXBiDiMathRenderer from "@math-pdf-core/math-renderer/safe-katex-bidi-math-renderer";
 import StudentVirtualMathKeypad from "@/features/electronic-exams-hub/student-virtual-math-keypad";
 import { renderQuestionFigureSvg } from "@math-pdf-core/pdf-layout-engine/question-figure-svg-renderer";
@@ -63,6 +64,7 @@ export default function ExamQuestionCard({
 }: ExamQuestionCardProps) {
   const fontScale = useStudentExamFontScale();
   const promptFontClass = resolveExamPromptFontClass(fontScale);
+  const shortAnswerInputRef = useRef<HTMLInputElement>(null);
   const notationLanguage = question.notationLanguage ?? "english";
   const numeralMode =
     question.numeralMode ?? (notationLanguage === "arabic" ? "eastern" : "western");
@@ -240,6 +242,7 @@ export default function ExamQuestionCard({
             />
           )}
           <input
+            ref={shortAnswerInputRef}
             type="text"
             disabled={isReadOnly}
             value={textVal}
@@ -251,9 +254,9 @@ export default function ExamQuestionCard({
             }
             className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[var(--brand-gold)]/45 disabled:opacity-80"
           />
-          {!isReadOnly && question.attachedGeometryFigure?.coordinateGrid?.enabled && (
+          {!isReadOnly && (question.attachedGeometryFigure?.coordinateGrid?.enabled || question.graphSpec || question.blankStudentAxisSvgMarkup) && (
             <ExamCoordinateAnswerDrawer
-              quadrantMode={question.attachedGeometryFigure.coordinateGrid.quadrantMode}
+              quadrantMode={question.attachedGeometryFigure?.coordinateGrid?.quadrantMode}
               notationLanguage={notationLanguage}
               numeralMode={numeralMode}
               onInsertAnswerText={(coords) => onChangeAnswer({ text: (textVal ? `${textVal} ` : "") + coords })}
@@ -272,7 +275,31 @@ export default function ExamQuestionCard({
               currentValue={textVal}
               notationLanguage={notationLanguage}
               numeralMode={numeralMode}
-              onInsertSymbol={(sym) => onChangeAnswer({ text: textVal + sym })}
+              onInsertSymbol={(sym) => {
+                const inputEl = shortAnswerInputRef.current;
+                const isPair = sym === "{}" || sym === "[]" || sym === "()" || sym === "][";
+                if (inputEl && typeof inputEl.selectionStart === "number" && typeof inputEl.selectionEnd === "number") {
+                  const start = inputEl.selectionStart;
+                  const end = inputEl.selectionEnd;
+                  const next = textVal.slice(0, start) + sym + textVal.slice(end);
+                  onChangeAnswer({ text: next });
+                  const nextCaret = isPair ? start + 1 : start + sym.length;
+                  window.requestAnimationFrame(() => {
+                    inputEl.focus();
+                    inputEl.setSelectionRange(nextCaret, nextCaret);
+                  });
+                } else {
+                  const next = textVal + sym;
+                  onChangeAnswer({ text: next });
+                  if (isPair && inputEl) {
+                    const nextCaret = textVal.length + 1;
+                    window.requestAnimationFrame(() => {
+                      inputEl.focus();
+                      inputEl.setSelectionRange(nextCaret, nextCaret);
+                    });
+                  }
+                }
+              }}
               onBackspace={() => onChangeAnswer({ text: textVal.slice(0, -1) })}
               onClear={() => onChangeAnswer({ text: "" })}
             />

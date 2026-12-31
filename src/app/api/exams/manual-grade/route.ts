@@ -60,10 +60,16 @@ export async function POST(req: Request) {
       `exam_submissions?submission_code=eq.${encodeURIComponent(submissionCode)}&select=submission_code,answers_json,result_json&limit=1`
     );
     const existing = rows?.[0];
+    if (!existing) {
+      return NextResponse.json(
+        { success: false, error: "لم يتم العثور على تسليم الطالب لتصحيحه." },
+        { status: 404 }
+      );
+    }
 
     const graded = applyManualGradesAndWipePhotos({
-      answersJson: existing?.answers_json ?? undefined,
-      resultJson: existing?.result_json ?? undefined,
+      answersJson: existing.answers_json ?? undefined,
+      resultJson: existing.result_json ?? undefined,
       gradesByQuestionId: body.gradesByQuestionId ?? {},
     });
 

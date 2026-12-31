@@ -90,7 +90,10 @@ export async function executeExamSubmitAction(params: {
     });
     if (!res.ok && res.status !== 409) return { ok: false, error: res.error || "تعذر تسليم الاختبار." };
     const pct = res.percentage ?? 0;
-    const items = res.items ?? [];
+    const serverResObj = (res as { result?: { items?: typeof res.items; totalEarnedMarks?: number; totalAllocatedMarks?: number } }).result;
+    const items = res.items ?? serverResObj?.items ?? [];
+    const earned = res.totalEarnedMarks ?? serverResObj?.totalEarnedMarks ?? 0;
+    const allocated = res.totalAllocatedMarks ?? serverResObj?.totalAllocatedMarks ?? 0;
     const usedAnswers = res.answersUsed ?? answers;
     recordStudentOnlineExamSubmissionSSOT({
       exam,
@@ -101,8 +104,8 @@ export async function executeExamSubmitAction(params: {
       answersJson: usedAnswers,
       resultJson: {
         items,
-        totalEarnedMarks: res.totalEarnedMarks ?? 0,
-        totalAllocatedMarks: res.totalAllocatedMarks ?? 0,
+        totalEarnedMarks: earned,
+        totalAllocatedMarks: allocated,
         percentage: pct,
       },
     });

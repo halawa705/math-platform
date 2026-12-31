@@ -106,6 +106,8 @@ function toLiveMathPreviewLatex(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return "";
   let s = trimmed
+    .replace(/\{/g, "\\{")
+    .replace(/\}/g, "\\}")
     .replace(/∛\(([^()]+)\)/g, "\\sqrt[3]{$1}")
     .replace(/√\(([^()]+)\)/g, "\\sqrt{$1}")
     .replace(/(\d+)\s+(\d+)\/(\d+)/g, "$1\\frac{$2}{$3}")

@@ -121,12 +121,19 @@ export async function POST(req: Request) {
     );
 
     if (existing && existing.length > 0) {
+      const resObj = existing[0].result_json as
+        | { items?: unknown[]; totalEarnedMarks?: number; totalAllocatedMarks?: number }
+        | null
+        | undefined;
       return NextResponse.json(
         {
           success: false,
           error: "تم احتساب محاولتك الرسمية الأولى مسبقاً؛ يمكنك التدرب الإضافي دون تغيير الدرجة.",
           percentage: existing[0].percentage,
           result: existing[0].result_json,
+          items: resObj?.items,
+          totalEarnedMarks: resObj?.totalEarnedMarks,
+          totalAllocatedMarks: resObj?.totalAllocatedMarks,
         },
         { status: 409 }
       );

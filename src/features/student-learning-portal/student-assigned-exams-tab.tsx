@@ -19,6 +19,7 @@ import {
 } from "@/features/electronic-exams-hub/published-online-exams-store";
 import {
   EXAM_SUBMISSIONS_UPDATED_EVENT,
+  findStudentSubmissionForExamSSOT,
   refreshExamSubmissionsFromSupabaseSSOT,
 } from "@/features/teacher-home-dashboard/grade-honor-roll-ssot";
 import { IDENTITY_UPDATED_EVENT_NAME } from "@/core/ssot/teacher-identity-ssot";
@@ -65,9 +66,18 @@ export default function StudentAssignedExamsTab({
   useEffect(() => {
     const syncLocal = () => {
       const allExams = loadAllPublishedExamsSSOT();
-      const list = isTeacherPreview
+      const baseActive = isTeacherPreview
         ? allExams.filter((e) => !gradeId || e.gradeId === gradeId || e.examId === initialExamId)
         : gradeId ? loadActiveExamsForGradeSSOT(gradeId) : [];
+      const submittedArchivedTarget =
+        !isTeacherPreview &&
+        initialExamId &&
+        studentCode &&
+        !baseActive.some((e) => e.examId === initialExamId) &&
+        findStudentSubmissionForExamSSOT(initialExamId, studentCode)
+          ? allExams.find((e) => e.examId === initialExamId)
+          : undefined;
+      const list = submittedArchivedTarget ? [submittedArchivedTarget, ...baseActive] : baseActive;
       setActiveExams(list);
       setArchivedLinkNotice(Boolean(!isTeacherPreview && initialExamId && !list.some((e) => e.examId === initialExamId) && allExams.some((e) => e.examId === initialExamId)));
       setSelectedExamId((prev) => (initialExamId && list.some((e) => e.examId === initialExamId) ? initialExamId : list.some((e) => e.examId === prev) ? prev : list[0]?.examId || ""));
@@ -136,8 +146,11 @@ export default function StudentAssignedExamsTab({
   };
 
   const handleSelectNavIndex = (targetIdx: number) => {
-    if (!submitted && isTraining && targetIdx > safeIdx && !isCurrentLocked) {
-      return;
+    if (!submitted && isTraining) {
+      const hasUnlockedEarlier = exam.questions
+        .slice(0, targetIdx)
+        .some((q) => !session.lockedQuestionIds.includes(q.questionId));
+      if (hasUnlockedEarlier) return;
     }
     setCurrentIdx(targetIdx);
   };
