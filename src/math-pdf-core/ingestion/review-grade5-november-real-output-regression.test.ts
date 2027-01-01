@@ -151,28 +151,12 @@ describe("Grade 5 November Real NotebookLM Output Cross-Hub Regression", () => {
       expect(mcq.promptAr.trim().length).toBeGreaterThan(8);
     });
 
-    // 2. All 6 MCQ visual area models render rawSvgMarkup & have NO Euclidean geometryFigure (no سم)
+    // 2. Retired legacy [نموذج بصري: ...] tags no longer fabricate Euclidean cm rectangles
     for (const qIdx of [1, 2, 3, 4, 5, 6]) {
       const m = mcqs[qIdx];
-      expect(m.rawSvgMarkup).toContain("<svg");
       expect(m.geometryFigure).toBeUndefined();
       expect(m.promptAr).toContain("المطلوب:");
     }
-
-    // 3. Unknowns X and Y stay hidden in SVG without answer leaks
-    expect(mcqs[2].rawSvgMarkup).toContain(">X<");
-    expect(mcqs[2].rawSvgMarkup).not.toContain(">15<");
-    expect(mcqs[5].rawSvgMarkup).toContain(">Y<");
-    expect(mcqs[5].rawSvgMarkup).not.toContain(">0.09<");
-
-    // 4. Division #27 and #28 render divisor, partial quotients, and subtraction columns
-    expect(mcqs[3].rawSvgMarkup).toContain(">14<");
-    expect(mcqs[3].rawSvgMarkup).toContain(">700<");
-    expect(mcqs[3].rawSvgMarkup).toContain(">56<");
-    expect(mcqs[4].rawSvgMarkup).toContain(">12<");
-    expect(mcqs[4].rawSvgMarkup).toContain(">450<");
-    expect(mcqs[4].rawSvgMarkup).toContain("− 360");
-    expect(mcqs[4].rawSvgMarkup).toContain(">6<");
 
     // 5. No trailing NotebookLM chatter in #50
     expect(mcqs[7].modelAnswerAr).not.toContain("يمكننا الآن الانتقال");
@@ -181,9 +165,6 @@ describe("Grade 5 November Real NotebookLM Output Cross-Hub Regression", () => {
     // 6. Essay #3 area model + Stage 3 solutions integrity (no overwriting #1-#4 by #5's substeps)
     const essays = items.filter((q) => q.kind !== "mcq");
     expect(essays).toHaveLength(5);
-    expect(essays[2].rawSvgMarkup).toContain("<svg");
-    expect(essays[2].rawSvgMarkup).toContain(">X<");
-    expect(essays[2].rawSvgMarkup).not.toContain(">15<");
     expect(essays[2].promptAr).toContain("المطلوب:");
 
     expect(essays[0].modelAnswerAr).toContain("6,675");

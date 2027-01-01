@@ -39,7 +39,6 @@ import {
 } from "./grade-honor-roll-ssot";
 import { subscribeToSupabaseRealtimeTables } from "@/core/supabase/supabase-realtime-submissions-channel";
 import HonorRollPodium from "./honor-roll-podium";
-import TeacherPinResetRequestsBanner from "./teacher-pin-reset-requests-banner";
 import TeacherPendingRegistrationsBanner from "./teacher-pending-registrations-banner";
 import CloudStorageHealthWarningCard from "./cloud-storage-health-warning-card";
 import GradeDeepDiagnosticAnalyticsPanel from "./grade-deep-diagnostic-analytics-panel";
@@ -201,8 +200,6 @@ export default function TeacherExecutiveDashboardView() {
         </section>
 
         <TeacherPendingRegistrationsBanner refreshTick={refreshTick} />
-
-        <TeacherPinResetRequestsBanner refreshTick={refreshTick} />
 
         <CloudStorageHealthWarningCard />
 

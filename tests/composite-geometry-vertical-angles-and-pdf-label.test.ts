@@ -59,7 +59,8 @@ describe("Track 2 — Composite Geometry & Prompt Guidance", () => {
     expect(en.length).toBeLessThan(800);
     expect(ar).toContain("[شكل:");
     expect(ar).toContain("[شكل: null]");
-    expect(en).toContain('"template":"triangle"');
+    expect(en).toContain("`triangle`");
+    expect(en).toContain("`geometry_scene`");
 
     const trigRes = resolveStructuredFigureFromInput({
       rawText: `[شكل: {"template":"triangle","vertices":["A","B","C"],"rightAt":"B","sides":{"AB":"3 سم","BC":"4 سم","AC":"5 سم"}}]`,

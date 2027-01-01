@@ -231,7 +231,7 @@ describe("Prep-1 Unit-1 Monthly/Final Review & Math Rendering Hardening", () => 
       "western"
     );
     expect(svgWestern).toContain("35%");
-    expect(svgWestern).toContain('<tspan direction="ltr" unicode-bidi="isolate">35%</tspan>');
+    expect(svgWestern).toContain('direction="ltr" unicode-bidi="isolate"');
 
     const svgEastern = buildPieChartSvgMarkup(
       {

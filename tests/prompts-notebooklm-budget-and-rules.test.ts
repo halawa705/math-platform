@@ -169,6 +169,13 @@ describe("NotebookLM Prompts — Compact Size Budget & Strict Pedagogical Rules"
         expect(text, `${name} must forbid الكتب الخارجية`).not.toContain("الكتب الخارجية");
         continue;
       }
+      if (name === "officialExam" || name === "onlineExam" || name.startsWith("examForms")) {
+        expect(text, `${name} missing التقييمات`).toContain("التقييمات");
+        expect(text, `${name} missing المدرسي`).toContain("المدرسي");
+        expect(text, `${name} missing المحافظات`).toContain("المحافظات");
+        expect(text, `${name} missing strict source limit`).toMatch(/يُمنع الخروج عنها أو التأليف|بلا خروج عنها/);
+        continue;
+      }
       expect(text, `${name} missing كتاب التقييمات`).toContain("كتاب التقييمات");
       expect(text, `${name} missing الكتاب المدرسي`).toContain("الكتاب المدرسي");
       expect(text, `${name} missing الإدارات والمحافظات`).toContain("الإدارات والمحافظات");
@@ -179,6 +186,10 @@ describe("NotebookLM Prompts — Compact Size Budget & Strict Pedagogical Rules"
   it("enforces intelligent exhaustive idea mapping without artificial min/max caps and without padding or omission", () => {
     for (const [name, text] of Object.entries(promptsMap)) {
       if (name === "curriculum") continue;
+      if (name === "officialExam" || name === "onlineExam" || name.startsWith("examForms")) {
+        expect(text, `${name} missing lesson distribution rule`).toMatch(/توزيع الدروس ومنع التكرار|توزيع متوازن|تنوع|منع التكرار/);
+        continue;
+      }
       expect(text, `${name} missing exhaustive spectrum rule`).toContain("تسلسل الدروس");
       expect(text, `${name} missing progression from basic to gifted`).toContain(
         "تأسيسي ← تطبيقي ← متفوقين"
@@ -204,7 +215,7 @@ describe("NotebookLM Prompts — Compact Size Budget & Strict Pedagogical Rules"
   it("enforces anti-repetition of ideas and mathematically unique MCQ answers with reasonable distractors", () => {
     for (const [name, text] of Object.entries(promptsMap)) {
       if (name === "curriculum") continue;
-      expect(text, `${name} missing anti-repetition rule`).toContain("فكرة رياضية مستقلة ومختلفة");
+      expect(text, `${name} missing anti-repetition rule`).toMatch(/فكرة رياضية مستقلة ومختلفة|بلا تكرار|فكرة مستقلة/);
       expect(text, `${name} missing MCQ mathematical accuracy rule`).toContain(
         "إجابة واحدة فقط صحيحة"
       );

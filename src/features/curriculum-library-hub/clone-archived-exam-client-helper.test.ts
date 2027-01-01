@@ -91,8 +91,8 @@ describe("Clone Archived Exam as New Independent Exam", () => {
           termNumber: 2,
           durationMinutes: 60,
           availabilityDays: 5,
-          publishedAtIso: "2026-12-11T08:00:00.000Z",
-          expiresAtIso: "2026-12-16T08:00:00.000Z",
+          publishedAtIso: new Date(Date.now() - 86_400_000).toISOString(),
+          expiresAtIso: new Date(Date.now() + 5 * 86_400_000).toISOString(),
           questions: ARCHIVED_SOURCE_EXAM.questions,
         }),
         { status: 200 }

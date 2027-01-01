@@ -22,7 +22,7 @@ describe("worksheet three modes, compact laws prompt & zero duplication", () => 
       durationMinutes: 25,
     });
 
-    expect(prompt).toContain("كل قانون في صف/سطر مستقل لوحده");
+    expect(prompt).toContain("كل قانون في صف مستقل");
     expect(prompt).toContain("(يُستخدم في:");
     expect(prompt).toContain("<br>مثال:");
   });
@@ -161,6 +161,7 @@ describe("worksheet three modes, compact laws prompt & zero duplication", () => 
     expect(prompt).toContain("كل قانون في صف/سطر مستقل لوحده");
     expect(prompt).toContain("(يُستخدم في:");
     expect(prompt).toContain("<br>مثال:");
+    expect(prompt).toContain("الفخ الشائع");
     expect(prompt).toContain("(2) أمثلة محلولة");
     expect(prompt).toContain("=== [EXAMPLE: 1]");
     expect(prompt).toContain("<br>مثال:");

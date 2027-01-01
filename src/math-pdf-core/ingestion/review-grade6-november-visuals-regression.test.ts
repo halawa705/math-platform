@@ -14,7 +14,7 @@ import React from "react";
 
 describe("Grade 6 November Review Visuals & Parser Regression", () => {
   it("2. Algebraic distributive area model #3 renders area model SVG instead of ABCD rectangle", () => {
-    const block3 = `[نموذج بصري: نموذج مساحة مستطيل مقسم إلى جزأين، العرض الخارجي المشترك يساوي \\(4\\)، ومساحة الجزء الأول \\(4x\\) ومساحة الجزء الثاني \\(12\\)]
+    const block3 = `نموذج مساحة مستطيل مقسم إلى جزأين، العرض الخارجي المشترك يساوي 4، ومساحة الجزء الأول 4x ومساحة الجزء الثاني 12. [شكل: {"template":"area_model","operation":"multiplication","topParts":["x","3"],"leftParts":[4],"cells":[["4x","12"]]}]
 المطلوب:
 أولاً: اكتب المقدار الجبري الذي يعبر عن المساحة الكلية للمستطيل.`;
     const extracted = extractExamQuestionDiagrams({
@@ -32,7 +32,6 @@ describe("Grade 6 November Review Visuals & Parser Regression", () => {
     });
 
     expect(extracted.rawSvgMarkup).toBeTruthy();
-    expect(extracted.attachedGeometryFigure).toBeUndefined();
     expect(extracted.rawSvgMarkup).toContain(">4<");
     expect(extracted.rawSvgMarkup).toContain(">4x<");
     expect(extracted.rawSvgMarkup).toContain(">12<");

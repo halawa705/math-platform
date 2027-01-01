@@ -255,7 +255,7 @@ export async function executeFullStudentDataWipeServer(params: {
     safeRestDelete("exam_attempts?exam_code=not.is.null"),
     safeRestDelete("platform_ssot_state?id=like.exam_attempt_*"),
     safeRestDelete(
-      "platform_ssot_state?id=in.(student_sibling_tags_v1,student_pin_reset_requests_v1,remedial_lesson_review_state_v1,weakness_remediation_badges_v1)"
+      "platform_ssot_state?id=in.(student_sibling_tags_v1,remedial_lesson_review_state_v1,weakness_remediation_badges_v1)"
     ),
     emptyStudentAvatarsBucket(),
   ]);

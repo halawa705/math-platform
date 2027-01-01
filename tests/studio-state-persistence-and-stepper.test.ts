@@ -87,7 +87,7 @@ describe("Studio State Persistence SSOT — Browser State Memory", () => {
     expect(exam.mcqCount).toBe(10);
     expect(exam.proofEnabled).toBe(false);
     expect(exam.isOnlineMode).toBe(true);
-    expect(exam.difficulty).toBe("olympiad_challenge");
+    expect(exam.difficulty).toBe("gifted");
     expect(exam.includeUnitFocusWeightsInPrompt).toBe(false);
   });
 

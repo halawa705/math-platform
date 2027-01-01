@@ -83,7 +83,7 @@ describe("parseNotebookLMExamQuestionsToIR — English bracketed tags & governor
     expect(localizeCanonicalLatex("738 - 218 = \\dots", "eastern", "english")).toBe("\\dots = ٢١٨ - ٧٣٨");
     expect(localizeCanonicalLatex("1000 - 347 = \\dots", "eastern", "english")).toBe("\\dots = ٣٤٧ - ١٠٠٠");
     expect(localizeCanonicalLatex("24 \\div 6 = 4", "eastern", "english")).toBe("٤ = ٦ \\div ٢٤");
-    expect(localizeCanonicalLatex("5^2 - 10 \\div 2", "eastern", "english")).toBe("٢ \\div ١٠ - ٥^٢");
+    expect(localizeCanonicalLatex("5^2 - 10 \\div 2", "eastern", "english")).toBe("٥^٢ - ١٠ \\div ٢");
     expect(localizeCanonicalLatex("7 > 5", "eastern", "english")).toBe("٥ < ٧");
 
     // بينما في وضع الأرقام الغربية تظل كما هي من اليسار لليمين

@@ -3,7 +3,10 @@ import type { Metadata, Viewport } from "next";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import GlobalHorizontalScrollEnhancer from "@/components/global-ui/global-horizontal-scroll-enhancer";
-import { SELF_HOSTED_ARABIC_FONTS_CLASS_NAME } from "./self-hosted-arabic-fonts-registry";
+import {
+  SELF_HOSTED_ARABIC_FONTS_CLASS_NAME,
+  SELF_HOSTED_ARABIC_FONTS_STYLE,
+} from "./self-hosted-arabic-fonts-registry";
 
 function resolveSiteMetadataBase(): URL {
   const raw =
@@ -69,6 +72,7 @@ export default function RootPlatformLayout({
       dir="rtl"
       suppressHydrationWarning
       className={SELF_HOSTED_ARABIC_FONTS_CLASS_NAME}
+      style={SELF_HOSTED_ARABIC_FONTS_STYLE}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_THEME_SCRIPT }} />

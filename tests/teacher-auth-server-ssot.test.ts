@@ -7,9 +7,7 @@ import {
   getHmacCryptoKey,
 } from "../src/core/auth/teacher-auth-server-ssot";
 import {
-  createPinResetToken,
   createStudentSessionToken,
-  verifyPinResetToken,
   verifyStudentSessionToken,
 } from "../src/core/auth/student-auth-server-ssot";
 
@@ -65,7 +63,7 @@ describe("teacher-auth-server-ssot", () => {
     expect(await verifyTeacherSessionToken(`${noExpPayload}.${noExpSig}`)).toBe(false);
   });
 
-  it("creates and verifies student session tokens and single-purpose pin reset tokens", async () => {
+  it("creates and verifies student session tokens", async () => {
     const studentToken = await createStudentSessionToken("MATH-1001", "prep-3");
     const session = await verifyStudentSessionToken(studentToken);
     expect(session).toEqual({ studentCode: "MATH-1001", gradeId: "prep-3" });
@@ -76,11 +74,5 @@ describe("teacher-auth-server-ssot", () => {
 
     const teacherToken = await createTeacherSessionToken("teacher_halawa");
     expect(await verifyStudentSessionToken(teacherToken)).toBeNull();
-
-    const resetToken = await createPinResetToken("MATH-1001");
-    expect(await verifyPinResetToken(resetToken, "MATH-1001")).toBe(true);
-    expect(await verifyPinResetToken(resetToken, "math-1001")).toBe(true);
-    expect(await verifyPinResetToken(resetToken, "MATH-9999")).toBe(false);
-    expect(await verifyPinResetToken(studentToken, "MATH-1001")).toBe(false);
   });
 });

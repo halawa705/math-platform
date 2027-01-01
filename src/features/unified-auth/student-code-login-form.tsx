@@ -21,10 +21,6 @@ import {
   attemptNewStudentRegistration,
   attemptStudentOrTeacherLogin,
 } from "./student-auth-submission-helper";
-import StudentPinResetInlinePanel, {
-  type ApprovedResetStudentInfo,
-} from "./student-pin-reset-inline-panel";
-import StudentQuickZeroPinResetPanel from "./student-quick-zero-pin-reset-panel";
 import StudentRegistrationSuccessCard from "./student-registration-success-card";
 import StudentUnifiedRegistrationFields from "./student-unified-registration-fields";
 
@@ -63,9 +59,6 @@ export default function StudentCodeLoginForm({
 
   const [newlyCreatedStudent, setNewlyCreatedStudent] = useState<RegisteredStudentRecordSSOT | null>(null);
   const [isPendingApproval, setIsPendingApproval] = useState(false);
-  const [isResetOpen, setIsResetOpen] = useState(false);
-  const [isQuickZeroOpen, setIsQuickZeroOpen] = useState(false);
-  const [approvedResetStudent, setApprovedResetStudent] = useState<ApprovedResetStudentInfo | null>(null);
   const [showLoginPin, setShowLoginPin] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -94,11 +87,6 @@ export default function StudentCodeLoginForm({
       if (out.kind === "teacher") {
         if (onDirectTeacherLogin) onDirectTeacherLogin();
         else onStealthCodeDetected();
-        return;
-      }
-      if (out.kind === "requires_new_pin") {
-        setApprovedResetStudent(out.student);
-        setIsResetOpen(true);
         return;
       }
       if (out.kind === "error") {
@@ -175,8 +163,6 @@ export default function StudentCodeLoginForm({
               setMode(tab.id);
               setErrorMsg(null);
               setDuplicateDetected(false);
-              setIsQuickZeroOpen(false);
-              setIsResetOpen(false);
             }}
             className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               mode === tab.id
@@ -207,63 +193,15 @@ export default function StudentCodeLoginForm({
               >
                 تسجيل الدخول بحسابي
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsQuickZeroOpen(true);
-                  setIsResetOpen(false);
-                  setErrorMsg(null);
-                  setDuplicateDetected(false);
-                }}
-                className="min-h-[36px] px-3 rounded-lg bg-[var(--brand-gold)] text-[var(--brand-gold-fg)] text-[11px] font-black cursor-pointer"
-              >
-                إعادة تعيين كلمة السر إلى 000000
-              </button>
+              <span className="text-[11px] font-bold text-[var(--text-secondary)] self-center">
+                لاستعادة كلمة السر استخدم تطبيق الطالب (Academy Nexus)
+              </span>
             </div>
           )}
         </div>
       )}
 
-      {isQuickZeroOpen ? (
-        <StudentQuickZeroPinResetPanel
-          enabledGrades={enabledGrades}
-          initialFullName={fullNameAr}
-          initialParentPhone={regParentPhone || codeOrPhone}
-          initialGradeId={regGradeId}
-          onTempZeroReady={(student) => {
-            setIsQuickZeroOpen(false);
-            setApprovedResetStudent(student);
-            setIsResetOpen(true);
-            setErrorMsg(null);
-          }}
-          onCancel={() => setIsQuickZeroOpen(false)}
-        />
-      ) : isResetOpen ? (
-        <div className="space-y-2.5">
-          <StudentPinResetInlinePanel
-            initialApprovedStudent={approvedResetStudent}
-            rememberMe={rememberMe}
-            onResetCompleted={(student) => onStudentSubmit(student)}
-            onCancel={() => {
-              setIsResetOpen(false);
-              setApprovedResetStudent(null);
-              setErrorMsg(null);
-            }}
-          />
-          {!approvedResetStudent && (
-            <button
-              type="button"
-              onClick={() => {
-                setIsResetOpen(false);
-                setIsQuickZeroOpen(true);
-              }}
-              className="w-full py-2 text-xs font-black text-[var(--brand-gold)] hover:underline cursor-pointer"
-            >
-              أو صفّر كلمة السر مؤقتاً إلى (000000) فوراً بنفسك
-            </button>
-          )}
-        </div>
-      ) : mode === "login" ? (
+      {mode === "login" ? (
         <form onSubmit={handleLoginSubmit} className="space-y-3.5">
           <div>
             <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
@@ -297,7 +235,7 @@ export default function StudentCodeLoginForm({
               </button>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             <label className="flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)] cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -307,17 +245,9 @@ export default function StudentCodeLoginForm({
               />
               <span>تذكرني على هذا الجهاز</span>
             </label>
-            <button
-              type="button"
-              onClick={() => {
-                setApprovedResetStudent(null);
-                setIsResetOpen(true);
-                setErrorMsg(null);
-              }}
-              className="min-h-[40px] inline-flex items-center text-xs font-black text-[var(--brand-gold)] hover:underline cursor-pointer"
-            >
-              نسيت الرقم السري أو الكود؟
-            </button>
+            <span className="text-[11px] font-bold text-[var(--text-secondary)]">
+              نسيت الرقم السري؟ استعده من تطبيق Academy Nexus
+            </span>
           </div>
           <button
             type="submit"

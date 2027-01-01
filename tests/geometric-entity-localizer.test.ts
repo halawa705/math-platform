@@ -196,10 +196,10 @@ describe("Geometric Entity Localizer — Arabic <-> Latin Synchronization", () =
     const healed = canonicalizeMathText(shattered);
     expect(healed).toBe("$m(\\angle \\text{أ جـ د}) + m(\\angle \\text{د جـ ب}) = 90^\\circ$");
 
-    // Shattered reflex angle
+    // Shattered reflex angle keeps Arabic qualifier outside KaTeX math mode for clean rendering
     const shatteredReflex = "$m(\\angle B)$ المنعكسة $) = 240^\\circ$";
     expect(canonicalizeMathText(shatteredReflex)).toBe(
-      "$m(\\angle B \\text{المنعكسة}) = 240^\\circ$"
+      "$m(\\angle B)$ المنعكسة = $240^\\circ$"
     );
     expect(
       localizeCanonicalLatex("m(\\angle B \\text{المنعكسة}) = 240^\\circ", "eastern", "arabic")
@@ -208,7 +208,7 @@ describe("Geometric Entity Localizer — Arabic <-> Latin Synchronization", () =
     // \therefore glued after Arabic prose + math token
     const gluedTherefore = "بما أن $\\angle A$ تتمم $\\angle B \\therefore m(\\angle A) + m(\\angle B) = 90^\\circ$";
     expect(canonicalizeMathText(gluedTherefore)).toBe(
-      "بما أن $\\angle A$ تتمم $\\angle B$ $\\therefore m(\\angle A) + m(\\angle B) = 90^\\circ$"
+      "بما أن $\\angle A$ تتمم $\\angle B$، $\\therefore m(\\angle A) + m(\\angle B) = 90^\\circ$"
     );
 
     // Parenthetical Arabic justification inside math keeps balanced parentheses in RTL prose

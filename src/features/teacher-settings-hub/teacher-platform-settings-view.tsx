@@ -24,7 +24,6 @@ import SettingsNotebooklmLinksSection from "./settings-notebooklm-links-section"
 import SettingsThemePaletteSection from "./settings-theme-palette-section";
 import SettingsGoogleDriveBridgeCard from "./settings-google-drive-bridge-card";
 import SettingsFcmNotificationsCard from "./settings-fcm-notifications-card";
-import SettingsStudentAnnouncementSection from "./settings-student-announcement-section";
 import SettingsRegistrationGateSection from "./settings-registration-gate-section";
 import SettingsAnnualWipeAndKeepaliveCard from "./settings-annual-wipe-and-keepalive-card";
 import { PLATFORM_UI_SSOT } from "@/core/design-system/velvet-cream-surface-classes-ssot";
@@ -98,14 +97,6 @@ export default function TeacherPlatformSettingsView() {
           defaultOpen
         >
           <SettingsPlatformLogoSection identity={identity} onChange={applyAndPersist} />
-        </StudioCollapsibleSectionCard>
-
-        <StudioCollapsibleSectionCard
-          icon="sparkles"
-          titleAr="رسالة المعلم اليومية (تزامن تطبيق Academy Nexus)"
-          summaryAr={identity.studentAnnouncementText?.trim() ? "رسالة نشطة تُرسل للتطبيق" : "لا توجد رسالة نشطة"}
-        >
-          <SettingsStudentAnnouncementSection identity={identity} onChange={applyAndPersist} />
         </StudioCollapsibleSectionCard>
 
         <StudioCollapsibleSectionCard

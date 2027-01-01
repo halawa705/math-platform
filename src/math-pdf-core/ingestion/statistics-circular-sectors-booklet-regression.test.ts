@@ -283,7 +283,7 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
       unitTitleArabic: "الوحدة الرابعة: الإحصاء",
       stage: "preparatory",
     });
-    expect(guidance).toContain("بطاقة الرسم والجدول الإحصائي");
+    expect(guidance).toContain("بطاقة الرسم والجدول");
     expect(guidance).toContain("[شكل: {...}]");
     expect(guidance).not.toContain("[رسم إحصائي:");
     expect(guidance.length).toBeLessThan(450);
@@ -383,6 +383,6 @@ describe("Circular Sectors & Statistics Booklet Regression & Cross-Grade Hardeni
     expect(prep).toContain("كاملة");
     expect(prim).toContain("كاملة");
     expect(func).toContain("كاملة");
-    expect(stat).toContain("كاملة");
+    expect(stat).toContain("box_plot");
   });
 });

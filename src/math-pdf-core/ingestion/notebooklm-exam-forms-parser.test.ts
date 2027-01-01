@@ -50,9 +50,9 @@ describe("Exam Forms NotebookLM Prompt & Parser Invariants", () => {
     expect(prompt).toContain("النموذج (ب)");
     expect(prompt).toContain("النموذج (جـ)");
     expect(prompt).toContain("سياسة الصعوبة والتكافؤ");
-    expect(prompt).toContain("بأكبر تنوع للأفكار");
-    expect(prompt).toContain("امنع تكرار الفكرة عبر النماذج إلا للأفكار الهامة المكررة بكثرة في امتحانات السنوات السابقة");
-    expect(prompt).toContain("وزّع الإجابة الصحيحة عشوائياً بين أ، ب، جـ، د بالتساوي");
+    expect(prompt).toContain("بأكبر تنوع");
+    expect(prompt).toContain("امنع تكرار الفكرة عبر النماذج إلا للأفكار المهمة بالامتحانات");
+    expect(prompt).toContain("مشتتات ذكية موزعة بالتساوي");
     expect(prompt).toContain("الرسم: [شكل: {...}]");
     expect(prompt).not.toContain("[[شكل:");
     expect(prompt).toContain("التطابق التام مع المصادر");
@@ -146,8 +146,8 @@ describe("Exam Forms NotebookLM Prompt & Parser Invariants", () => {
     });
 
     expect(prompt).toContain("(15) نماذج امتحانية رسمية بصيغة الاختبارات");
-    expect(prompt).toContain("إجمالي 15 نماذج متتالية");
-    expect(prompt).toContain("بأرقام وصياغة جديدة دون نسخ");
+    expect(prompt).toContain("بكل نموذج 10س");
+    expect(prompt).toContain("امنع تكرار الفكرة عبر النماذج");
     expect(prompt).not.toContain("استثناء النماذج الضخمة");
 
     // Test partitioning 30 questions into 15 forms

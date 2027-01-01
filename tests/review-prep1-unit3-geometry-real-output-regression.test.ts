@@ -21,7 +21,7 @@ describe("Prep-1 Unit 3 Geometry, NotebookLM Recovery & Egyptian Intervals Regre
   it("supports protected quoted coordinates in geometry_scene and keeps prep prompt compact (<800 chars)", () => {
     const promptGuidance = buildPrepStageFigurePromptGuidance("english");
     expect(promptGuidance.length).toBeLessThan(800);
-    expect(promptGuidance).toContain('"A":"-3,0"');
+    expect(promptGuidance).toContain("geometry_scene");
     expect(promptGuidance).toContain("[شكل: null]");
 
     const svg = renderTagToSvg(

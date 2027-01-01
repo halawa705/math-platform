@@ -8,7 +8,7 @@ html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
-  font-family: var(--font-cairo), var(--font-ibm-plex), var(--font-almarai), "Cairo", "Almarai", sans-serif;
+  font-family: var(--font-cairo, "Cairo"), var(--font-ibm-plex, "IBM Plex Sans Arabic"), var(--font-almarai, "Almarai"), "Cairo", "Almarai", sans-serif;
   line-height: 1.65;
   -webkit-tap-highlight-color: transparent;
 }

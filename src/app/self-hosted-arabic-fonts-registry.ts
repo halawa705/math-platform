@@ -72,6 +72,8 @@ const rakkas = Rakkas({
   variable: "--font-rakkas",
 });
 
+import type { CSSProperties } from "react";
+
 export const SELF_HOSTED_ARABIC_FONTS_CLASS_NAME = [
   almarai.variable,
   cairo.variable,
@@ -82,3 +84,14 @@ export const SELF_HOSTED_ARABIC_FONTS_CLASS_NAME = [
   scheherazadeNew.variable,
   rakkas.variable,
 ].join(" ");
+
+export const SELF_HOSTED_ARABIC_FONTS_STYLE: CSSProperties = {
+  "--font-almarai": almarai.style.fontFamily,
+  "--font-cairo": cairo.style.fontFamily,
+  "--font-ibm-plex": ibmPlexSansArabic.style.fontFamily,
+  "--font-readex-pro": readexPro.style.fontFamily,
+  "--font-tajawal": tajawal.style.fontFamily,
+  "--font-amiri": amiri.style.fontFamily,
+  "--font-scheherazade-new": scheherazadeNew.style.fontFamily,
+  "--font-rakkas": rakkas.style.fontFamily,
+} as CSSProperties;

@@ -459,7 +459,7 @@ describe("Term 1 / Term 2 Isolation & Lightweight In-Site Vault", () => {
     ).toBe(false);
   });
 
-  it("11. Builds per-grade term grades archive rows separated by Term 1 / Term 2 / All and ranks students", () => {
+  it("11. Builds per-grade term grades archive rows separated by Term 1 / Term 2 / All and ranks students", async () => {
     const realNow = Date.now();
     vi.spyOn(Date, "now").mockReturnValueOnce(realNow + 10).mockReturnValueOnce(realNow + 20);
 
@@ -513,10 +513,18 @@ describe("Term 1 / Term 2 Isolation & Lightweight In-Site Vault", () => {
     ]);
 
     const t1Honor = getGradeAnalyticsAndHonorRollSSOT("prep-2", "الصف الثاني الإعدادي", 1);
-    const t2Honor = getGradeAnalyticsAndHonorRollSSOT("prep-2", "الصف الثاني الإعدادي", 2);
     expect(t1Honor.completedExamsCount).toBe(1);
     expect(t1Honor.averageScorePercentage).toBe(95);
-    expect(t2Honor.completedExamsCount).toBe(2);
-    expect(t2Honor.topThreeHonorRoll[0]?.studentNameAr).toBe("سارة محمود");
+
+    const t2ActiveHonor = getGradeAnalyticsAndHonorRollSSOT("prep-2", "الصف الثاني الإعدادي", 2);
+    expect(t2ActiveHonor.completedExamsCount).toBe(2);
+    expect(t2ActiveHonor.averageScorePercentage).toBe(80);
+    // Honor roll crowns top 3 only once an exam is archived/ended
+    expect(t2ActiveHonor.topThreeHonorRoll).toHaveLength(0);
+
+    const { archiveOnlineExamSSOT } = await import("@/features/electronic-exams-hub/published-online-exams-store");
+    archiveOnlineExamSSOT(t2Exam.examId);
+    const t2EndedHonor = getGradeAnalyticsAndHonorRollSSOT("prep-2", "الصف الثاني الإعدادي", 2);
+    expect(t2EndedHonor.topThreeHonorRoll[0]?.studentNameAr).toBe("سارة محمود");
   });
 });

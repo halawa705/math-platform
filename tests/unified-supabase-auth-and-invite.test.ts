@@ -4,7 +4,6 @@ import {
   verifyStudentPinPbkdf2,
 } from "../src/core/auth/pbkdf2-student-pin-codec";
 import { sanitizeTeacherIdentity } from "../src/math-pdf-core/ssot/pdf-teacher-branding-contract";
-import { sendOwnerTelegramPendingRegistrationAlert } from "../src/core/notifications/owner-telegram-registration-alert-sender";
 import { isExamExpiringUnder24Hours } from "../src/core/notifications/exam-expiry-24h-alert-runner";
 
 describe("unified supabase auth, branding & alerts contract", () => {
@@ -25,19 +24,6 @@ describe("unified supabase auth, branding & alerts contract", () => {
     const withCode = sanitizeTeacherIdentity({ registrationInviteCode: "  HALAWA2026  " });
     expect(withCode.registrationInviteCode).toBe("HALAWA2026");
     expect(withCode.requireApprovalWithoutInviteCode).toBe(true);
-  });
-
-  it("skips Telegram owner registration alert silently when TELEGRAM_BOT_TOKEN is unset", async () => {
-    const prev = process.env.TELEGRAM_BOT_TOKEN;
-    delete process.env.TELEGRAM_BOT_TOKEN;
-    const sent = await sendOwnerTelegramPendingRegistrationAlert({
-      fullNameAr: "أحمد علي",
-      gradeNameAr: "الصف الثالث الإعدادي",
-      phone: "01012345678",
-      altNumericCode: "654321",
-    });
-    if (prev !== undefined) process.env.TELEGRAM_BOT_TOKEN = prev;
-    expect(sent).toBe(false);
   });
 
   it("detects exams expiring within 24 hours accurately", () => {

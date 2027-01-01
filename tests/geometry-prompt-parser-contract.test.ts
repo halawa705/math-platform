@@ -137,7 +137,7 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
       gradeId: "prim_grade_4",
       branchId: "plane_geometry",
     });
-    expect(primaryGuidance).toContain("بطاقة النماذج والأشكال للابتدائي");
+    expect(primaryGuidance).toContain("أشكال (بلا SVG)");
 
     // Prep Stage
     const prepGuidance = buildSmartGeometryPromptGuidance({
@@ -151,7 +151,7 @@ describe("Phase 1 Contract: Prompt Guidance Brevity and Zero-DSL", () => {
     const statGuidance = buildSmartGeometryPromptGuidance({
       branchId: "statistics_probability",
     });
-    expect(statGuidance).toContain("بطاقة الرسم والجدول الإحصائي");
+    expect(statGuidance).toContain("بطاقة الرسم والجدول");
 
     // Functions Branch
     const funcGuidance = buildSmartGeometryPromptGuidance({

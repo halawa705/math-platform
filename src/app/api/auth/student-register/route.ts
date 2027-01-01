@@ -30,7 +30,6 @@ import {
 } from "@/core/auth/simple-auth-rate-limiter";
 import { hashStudentPinPbkdf2 } from "@/core/auth/pbkdf2-student-pin-codec";
 import { mirrorApprovedMathStudentToNexus } from "@/core/integrations/nexus-owner-student-mirror-helper";
-import { sendOwnerTelegramPendingRegistrationAlert } from "@/core/notifications/owner-telegram-registration-alert-sender";
 import { SUPABASE_URL } from "@/core/supabase/supabase-config-ssot";
 import { buildSupabaseServerHeaders } from "@/core/supabase/supabase-server-auth-headers";
 
@@ -359,16 +358,6 @@ export async function POST(request: Request) {
     };
 
     if (!autoApproved) {
-      await sendOwnerTelegramPendingRegistrationAlert({
-        fullNameAr: fullName,
-        gradeNameAr,
-        phone: parentPhone,
-        studentPhone,
-        isFemale,
-        preferredGroupNameAr,
-        altNumericCode,
-        isSibling,
-      }).catch(() => false);
       return NextResponse.json(
         {
           success: true,

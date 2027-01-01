@@ -14,9 +14,9 @@ export const MODULE_ID_PDF_WATERMARK_ORNAMENTAL_SVG =
   "pdf_watermark_ornamental_svg" as const;
 
 const CALLIGRAPHY_FONT_STACKS: Record<WatermarkCalligraphyFontId, string> = {
-  scheherazade_new: "var(--font-scheherazade-new), 'Scheherazade New', var(--font-amiri), 'Amiri', serif",
-  amiri: "var(--font-amiri), 'Amiri', var(--font-scheherazade-new), 'Scheherazade New', serif",
-  rakkas: "var(--font-rakkas), 'Rakkas', var(--font-amiri), 'Amiri', serif",
+  scheherazade_new: "var(--font-scheherazade-new, 'Scheherazade New'), 'Scheherazade New', var(--font-amiri, 'Amiri'), 'Amiri', serif",
+  amiri: "var(--font-amiri, 'Amiri'), 'Amiri', var(--font-scheherazade-new, 'Scheherazade New'), 'Scheherazade New', serif",
+  rakkas: "var(--font-rakkas, 'Rakkas'), 'Rakkas', var(--font-amiri, 'Amiri'), 'Amiri', serif",
 };
 
 export interface PdfWatermarkOrnamentalSvgProps {

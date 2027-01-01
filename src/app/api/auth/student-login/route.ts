@@ -7,7 +7,6 @@
 
 import { NextResponse } from "next/server";
 import {
-  createPinResetToken,
   createStudentSessionToken,
   STUDENT_AUTH_COOKIE_MAX_AGE,
   STUDENT_AUTH_COOKIE_NAME,
@@ -17,7 +16,6 @@ import {
   extractRequestClientIp,
 } from "@/core/auth/simple-auth-rate-limiter";
 import { isStudentCodeSiblingServer } from "@/core/auth/exam-attempt-state-server-store";
-import { findStudentPinResetRequestServer } from "@/core/auth/student-pin-reset-server-store";
 import { normalizeStudentPhoneNumber } from "@/core/auth/student-phone-and-name-normalizer";
 import { sanitizePostgrestFilterValue } from "@/core/auth/postgrest-filter-value-sanitizer";
 import { verifyStudentPinPbkdf2 } from "@/core/auth/pbkdf2-student-pin-codec";
@@ -53,19 +51,15 @@ async function doesStudentRowMatchPin(
   return Boolean(row.pin_code && row.pin_code === pin);
 }
 
-async function buildRequiresRotationResponse(row: StudentLoginDbRow) {
-  const resetToken = await createPinResetToken(row.student_code);
-  return NextResponse.json({
-    success: false,
-    requiresNewPin: true,
-    resetToken,
-    student: {
-      studentCode: row.student_code,
-      altNumericCode: row.alt_numeric_code || row.student_code.replace(/^MATH-/i, ""),
-      fullNameAr: row.full_name,
-      gradeId: row.grade_id,
+function buildPinUpdateInAppResponse() {
+  return NextResponse.json(
+    {
+      success: false,
+      error:
+        "يلزم تحديث الرقم السري الخاص بك من تطبيق Academy Nexus أولاً، ثم العودة لتسجيل الدخول.",
     },
-  });
+    { status: 403 }
+  );
 }
 
 export async function POST(request: Request) {
@@ -160,15 +154,6 @@ export async function POST(request: Request) {
     let studentRow: StudentLoginDbRow = rows[0];
     if (rows.length > 1) {
       if (!pin) {
-        for (const r of rows) {
-          if (r.approval_status === "pending" || r.approval_status === "rejected" || r.is_active === false) {
-            continue;
-          }
-          const approvedReq = await findStudentPinResetRequestServer(r.student_code);
-          if (approvedReq?.status === "approved") {
-            return await buildRequiresRotationResponse(r);
-          }
-        }
         return NextResponse.json(
           {
             success: false,
@@ -183,15 +168,6 @@ export async function POST(request: Request) {
       );
       const pinMatches = pinMatchChecks.filter((x) => x.matched).map((x) => x.row);
       if (pinMatches.length === 0) {
-        for (const r of rows) {
-          if (r.approval_status === "pending" || r.approval_status === "rejected" || r.is_active === false) {
-            continue;
-          }
-          const approvedReq = await findStudentPinResetRequestServer(r.student_code);
-          if (approvedReq?.status === "approved") {
-            return await buildRequiresRotationResponse(r);
-          }
-        }
         return NextResponse.json(
           { success: false, error: "الرقم السري غير صحيح لأي من حسابات هذا الرقم." },
           { status: 401 }
@@ -209,30 +185,16 @@ export async function POST(request: Request) {
       }
       studentRow = pinMatches[0];
     } else {
-      const resetReq = await findStudentPinResetRequestServer(studentRow.student_code);
       const isAccountBlocked =
         studentRow.approval_status === "pending" ||
         studentRow.approval_status === "rejected" ||
         studentRow.is_active === false;
-      if (resetReq?.status === "approved" && !isAccountBlocked) {
-        return await buildRequiresRotationResponse(studentRow);
-      }
       const hasAnyPin = Boolean((studentRow.pin_hash && studentRow.pin_salt) || studentRow.pin_code);
       if (!hasAnyPin && !isAccountBlocked) {
-        return await buildRequiresRotationResponse(studentRow);
+        return buildPinUpdateInAppResponse();
       }
       const pinOk = hasAnyPin ? await doesStudentRowMatchPin(studentRow, pin) : false;
       if (hasAnyPin && !pinOk) {
-        if (resetReq?.status === "pending") {
-          return NextResponse.json(
-            {
-              success: false,
-              error:
-                "طلب استعادة الرقم السري الخاص بك ما زال بانتظار موافقة المعلم. جرّب الدخول فور موافقته.",
-            },
-            { status: 403 }
-          );
-        }
         return NextResponse.json(
           { success: false, error: "الرقم السري غير صحيح." },
           { status: 401 }
@@ -272,7 +234,7 @@ export async function POST(request: Request) {
     }
 
     if (studentRow.must_rotate_pin === true || pin === "000000") {
-      return await buildRequiresRotationResponse(studentRow);
+      return buildPinUpdateInAppResponse();
     }
 
     const isSibling = await isStudentCodeSiblingServer(studentRow.student_code);

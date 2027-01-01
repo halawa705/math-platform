@@ -29,8 +29,6 @@ export interface OwnerTeacherIdentity {
   readonly notebookLmUrlsByGradeTerm2: Readonly<Record<string, string>>;
   readonly googleDriveWebhookUrl?: string;
   readonly platformPalettePreset?: "velvet_navy" | "emerald_copper";
-  readonly studentAnnouncementText?: string;
-  readonly studentAnnouncementUpdatedAt?: string;
   readonly registrationInviteCode?: string;
   readonly requireApprovalWithoutInviteCode?: boolean;
   readonly autoAnnualStudentWipeEnabled?: boolean;
@@ -98,8 +96,6 @@ export function sanitizeTeacherIdentity(parsed: Partial<OwnerTeacherIdentity>): 
     googleDriveWebhookUrl: (parsed.googleDriveWebhookUrl ?? "").trim(),
     platformPalettePreset:
       parsed.platformPalettePreset === "emerald_copper" ? "emerald_copper" : "velvet_navy",
-    studentAnnouncementText: (parsed.studentAnnouncementText ?? "").trim(),
-    studentAnnouncementUpdatedAt: parsed.studentAnnouncementUpdatedAt || undefined,
     registrationInviteCode: (parsed.registrationInviteCode ?? "").trim(),
     requireApprovalWithoutInviteCode: parsed.requireApprovalWithoutInviteCode !== false,
     autoAnnualStudentWipeEnabled: parsed.autoAnnualStudentWipeEnabled !== false,

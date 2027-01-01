@@ -472,8 +472,9 @@ describe("Prep 2 Statistics (Ogive, Frequency Tables, Stem-Leaf, Pie, A4 Rails) 
     const multiSvg = multiRes.rawSvgMarkup ?? "";
     expect(multiSvg).toContain("تكرار النوع A");
     expect(multiSvg).toContain("تكرار النوع B");
-    expect(multiSvg).toContain(">13<");
-    expect(multiSvg).toContain(">9<");
+    expect(multiSvg).toContain(">3<");
+    expect(multiSvg).toContain(">5<");
+    expect(multiSvg).toContain(">4<");
   });
 
   it("17. Places Histogram Mode intersection dot strictly on BOTH diagonals & shows uniform bar-edge boundaries", () => {

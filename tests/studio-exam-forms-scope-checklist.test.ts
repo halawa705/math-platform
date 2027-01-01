@@ -110,7 +110,7 @@ describe("قائمة شيك بوكس الوحدات والدروس في النم
     expect(prompt).toContain("النسبة والتناسب");
     expect(prompt).toContain("دوال كثيرات الحدود");
     expect(prompt).toContain("التغير الطردي والعكسي");
-    expect(prompt).toContain("يُحظر تماماً وضع أي مسألة من أي درس تم النص على استثنائه");
+    expect(prompt).toContain("يُمنع المستثنى");
 
     // التحقق من ميزانية حجم البرومبت: البرومبت مضغوط ورشيق وغير متضخم
     expect(prompt.length).toBeLessThan(4000);

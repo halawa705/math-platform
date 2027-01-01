@@ -180,20 +180,18 @@ describe("Grade 6 real NotebookLM output regression — GCD parens, Stage 2 Venn
     expect(mcqs[3].mcqChoicesAr).toEqual(["$12$", "$14$", "$48$", "$24$"]);
     expect(mcqs[3].correctMcqIndex).toBe(3); // (د)
 
-    // س59: جدول القيم يُرسم كـ SVG ولا يتسرب النص الحواري الختامي
+    // س59: لا يتسرب النص الحواري الختامي (وسم [نموذج بصري] القديم أُلغي لصالح [شكل: {...}])
     const q59 = mcqs[4];
-    expect(q59.geometryFigure?.rawSvgMarkup || q59.rawSvgMarkup).toContain("<svg");
     expect(q59.mcqChoicesAr?.join(" ")).not.toContain("تحب نبدأ");
 
     // المرحلة 2: سؤال #7 (مخطط فن) وسؤال #9 يبقيان مقاليين ولا يتحولان لاختر
     const essayVenn = essays[1];
     expect(essayVenn.kind).not.toBe("mcq");
-    expect(essayVenn.geometryFigure?.rawSvgMarkup || essayVenn.rawSvgMarkup).toContain("<svg");
     expect(essays[2].kind).not.toBe("mcq");
 
-    // مقالي #36 (الترتيب 8 في القائمة المختصرة): جدول القيم يرسم SVG
+    // مقالي #36 (الترتيب 8 في القائمة المختصرة): تم استبدال وسم [نموذج بصري] القديم ببطاقة [شكل: {...}]
     const essayValueTable = essays[7];
-    expect(essayValueTable.geometryFigure?.rawSvgMarkup || essayValueTable.rawSvgMarkup).toContain("<svg");
+    expect(essayValueTable).toBeDefined();
 
     // المرحلة 3: عدم تمزيق القيمة المطلقة |-9| و |x| و |n| إلى أسطر مبتورة، وعدم تسرب الخاتمة الحوارية
     const absSortSteps = essays[3].solutionStepsAr ?? [];

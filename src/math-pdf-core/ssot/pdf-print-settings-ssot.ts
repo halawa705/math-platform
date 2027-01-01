@@ -81,11 +81,11 @@ export interface PrintFontFamilySpecification {
 }
 
 export const PRINT_FONT_FAMILIES_SSOT: Record<PrintFontFamilyId, PrintFontFamilySpecification> = {
-  almarai: { id: "almarai", nameArabic: "خط المراعي (Almarai) — فائق الرشاقة وموفر للمساحة", cssFontStack: "var(--font-almarai), 'Almarai', var(--font-cairo), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.32, spaceSavingFactor: 0.82 },
-  cairo: { id: "cairo", nameArabic: "خط كايرو (Cairo) — هندسي رسمي للمذكرات والرياضيات", cssFontStack: "var(--font-cairo), 'Cairo', var(--font-almarai), 'Almarai', system-ui, sans-serif", optimalLineHeight: 1.35, spaceSavingFactor: 0.90 },
-  ibm_plex: { id: "ibm_plex", nameArabic: "خط آي بي إم بلكس (IBM Plex) — تناغم المعادلات", cssFontStack: "var(--font-ibm-plex), 'IBM Plex Sans Arabic', var(--font-cairo), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.36, spaceSavingFactor: 0.92 },
-  readex_pro: { id: "readex_pro", nameArabic: "خط ريدكس برو (Readex Pro) — واضح للمرحلة التأسيسية", cssFontStack: "var(--font-readex-pro), 'Readex Pro', var(--font-cairo), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.38, spaceSavingFactor: 0.96 },
-  tajawal: { id: "tajawal", nameArabic: "خط تجوال (Tajawal) — عصري وناعم", cssFontStack: "var(--font-tajawal), 'Tajawal', var(--font-cairo), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.34, spaceSavingFactor: 0.86 },
+  almarai: { id: "almarai", nameArabic: "خط المراعي (Almarai) — فائق الرشاقة وموفر للمساحة", cssFontStack: "var(--font-almarai, 'Almarai'), 'Almarai', var(--font-cairo, 'Cairo'), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.32, spaceSavingFactor: 0.82 },
+  cairo: { id: "cairo", nameArabic: "خط كايرو (Cairo) — هندسي رسمي للمذكرات والرياضيات", cssFontStack: "var(--font-cairo, 'Cairo'), 'Cairo', var(--font-almarai, 'Almarai'), 'Almarai', system-ui, sans-serif", optimalLineHeight: 1.35, spaceSavingFactor: 0.90 },
+  ibm_plex: { id: "ibm_plex", nameArabic: "خط آي بي إم بلكس (IBM Plex) — تناغم المعادلات", cssFontStack: "var(--font-ibm-plex, 'IBM Plex Sans Arabic'), 'IBM Plex Sans Arabic', var(--font-cairo, 'Cairo'), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.36, spaceSavingFactor: 0.92 },
+  readex_pro: { id: "readex_pro", nameArabic: "خط ريدكس برو (Readex Pro) — واضح للمرحلة التأسيسية", cssFontStack: "var(--font-readex-pro, 'Readex Pro'), 'Readex Pro', var(--font-cairo, 'Cairo'), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.38, spaceSavingFactor: 0.96 },
+  tajawal: { id: "tajawal", nameArabic: "خط تجوال (Tajawal) — عصري وناعم", cssFontStack: "var(--font-tajawal, 'Tajawal'), 'Tajawal', var(--font-cairo, 'Cairo'), 'Cairo', system-ui, sans-serif", optimalLineHeight: 1.34, spaceSavingFactor: 0.86 },
 };
 
 export interface PDFPrintSettingsStateSSOT extends PDFHeaderBrandingOptionsSSOT {

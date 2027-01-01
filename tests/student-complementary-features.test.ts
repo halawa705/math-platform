@@ -5,7 +5,6 @@ import {
 } from "@/features/student-learning-portal/student-smart-greeting-helper";
 import { computeNexusStudentAttentionAndStreaks } from "@/core/integrations/nexus-honor-roll-sync-calculator";
 import { getPocketFormulasForGradeSSOT } from "@/core/ssot/egyptian-math-pocket-formulas-ssot";
-import { sanitizeTeacherIdentity } from "@/math-pdf-core/ssot/pdf-teacher-branding-contract";
 
 describe("Student Academic Launch Features & Nexus Sync", () => {
   it("resolves time-appropriate Arabic student greeting and daily tip", () => {
@@ -68,14 +67,5 @@ describe("Student Academic Launch Features & Nexus Sync", () => {
       expect(formulas[0].titleAr.length).toBeGreaterThan(2);
       expect(formulas[0].formulaText.length).toBeGreaterThan(4);
     }
-  });
-
-  it("preserves and trims studentAnnouncementText in sanitizeTeacherIdentity", () => {
-    const out = sanitizeTeacherIdentity({
-      studentAnnouncementText: "  اختبار الوحدة الأولى متاح اليوم حتى ١٠ مساءً  ",
-      studentAnnouncementUpdatedAt: "2026-12-18T12:00:00Z",
-    });
-    expect(out.studentAnnouncementText).toBe("اختبار الوحدة الأولى متاح اليوم حتى ١٠ مساءً");
-    expect(out.studentAnnouncementUpdatedAt).toBe("2026-12-18T12:00:00Z");
   });
 });
